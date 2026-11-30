@@ -1,0 +1,31 @@
+-- Realm Blitz 스테이지 맵 07: 숲속 절벽 (normal, mixed)
+-- 숲 한가운데 솟은 절벽. 아래쪽 숲 무리가 우회로를 좁힘
+-- ground: 64px 타일 칸 좌표(0부터). layers = 밝은 풀밭 길, cliffs = 고원(아래 절벽 한 줄 포함 통행 불가)
+return {
+  id = 7,
+  name = "숲속 절벽",
+  difficulty = "normal",
+  style = "mixed",
+  desc = "숲 한가운데 솟은 절벽. 아래쪽 숲 무리가 우회로를 좁힘",
+  tileColor = 3,
+  clouds = 3,
+  playerGoldBonus = 0,
+  enemyGoldBonus = 50,
+  enemyBaseHpMult = 1.08,
+  ground = { base = 3, layers = { { color = 1, rects = { { 0, 2, 5, 9 }, { 16, 2, 21, 9 }, { 6, 5, 15, 7 }, { 6, 8, 7, 8 }, { 14, 4, 15, 4 } } } }, cliffs = { { 8, 0, 13, 1, color = 2 } } },
+  blueBasePos = { x = 110, y = 400 },
+  redBasePos = { x = 1290, y = 400 },
+  blueMinePos = { x = 120, y = 170 },
+  redMinePos = { x = 1280, y = 170 },
+  blueDefenseSpot = { x = 455, y = 390 },
+  redDefenseSpot = { x = 945, y = 390 },
+  blueSlots = { { x = 235, y = 230 }, { x = 235, y = 390 }, { x = 235, y = 550 }, { x = 335, y = 245 }, { x = 335, y = 535 } },
+  redSlots = { { x = 1165, y = 230 }, { x = 1165, y = 390 }, { x = 1165, y = 550 }, { x = 1065, y = 245 }, { x = 1065, y = 535 } },
+  trees = { { x = -5, y = 27, kind = 1 }, { x = 44, y = 34, kind = 2 }, { x = 87, y = 27, kind = 4 }, { x = 148, y = 40, kind = 2 }, { x = 200, y = 40, kind = 4 }, { x = 264, y = 31, kind = 1 }, { x = 315, y = 26, kind = 1 }, { x = 374, y = 27, kind = 1 }, { x = 416, y = 32, kind = 4 }, { x = 484, y = 31, kind = 2 }, { x = 931, y = 31, kind = 1 }, { x = 967, y = 31, kind = 1 }, { x = 1030, y = 38, kind = 2 }, { x = 1089, y = 39, kind = 1 }, { x = 1127, y = 30, kind = 4 }, { x = 1180, y = 34, kind = 2 }, { x = 1238, y = 26, kind = 1 }, { x = 1289, y = 36, kind = 1 }, { x = 1345, y = 33, kind = 1 }, { x = 1397, y = 32, kind = 4 }, { x = 21, y = 85, kind = 1 }, { x = 53, y = 85, kind = 2 }, { x = 103, y = 87, kind = 1 }, { x = 162, y = 82, kind = 2 }, { x = 206, y = 84, kind = 4 }, { x = 253, y = 87, kind = 4 }, { x = 314, y = 82, kind = 2 }, { x = 354, y = 84, kind = 1 }, { x = 403, y = 76, kind = 1 }, { x = 464, y = 87, kind = 2 }, { x = 923, y = 84, kind = 2 }, { x = 974, y = 87, kind = 1 }, { x = 1041, y = 76, kind = 1 }, { x = 1084, y = 89, kind = 4 }, { x = 1131, y = 90, kind = 4 }, { x = 1174, y = 90, kind = 1 }, { x = 1251, y = 87, kind = 2 }, { x = 1296, y = 88, kind = 2 }, { x = 1354, y = 83, kind = 1 }, { x = 1408, y = 85, kind = 2 }, { x = 402, y = 129, kind = 1 }, { x = 450, y = 126, kind = 2 }, { x = 946, y = 137, kind = 4 }, { x = 1004, y = 137, kind = 1 }, { x = -17, y = 668, kind = 4 }, { x = 21, y = 658, kind = 4 }, { x = 71, y = 665, kind = 2 }, { x = 128, y = 662, kind = 1 }, { x = 170, y = 664, kind = 4 }, { x = 219, y = 657, kind = 2 }, { x = 290, y = 664, kind = 4 }, { x = 326, y = 667, kind = 2 }, { x = 378, y = 664, kind = 4 }, { x = 445, y = 662, kind = 1 }, { x = 488, y = 658, kind = 2 }, { x = 534, y = 667, kind = 4 }, { x = 586, y = 662, kind = 1 }, { x = 650, y = 658, kind = 4 }, { x = 719, y = 660, kind = 2 }, { x = 763, y = 661, kind = 2 }, { x = 814, y = 658, kind = 1 }, { x = 854, y = 656, kind = 1 }, { x = 917, y = 657, kind = 1 }, { x = 954, y = 659, kind = 4 }, { x = 1024, y = 663, kind = 1 }, { x = 1070, y = 667, kind = 2 }, { x = 1113, y = 663, kind = 2 }, { x = 1173, y = 663, kind = 1 }, { x = 1215, y = 667, kind = 4 }, { x = 1283, y = 661, kind = 1 }, { x = 1322, y = 660, kind = 1 }, { x = 1372, y = 667, kind = 1 }, { x = 14, y = 710, kind = 1 }, { x = 65, y = 714, kind = 1 }, { x = 108, y = 707, kind = 2 }, { x = 159, y = 708, kind = 1 }, { x = 211, y = 704, kind = 1 }, { x = 256, y = 706, kind = 4 }, { x = 306, y = 709, kind = 1 }, { x = 339, y = 705, kind = 1 }, { x = 405, y = 709, kind = 2 }, { x = 464, y = 703, kind = 2 }, { x = 508, y = 713, kind = 2 }, { x = 574, y = 714, kind = 1 }, { x = 615, y = 707, kind = 2 }, { x = 678, y = 712, kind = 4 }, { x = 724, y = 706, kind = 2 }, { x = 765, y = 706, kind = 1 }, { x = 813, y = 709, kind = 4 }, { x = 883, y = 709, kind = 2 }, { x = 930, y = 710, kind = 2 }, { x = 978, y = 710, kind = 4 }, { x = 1050, y = 705, kind = 2 }, { x = 1082, y = 705, kind = 4 }, { x = 1131, y = 705, kind = 1 }, { x = 1190, y = 710, kind = 1 }, { x = 1247, y = 704, kind = 1 }, { x = 1298, y = 702, kind = 1 }, { x = 1330, y = 712, kind = 1 }, { x = 1396, y = 714, kind = 2 }, { x = -5, y = 749, kind = 1 }, { x = 58, y = 758, kind = 1 }, { x = 109, y = 757, kind = 1 }, { x = 170, y = 749, kind = 4 }, { x = 204, y = 748, kind = 2 }, { x = 261, y = 755, kind = 1 }, { x = 324, y = 749, kind = 2 }, { x = 364, y = 758, kind = 1 }, { x = 427, y = 754, kind = 4 }, { x = 476, y = 748, kind = 2 }, { x = 532, y = 754, kind = 1 }, { x = 583, y = 756, kind = 4 }, { x = 623, y = 754, kind = 4 }, { x = 680, y = 754, kind = 2 }, { x = 737, y = 754, kind = 1 }, { x = 787, y = 755, kind = 1 }, { x = 814, y = 757, kind = 1 }, { x = 874, y = 756, kind = 1 }, { x = 935, y = 756, kind = 2 }, { x = 979, y = 746, kind = 1 }, { x = 1026, y = 752, kind = 4 }, { x = 1077, y = 754, kind = 4 }, { x = 1124, y = 752, kind = 1 }, { x = 1162, y = 752, kind = 1 }, { x = 1215, y = 757, kind = 2 }, { x = 1279, y = 752, kind = 1 }, { x = 1316, y = 750, kind = 1 }, { x = 1389, y = 747, kind = 1 }, { x = 793, y = 41, kind = 1 }, { x = 845, y = 69, kind = 1 }, { x = 616, y = 76, kind = 1 }, { x = 717, y = 86, kind = 2 }, { x = 558, y = 74, kind = 2 }, { x = 795, y = 97, kind = 1 }, { x = 560, y = 590, kind = 1 }, { x = 600, y = 615, kind = 2 }, { x = 640, y = 585, kind = 1 }, { x = 900, y = 600, kind = 4 } },
+  rocks = { { x = 470, y = 250 }, { x = 930, y = 560 } },
+  bushes = { { x = 451, y = 496 }, { x = 844, y = 308 }, { x = 934, y = 504 }, { x = 966, y = 320 }, { x = 930, y = 497 }, { x = 989, y = 310 }, { x = 822, y = 488 }, { x = 931, y = 308 } },
+  rivers = { },
+  ponds = { },
+  sheep = { { x = 60, y = 610 }, { x = 1330, y = 620 } },
+  decos = { { x = 830, y = 309, kind = "shrub" }, { x = 824, y = 242, kind = "stump" }, { x = 790, y = 562, kind = "sign_arrow" }, { x = 629, y = 329, kind = "shrub" }, { x = 747, y = 255, kind = "shrub" }, { x = 498, y = 623, kind = "sign_arrow" }, { x = 886, y = 541, kind = "stump" }, { x = 959, y = 585, kind = "stump" }, { x = 899, y = 269, kind = "mushroom_l" }, { x = 804, y = 636, kind = "shrub" } },
+}

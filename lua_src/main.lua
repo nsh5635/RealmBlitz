@@ -1,0 +1,6311 @@
+-- Lua 한 함수당 60개 업밸류(upvalue) 제한 방지를 위해 상태를 테이블로 구조화
+local HeroRoster = require("hero_roster")
+local HeroInv = require("hero_inventory")
+local MetaSys = require("meta_systems")
+local SaveSystem = require("save_system")
+local SFX = require("sfx")
+local Nav = require("pathfinding")
+local TeamArt = require("team_art")
+local StageMaps = require("stage_maps")
+local Skin = require("ui_skin")          -- v0.10 Tiny Swords UI 스킨
+local IntroScene = require("intro_scene") -- 인트로: 섬 마을
+local LobbyUI = require("lobby_ui")       -- v0.13 프로필 · 보상 게이지 · 결과 화면
+local ArmyUI = require("army_ui")         -- v0.13 군대 화면 (건물 · 유닛 · 스킬 덱)
+local MatchNames = require("match_names") -- 매칭 상대 아이디 (한·영·중·일 각 100개)
+StageMaps.setParser(SaveSystem.parse)
+local buildNavGrid  -- 아래에서 정의 (resetGame에서 사용하므로 미리 선언)
+local spawnSpriteFx -- 아래에서 정의 (건설 카드 적용 시 사용)
+local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
+local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
+
+local GAME_VERSION = "v0.13.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local BUILD_ID = "2026-11-30 #13 (프로필 · 군대 · VS · 스킬 덱)"
+
+-- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
+local DEV_MODE = false
+local Assets = {
+    spriteSheet = nil, frames = {}, currentFrame = 1, animTimer = 0,
+    baseBlue = nil, baseRed = nil, mine = nil,
+    treeImg = nil, treeQuad = nil, rockImg = nil, bushImg = nil,
+    workerBlueImg = nil, workerRedImg = nil, workerQuads = {},
+    towerBlueImg = nil, barracksBlueImg = nil,
+    towerRedImg = nil, barracksRedImg = nil
+}
+
+-- 신규 계정 기본값 (저장 파일이 있으면 love.load에서 덮어씀)
+local Account = {
+    level = 1,
+    exp = 0,
+    maxExp = 100,
+    gold = 600,
+    gems = 20,
+    stage = 1,
+    maxStage = 1,
+    playerColor = "Blue",   -- 내 왕(캐릭터) 색상. 설정에서 변경, 적은 항상 다른 색
+    loggedIn = true,
+    provider = "게스트 계정",
+    graphicsQuality = "사각화(블록)",
+    soundEnabled = true,
+    aiLevel = 1,
+    googleStoreLinked = false,
+    appleStoreLinked = false
+}
+
+local PortraitW, PortraitH = 720, 1280
+local PortraitWindowScale = 1.0 -- 9:16 비율 유지(모니터 높이에 맞춰 자동 축소)
+local LandscapeW, LandscapeH = 1280, 720   -- v0.12: 전투 화면은 다시 가로 (아군 왼쪽 / 적군 오른쪽)
+
+local World = {
+    winW = PortraitW, winH = PortraitH,
+    mapW = 1400, mapH = 720,
+    UNIT_SPEED_SCALE = 0.8,
+    ATK_INTERVAL_MULT = 1.5,   -- v0.13: 모든 공격 간격 ×1.5 (피해량은 그대로)
+    weather = "clear", weatherFx = nil, shake = 0, hitstop = 0, dmgNums = {},
+    HERO_FIXED = true,         -- 영웅(왕)은 전장에 나오지 않음 (스킬만 사용)
+    bgPath = nil, bgScale = 1,
+    camX = 0, isDragging = false,
+    gameTimer = 300,
+    spawnEnabled = true,
+    gamePhase = "title", -- "title" -> "prep" -> "battle" -> "dying" -> "gameover"
+    winner = nil,
+    heroDeathAnim = { active = false, team = nil, timer = 0, duration = 1.4 },
+    BASE_HP_MAIN = 1500,
+    BUILDING_HP = {
+        barracks = 1000,
+        mage_tower = 800,
+        archery = 900,
+        defense_tower = 650,
+        gm_tower = 900,
+        royal_guard_post = 1000
+    },
+    ROYAL_POST_COST = 250,
+    GM_TOWER_COST = 300,
+    blueBaseHp = 1500, redBaseHp = 1500,
+    MAX_BUILDINGS = 5, MAX_CAP_LIMIT = 6, MAX_WORKERS = 6,
+    INITIAL_AUTO_WORKERS = 3,
+    WORKER_RESPAWN_DELAY = 5.0,
+    WORKER_AUTO_PRODUCE_INTERVAL = 8.0,
+    MAX_CLASS_SKILL_LEVEL = 3,
+    MAX_HERO_SKILL_UP = 1,
+    blueWorkerChance = 20, redWorkerChance = 20,
+    blueWorkerProduceTimer = 8.0, redWorkerProduceTimer = 8.0,
+    START_GOLD = 150, blueGold = 150, redGold = 150, blueAiTimer = 1.6, redAiTimer = 2.2,
+    redHeroId = "human",
+    blueBasePos = { x = 110, y = 400 },
+    blueMinePos = { x = 120, y = 175 },
+    redBasePos  = { x = 1290, y = 400 },
+    redMinePos  = { x = 1280, y = 175 },
+    goldMineSpots = {}, -- 금광 위치 슬롯(최대 1개 제한)
+    blueSlots = {}, redSlots = {},
+    blueDefenseSpot = { x = 455, y = 390 },
+    redDefenseSpot  = { x = 945, y = 390 },
+    trees = {}, rocks = {}, bushes = {}, rivers = {}, grassPatches = {},
+    ponds = {}, decos = {}, sheep = {}, clouds = {}, tileColor = 1, mapInfo = nil,
+    cliffs = {}, groundSpec = nil, groundCanvas = nil, groundCanvasSpec = nil,
+    baseHpMax = { blue = 1500, red = 1500 },
+    workers = {}, units = {}, popups = {}, attackLines = {}, areaEffects = {}, projectiles = {}, spriteFx = {},
+    blueWorkerRespawnQueue = {}, redWorkerRespawnQueue = {}
+}
+
+local DevMenu = {
+    open = false,
+    activeSubView = nil, -- nil | "users" | "ai" | "board" | "google" | "apple"
+    items = {
+        { id = "users",  label = "1. 전체사용자 조회" },
+        { id = "editor", label = "2. 맵에디터" },
+        { id = "ai",     label = "3. AI레벨 강화" },
+        { id = "board",  label = "4. 게시판" },
+        { id = "google", label = "5. 구글스토어 연동" },
+        { id = "apple",  label = "6. 애플스토어 연동" }
+    }
+}
+
+local DevEditor = {
+    active = false,
+    requiredBlueSlots = 5,
+    requiredRedSlots = 5,
+    requiredBlueDef = 1,
+    requiredRedDef = 1,
+    maxGoldMines = 1,
+    snapToGrid = true,
+    gridSize = 32,
+    removeMode = false,
+    saveModalOpen = false,
+    mapNameInput = "custom_stage",
+    lastSavedMapName = "custom_stage",
+    isPainting = false,
+    isErasing = false,
+    toolIndex = 1,
+    saveFile = "map_custom.lua",
+    msg = "가로형 맵에디터 — 아군/적군 슬롯 각 5개 + 아군/적군 방어탑 각 1개 필수 · 본성 위치 지정 지원",
+    msgTimer = 4.5,
+    tools = {
+        { id = "blue_slot", label = "아군 건물슬롯", color = { 0.25, 0.75, 1.00 } },
+        { id = "red_slot",  label = "적군 건물슬롯", color = { 1.00, 0.40, 0.40 } },
+        { id = "base_pos",  label = "본성 위치",     color = { 0.96, 0.86, 0.35 } },
+        { id = "gold_mine", label = "금광(진영별1)",  color = { 0.98, 0.80, 0.18 } },
+        { id = "blue_def",  label = "아군 방어탑",   color = { 0.35, 0.88, 0.58 } },
+        { id = "red_def",   label = "적군 방어탑",   color = { 0.95, 0.45, 0.65 } },
+        { id = "tree",      label = "나무(통과불가)", color = { 0.18, 0.52, 0.22 } },
+        { id = "rock",      label = "바위(통과불가)", color = { 0.55, 0.58, 0.62 } },
+        { id = "bush",      label = "덤불(속도-15%)", color = { 0.28, 0.66, 0.30 } },
+        { id = "river",     label = "강가(속도-30%)", color = { 0.22, 0.58, 0.96 } }
+    }
+}
+
+local UI = {
+    settingsBtn = { x = PortraitW - 84, y = 116, w = 66, h = 66 },
+    introHeroCard = { x = 18, y = 110, w = 430, h = 128 },
+    introChestBtn = { x = 56, y = 1042, w = 104, h = 104 },
+    introDevBtn = { x = PortraitW - 116, y = PortraitH - 122, w = 98, h = 38 },
+    stageUpBtn  = { x = PortraitW / 2 - 115, y = 942, w = 230, h = 44 },
+    deployBtn   = { x = PortraitW / 2 - 160, y = 1050, w = 320, h = 92 },   -- v0.13: 460x132 → 30% 축소
+    armyBtns    = { { id = "hero", label = "영웅", sub = "장비 · 레벨 성장" }, { id = "units", label = "병사", sub = "유닛 영구 강화" }, { id = "skill", label = "스킬", sub = "광역 마법 · 왕의 돌격 · 속성" } },
+    drawBtn     = { x = 495, y = 632, w = 290, h = 80, cost = 80 },    -- 아래 가운데 건설 버튼 (망치 · 골드/비용)
+    emoteBtn    = { x = 1158, y = 84, w = 52, h = 46 },
+    pauseBtn    = { x = 1218, y = 84, w = 52, h = 46 },
+    pauseResumeBtn = { x = 640 - 160, y = 360 - 50, w = 320, h = 66 },
+    pauseQuitBtn   = { x = 640 - 160, y = 360 + 40, w = 320, h = 66 },
+    emoteOpen   = false,
+    heroSkillIcon = { x = 330, y = 612, size = 76 },                    -- 아래: 영웅 광역 마법
+    kingSkillIcon = { x = 418, y = 612, size = 76 },                    -- 그 옆: 왕의 돌격 (왕 생존 시)
+    surrenderBtn  = { x = 1176, y = 84, w = 90, h = 40 },
+    autoBattleBtn = { x = 14, y = 84, w = 190, h = 40 },
+    armyMenuOpen = false,
+    matching = nil,
+    matchCancelBtn = { x = PortraitW / 2 - 120, y = 1136, w = 240, h = 56 },
+    autoBattle = false,
+    settingsModalOpen = false,
+    surrenderConfirmOpen = false,
+    choiceModalOpen = false,
+    elementModalOpen = false,
+    elementSkillModalOpen = false,
+    currentChoices = {},
+    pendingChoices = nil, -- 취소해도 유지되는 현재 카드 3장 (무료 리롤 방지)
+    REROLL_COST = 30,
+    drawBanner = { text = "", timer = 0, color = { 1, 1, 1 } }
+}
+
+-- 군대 메뉴 버튼 위치 (그리기·클릭 공용)
+local function armyBtnRect(i) return 110, 420 + (i - 1) * 168, 500, 140 end
+
+-- 설정 화면 버튼 위치 (그리기·클릭 공용)
+local SETTINGS = {
+    panel = { x = 95, y = 270, w = 530, h = 560 },
+    charRow = { x = 140, y = 350, w = 440, h = 104 },
+    prev = { x = 452, y = 380, w = 52, h = 46 },
+    nextB = { x = 516, y = 380, w = 52, h = 46 },
+    account = { x = 140, y = 474, w = 440, h = 56 },
+    graphics = { x = 140, y = 544, w = 440, h = 56 },
+    sound = { x = 140, y = 614, w = 440, h = 56 },
+    close = { x = 220, y = 700, w = 280, h = 52 }
+}
+
+-- 가로형 전장/에디터 화면 스케일 (모바일 전체화면 등 1280x720이 아닌 창에서도 비율 유지)
+local Screen = { scale = 1, ox = 0, oy = 0 }
+
+function Screen.updateLandscape()
+    local ww, wh = love.graphics.getWidth(), love.graphics.getHeight()
+    if ww <= 0 or wh <= 0 then return end
+    local s = math.min(ww / LandscapeW, wh / LandscapeH)
+    Screen.scale = s
+    Screen.ox = math.floor((ww - LandscapeW * s) / 2)
+    Screen.oy = math.floor((wh - LandscapeH * s) / 2)
+end
+
+function Screen.toVirtual(x, y)
+    return (x - Screen.ox) / Screen.scale, (y - Screen.oy) / Screen.scale
+end
+
+-- 건설·강화 카드 가격표 (카드마다 가치에 맞게 차등)
+local CHOICE_COSTS = {
+    worker = 100,
+    build_barracks = 100,
+    build_archery = 110,
+    unlock_lancer = 90,
+    lancer_cap_plus = 80,
+    promote_swordsman = 150,
+    promote_berserker = 150,
+    promote_horseman = 180,
+    summon_king = 400,
+    build_mage_tower = 120,
+    build_defense_tower = 120,
+    build_royal_guard_post = 250,
+    build_gm_tower = 300,
+    tower_cap_plus = 90,
+    knight_cap_plus = 80,
+    archer_cap_plus = 80,
+    unlock_archer = 80,
+    knight_skill_def_atk = 110,
+    archer_skill_range_area = 110,
+    gm_skill_up = 130,
+    griffin_skill_up = 120,
+    unlock_special1 = 120,
+    unlock_special2 = 120,
+    unlock_special3 = 160,
+    select_mage_element = 100,
+    upgrade_chosen_element_skill = 100,
+    hero_aoe_skill = 150
+}
+
+local function distBetween(x1, y1, x2, y2)
+    local dx, dy = x2 - x1, y2 - y1
+    return math.sqrt(dx * dx + dy * dy)
+end
+
+-- 팀 색상: 내부 팀 이름(blue=나, red=적)과 실제 표시 색상을 분리
+World.teamColor = { blue = "Blue", red = "Red" }
+local function teamColor(team) return World.teamColor[team] or ((team == "blue") and "Blue" or "Red") end
+local function teamRGB(team) return TeamArt.RGB[teamColor(team)] or { 1, 1, 1 } end
+local function teamSet(team) return TeamArt.get(teamColor(team)) end
+local function baseMax(team) return (World.baseHpMax and World.baseHpMax[team]) or World.BASE_HP_MAIN end
+local function refreshTeamColors()
+    local pc = Account.playerColor or "Blue"
+    if not TeamArt.RGB[pc] then pc = "Blue"; Account.playerColor = pc end
+    World.teamColor.blue = pc
+    World.teamColor.red = (World.opponent and World.opponent.color) or TeamArt.enemyColorFor(pc, Account.stage)
+    local mySet = TeamArt.get(World.teamColor.blue)
+    TeamArt.get(World.teamColor.red)
+    -- 인간 영웅 = 왕: 영웅 메뉴(선택 목록·장비 화면)에 내 색상 왕 아바타 표시
+    if mySet and mySet.avatar then
+        Assets.heroAvatar = mySet.avatar
+        if Assets.heroArt and Assets.heroArt.human then Assets.heroArt.human.full = mySet.avatar end
+    end
+end
+
+local function hasValidSpot(pt)
+    return pt and type(pt.x) == "number" and type(pt.y) == "number" and pt.x > 0 and pt.y > 0
+end
+
+local function anyModalOpen()
+    return UI.settingsModalOpen
+        or UI.surrenderConfirmOpen
+        or UI.choiceModalOpen
+        or UI.elementModalOpen
+        or UI.elementSkillModalOpen
+end
+
+-- 공통 UI 스타일 헬퍼 (업밸류 증가 없이 UI 테이블에 배치)
+function UI.getMousePos(isPortrait)
+    local mx, my = love.mouse.getX(), love.mouse.getY()
+    if isPortrait then
+        local ww, wh = love.graphics.getWidth(), love.graphics.getHeight()
+        if ww > 0 and wh > 0 then
+            return mx * (PortraitW / ww), my * (PortraitH / wh)
+        end
+        return mx, my
+    end
+    return Screen.toVirtual(mx, my)
+end
+
+function UI.isHovered(x, y, w, h, isPortrait)
+    local mx, my = UI.getMousePos(isPortrait)
+    return mx >= x and mx <= x + w and my >= y and my <= y + h
+end
+
+function UI.drawPanel(x, y, w, h, r, bg, border, borderW)
+    if Skin.ready and w >= 48 and h >= 34 then
+        -- 어두운 종이 + 금색 모서리 (팀·선택 색은 안쪽 얇은 선으로 유지)
+        love.graphics.setColor(1, 1, 1, math.min(1, (bg[4] or 0.96) + 0.1))
+        Skin.nine(Skin.sheets.dark, x, y, w, h, math.min(0.5, h / 140))
+        if border then
+            love.graphics.setLineWidth(math.min(2, borderW or 1.5))
+            love.graphics.setColor(border[1], border[2], border[3], (border[4] or 0.95) * 0.55)
+            love.graphics.rectangle("line", x + 7, y + 7, w - 14, h - 14, 6)
+            love.graphics.setLineWidth(1)
+        end
+        return
+    end
+    local rad = r or 12
+    -- 부드러운 드롭 섀도우
+    love.graphics.setColor(0, 0, 0, 0.38)
+    love.graphics.rectangle("fill", x + 2, y + 4, w, h, rad)
+    -- 본체 배경
+    love.graphics.setColor(bg[1], bg[2], bg[3], bg[4] or 0.96)
+    love.graphics.rectangle("fill", x, y, w, h, rad)
+    -- 상단 미세 하이라이트 베벨
+    love.graphics.setColor(1, 1, 1, 0.06)
+    love.graphics.rectangle("fill", x + 2, y + 1, w - 4, math.min(18, h * 0.3), rad)
+    -- 테두리
+    if border then
+        love.graphics.setLineWidth(borderW or 1.5)
+        love.graphics.setColor(border[1], border[2], border[3], border[4] or 0.95)
+        love.graphics.rectangle("line", x, y, w, h, rad)
+        love.graphics.setLineWidth(1)
+    end
+end
+
+function UI.drawButton(x, y, w, h, label, bg, textCol, hovered, disabled, r, textScale)
+    local rad = r or 10
+    local sc = textScale or 1.0
+    if Skin.ready and w >= 40 and h >= 28 then
+        local kind = Skin.buttonKind(bg)
+        local pressed = hovered and (not disabled) and love.mouse.isDown(1)
+        local sheet
+        if kind == "red" then sheet = pressed and Skin.sheets.btnRedPress or Skin.sheets.btnRed
+        elseif kind == "paper" then sheet = Skin.sheets.paper
+        else sheet = pressed and Skin.sheets.btnBluePress or Skin.sheets.btnBlue end
+        if disabled then love.graphics.setColor(0.55, 0.55, 0.6, 0.92)
+        elseif hovered then love.graphics.setColor(1, 1, 1)
+        else love.graphics.setColor(0.94, 0.94, 0.94) end
+        local dy = pressed and 3 or 0
+        Skin.nine(sheet, x, y + dy, w, h, math.min(0.5, h / 120))
+        local tc = disabled and { 0.85, 0.85, 0.88, 0.9 } or (textCol or { 1, 1, 1, 1 })
+        if kind == "paper" then tc = disabled and { 0.35, 0.3, 0.25, 0.9 } or { 0.20, 0.12, 0.04, 1 } end
+        local ty = y + dy + (h - 16 * sc) / 2 - 3
+        if kind ~= "paper" then
+            love.graphics.setColor(0, 0, 0, 0.45)
+            love.graphics.printf(label, x + 5, ty + 1, (w - 8) / sc, "center", 0, sc, sc)
+        end
+        love.graphics.setColor(tc[1], tc[2], tc[3], tc[4] or 1)
+        love.graphics.printf(label, x + 4, ty, (w - 8) / sc, "center", 0, sc, sc)
+        return
+    end
+    local boost = (hovered and not disabled) and 0.09 or 0
+
+    if not disabled then
+        love.graphics.setColor(0, 0, 0, 0.35)
+        love.graphics.rectangle("fill", x + 1, y + 3, w, h, rad)
+    end
+
+    local br = disabled and 0.24 or math.min(1, bg[1] + boost)
+    local bgc = disabled and 0.26 or math.min(1, bg[2] + boost)
+    local bb = disabled and 0.32 or math.min(1, bg[3] + boost)
+    love.graphics.setColor(br, bgc, bb, bg[4] or 1.0)
+    love.graphics.rectangle("fill", x, y, w, h, rad)
+
+    if not disabled then
+        love.graphics.setColor(1, 1, 1, hovered and 0.16 or 0.10)
+        love.graphics.rectangle("fill", x + 2, y + 1, w - 4, h * 0.44, rad)
+    end
+
+    love.graphics.setLineWidth((hovered and not disabled) and 2 or 1.5)
+    if disabled then
+        love.graphics.setColor(0.45, 0.48, 0.55, 0.45)
+    elseif hovered then
+        love.graphics.setColor(1.0, 0.94, 0.62, 0.95)
+    else
+        love.graphics.setColor(1, 1, 1, 0.28)
+    end
+    love.graphics.rectangle("line", x, y, w, h, rad)
+    love.graphics.setLineWidth(1)
+
+    local tc = disabled and { 0.65, 0.68, 0.74, 0.85 } or (textCol or { 1, 1, 1, 1 })
+    love.graphics.setColor(tc[1], tc[2], tc[3], tc[4] or 1)
+    local textH = 16 * sc
+    local ty = y + (h - textH) / 2 - 1
+    love.graphics.printf(label, x + 4, ty, (w - 8) / sc, "center", 0, sc, sc)
+end
+
+local function getPortraitDisplayScale()
+    local scale = PortraitWindowScale
+    if love.window and love.window.getDesktopDimensions then
+        local _, deskH = love.window.getDesktopDimensions()
+        if deskH and deskH > 0 then
+            scale = math.min(scale, (deskH * 0.92) / PortraitH)
+        end
+    end
+    return math.max(0.45, scale)
+end
+
+local function applyResolution(w, h, displayW, displayH)
+    World.winW = w
+    World.winH = h
+    love.window.setMode(displayW or w, displayH or h, { virtualW = w, virtualH = h })
+    Screen.updateLandscape()
+end
+
+function love.resize()
+    Screen.updateLandscape()
+end
+
+local function applyPortraitResolution()
+    local scale = getPortraitDisplayScale()
+    local units = math.max(36, math.floor((PortraitW * scale) / 9 + 0.5))
+    applyResolution(PortraitW, PortraitH, units * 9, units * 16)
+end
+
+local function syncWindowOrientationForPhase(phase)
+    -- 인트로 = 세로 화면 / 전투 = 가로 화면 (휴대폰은 화면 방향도 자동 전환)
+    if phase == "title" then
+        applyPortraitResolution()
+    else
+        local s = 1.0
+        if love.window and love.window.getDesktopDimensions then
+            local dw, dh = love.window.getDesktopDimensions()
+            if dw and dh and dw > 0 and dh > 0 then s = math.min(1.0, dw * 0.92 / LandscapeW, dh * 0.86 / LandscapeH) end
+        end
+        applyResolution(LandscapeW, LandscapeH, math.floor(LandscapeW * s), math.floor(LandscapeH * s))
+    end
+    Screen.updateLandscape()
+end
+
+local HERO_BASE_AOE_POWER = 35
+local HERO_BASE_AOE_RADIUS = 120
+local HERO_SKILL_CD = 15.0
+
+local hero = {
+    x = 430, y = 400, speed = 260, facing = 1, isMoving = false,
+    level = 1, aoePower = HERO_BASE_AOE_POWER, aoeRadius = HERO_BASE_AOE_RADIUS,
+    skillCd = HERO_SKILL_CD, skillTimer = 0,
+    targetingMode = false
+}
+local redHero = {
+    x = 970, y = 400, facing = -1,
+    level = 1, aoePower = HERO_BASE_AOE_POWER, aoeRadius = HERO_BASE_AOE_RADIUS,
+    skillCd = HERO_SKILL_CD, skillTimer = 5.0
+}
+
+local function newTeamState()
+    return {
+        hasBarracks = false,
+        hasMageTower = false,
+        hasGrandMasterTower = false,
+        hasDefenseTower = false,
+        hasRoyalGuardPost = false,
+        hasArchery = false,          -- v0.9 궁술장 (궁수 생산)
+        lancerUnlocked = false,      -- 병영 창병 훈련
+        lancerCap = 2,
+        warriorClass = "Knight",     -- 전사 라인: Knight → Swordsman / Berserker (전직)
+        lancerClass = "Lancer",      -- 창병 라인: Lancer → Horseman (전직)
+        kingUsed = false,            -- 왕은 한 판에 1회
+        kingChargeTimer = 0,         -- [왕의 돌격] 재사용 대기
+        archerUnlocked = false,
+        special1Unlocked = false,
+        special2Unlocked = false,
+        special3Unlocked = false,
+        special1Cap = 2,
+        special2Cap = 2,
+        special3Cap = 1,
+        special1Timer = 0,
+        special2Timer = 0,
+        special3Timer = 0,
+        knightCap = 3,
+        archerCap = 2,
+        mageCap = 1,
+        grandMasterCap = 1,
+        griffinCap = 2,
+        knightSkillCount = 0,
+        archerSkillCount = 0,
+        gmSkillCount = 0,
+        griffinSkillCount = 0,
+        mageSkillCount = 0,
+        heroSkillUpCount = 0,
+        learnedElementSkills = {},
+        knightBonusAtk = 0,
+        knightBonusDef = 0,
+        archerBonusAtk = 0,
+        archerRangeMult = 1.0,
+        archerAreaMult = 1.0,
+        gmBonusAtk = 0,
+        gmBonusDef = 0,
+        griffinBonusAtk = 0,
+        griffinBonusRange = 0,
+        griffinAreaTargets = 2,
+        mageElement = nil,
+        mageBonusAtk = 0,
+        mageBonusRange = 0,
+        mageBonusArea = 0,
+        fireDotBonus = 0,
+        iceSlowBonus = 0,
+        windPowerBonus = 0,
+        heroBonusPower = 0,
+        heroBonusRadius = 0
+    }
+end
+
+local blueState = newTeamState()
+local redState = newTeamState()
+
+local function loadKoreanFont()
+    local fontPath = "NanumGothic.ttf"
+    if love.filesystem.getInfo(fontPath) then
+        local ok, font = pcall(love.graphics.newFont, fontPath, 15)
+        if ok and font then
+            pcall(font.setFilter, font, "linear", "linear")
+            love.graphics.setFont(font)
+        end
+    end
+end
+
+local function formatShortGold(amount)
+    if amount >= 1000 then
+        return string.format("%.2fk", amount / 1000)
+    end
+    return tostring(amount)
+end
+
+-- 팀별 영웅 광역 마법 수치 독립 동기화 (영웅 레벨·14슬롯 장착 장비·동행 펫 반영)
+local function syncHeroStats()
+    local hb = HeroInv.getHeroBonuses(Account)
+    local pb = MetaSys.getPetBonuses(Account)
+    hero.aoePower = HERO_BASE_AOE_POWER + blueState.heroBonusPower + hb.aoePower + pb.aoePower
+    hero.aoeRadius = HERO_BASE_AOE_RADIUS + blueState.heroBonusRadius + hb.aoeRadius
+    hero.speed = 260 + hb.heroSpeed + pb.heroSpeed
+    hero.skillCd = math.max(9.0, HERO_SKILL_CD - hb.cdReduce - pb.cdReduce)
+    hero.level = (Account.heroLevel or 1) + blueState.heroSkillUpCount
+    -- 적 영웅 광역 마법도 스테이지에 따라 성장
+    local tier = (World.opponent and World.opponent.tier) or math.max(0, (Account.aiLevel - 1) + ((Account.stage or 1) - 1))
+    redHero.aoePower = HERO_BASE_AOE_POWER + redState.heroBonusPower + math.min(90, tier * 4)
+    redHero.aoeRadius = HERO_BASE_AOE_RADIUS + redState.heroBonusRadius + math.min(30, tier * 2)
+    redHero.skillCd = math.max(9.0, HERO_SKILL_CD - math.min(5, tier * 0.25))
+end
+
+local function newSlot(x, y)
+    return { x = x, y = y, building = nil, hp = 0, maxHp = 0, spawnTimer = 0, spawnInterval = 3.0, isProducing = false, nextType = "Knight" }
+end
+
+local function initSlots()
+    World.goldMineSpots = {}
+    World.blueBasePos = { x = 110, y = 400 }
+    World.redBasePos  = { x = 1290, y = 400 }
+    World.blueMinePos = { x = 120, y = 175 }
+    World.redMinePos  = { x = 1280, y = 175 }
+    World.blueDefenseSpot = { x = 455, y = 390 }
+    World.redDefenseSpot  = { x = 945, y = 390 }
+    World.blueSlots = { newSlot(235, 230), newSlot(235, 390), newSlot(235, 550), newSlot(335, 245), newSlot(335, 535) }
+    World.redSlots = { newSlot(1165, 230), newSlot(1165, 390), newSlot(1165, 550), newSlot(1065, 245), newSlot(1065, 535) }
+end
+
+local function applyMapTableToWorld(data, full)
+    if type(data) ~= "table" then return false end
+    if full then
+        -- 스테이지 맵: 지형을 통째로 교체 (이전 맵의 나무·바위가 남지 않도록)
+        World.trees, World.rocks, World.bushes, World.rivers = {}, {}, {}, {}
+        World.ponds, World.decos, World.sheepSpots = {}, {}, {}
+        World.cliffs, World.groundSpec = {}, nil
+        World.bgPath, World.bgScale = nil, 1
+    end
+    -- 세로 맵: 배경 그림(지형·나무 포함) + 통과 불가 사각형(바다·고원·절벽)
+    if data.bgImage then World.bgPath = data.bgImage; World.bgScale = data.bgScale or 1 end
+    if data.blocks then World.cliffs = data.blocks end
+    if data.ground then
+        World.groundSpec = data.ground
+        World.cliffs = TeamArt.cliffRects(data.ground)
+    end
+    if data.ponds then World.ponds = data.ponds end
+    if data.decos then World.decos = data.decos end
+    if data.sheep then World.sheepSpots = data.sheep end
+    World.tileColor = data.tileColor or 1
+    World.cloudCount = data.clouds or 2
+    if hasValidSpot(data.blueBasePos) then World.blueBasePos = { x = data.blueBasePos.x, y = data.blueBasePos.y } end
+    if hasValidSpot(data.redBasePos)  then World.redBasePos  = { x = data.redBasePos.x,  y = data.redBasePos.y } end
+    if data.blueDefenseSpot then World.blueDefenseSpot = { x = data.blueDefenseSpot.x, y = data.blueDefenseSpot.y } end
+    if data.redDefenseSpot  then World.redDefenseSpot  = { x = data.redDefenseSpot.x,  y = data.redDefenseSpot.y } end
+
+    -- 금광: 팀별 1개씩 (구버전 맵의 단일 공용 금광은 반대편에 대칭 복제)
+    if hasValidSpot(data.blueMinePos) then World.blueMinePos = { x = data.blueMinePos.x, y = data.blueMinePos.y } end
+    if hasValidSpot(data.redMinePos) then World.redMinePos = { x = data.redMinePos.x, y = data.redMinePos.y } end
+    if not data.blueMinePos and not data.redMinePos and data.goldMineSpots and hasValidSpot(data.goldMineSpots[1]) then
+        local pt = data.goldMineSpots[1]
+        local mirrorX = World.mapW - pt.x
+        if pt.x <= World.mapW / 2 then
+            World.blueMinePos = { x = pt.x, y = pt.y }
+            World.redMinePos = { x = mirrorX, y = pt.y }
+        else
+            World.redMinePos = { x = pt.x, y = pt.y }
+            World.blueMinePos = { x = mirrorX, y = pt.y }
+        end
+    end
+    World.goldMineSpots = {}
+
+    if data.blueSlots then
+        World.blueSlots = {}
+        for _, pt in ipairs(data.blueSlots) do
+            table.insert(World.blueSlots, { x = pt.x, y = pt.y, building = nil, hp = 0, maxHp = 0, spawnTimer = 0, spawnInterval = 3.0, isProducing = false, nextType = "Knight" })
+        end
+    end
+    if data.redSlots then
+        World.redSlots = {}
+        for _, pt in ipairs(data.redSlots) do
+            table.insert(World.redSlots, { x = pt.x, y = pt.y, building = nil, hp = 0, maxHp = 0, spawnTimer = 0, spawnInterval = 3.0, isProducing = false, nextType = "Knight" })
+        end
+    end
+    if data.trees  then World.trees  = data.trees end
+    if data.rocks  then World.rocks  = data.rocks end
+    if data.bushes then World.bushes = data.bushes end
+    if data.rivers then World.rivers = data.rivers end
+    return true
+end
+
+local function applySavedMapToWorld()
+    local targetFile = DevEditor.saveFile
+    if DevEditor.lastSavedMapName and DevEditor.lastSavedMapName ~= "" then
+        local namedFile = "map_" .. DevEditor.lastSavedMapName .. ".lua"
+        if love.filesystem.getInfo(namedFile) then
+            targetFile = namedFile
+        end
+    end
+    if not love.filesystem.getInfo(targetFile) then
+        targetFile = "map_custom.lua"
+    end
+    if not love.filesystem.getInfo(targetFile) then return false end
+    -- 맵 파일을 코드로 실행하지 않고 데이터로만 해석 (조작된 파일 대비)
+    local content = love.filesystem.read(targetFile)
+    local data = content and SaveSystem.parse(content)
+    return data and applyMapTableToWorld(data) or false
+end
+
+-- 스테이지 선택: 해금된 최고 스테이지까지 순환 (클리어로만 해금됨)
+local function onStageUp()
+    local maxS = math.max(1, Account.maxStage or 1)
+    Account.stage = (Account.stage >= maxS) and 1 or (Account.stage + 1)
+    syncHeroStats()
+    SaveSystem.markDirty()
+end
+
+local function countAliveWorkers(team)
+    local c = 0
+    for _, w in ipairs(World.workers) do
+        if w.team == team and w.hp > 0 then c = c + 1 end
+    end
+    return c
+end
+
+local function getWorkerQueue(team)
+    return (team == "blue") and World.blueWorkerRespawnQueue or World.redWorkerRespawnQueue
+end
+
+local function getWorkerCurrentAndTotal(team)
+    local alive = countAliveWorkers(team)
+    local queue = getWorkerQueue(team)
+    local total = math.min(World.MAX_WORKERS, alive + #queue)
+    return alive, total
+end
+
+local function spawnWorker(team, offsetX, offsetY)
+    local alive = countAliveWorkers(team)
+    local queue = getWorkerQueue(team)
+    if alive + #queue >= World.MAX_WORKERS then
+        return false
+    end
+
+    local base = (team == "blue") and World.blueBasePos or World.redBasePos
+    table.insert(World.workers, {
+        team = team,
+        x = base.x + (offsetX or 0),
+        y = base.y + (offsetY or 0),
+        hp = 45,
+        maxHp = 45,
+        def = 0,
+        speed = 95,
+        slowTimer = 0,
+        burnTimer = 0,
+        burnDmg = 0,
+        state = "to_mine",
+        mineTimer = 0,
+        mineDuration = 1.5,
+        carryGold = false,
+        facing = (team == "blue") and 1 or -1,
+        animTimer = 0,
+        frame = 1
+    })
+    return true
+end
+
+local function isWorkerAttackable(w)
+    return w and w.hp > 0 and w.state ~= "mining"
+end
+
+local function getTeamState(team)
+    return (team == "blue") and blueState or redState
+end
+
+-- 적군 난이도 단계: AI 레벨 + 스테이지에 비례 (메타 성장에 맞춰 계속 상승)
+local function getEnemyTier()
+    if World.opponent and World.opponent.tier then return World.opponent.tier end
+    return math.max(0, (Account.aiLevel - 1) + (Account.stage - 1))
+end
+
+local function getEnemyMults()
+    local tier = getEnemyTier()
+    local hpMult = 1.0 + math.min(1.6, tier * 0.06)
+    local atkMult = 1.0 + math.min(1.2, tier * 0.045)
+    local defBonus = math.min(8, math.floor(tier / 4))
+    return hpMult, atkMult, defBonus
+end
+
+local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
+    local st = getTeamState(team)
+    local heroId = (team == "blue") and (Account.selectedHeroId or "human") or (World.redHeroId or "human")
+    local spec = HeroRoster.getUnitSpec(heroId, unitType)
+    local basePos = (team == "blue") and World.blueBasePos or World.redBasePos
+    local spawnX = customX or (basePos.x + ((team == "blue") and 110 or -110))
+    local spawnY = customY or (basePos.y + math.random(-40, 40))
+
+    local hpMult, atkMult, defTier = 1.0, 1.0, 0
+    if team == "red" then hpMult, atkMult, defTier = getEnemyMults() end
+
+    local hp = math.floor(spec.hp * hpMult)
+    local atk = math.floor(spec.atk * atkMult + 0.5)
+    local def = spec.def + defTier
+    local range = spec.range
+    local areaTargets = spec.area
+    local atkSpeed = spec.atkSpeed * (World.ATK_INTERVAL_MULT or 1)
+    local speed = spec.speed * (World.UNIT_SPEED_SCALE or 1)
+    local color = spec.color
+    local line = HeroRoster.CLASS_LINE and HeroRoster.CLASS_LINE[unitType]
+    local canHitAir = spec.canHitAir
+    local isAir = spec.isAir
+
+    if line == "warrior" or line == "lancer" then
+        -- 전사·창병 라인 (전직 유닛 포함): 근접 라인 강화 카드 효과 공유
+        atk = atk + st.knightBonusAtk
+        def = def + st.knightBonusDef
+    elseif unitType == "Archer" then
+        atk = atk + st.archerBonusAtk
+        range = spec.range * st.archerRangeMult
+        areaTargets = (st.archerAreaMult > 1.0) and 3 or areaTargets
+    elseif unitType == "Mage" then
+        atk = atk + st.mageBonusAtk
+        range = range + st.mageBonusRange
+        areaTargets = areaTargets + st.mageBonusArea
+        if st.mageElement == "wind" then
+            atk = atk + 8 + st.windPowerBonus
+            range = range + 45
+            areaTargets = areaTargets + 1
+            color = { 0.35, 0.95, 0.85 }
+        elseif st.mageElement == "fire" then
+            color = { 1.0, 0.42, 0.2 }
+        elseif st.mageElement == "ice" then
+            color = { 0.45, 0.85, 1.0 }
+        end
+    elseif unitType == "GrandMaster" then
+        atk = atk + st.gmBonusAtk
+        def = def + st.gmBonusDef
+    elseif unitType == "RoyalGriffin" then
+        atk = atk + st.griffinBonusAtk
+        range = range + st.griffinBonusRange
+        areaTargets = math.min(3, st.griffinAreaTargets)
+    end
+
+    -- 아군 영구 유닛 레벨 + 영웅 장착 장비 + 동행 펫 전투 반영
+    local unitLv = math.max(1, 1 + math.floor(getEnemyTier() / 2))
+    if team == "blue" then
+        local lineBase = line and HeroRoster.LINE_BASE and HeroRoster.LINE_BASE[line]
+        local ub = HeroInv.getUnitBonuses(Account, lineBase or unitType)
+        local pb = MetaSys.getPetBonuses(Account)
+        hp = math.floor(hp * (ub.hpMult + pb.armyHpPct / 100) + 0.5)
+        atk = math.floor((atk + ub.atkBonus) * (ub.atkMult + pb.armyAtkPct / 100) + 0.5)
+        def = def + ub.defBonus + pb.armyDef
+        -- v0.13 건물 업그레이드: 생산 건물 레벨만큼 공격 +5%
+        local bId = (line == "warrior" or line == "lancer") and "barracks" or ((unitType == "Archer") and "archery" or ((unitType == "Mage") and "mage_tower" or nil))
+        if bId then
+            local _, bAtk = ArmyUI.buildingMult(Account, bId)
+            atk = math.floor(atk * bAtk + 0.5)
+        end
+        unitLv = ub.level or 1
+    end
+
+    table.insert(World.units, {
+        team = team,
+        type = unitType,
+        heroId = heroId,
+        displayName = spec.name,
+        mark = spec.mark,
+        trait = spec.trait,
+        isAir = isAir,
+        canHitAir = canHitAir,
+        ownerSlot = ownerSlot,
+        isSummon = isSummon or false,
+        line = line,
+        baseRange = spec.range,
+        x = spawnX,
+        y = spawnY,
+        hp = hp,
+        maxHp = hp,
+        atk = atk,
+        def = def,
+        range = range,
+        areaTargets = areaTargets,
+        atkSpeed = atkSpeed,
+        atkTimer = 0,
+        speed = speed,
+        slowTimer = 0,
+        burnTimer = 0,
+        burnDmg = 0,
+        frenzyTimer = 0,
+        weakenTimer = 0,
+        color = color,
+        lv = unitLv,
+        bobOffset = math.random() * 6
+    })
+end
+
+local function countAliveLine(slot, line)
+    local c = 0
+    for _, u in ipairs(World.units) do
+        if u.ownerSlot == slot and u.hp > 0 and u.line == line then c = c + 1 end
+    end
+    return c
+end
+
+-- 팀 전진 방향 (가로 전장: 아군 = 오른쪽 +1, 적군 = 왼쪽 -1)
+local function fwdY(team) return (team == "blue") and 1 or -1 end
+
+local function findKing(team)
+    for _, u in ipairs(World.units) do
+        if u.team == team and u.type == "King" and u.hp > 0 then return u end
+    end
+    return nil
+end
+
+local function countAliveUnitsForSlotAndType(slot, unitType)
+    local c = 0
+    for _, u in ipairs(World.units) do
+        if u.ownerSlot == slot and u.hp > 0 and (not unitType or u.type == unitType) then
+            c = c + 1
+        end
+    end
+    return c
+end
+
+-- 일반 건물 수 (방어 타워는 전용 자리라 건물 한도에서 제외)
+local function countBuildings(team)
+    local slots = (team == "blue") and World.blueSlots or World.redSlots
+    local c = 0
+    for _, s in ipairs(slots) do
+        if s.building and s.building ~= "defense_tower" and s.hp > 0 then c = c + 1 end
+    end
+    return c
+end
+
+local function getMaxBuildings(team)
+    local slots = (team == "blue") and World.blueSlots or World.redSlots
+    local n = 0
+    for _, s in ipairs(slots) do
+        if s.building ~= "defense_tower" then n = n + 1 end
+    end
+    return math.min(World.MAX_BUILDINGS, n)
+end
+
+local function findAnyEmptySlot(slots)
+    for i = 1, #slots do
+        if not slots[i].building then
+            return slots[i]
+        end
+    end
+    return nil
+end
+
+local function buildOnSlot(slot, buildingType)
+    local maxHp = World.BUILDING_HP[buildingType] or 800
+    for _, bs in ipairs(World.blueSlots) do
+        if bs == slot then maxHp = math.floor(maxHp * ArmyUI.buildingMult(Account, buildingType) + 0.5) end
+    end
+    slot.building = buildingType
+    slot.hp = maxHp
+    slot.maxHp = maxHp
+    slot.spawnTimer = 0
+    slot.spawnInterval = 3.0
+    slot.isProducing = false
+    slot.knightSpawnTimer = 0
+    slot.knightSpawnInterval = 3.0
+    slot.isProducingKnight = false
+    slot.archerSpawnTimer = 0
+    slot.archerSpawnInterval = 3.0
+    slot.isProducingArcher = false
+    slot.nextType = "Knight"
+end
+
+local function spawnPopup(x, y, text, color)
+    table.insert(World.popups, { x = x, y = y, text = text, color = color, timer = 1.2 })
+end
+
+local function countUnits(team)
+    local c = 0
+    for _, u in ipairs(World.units) do
+        if u.team == team and u.hp > 0 then c = c + 1 end
+    end
+    return c
+end
+
+local function enterLandscapeMapEditor()
+    DevMenu.open = false
+    DevMenu.activeSubView = nil
+    DevEditor.active = true
+    DevEditor.removeMode = false
+    DevEditor.saveModalOpen = false
+    applyResolution(LandscapeW, LandscapeH)
+    World.camX = 0
+    DevEditor.msg = "가로형 맵에디터 — 아군/적군 슬롯 각 5개 + 아군/적군 방어탑 각 1개 필수 · 본성 위치 지정 지원"
+    DevEditor.msgTimer = 4.5
+end
+
+local function exitLandscapeMapEditorToIntro()
+    DevEditor.active = false
+    DevEditor.removeMode = false
+    DevEditor.saveModalOpen = false
+    DevEditor.isPainting = false
+    DevEditor.isErasing = false
+    DevMenu.open = false
+    DevMenu.activeSubView = nil
+    if World.gamePhase == "title" then
+        applyPortraitResolution()
+    end
+end
+
+local function resetGame(targetPhase)
+    LobbyUI.result = nil
+    World.paused = false
+    World.myEmote, World.oppEmote = nil, nil
+    UI.emoteOpen = false
+    World.deck = {}
+    World.deckCd = {}
+    for _, sid in ipairs(Account.skillDeck or {}) do
+        table.insert(World.deck, sid)
+        local sd = ArmyUI.skillById(sid)
+        if sd and sd.cd > 0 then World.deckCd[sid] = sd.cd * 0.5 end
+    end
+    local nextPhase = targetPhase or "prep"
+    DevEditor.active = false
+    DevEditor.removeMode = false
+    DevEditor.saveModalOpen = false
+    DevMenu.open = false
+    DevMenu.activeSubView = nil
+    if nextPhase ~= "title" then
+        HeroInv.closeScreen()
+        MetaSys.close()
+    end
+    syncWindowOrientationForPhase(nextPhase)
+
+    World.gameTimer = 300
+    World.spawnEnabled = true
+    World.gamePhase = nextPhase
+    World.winner = nil
+    World.heroDeathAnim = { active = false, team = nil, timer = 0, duration = 1.4 }
+
+    World.blueBaseHp = World.BASE_HP_MAIN
+    World.redBaseHp = World.BASE_HP_MAIN
+    World.blueGold = World.START_GOLD
+    World.redGold = World.START_GOLD
+    World.blueWorkerProduceTimer = World.WORKER_AUTO_PRODUCE_INTERVAL
+    World.redWorkerProduceTimer = World.WORKER_AUTO_PRODUCE_INTERVAL
+    World.blueAiTimer = 1.6
+    World.redAiTimer = 2.2
+    World.redHeroId = HeroRoster.ORDER[((math.max(1, Account.stage) - 1) % #HeroRoster.ORDER) + 1]
+    refreshTeamColors()
+    World.projectiles = {}
+    World.spriteFx = {}
+    World.camX = 0
+
+    UI.settingsModalOpen = false
+    UI.surrenderConfirmOpen = false
+    UI.choiceModalOpen = false
+    UI.elementModalOpen = false
+    UI.elementSkillModalOpen = false
+    UI.currentChoices = {}
+    UI.drawBanner.timer = 0
+    World.blueWorkerRespawnQueue = {}
+    World.redWorkerRespawnQueue = {}
+    World.workers = {}
+    World.units = {}
+    World.popups = {}
+    World.attackLines = {}
+    World.areaEffects = {}
+
+    blueState = newTeamState()
+    redState = newTeamState()
+
+    hero = {
+        x = 430, y = 400, speed = 260, facing = 1, isMoving = false,
+        level = 1, aoePower = HERO_BASE_AOE_POWER, aoeRadius = HERO_BASE_AOE_RADIUS,
+        skillCd = HERO_SKILL_CD, skillTimer = 0,
+        targetingMode = false
+    }
+    redHero = {
+        x = 970, y = 400, facing = -1,
+        level = 1, aoePower = HERO_BASE_AOE_POWER, aoeRadius = HERO_BASE_AOE_RADIUS,
+        skillCd = HERO_SKILL_CD, skillTimer = 5.0
+    }
+    syncHeroStats()
+
+    initSlots()
+    -- 스테이지 맵 (1~4 쉬움 · 5~7 보통 · 8~10 어려움 · 이후 순환). 개발자 모드에선 에디터 맵 우선
+    local mapIndex = (World.opponent and World.opponent.mapIndex) or StageMaps.indexForStage(Account.stage)
+    local stageMap = StageMaps.load(mapIndex)
+    World.weather = StageMaps.weatherFor(mapIndex)
+    World.mapInfo = nil
+    if DEV_MODE and applySavedMapToWorld() then
+        World.mapInfo = { name = "커스텀 맵 (에디터)", difficulty = "normal" }
+    elseif stageMap then
+        applyMapTableToWorld(stageMap, true)
+        World.mapInfo = stageMap
+    else
+        applySavedMapToWorld()
+    end
+    -- 맵 난이도 보정
+    -- (맵 난이도 보정은 강한 상대와의 경기에만 적용)
+    local mi = (World.opponent and not World.opponent.strong) and {} or (World.mapInfo or {})
+    World.blueGold = World.blueGold + (mi.playerGoldBonus or 0)
+    World.redGold = math.max(0, World.redGold + (mi.enemyGoldBonus or 0))
+    if World.opponent and not World.opponent.strong then World.redGold = math.max(60, World.redGold - 20) end
+    World.baseHpMax = { blue = math.floor(World.BASE_HP_MAIN * ArmyUI.buildingMult(Account, "castle") + 0.5), red = math.floor(World.BASE_HP_MAIN * (mi.enemyBaseHpMult or 1.0) + 0.5) }
+    World.blueBaseHp = World.baseHpMax.blue
+    World.redBaseHp = World.baseHpMax.red
+    -- 양 (장식용으로 주변을 어슬렁거림)
+    World.sheep = {}
+    for i, sp in ipairs(World.sheepSpots or {}) do
+        table.insert(World.sheep, { x = sp.x, y = sp.y, hx = sp.x, hy = sp.y, tx = sp.x, ty = sp.y, state = "grass", t = math.random() * 3, seed = i * 0.37, facing = (i % 2 == 0) and 1 or -1 })
+    end
+    -- 떠다니는 구름 (어려운 맵일수록 많고 짙음)
+    World.clouds = {}
+    for i = 1, (World.cloudCount or 2) do
+        table.insert(World.clouds, { x = math.random(-300, World.mapW), y = math.random(80, World.mapH - 160), v = 10 + math.random() * 14, kind = math.random(1, 8), s = 0.55 + math.random() * 0.45 })
+    end
+    buildNavGrid()
+    hero.x, hero.y = World.blueBasePos.x + 70, World.blueBasePos.y
+    redHero.x, redHero.y = World.redBasePos.x - 70, World.redBasePos.y
+    if nextPhase == "prep" and World.mapInfo and World.mapInfo.name then
+        local mi2 = World.mapInfo
+        local opp = World.opponent
+        UI.drawBanner.text = (opp and ("VS " .. opp.name .. "  ·  ") or "") .. mi2.name .. "  ·  날씨: " .. (StageMaps.WEATHER_LABEL[World.weather] or "맑음")
+        UI.drawBanner.color = StageMaps.DIFF_COLOR[mi2.difficulty] or { 1, 1, 1 }
+        UI.drawBanner.timer = 4.0
+    end
+    spawnWorker("blue", 0, 0)
+    spawnWorker("red", 0, 0)
+    World.shake, World.hitstop, World.dmgNums = 0, 0, {}
+    World.baseHitT = { blue = 0, red = 0 }
+    if initWeather then initWeather() end
+end
+
+local function beginMatchEnd(winningTeam)
+    if World.gamePhase == "gameover" or World.gamePhase == "dying" then return end
+    DevEditor.active = false
+    DevEditor.removeMode = false
+    DevEditor.saveModalOpen = false
+    DevMenu.open = false
+    DevMenu.activeSubView = nil
+    World.winner = winningTeam
+    World.gamePhase = "dying"
+    UI.surrenderConfirmOpen = false
+    UI.choiceModalOpen = false
+    UI.elementModalOpen = false
+    UI.elementSkillModalOpen = false
+    hero.targetingMode = false
+    World.heroDeathAnim.active = true
+    World.heroDeathAnim.team = (winningTeam == "BLUE") and "red" or "blue"
+    World.heroDeathAnim.timer = 0
+    local playedStage = Account.stage
+    local tierR = getEnemyTier()
+    local strongR = World.opponent and World.opponent.strong
+    World.lastResult = { win = (winningTeam == "BLUE"), stage = playedStage, gold = 0, exp = 0, gems = 0, newStage = false }
+    Account.matchStats = Account.matchStats or { wins = 0, losses = 0 }
+    if winningTeam == "BLUE" then Account.matchStats.wins = Account.matchStats.wins + 1 else Account.matchStats.losses = Account.matchStats.losses + 1 end
+    if winningTeam == "BLUE" then
+        local goldGain = 150 + tierR * 12 + (strongR and 80 or 0)
+        local expGain = 25 + tierR * 2 + (strongR and 10 or 0)
+        Account.exp = Account.exp + expGain
+        Account.gold = Account.gold + goldGain
+        Account.gems = Account.gems + 3
+        MetaSys.recordEvent(Account, "wins", 1)
+        World.lastResult.gold, World.lastResult.exp, World.lastResult.gems = goldGain, expGain, 3
+        SFX.play("win")
+    else
+        -- 패배 위로 보상 (소량)
+        Account.exp = Account.exp + 8
+        Account.gold = Account.gold + 40
+        World.lastResult.gold, World.lastResult.exp = 40, 8
+        SFX.play("lose")
+    end
+    while Account.exp >= Account.maxExp do
+        Account.exp = Account.exp - Account.maxExp
+        Account.level = Account.level + 1
+        Account.maxExp = Account.maxExp + 20
+    end
+    -- v0.13 승리 포인트 · 랭크 점수 · 승리/패배 팩 → 결과 화면
+    local res = LobbyUI.applyMatchResult(Account, winningTeam == "BLUE", strongR, World.lastResult.gold)
+    if winningTeam == "BLUE" then res.building = ArmyUI.grantBuildingCard(Account) end
+    World.pendingResult = res
+    SaveSystem.save(Account)
+end
+
+local function openSurrenderConfirm()
+    if World.gamePhase == "gameover" or World.gamePhase == "dying" then return end
+    UI.surrenderConfirmOpen = true
+    hero.targetingMode = false
+end
+
+local function getElementDetailCards(st, element)
+    local allCards
+    if element == "fire" then
+        allCards = {
+            { id = "fire_dot_up", title = "작열 화상 강화 (100G)", desc = "교전 시 화상 지속 피해\n초당 +6 추가", color = { 1.0, 0.38, 0.18 } },
+            { id = "fire_burst_up", title = "폭발 잉걸불 (100G)", desc = "교전 마법 공격력 +10\n화상 피해 초당 +4", color = { 1.0, 0.52, 0.22 } },
+            { id = "fire_inferno_mark", title = "연쇄 작열 (100G)", desc = "화상 지속 피해 초당 +5\n마법사 공격력 +6", color = { 0.92, 0.28, 0.15 } }
+        }
+    elseif element == "ice" then
+        allCards = {
+            { id = "ice_slow_up", title = "빙결 한파 강화 (100G)", desc = "교전 시 이동·공격속도\n둔화 비율 추가 상승", color = { 0.38, 0.85, 1.0 } },
+            { id = "ice_chill_area", title = "서리 파동 (100G)", desc = "둔화 효율 +8%\n교전 마법 공격력 +8", color = { 0.55, 0.92, 1.0 } },
+            { id = "ice_deep_freeze", title = "혹한 결빙 (100G)", desc = "둔화 효율 +10%\n마법사 공격력 +6", color = { 0.28, 0.72, 0.95 } }
+        }
+    else
+        allCards = {
+            { id = "wind_gale_power", title = "질풍 공격 강화 (100G)", desc = "교전 바람 마법\n공격력 +10 강화", color = { 0.35, 0.95, 0.82 } },
+            { id = "wind_storm_range", title = "폭풍 사거리·범위 (100G)", desc = "사정거리 +25 / 범위 +1\n바람 위력 +5", color = { 0.45, 1.0, 0.88 } },
+            { id = "wind_tempest_burst", title = "선풍 돌격 (100G)", desc = "바람 마법 공격력 +8\n다중 타격 범위 +1", color = { 0.25, 0.85, 0.72 } }
+        }
+    end
+
+    local result = {}
+    for _, card in ipairs(allCards) do
+        local alreadyLearned = st and st.learnedElementSkills and st.learnedElementSkills[card.id]
+        if not alreadyLearned then
+            table.insert(result, card)
+        end
+    end
+    return result
+end
+
+local function getChoiceCost(choiceId)
+    return CHOICE_COSTS[choiceId] or 100
+end
+
+local function generateThreeChoices(team, gold)
+    local st = getTeamState(team)
+    local slots = (team == "blue") and World.blueSlots or World.redSlots
+    local defSpot = (team == "blue") and World.blueDefenseSpot or World.redDefenseSpot
+    local choices = {}
+    local usedIds = {}
+    local canBuildMore = (countBuildings(team) < getMaxBuildings(team)) and (findAnyEmptySlot(slots) ~= nil)
+    local _, curTotalWorkers = getWorkerCurrentAndTotal(team)
+    local heroId = (team == "blue") and (Account.selectedHeroId or "human") or (World.redHeroId or "human")
+    local U = HeroRoster.getHero(heroId).units
+
+    local function card(id, title, desc, color, priority, art)
+        local cost = getChoiceCost(id)
+        return { id = id, title = title .. " (" .. cost .. "G)", desc = desc, color = color, priority = priority, cost = cost, art = art }
+    end
+    local function pushChoice(item)
+        if not usedIds[item.id] then
+            usedIds[item.id] = true
+            table.insert(choices, item)
+        end
+    end
+
+    if st.hasMageTower and st.mageCap < World.MAX_CAP_LIMIT and math.random(1, 100) <= 15 then
+        pushChoice(card("tower_cap_plus", "마법사 정원 추가",
+            "마법사 정원 +1\n(현재 " .. st.mageCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 0.72, 0.35, 0.95 }, 2, "Mage"))
+    end
+    local workerChance = (team == "blue") and World.blueWorkerChance or World.redWorkerChance
+    if #choices < 3 and curTotalWorkers < World.MAX_WORKERS and math.random(1, 100) <= workerChance then
+        pushChoice(card("worker", "일꾼 추가 투입",
+            "금광 채굴 일꾼 +1\n(현재 " .. curTotalWorkers .. "/" .. World.MAX_WORKERS .. "명)", { 0.95, 0.76, 0.18 }, 3, "pawn"))
+    end
+
+    local pool = {}
+    local function add(item) table.insert(pool, item) end
+
+    -- 건물
+    if canBuildMore and not st.hasBarracks then
+        add(card("build_barracks", "병영 건설", "체력 1000 / 전사 최대 3명 생산\n(창병 훈련·전직은 별도 카드)", { 0.25, 0.65, 0.95 }, 5, "Knight"))
+    end
+    if canBuildMore and not st.hasArchery then
+        add(card("build_archery", "궁술장 건설", "체력 900 / 궁수 최대 2명 생산\n원거리 지원 사격", { 0.28, 0.78, 0.42 }, 4, "Archer"))
+    end
+    if canBuildMore and not st.hasMageTower then
+        add(card("build_mage_tower", "마법사 건물 건설", "체력 800 / 마법사 생산\n불·물·바람 속성 선택", { 0.60, 0.35, 0.90 }, 4, "Mage"))
+    end
+    if not st.hasDefenseTower and hasValidSpot(defSpot) then
+        add(card("build_defense_tower", "방어 타워 건설", "체력 650 / 사거리 250\n자동 사격 (전용 자리)", { 0.35, 0.72, 0.55 }, 3, "tower"))
+    end
+    -- 최종 유닛: 왕 (한 판 1회 · 건물 2개 이상)
+    if not st.kingUsed and countBuildings(team) >= 2 and gold >= getChoiceCost("summon_king") then
+        add(card("summon_king", "왕 출격 (최종 유닛)", "체력 480 · 공격 46 · 한 판 1회\n주변 아군 공격 +15% · 방어 +3", { 1.0, 0.80, 0.25 }, 6, "King"))
+    end
+
+    -- 병영: 전사 라인 · 창병 라인
+    if st.hasBarracks then
+        if st.knightCap < World.MAX_CAP_LIMIT then
+            add(card("knight_cap_plus", U[st.warriorClass].name .. " 정원 추가",
+                "전사 라인 최대 정원 +1\n(현재 " .. st.knightCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 0.2, 0.75, 0.85 }, 2, st.warriorClass))
+        end
+        if st.knightSkillCount < World.MAX_CLASS_SKILL_LEVEL then
+            add(card("knight_skill_def_atk", "근접 라인 강화",
+                "전사·창병 라인 방어 +4 · 공격 +5\n(강화 " .. st.knightSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. "회)", { 0.55, 0.62, 0.78 }, 3, st.warriorClass))
+        end
+        if st.warriorClass == "Knight" then
+            add(card("promote_swordsman", "전직: 검사", "전사 → 검사 (체력 262 · 방어 8)\n단단한 방어형 근접", { 0.55, 0.70, 1.0 }, 4, "Swordsman"))
+            add(card("promote_berserker", "전직: 광전사", "전사 → 광전사 (공격 30)\n체력 50% 이하 공격 +45%", { 0.95, 0.45, 0.35 }, 4, "Berserker"))
+        end
+        if not st.lancerUnlocked then
+            add(card("unlock_lancer", "창병 훈련", "병영에서 창병 생산 시작\n(창병 최대 2명 · 사거리 50)", { 0.50, 0.66, 0.95 }, 4, "Lancer"))
+        else
+            if st.lancerCap < World.MAX_CAP_LIMIT then
+                add(card("lancer_cap_plus", U[st.lancerClass].name .. " 정원 추가",
+                    "창병 라인 최대 정원 +1\n(현재 " .. st.lancerCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 0.45, 0.62, 0.92 }, 2, st.lancerClass))
+            end
+            if st.lancerClass == "Lancer" then
+                add(card("promote_horseman", "전직: 기마병", "창병 → 기마병 (체력 300 · 속도 100)\n빠른 정예 기병 · 2명 동시 공격", { 1.0, 0.78, 0.30 }, 5, "Horseman"))
+            end
+        end
+    end
+
+    -- 궁술장
+    if st.hasArchery then
+        if st.archerCap < World.MAX_CAP_LIMIT then
+            add(card("archer_cap_plus", "궁수 정원 추가",
+                "궁수 최대 정원 +1\n(현재 " .. st.archerCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 0.22, 0.80, 0.55 }, 2, "Archer"))
+        end
+        if st.archerSkillCount < World.MAX_CLASS_SKILL_LEVEL then
+            add(card("archer_skill_range_area", "궁수 스킬 강화",
+                "사거리 +20% · 3인 관통 · 공격력 +5\n(강화 " .. st.archerSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. "회)", { 0.35, 0.88, 0.52 }, 3, "Archer"))
+        end
+    end
+
+    -- 특수 유닛 해금 카드: 성직자 · 공성 투석기
+    if (st.hasBarracks or st.hasArchery) and not st.special1Unlocked and (team ~= "blue" or ArmyUI.specialUnlocked(Account, "Special1")) then
+        local sp1 = U.Special1
+        add(card("unlock_special1", sp1.name .. " 해금", (sp1.traitDesc or "특수 유닛") .. "\n(본성에서 생산 · 최대 2기)", sp1.color, 4, "Special1"))
+    end
+    if (st.hasBarracks or st.hasMageTower) and not st.special2Unlocked and (team ~= "blue" or ArmyUI.specialUnlocked(Account, "Special2")) then
+        local sp2 = U.Special2
+        add(card("unlock_special2", sp2.name .. " 해금", (sp2.traitDesc or "특수 유닛") .. "\n(본성에서 생산 · 최대 2기)", sp2.color, 4, "Special2"))
+    end
+
+    if st.hasMageTower then
+        if not st.mageElement then
+            add(card("select_mage_element", "마법사 속성 선택", "불 / 물 / 바람 속성 확정 후\n다음 선택에서 기술 강화 가능", { 0.75, 0.45, 1.0 }, 4, "Mage"))
+        elseif st.mageSkillCount < World.MAX_CLASS_SKILL_LEVEL and #getElementDetailCards(st, st.mageElement) > 0 then
+            local elemName = (st.mageElement == "fire") and "불 속성" or (st.mageElement == "ice") and "물 속성" or "바람 속성"
+            add(card("upgrade_chosen_element_skill", elemName .. " 기술 업그레이드",
+                "확정된 " .. elemName .. " 기술 (중복불가)\n(강화 " .. st.mageSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. "회)", { 1.0, 0.55, 0.25 }, 4, "icon_" .. st.mageElement))
+        end
+    end
+
+    if st.heroSkillUpCount < World.MAX_HERO_SKILL_UP then
+        add(card("hero_aoe_skill", "영웅 광역 마법", "광역 피해 +15 / 반경 +15\n(단 1회 강화 가능)", { 0.92, 0.45, 0.28 }, 2, "skill"))
+    end
+
+    while #choices < 3 and #pool > 0 do
+        local idx = math.random(1, #pool)
+        pushChoice(table.remove(pool, idx))
+    end
+
+    -- 추천: 우선순위가 가장 높고 지금 살 수 있는 카드
+    local bestIdx, bestScore = 1, -1
+    for i, c in ipairs(choices) do
+        local sc = (c.priority or 1) + ((gold >= c.cost) and 10 or 0)
+        if sc > bestScore then bestScore = sc; bestIdx = i end
+    end
+    for i, c in ipairs(choices) do c.recommended = (i == bestIdx) end
+    return choices
+end
+
+local function applyMageElement(team, element)
+    local st = getTeamState(team)
+    if st.mageElement then
+        return false
+    end
+
+    st.mageElement = element
+    for _, u in ipairs(World.units) do
+        if u.team == team and u.type == "Mage" and u.hp > 0 then
+            if element == "fire" then u.color = { 1.0, 0.42, 0.2 }
+            elseif element == "ice" then u.color = { 0.45, 0.85, 1.0 }
+            elseif element == "wind" then
+                u.color = { 0.35, 0.95, 0.85 }
+                u.atk = u.atk + 8 + st.windPowerBonus
+                u.range = u.range + 45
+                u.areaTargets = u.areaTargets + 1
+            end
+        end
+    end
+
+    local labelMap = {
+        fire = "불 속성 확정! 다음 선택에서 불 속성 기술을 고를 수 있습니다.",
+        ice  = "물 속성 확정! 다음 선택에서 물 속성 기술을 고를 수 있습니다.",
+        wind = "바람 속성 확정! 다음 선택에서 바람 속성 기술을 고를 수 있습니다."
+    }
+    if team == "blue" then
+        UI.drawBanner.text = labelMap[element]
+        UI.drawBanner.color = { 1, 0.85, 0.3 }
+        UI.drawBanner.timer = 2.6
+    end
+    return true
+end
+
+local function applyElementDetailSkill(team, skillId)
+    local st = getTeamState(team)
+    if st.mageSkillCount >= World.MAX_CLASS_SKILL_LEVEL then return false end
+    if st.learnedElementSkills[skillId] then return false end
+
+    st.learnedElementSkills[skillId] = true
+    st.mageSkillCount = st.mageSkillCount + 1
+
+    if skillId == "fire_dot_up" then
+        st.fireDotBonus = st.fireDotBonus + 6
+        if team == "blue" then UI.drawBanner.text = "불 속성 기술(" .. st.mageSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. ") 작열 화상 강화!" end
+    elseif skillId == "fire_burst_up" then
+        st.fireDotBonus = st.fireDotBonus + 4
+        st.mageBonusAtk = st.mageBonusAtk + 10
+        for _, u in ipairs(World.units) do if u.team == team and u.type == "Mage" then u.atk = u.atk + 10 end end
+        if team == "blue" then UI.drawBanner.text = "불 속성 기술(" .. st.mageSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. ") 폭발 잉걸불!" end
+    elseif skillId == "fire_inferno_mark" then
+        st.fireDotBonus = st.fireDotBonus + 5
+        st.mageBonusAtk = st.mageBonusAtk + 6
+        for _, u in ipairs(World.units) do if u.team == team and u.type == "Mage" then u.atk = u.atk + 6 end end
+        if team == "blue" then UI.drawBanner.text = "불 속성 기술(" .. st.mageSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. ") 연쇄 작열!" end
+    elseif skillId == "ice_slow_up" then
+        st.iceSlowBonus = st.iceSlowBonus + 0.12
+        if team == "blue" then UI.drawBanner.text = "물 속성 기술(" .. st.mageSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. ") 빙결 한파 강화!" end
+    elseif skillId == "ice_chill_area" then
+        st.iceSlowBonus = st.iceSlowBonus + 0.08
+        st.mageBonusAtk = st.mageBonusAtk + 8
+        for _, u in ipairs(World.units) do if u.team == team and u.type == "Mage" then u.atk = u.atk + 8 end end
+        if team == "blue" then UI.drawBanner.text = "물 속성 기술(" .. st.mageSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. ") 서리 파동!" end
+    elseif skillId == "ice_deep_freeze" then
+        st.iceSlowBonus = st.iceSlowBonus + 0.10
+        st.mageBonusAtk = st.mageBonusAtk + 6
+        for _, u in ipairs(World.units) do if u.team == team and u.type == "Mage" then u.atk = u.atk + 6 end end
+        if team == "blue" then UI.drawBanner.text = "물 속성 기술(" .. st.mageSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. ") 혹한 결빙!" end
+    elseif skillId == "wind_gale_power" then
+        st.windPowerBonus = st.windPowerBonus + 10
+        for _, u in ipairs(World.units) do if u.team == team and u.type == "Mage" then u.atk = u.atk + 10 end end
+        if team == "blue" then UI.drawBanner.text = "바람 속성 기술(" .. st.mageSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. ") 질풍 공격 강화!" end
+    elseif skillId == "wind_storm_range" then
+        st.windPowerBonus = st.windPowerBonus + 5
+        st.mageBonusRange = st.mageBonusRange + 25
+        st.mageBonusArea = st.mageBonusArea + 1
+        for _, u in ipairs(World.units) do
+            if u.team == team and u.type == "Mage" then u.atk = u.atk + 5; u.range = u.range + 25; u.areaTargets = u.areaTargets + 1 end
+        end
+        if team == "blue" then UI.drawBanner.text = "바람 속성 기술(" .. st.mageSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. ") 폭풍 사거리·범위!" end
+    elseif skillId == "wind_tempest_burst" then
+        st.windPowerBonus = st.windPowerBonus + 8
+        st.mageBonusArea = st.mageBonusArea + 1
+        for _, u in ipairs(World.units) do
+            if u.team == team and u.type == "Mage" then u.atk = u.atk + 8; u.areaTargets = u.areaTargets + 1 end
+        end
+        if team == "blue" then UI.drawBanner.text = "바람 속성 기술(" .. st.mageSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. ") 선풍 돌격!" end
+    end
+
+    if team == "blue" then
+        UI.drawBanner.color = { 0.65, 1.0, 0.85 }
+        UI.drawBanner.timer = 2.4
+    end
+    return true
+end
+
+-- 카드 효과 적용. 실제로 적용되었으면 true를 반환 (실패 시 골드를 차감하지 않기 위함)
+local function applyChoice(team, choice)
+    local st = getTeamState(team)
+    local slots = (team == "blue") and World.blueSlots or World.redSlots
+    local basePos = (team == "blue") and World.blueBasePos or World.redBasePos
+    local isBlue = (team == "blue")
+    local done = false
+
+    local function banner(text, color)
+        if isBlue then
+            UI.drawBanner.text = text
+            UI.drawBanner.color = color
+        end
+    end
+
+    local function buildAt(buildingType, flagKey, text, color, popup)
+        local slot = findAnyEmptySlot(slots)
+        if slot and countBuildings(team) < getMaxBuildings(team) then
+            buildOnSlot(slot, buildingType)
+            spawnSpriteFx("dust", slot.x, slot.y + 20, 1.2, 0.6)
+            st[flagKey] = true
+            banner(text, color)
+            spawnPopup(slot.x, slot.y - 42, popup, color)
+            return true
+        end
+        return false
+    end
+
+    local fy = fwdY(team)
+    local U = HeroRoster.getHero(isBlue and (Account.selectedHeroId or "human") or (World.redHeroId or "human")).units
+    if choice.id == "build_archery" then
+        done = buildAt("archery", "hasArchery", "궁술장 건설(체력 900)! 궁수 생산 시작", { 0.45, 1, 0.6 }, "궁술장 건설!")
+        if done then st.archerUnlocked = true end
+    elseif choice.id == "unlock_lancer" then
+        if st.hasBarracks and not st.lancerUnlocked then
+            st.lancerUnlocked = true
+            banner("창병 훈련 시작! 병영에서 " .. U[st.lancerClass].name .. " 생산 (최대 " .. st.lancerCap .. "명)", { 0.6, 0.8, 1 })
+            done = true
+        end
+    elseif choice.id == "lancer_cap_plus" then
+        if st.lancerUnlocked and st.lancerCap < World.MAX_CAP_LIMIT then
+            st.lancerCap = st.lancerCap + 1
+            banner("창병 라인 정원 추가! (현재 " .. st.lancerCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 0.6, 0.8, 1 })
+            done = true
+        end
+    elseif choice.id == "promote_swordsman" or choice.id == "promote_berserker" then
+        if st.hasBarracks and st.warriorClass == "Knight" then
+            st.warriorClass = (choice.id == "promote_swordsman") and "Swordsman" or "Berserker"
+            banner("전직 완료! 이제부터 병영에서 [" .. U[st.warriorClass].name .. "]이(가) 생산됩니다.", { 1, 0.85, 0.4 })
+            for _, sl in ipairs(slots) do
+                if sl.building == "barracks" and sl.hp > 0 then spawnSpriteFx("heal", sl.x, sl.y - 10, 0.5, 0.8) end
+            end
+            done = true
+        end
+    elseif choice.id == "promote_horseman" then
+        if st.lancerUnlocked and st.lancerClass == "Lancer" then
+            st.lancerClass = "Horseman"
+            banner("전직 완료! 이제부터 병영에서 [" .. U.Horseman.name .. "]이 생산됩니다.", { 1, 0.85, 0.4 })
+            done = true
+        end
+    elseif choice.id == "summon_king" then
+        if not st.kingUsed and countBuildings(team) >= 2 then
+            st.kingUsed = true
+            spawnUnit(team, "King", basePos.x + fy * 110, basePos.y, nil)
+            spawnSpriteFx("heal", basePos.x + fy * 110, basePos.y - 20, 0.9, 1.0)
+            banner("왕이 출격했습니다! 주변 아군 공격 +15% · 방어 +3 · [왕의 돌격] 사용 가능", { 1, 0.85, 0.3 })
+            spawnPopup(basePos.x + fy * 110, basePos.y - 60, "왕 출격!", { 1, 0.9, 0.3 })
+            done = true
+        end
+    elseif choice.id == "worker" then
+        if spawnWorker(team, math.random(-20, 20), math.random(-20, 20)) then
+            banner("일꾼이 1명 추가 투입되었습니다!", { 1, 0.85, 0.2 })
+            spawnPopup(basePos.x, basePos.y - 60, "+1 일꾼", { 1, 0.85, 0.2 })
+            done = true
+        end
+    elseif choice.id == "build_barracks" then
+        done = buildAt("barracks", "hasBarracks", "병영 건설(체력 1000)! 전사(최대 3명) 생산", { 0.4, 0.9, 1 }, "병영 건설!")
+    elseif choice.id == "build_mage_tower" then
+        done = buildAt("mage_tower", "hasMageTower", "마법사 건물 건설(체력 800)! 마법사 생산", { 0.8, 0.55, 1 }, "마법사 건물!")
+    elseif choice.id == "build_royal_guard_post" then
+        done = buildAt("royal_guard_post", "hasRoyalGuardPost", "왕실 근위소 건설! 공중 유닛 소환", { 1.0, 0.85, 0.25 }, "왕실 근위소!")
+    elseif choice.id == "build_gm_tower" then
+        done = buildAt("gm_tower", "hasGrandMasterTower", "기사 타워 건설! 그랜드마스터 소환!", { 1, 0.8, 0.2 }, "기사 타워!")
+    elseif choice.id == "build_defense_tower" then
+        local spot = isBlue and World.blueDefenseSpot or World.redDefenseSpot
+        if not st.hasDefenseTower and hasValidSpot(spot) then
+            local hpMax = World.BUILDING_HP.defense_tower
+            table.insert(slots, { x = spot.x, y = spot.y, building = "defense_tower", hp = hpMax, maxHp = hpMax, spawnTimer = 0, spawnInterval = 1.0, isProducing = false, nextType = "Knight" })
+            st.hasDefenseTower = true
+            banner("방어 타워 건설! 사거리 안 적을 자동 사격합니다.", { 0.5, 1, 0.75 })
+            spawnPopup(spot.x, spot.y - 40, "방어 타워!", { 0.5, 1, 0.75 })
+            done = true
+        end
+    elseif choice.id == "griffin_skill_up" then
+        if st.hasRoyalGuardPost and st.griffinSkillCount < World.MAX_CLASS_SKILL_LEVEL then
+            st.griffinSkillCount = st.griffinSkillCount + 1
+            st.griffinBonusAtk = st.griffinBonusAtk + 6
+            st.griffinBonusRange = st.griffinBonusRange + 15
+            if st.griffinSkillCount >= 3 then
+                st.griffinAreaTargets = math.min(3, st.griffinAreaTargets + 1)
+            end
+            for _, u in ipairs(World.units) do
+                if u.team == team and u.type == "RoyalGriffin" and u.hp > 0 then
+                    u.atk = u.atk + 6
+                    u.range = (u.baseRange or 130) + st.griffinBonusRange
+                    u.areaTargets = math.min(3, st.griffinAreaTargets)
+                end
+            end
+            banner("공중 유닛 강화 (" .. st.griffinSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. ")! 공격+6 · 사거리+15", { 1.0, 0.88, 0.35 })
+            done = true
+        end
+    elseif choice.id == "unlock_archer" then
+        if st.hasBarracks and not st.archerUnlocked then
+            st.archerUnlocked = true
+            for _, slot in ipairs(slots) do
+                if slot.building == "barracks" and slot.hp > 0 then
+                    if countAliveUnitsForSlotAndType(slot, "Archer") < st.archerCap then
+                        local dir = isBlue and 1 or -1
+                        spawnUnit(team, "Archer", slot.x + dir * 45, slot.y + math.random(-18, 18), slot)
+                    end
+                end
+            end
+            banner("병영 궁수 소환(최대 2명)! 기사 정원과 분리되었습니다.", { 0.45, 1, 0.6 })
+            done = true
+        end
+    elseif choice.id == "knight_cap_plus" then
+        if st.knightCap < World.MAX_CAP_LIMIT then
+            st.knightCap = st.knightCap + 1
+            banner("전사 라인 정원 추가! (현재 " .. st.knightCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 0.4, 0.9, 1 })
+            done = true
+        end
+    elseif choice.id == "archer_cap_plus" then
+        if st.archerCap < World.MAX_CAP_LIMIT then
+            st.archerCap = st.archerCap + 1
+            banner("궁수 정원 추가! (현재 " .. st.archerCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 0.45, 1, 0.65 })
+            done = true
+        end
+    elseif choice.id == "tower_cap_plus" then
+        if st.mageCap < World.MAX_CAP_LIMIT then
+            st.mageCap = st.mageCap + 1
+            banner("타워 유닛 추가 증설! (현재 " .. st.mageCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 0.85, 0.6, 1 })
+            done = true
+        end
+    elseif choice.id == "select_mage_element" then
+        -- 플레이어는 속성 선택 모달로 넘어가고, 골드는 속성 확정 시 차감
+        if isBlue and not st.mageElement then UI.elementModalOpen = true end
+        return false
+    elseif choice.id == "upgrade_chosen_element_skill" then
+        if isBlue and st.mageElement and st.mageSkillCount < World.MAX_CLASS_SKILL_LEVEL then UI.elementSkillModalOpen = true end
+        return false
+    elseif choice.id == "knight_skill_def_atk" then
+        if st.knightSkillCount < World.MAX_CLASS_SKILL_LEVEL then
+            st.knightSkillCount = st.knightSkillCount + 1
+            st.knightBonusDef = st.knightBonusDef + 4
+            st.knightBonusAtk = st.knightBonusAtk + 5
+            for _, u in ipairs(World.units) do
+                if u.team == team and (u.line == "warrior" or u.line == "lancer") and u.hp > 0 then u.def = u.def + 4; u.atk = u.atk + 5 end
+            end
+            banner("근접 라인 강화 (" .. st.knightSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. ")! 방어 +4 · 공격 +5", { 0.75, 0.85, 1 })
+            done = true
+        end
+    elseif choice.id == "archer_skill_range_area" then
+        if (st.archerUnlocked or st.hasArchery) and st.archerSkillCount < World.MAX_CLASS_SKILL_LEVEL then
+            st.archerSkillCount = st.archerSkillCount + 1
+            st.archerRangeMult = st.archerRangeMult + 0.20
+            st.archerAreaMult = st.archerAreaMult + 0.35
+            st.archerBonusAtk = st.archerBonusAtk + 5
+            for _, u in ipairs(World.units) do
+                if u.team == team and u.type == "Archer" and u.hp > 0 then
+                    u.range = (u.baseRange or 135) * st.archerRangeMult
+                    u.atk = u.atk + 5
+                    u.areaTargets = 3
+                end
+            end
+            banner("궁수 스킬 강화 (" .. st.archerSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. ")!", { 0.55, 1, 0.65 })
+            done = true
+        end
+    elseif choice.id == "gm_skill_up" then
+        if st.gmSkillCount < World.MAX_CLASS_SKILL_LEVEL then
+            st.gmSkillCount = st.gmSkillCount + 1
+            st.gmBonusAtk = st.gmBonusAtk + 8
+            st.gmBonusDef = st.gmBonusDef + 4
+            for _, u in ipairs(World.units) do
+                if u.team == team and u.type == "GrandMaster" and u.hp > 0 then u.atk = u.atk + 8; u.def = u.def + 4 end
+            end
+            banner("그랜드마스터 스킬 강화 (" .. st.gmSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. ")!", { 1.0, 0.82, 0.2 })
+            done = true
+        end
+    elseif choice.id == "unlock_special1" or choice.id == "unlock_special2" or choice.id == "unlock_special3" then
+        local idx = choice.id:sub(-1)
+        local flagKey = "special" .. idx .. "Unlocked"
+        if not st[flagKey] then
+            st[flagKey] = true
+            spawnUnit(team, "Special" .. idx, basePos.x + fy * 120, basePos.y + math.random(-40, 40), nil)
+            if isBlue then
+                local sp = HeroRoster.getUnitSpec(Account.selectedHeroId, "Special" .. idx)
+                banner("[" .. sp.name .. "] 해금 및 즉시 출격! (" .. (sp.traitDesc or "") .. ")", sp.color)
+            end
+            done = true
+        end
+    elseif choice.id == "hero_aoe_skill" then
+        if st.heroSkillUpCount < World.MAX_HERO_SKILL_UP then
+            st.heroSkillUpCount = st.heroSkillUpCount + 1
+            st.heroBonusPower = st.heroBonusPower + 15
+            st.heroBonusRadius = math.min(110, st.heroBonusRadius + 15)
+            syncHeroStats()
+            if isBlue then
+                banner("영웅 광역 마법 강화 완료 (1/1)! 피해 " .. hero.aoePower .. " / 반경 " .. hero.aoeRadius, { 1, 0.65, 0.35 })
+            else
+                redHero.level = redHero.level + 1
+            end
+            done = true
+        end
+    end
+
+    if done then
+        if isBlue then
+            UI.drawBanner.timer = 2.2
+            SFX.play(choice.id:find("^build_") and "build" or "click")
+        end
+    end
+    return done
+end
+
+-- 카드 1장을 구매 시도 (AI·자동전투 공용). 성공 시 골드 차감 후 true
+local function tryBuyChoice(team, picked, pickSkillFn)
+    local st = getTeamState(team)
+    local goldKey = (team == "blue") and "blueGold" or "redGold"
+    local cost = getChoiceCost(picked.id)
+    if World[goldKey] < cost then return false end
+    local ok = false
+    if picked.id == "select_mage_element" then
+        if not st.mageElement then
+            local elems = { "fire", "ice", "wind" }
+            ok = applyMageElement(team, elems[math.random(1, #elems)])
+        end
+    elseif picked.id == "upgrade_chosen_element_skill" then
+        local cards = getElementDetailCards(st, st.mageElement or "fire")
+        if #cards > 0 then
+            local chosen = pickSkillFn and pickSkillFn(cards) or cards[math.random(1, #cards)]
+            ok = applyElementDetailSkill(team, chosen.id)
+        end
+    else
+        ok = applyChoice(team, picked)
+    end
+    if ok then World[goldKey] = World[goldKey] - cost end
+    return ok
+end
+
+local function performRedAiAction()
+    if World.redGold < 80 or (World.gamePhase ~= "prep" and World.gamePhase ~= "battle") then return end
+
+    -- 기본 건물이 갖춰진 중반 이후에는 고급 건물(왕실 근위소 / 기사 타워)을 위해 일정 확률로 저축
+    local redBld = countBuildings("red")
+    local wantSave = (redBld >= 2) and (not redState.kingUsed) and World.redGold < getChoiceCost("summon_king")
+    if wantSave and math.random(1, 100) <= 38 then
+        return
+    end
+
+    local list = generateThreeChoices("red", World.redGold)
+    if #list > 0 then
+        local smartChance = math.min(92, 45 + getEnemyTier() * 6 + ((World.opponent and World.opponent.strong) and 15 or 0))
+        local picked = list[math.random(1, #list)]
+        if math.random(1, 100) <= smartChance then
+            for _, c in ipairs(list) do
+                if c.recommended then picked = c; break end
+            end
+        end
+        tryBuyChoice("red", picked)
+    end
+end
+
+local function updateWorkerRespawnQueue(team, dt)
+    local queue = getWorkerQueue(team)
+    if not World.spawnEnabled or #queue == 0 then return end
+    queue[1] = queue[1] - dt
+    if queue[1] <= 0 then
+        table.remove(queue, 1)
+        local basePos = (team == "blue") and World.blueBasePos or World.redBasePos
+        table.insert(World.workers, {
+            team = team,
+            x = basePos.x + math.random(-15, 15),
+            y = basePos.y + math.random(-15, 15),
+            hp = 45,
+            maxHp = 45,
+            def = 0,
+            speed = 95,
+            slowTimer = 0,
+            burnTimer = 0,
+            burnDmg = 0,
+            state = "to_mine",
+            mineTimer = 0,
+            mineDuration = 1.5,
+            carryGold = false,
+            facing = (team == "blue") and 1 or -1,
+            animTimer = 0,
+            frame = 1
+        })
+        spawnPopup(basePos.x, basePos.y - 50, "일꾼 복귀!", { 0.6, 1, 0.7 })
+    end
+end
+
+local function updateSlowWorkerProduction(team, dt)
+    local alive = countAliveWorkers(team)
+    local queue = getWorkerQueue(team)
+    if not World.spawnEnabled or (alive + #queue) >= World.INITIAL_AUTO_WORKERS then return end
+
+    if team == "blue" then
+        World.blueWorkerProduceTimer = World.blueWorkerProduceTimer - dt
+        if World.blueWorkerProduceTimer <= 0 then
+            World.blueWorkerProduceTimer = World.WORKER_AUTO_PRODUCE_INTERVAL
+            if spawnWorker("blue", math.random(-15, 15), math.random(-15, 15)) then
+                spawnPopup(World.blueBasePos.x, World.blueBasePos.y - 55, "새 일꾼 생산!", { 0.95, 0.85, 0.3 })
+            end
+        end
+    else
+        World.redWorkerProduceTimer = World.redWorkerProduceTimer - dt
+        if World.redWorkerProduceTimer <= 0 then
+            World.redWorkerProduceTimer = World.WORKER_AUTO_PRODUCE_INTERVAL
+            spawnWorker("red", math.random(-15, 15), math.random(-15, 15))
+        end
+    end
+end
+
+-- 지형/장애물 이동 판정: 나무·바위 통과불가(공중 제외) / 덤불 속도 -15% / 강가 속도 -30%
+local function isBlockedByObstacle(nx, ny, entityRadius)
+    local r = entityRadius or 12
+    for _, tr in ipairs(World.trees) do
+        local dx, dy = nx - tr.x, ny - tr.y
+        if math.sqrt(dx * dx + dy * dy) < (20 + r) then
+            return true
+        end
+    end
+    for _, rk in ipairs(World.rocks) do
+        local dx, dy = nx - rk.x, ny - rk.y
+        if math.sqrt(dx * dx + dy * dy) < (18 + r) then
+            return true
+        end
+    end
+    for _, p in ipairs(World.ponds or {}) do
+        if nx > p.x - r and nx < p.x + p.w + r and ny > p.y - r and ny < p.y + p.h + r then
+            return true
+        end
+    end
+    for _, p in ipairs(World.cliffs or {}) do   -- 고원·절벽
+        if nx > p.x - r and nx < p.x + p.w + r and ny > p.y - r and ny < p.y + p.h + r then
+            return true
+        end
+    end
+    return false
+end
+
+local function getTerrainSpeedMult(x, y)
+    local mult = 1.0
+    for _, rv in ipairs(World.rivers) do
+        local dx, dy = x - rv.x, y - rv.y
+        if math.sqrt(dx * dx + dy * dy) <= 52 then
+            mult = math.min(mult, 0.70) -- 강가: 속도 -30%
+        end
+    end
+    for _, bs in ipairs(World.bushes) do
+        local dx, dy = x - bs.x, y - bs.y
+        if math.sqrt(dx * dx + dy * dy) <= 22 then
+            mult = math.min(mult, 0.85) -- 덤불: 속도 -15%
+        end
+    end
+    return mult
+end
+
+-- 상태이상 헬퍼: 더 강한 효과가 약한 효과에 덮어써지지 않도록 처리
+local function applySlow(target, duration, factor)
+    factor = factor or 0.55
+    if target.slowTimer and target.slowTimer > 0 and target.slowFactor then
+        factor = math.min(target.slowFactor, factor)
+    end
+    target.slowFactor = factor
+    target.slowTimer = math.max(target.slowTimer or 0, duration)
+end
+
+local function applyBurn(target, duration, dps)
+    if target.burnTimer and target.burnTimer > 0 and (target.burnDmg or 0) > dps then
+        -- 기존 화상이 더 강하면 피해량은 유지하고 지속시간만 갱신
+        target.burnTimer = math.max(target.burnTimer, duration)
+        return
+    end
+    target.burnDmg = dps
+    target.burnTimer = math.max(target.burnTimer or 0, duration)
+end
+
+-- 한 걸음 이동 (장애물 미끄러짐 + 측면 회피). 길찾기는 아래 moveTowards가 담당
+local function stepTowards(entity, tx, ty, dt)
+    local dx, dy = tx - entity.x, ty - entity.y
+    local dist = math.sqrt(dx * dx + dy * dy)
+    if dist < 6 then return true end
+
+    local slowFactor = (entity.slowTimer and entity.slowTimer > 0) and (entity.slowFactor or 0.55) or 1.0
+    local frenzyFactor = (entity.frenzyTimer and entity.frenzyTimer > 0) and 1.35 or 1.0
+    local terrainMult = (entity.isAir or entity.trait == "treant") and 1.0 or getTerrainSpeedMult(entity.x, entity.y)
+    local effectiveSpeed = math.max(12, entity.speed * slowFactor * frenzyFactor * terrainMult)
+    local ux, uy = dx / dist, dy / dist
+    local step = effectiveSpeed * dt
+    local nextX = entity.x + ux * step
+    local nextY = entity.y + uy * step
+
+    if entity.isAir or isBlockedByObstacle(entity.x, entity.y, 12) then
+        -- 공중 유닛, 또는 이미 장애물에 겹쳐 생성된 경우: 자유 이동으로 빠져나오기
+        entity.x = nextX
+        entity.y = nextY
+    elseif not isBlockedByObstacle(nextX, nextY, 12) then
+        entity.x = nextX
+        entity.y = nextY
+    elseif math.abs(ux) > 0.15 and not isBlockedByObstacle(nextX, entity.y, 12) then
+        entity.x = nextX
+    elseif math.abs(uy) > 0.15 and not isBlockedByObstacle(entity.x, nextY, 12) then
+        entity.y = nextY
+    else
+        -- 정면 장애물 우회: 목표 방향의 수직 벡터로 회피 이동
+        local sideA_x, sideA_y = entity.x - uy * step, entity.y + ux * step
+        local sideB_x, sideB_y = entity.x + uy * step, entity.y - ux * step
+        local aOk = sideA_y >= 110 and sideA_y <= World.mapH - 80 and not isBlockedByObstacle(sideA_x, sideA_y, 12)
+        local bOk = sideB_y >= 110 and sideB_y <= World.mapH - 80 and not isBlockedByObstacle(sideB_x, sideB_y, 12)
+        if aOk and bOk then
+            if distBetween(sideA_x, sideA_y, tx, ty) <= distBetween(sideB_x, sideB_y, tx, ty) then
+                entity.x, entity.y = sideA_x, sideA_y
+            else
+                entity.x, entity.y = sideB_x, sideB_y
+            end
+        elseif aOk then
+            entity.x, entity.y = sideA_x, sideA_y
+        elseif bOk then
+            entity.x, entity.y = sideB_x, sideB_y
+        end
+    end
+
+    if dx ~= 0 then entity.facing = (dx > 0) and 1 or -1 end
+    entity.movedT = 0.15   -- 이동 애니메이션 표시용
+    return false
+end
+
+-- 스프라이트 이펙트 / 투사체 생성 헬퍼
+spawnSpriteFx = function(kind, x, y, scale, dur, delay)
+    World.spriteFx = World.spriteFx or {}
+    table.insert(World.spriteFx, { kind = kind, x = x, y = y, scale = scale or 0.5, t = -(delay or 0), dur = dur or 0.6 })
+end
+local function spawnProjectile(kind, x1, y1, x2, y2, dur)
+    World.projectiles = World.projectiles or {}
+    table.insert(World.projectiles, { kind = kind, x1 = x1, y1 = y1, x2 = x2, y2 = y2, t = 0, dur = dur or 0.25 })
+end
+-- 타격감: 번쩍임 · 넉백 · 피해 숫자 · 화면 흔들림
+local function addDmgNum(x, y, v, red, big)
+    World.dmgNums = World.dmgNums or {}
+    if #World.dmgNums >= 70 then table.remove(World.dmgNums, 1) end
+    table.insert(World.dmgNums, { x = x + math.random(-8, 8), y = y, v = v, t = 0, red = red, big = big })
+end
+local function onHit(src, target, dmg, kind)
+    target.hitT = 0.14
+    if kind ~= "building" and src then
+        local dx, dy = target.x - src.x, target.y - src.y
+        local d = math.sqrt(dx * dx + dy * dy)
+        if d < 1 then d = 1 end
+        local melee = (src.range or 40) < 70
+        local kb = (src.trait == "siege") and 10 or (melee and 7 or 3)
+        local nx, ny = target.x + dx / d * kb, target.y + dy / d * kb * 0.6
+        if ny > 100 and ny < World.mapH - 40 and not isBlockedByObstacle(nx, ny, 10) then target.x, target.y = nx, ny end
+        if melee then spawnSpriteFx("explosion_small", target.x + math.random(-6, 6), target.y - 14, 0.24, 0.25) end
+    end
+    addDmgNum(target.x, target.y - 34, dmg, target.team == "blue", dmg >= 40)
+    if dmg >= 40 then World.shake = math.max(World.shake or 0, 3) end
+end
+
+-- 공격 모션 시작 (스프라이트 공격 애니메이션 + 목표 쪽으로 몸 돌리기)
+local function startAttackAnim(u, tx)
+    local dur = math.min(0.55, math.max(0.3, u.atkSpeed * 0.7))
+    u.atkAnimT, u.atkAnimDur = dur, dur
+    if tx and tx ~= u.x then u.facing = (tx > u.x) and 1 or -1 end
+end
+
+-- 내비게이션 그리드 생성 (전투 시작 시 · 맵 변경 시)
+buildNavGrid = function()
+    local obstacles = {}
+    for _, tr in ipairs(World.trees) do table.insert(obstacles, { x = tr.x, y = tr.y, r = 20 }) end
+    for _, rk in ipairs(World.rocks) do table.insert(obstacles, { x = rk.x, y = rk.y, r = 18 }) end
+    for _, p in ipairs(World.ponds or {}) do table.insert(obstacles, { x = p.x, y = p.y, w = p.w, h = p.h, rect = true }) end
+    for _, p in ipairs(World.cliffs or {}) do table.insert(obstacles, { x = p.x, y = p.y, w = p.w, h = p.h, rect = true }) end
+    Nav.build(obstacles, World.mapW, World.mapH, 110, World.mapH - 80)
+end
+
+Nav.budget = 0          -- 프레임당 A* 탐색 허용 횟수 (love.update에서 충전)
+Nav.BUDGET_PER_FRAME = 6
+
+-- 지능형 이동: 직선으로 갈 수 있으면 직진, 막혀 있으면 A* 경로를 따라 우회.
+-- 제자리에 끼면(0.5초간 거의 못 움직임) 경로를 강제로 다시 계산합니다.
+local function moveTowards(entity, tx, ty, dt)
+    if entity.isAir or not Nav.ready then
+        return stepTowards(entity, tx, ty, dt)
+    end
+    local dx, dy = tx - entity.x, ty - entity.y
+    if dx * dx + dy * dy < 36 then
+        entity.path = nil
+        return true
+    end
+
+    -- 끼임 감지
+    entity.stuckT = (entity.stuckT or 0) + dt
+    if entity.stuckT >= 0.5 then
+        local lx, ly = entity.lastX or entity.x + 100, entity.lastY or entity.y
+        local moved = distBetween(lx, ly, entity.x, entity.y)
+        local expected = (entity.speed or 60) * 0.5 * 0.2
+        if moved < math.max(3, expected) then
+            entity.forcePathT = 1.5       -- 1.5초 동안은 직진 판정 무시하고 경로 사용
+            entity.path = nil
+            entity.repathT = 0
+            entity.unstickSide = -(entity.unstickSide or 1)
+        end
+        entity.lastX, entity.lastY = entity.x, entity.y
+        entity.stuckT = 0
+    end
+    if entity.forcePathT and entity.forcePathT > 0 then entity.forcePathT = entity.forcePathT - dt end
+
+    local forced = entity.forcePathT and entity.forcePathT > 0
+    if not forced and Nav.lineClear(entity.x, entity.y, tx, ty) then
+        entity.path = nil
+        return stepTowards(entity, tx, ty, dt)
+    end
+
+    -- 경로 (재)계산: 없음 / 맵 변경 / 주기 만료 / 목표가 많이 움직임
+    entity.repathT = (entity.repathT or 0) - dt
+    local p = entity.path
+    local needPath = (not p) or entity.pathVer ~= Nav.version or entity.repathT <= 0
+        or (entity.pathGX and distBetween(entity.pathGX, entity.pathGY, tx, ty) > 48)
+    if needPath and Nav.budget > 0 then
+        Nav.budget = Nav.budget - 1
+        p = Nav.findPath(entity.x, entity.y, tx, ty)
+        entity.path = p
+        entity.pathIdx = 1
+        entity.pathVer = Nav.version
+        entity.pathGX, entity.pathGY = tx, ty
+        entity.repathT = 1.0 + math.random() * 0.6
+    end
+
+    if p and p[entity.pathIdx or 1] then
+        local i = entity.pathIdx or 1
+        -- 다음 웨이포인트가 바로 보이면 건너뛰기 (경로 단축)
+        if i < #p and Nav.lineClear(entity.x, entity.y, p[i + 1].x, p[i + 1].y) then i = i + 1 end
+        local wp = p[i]
+        if distBetween(entity.x, entity.y, wp.x, wp.y) < 8 then
+            if i >= #p then
+                -- 목표가 장애물 안이라 경로가 근처에서 끝난 경우: 도착 처리
+                if p.short then entity.path = nil; return true end
+                entity.path = nil
+                return stepTowards(entity, tx, ty, dt)
+            end
+            i = i + 1
+            wp = p[i]
+        end
+        entity.pathIdx = i
+        local arrived = stepTowards(entity, wp.x, wp.y, dt)
+        if dx ~= 0 then entity.facing = (dx > 0) and 1 or -1 end
+        return arrived and i >= #p and not p.short and distBetween(entity.x, entity.y, tx, ty) < 6
+    end
+
+    -- 경로를 못 찾았거나 이번 프레임 계산 예산 소진: 한 걸음 이동 + 끼임 시 옆으로 비켜서기
+    if forced and entity.unstickSide then
+        local len = math.sqrt(dx * dx + dy * dy)
+        local px, py = -dy / len * entity.unstickSide, dx / len * entity.unstickSide
+        local s = (entity.speed or 60) * dt
+        local nx, ny = entity.x + px * s, entity.y + py * s
+        if ny > 110 and ny < World.mapH - 80 and not isBlockedByObstacle(nx, ny, 12) then
+            entity.x, entity.y = nx, ny
+            return false
+        end
+    end
+    return stepTowards(entity, tx, ty, dt)
+end
+
+-- 가로형 맵에디터 함수들
+local function setDevMsg(text, sec)
+    DevEditor.msg = text
+    DevEditor.msgTimer = sec or 3.5
+end
+
+local function isTerrainDevTool(toolId)
+    return toolId == "tree" or toolId == "rock" or toolId == "bush" or toolId == "river"
+end
+
+local function snapDevCoord(x, y, isTerrain)
+    local minX = isTerrain and 0 or 36
+    local maxX = isTerrain and World.mapW or (World.mapW - 36)
+    local minY = isTerrain and 80 or 104
+    local maxY = isTerrain and World.mapH or (World.mapH - 28)
+    local sx = math.max(minX, math.min(maxX, x))
+    local sy = math.max(minY, math.min(maxY, y))
+    if DevEditor.snapToGrid then
+        local g = DevEditor.gridSize
+        sx = math.floor((sx + g / 2) / g) * g
+        sy = math.floor((sy + g / 2) / g) * g
+        sx = math.max(minX, math.min(maxX, sx))
+        sy = math.max(minY, math.min(maxY, sy))
+    end
+    return sx, sy
+end
+
+local function removeNearCoord(list, wx, wy, radius)
+    for i = #list, 1, -1 do
+        local dx = list[i].x - wx
+        local dy = list[i].y - wy
+        if math.sqrt(dx * dx + dy * dy) <= radius then
+            table.remove(list, i)
+            return true
+        end
+    end
+    return false
+end
+
+local function removeAnySlotOrObjectNear(wx, wy)
+    if removeNearCoord(World.blueSlots, wx, wy, 30) then
+        setDevMsg("아군 건물 슬롯 제거 완료", 2.2)
+        return true
+    end
+    if removeNearCoord(World.redSlots, wx, wy, 30) then
+        setDevMsg("적군 건물 슬롯 제거 완료", 2.2)
+        return true
+    end
+    -- 금광은 진영마다 반드시 1개 필요하므로 제거 대신 클릭 위치로 이동만 가능
+    if World.blueDefenseSpot and distBetween(wx, wy, World.blueDefenseSpot.x, World.blueDefenseSpot.y) <= 32 then
+        World.blueDefenseSpot = { x = 0, y = 0 }
+        setDevMsg("아군 방어탑 슬롯 제거 완료", 2.2)
+        return true
+    end
+    if World.redDefenseSpot and distBetween(wx, wy, World.redDefenseSpot.x, World.redDefenseSpot.y) <= 32 then
+        World.redDefenseSpot = { x = 0, y = 0 }
+        setDevMsg("적군 방어탑 슬롯 제거 완료", 2.2)
+        return true
+    end
+    if removeNearCoord(World.trees, wx, wy, 26) then
+        setDevMsg("나무 제거 완료", 2.0)
+        return true
+    end
+    if removeNearCoord(World.rocks, wx, wy, 24) then
+        setDevMsg("바위 제거 완료", 2.0)
+        return true
+    end
+    if removeNearCoord(World.bushes, wx, wy, 24) then
+        setDevMsg("덤불 제거 완료", 2.0)
+        return true
+    end
+    if removeNearCoord(World.rivers, wx, wy, 48) then
+        setDevMsg("강가 제거 완료", 2.0)
+        return true
+    end
+    return false
+end
+
+local function removeAllEditorItems()
+    World.blueSlots = {}
+    World.redSlots = {}
+    World.goldMineSpots = {}
+    World.blueDefenseSpot = { x = 0, y = 0 }
+    World.redDefenseSpot = { x = 0, y = 0 }
+    World.trees = {}
+    World.rocks = {}
+    World.bushes = {}
+    World.rivers = {}
+    setDevMsg("모든 슬롯 및 지형 오브젝트를 제거했습니다.", 3.0)
+end
+
+local function addSlotWithMax5AndReplaceLast(slotList, sx, sy, teamLabel)
+    if removeNearCoord(slotList, sx, sy, 18) then
+        setDevMsg(teamLabel .. " 건물 슬롯 제거 (" .. #slotList .. "/" .. DevEditor.requiredBlueSlots .. ")", 2.2)
+        return
+    end
+    if #slotList >= DevEditor.requiredBlueSlots then
+        table.remove(slotList, #slotList)
+        table.insert(slotList, { x = sx, y = sy, building = nil, hp = 0, maxHp = 0, spawnTimer = 0, spawnInterval = 3.0, isProducing = false, nextType = "Knight" })
+        setDevMsg(teamLabel .. " 슬롯 5개 제한: 마지막 슬롯 제거 후 새 위치에 생성 (" .. #slotList .. "/5)", 2.8)
+    else
+        table.insert(slotList, { x = sx, y = sy, building = nil, hp = 0, maxHp = 0, spawnTimer = 0, spawnInterval = 3.0, isProducing = false, nextType = "Knight" })
+        setDevMsg(teamLabel .. " 건물 슬롯 추가 (" .. #slotList .. "/" .. DevEditor.requiredBlueSlots .. ")", 2.2)
+    end
+end
+
+local function setBasePositionBySide(sx, sy)
+    if sx <= World.mapW / 2 then
+        World.blueBasePos = { x = sx, y = sy }
+        setDevMsg("아군 본성 위치 지정 완료 (" .. sx .. ", " .. sy .. ")", 2.2)
+    else
+        World.redBasePos = { x = sx, y = sy }
+        setDevMsg("적군 본성 위치 지정 완료 (" .. sx .. ", " .. sy .. ")", 2.2)
+    end
+end
+
+-- 금광: 맵 왼쪽 절반 클릭 = 아군 금광, 오른쪽 절반 = 적군 금광 (진영별 1개)
+local function setGoldMineSpotLimitedOne(sx, sy)
+    if sx <= World.mapW / 2 then
+        World.blueMinePos = { x = sx, y = sy }
+        setDevMsg("아군 금광 위치 지정 (" .. sx .. ", " .. sy .. ")", 2.2)
+    else
+        World.redMinePos = { x = sx, y = sy }
+        setDevMsg("적군 금광 위치 지정 (" .. sx .. ", " .. sy .. ")", 2.2)
+    end
+end
+
+local function hasCoordNear(list, wx, wy, radius)
+    for i = 1, #list do
+        local dx = list[i].x - wx
+        local dy = list[i].y - wy
+        if math.sqrt(dx * dx + dy * dy) <= radius then
+            return true
+        end
+    end
+    return false
+end
+
+local function applyDevToolAt(wx, wy, isDrag)
+    if DevEditor.removeMode then
+        if not removeAnySlotOrObjectNear(wx, wy) and not isDrag then
+            setDevMsg("해당 위치에 제거할 슬롯/오브젝트가 없습니다.", 2.0)
+        end
+        return
+    end
+
+    local tool = DevEditor.tools[DevEditor.toolIndex]
+    if not tool then return end
+    local sx, sy = snapDevCoord(wx, wy, isTerrainDevTool(tool.id))
+
+    if tool.id == "blue_slot" then
+        if not isDrag or not hasCoordNear(World.blueSlots, sx, sy, 18) then
+            addSlotWithMax5AndReplaceLast(World.blueSlots, sx, sy, "아군")
+        end
+    elseif tool.id == "red_slot" then
+        if not isDrag or not hasCoordNear(World.redSlots, sx, sy, 18) then
+            addSlotWithMax5AndReplaceLast(World.redSlots, sx, sy, "적군")
+        end
+    elseif tool.id == "base_pos" then
+        setBasePositionBySide(sx, sy)
+    elseif tool.id == "gold_mine" then
+        setGoldMineSpotLimitedOne(sx, sy)
+    elseif tool.id == "blue_def" then
+        World.blueDefenseSpot = { x = sx, y = sy }
+        setDevMsg("아군 방어탑 슬롯 배치 완료 (1/1)", 2.0)
+    elseif tool.id == "red_def" then
+        World.redDefenseSpot = { x = sx, y = sy }
+        setDevMsg("적군 방어탑 슬롯 배치 완료 (1/1)", 2.0)
+    elseif tool.id == "tree" then
+        if isDrag then
+            if not hasCoordNear(World.trees, sx, sy, 18) then table.insert(World.trees, { x = sx, y = sy }) end
+        elseif not removeNearCoord(World.trees, sx, sy, 18) then
+            table.insert(World.trees, { x = sx, y = sy })
+        end
+    elseif tool.id == "rock" then
+        if isDrag then
+            if not hasCoordNear(World.rocks, sx, sy, 16) then table.insert(World.rocks, { x = sx, y = sy }) end
+        elseif not removeNearCoord(World.rocks, sx, sy, 16) then
+            table.insert(World.rocks, { x = sx, y = sy })
+        end
+    elseif tool.id == "bush" then
+        if isDrag then
+            if not hasCoordNear(World.bushes, sx, sy, 16) then table.insert(World.bushes, { x = sx, y = sy }) end
+        elseif not removeNearCoord(World.bushes, sx, sy, 16) then
+            table.insert(World.bushes, { x = sx, y = sy })
+        end
+    elseif tool.id == "river" then
+        -- 같은 지점 중복 생성 방지(드래그로 연속 채우기 가능, 우클릭/제거모드로 삭제)
+        if not hasCoordNear(World.rivers, sx, sy, 20) then
+            local merged = hasCoordNear(World.rivers, sx, sy, 96)
+            table.insert(World.rivers, { x = sx, y = sy })
+            if merged then
+                setDevMsg("강가가 인접 강가와 하나로 병합되었습니다! (우클릭·제거모드로 삭제)", 2.2)
+            else
+                setDevMsg("강가 배치 (겹쳐 그리면 하나로 합쳐짐 · 속도 -30%)", 2.4)
+            end
+        end
+    end
+end
+
+local function eraseDevAt(wx, wy)
+    removeAnySlotOrObjectNear(wx, wy)
+end
+
+local function serializeXYList(list)
+    local parts = { "{" }
+    for _, item in ipairs(list) do
+        table.insert(parts, string.format("    { x = %d, y = %d },", math.floor(item.x), math.floor(item.y)))
+    end
+    table.insert(parts, "  }")
+    return table.concat(parts, "\n")
+end
+
+local function checkMapSaveRequirements()
+    local bSlots = #World.blueSlots
+    local rSlots = #World.redSlots
+    local bDef = hasValidSpot(World.blueDefenseSpot) and 1 or 0
+    local rDef = hasValidSpot(World.redDefenseSpot) and 1 or 0
+
+    if bSlots ~= DevEditor.requiredBlueSlots or rSlots ~= DevEditor.requiredRedSlots or bDef ~= DevEditor.requiredBlueDef or rDef ~= DevEditor.requiredRedDef then
+        return false, string.format(
+            "저장 불가! [아군건물 %d/5, 적군건물 %d/5, 아군방어탑 %d/1, 적군방어탑 %d/1] 조건이 필요합니다.",
+            bSlots, rSlots, bDef, rDef
+        )
+    end
+    return true, nil
+end
+
+local function sanitizeMapName(raw)
+    local cleaned = tostring(raw or ""):gsub("[\\/:*?\"<>|]", "_"):gsub("^%s+", ""):gsub("%s+$", "")
+    if cleaned == "" then return "custom_stage" end
+    return cleaned
+end
+
+local function openSaveMapModal()
+    local ok, errMsg = checkMapSaveRequirements()
+    if not ok then
+        setDevMsg(errMsg, 4.5)
+        return false
+    end
+
+    DevEditor.saveModalOpen = true
+    DevEditor.isPainting = false
+    DevEditor.isErasing = false
+    return true
+end
+
+local function confirmSaveMapWithName()
+    local okReq, errMsg = checkMapSaveRequirements()
+    if not okReq then
+        setDevMsg(errMsg, 4.5)
+        DevEditor.saveModalOpen = false
+        return false
+    end
+
+    local mapTitle = sanitizeMapName(DevEditor.mapNameInput)
+    DevEditor.lastSavedMapName = mapTitle
+    local namedFile = "map_" .. mapTitle .. ".lua"
+
+    local content = table.concat({
+        "return {",
+        string.format("  mapName = %q,", mapTitle),
+        string.format("  blueBasePos = { x = %d, y = %d },", math.floor(World.blueBasePos.x), math.floor(World.blueBasePos.y)),
+        string.format("  redBasePos = { x = %d, y = %d },", math.floor(World.redBasePos.x), math.floor(World.redBasePos.y)),
+        string.format("  blueDefenseSpot = { x = %d, y = %d },", math.floor(World.blueDefenseSpot.x), math.floor(World.blueDefenseSpot.y)),
+        string.format("  redDefenseSpot = { x = %d, y = %d },", math.floor(World.redDefenseSpot.x), math.floor(World.redDefenseSpot.y)),
+        string.format("  blueMinePos = { x = %d, y = %d },", math.floor(World.blueMinePos.x), math.floor(World.blueMinePos.y)),
+        string.format("  redMinePos = { x = %d, y = %d },", math.floor(World.redMinePos.x), math.floor(World.redMinePos.y)),
+        "  blueSlots = " .. serializeXYList(World.blueSlots) .. ",",
+        "  redSlots = " .. serializeXYList(World.redSlots) .. ",",
+        "  trees = " .. serializeXYList(World.trees) .. ",",
+        "  rocks = " .. serializeXYList(World.rocks) .. ",",
+        "  bushes = " .. serializeXYList(World.bushes) .. ",",
+        "  rivers = " .. serializeXYList(World.rivers),
+        "}"
+    }, "\n")
+
+    local okNamed = love.filesystem.write(namedFile, content)
+    local okCustom = love.filesystem.write(DevEditor.saveFile, content)
+    DevEditor.saveModalOpen = false
+
+    if okNamed or okCustom then
+        local saveDir = love.filesystem.getSaveDirectory() or ""
+        setDevMsg("[" .. mapTitle .. "] 저장 완료(" .. namedFile .. ") | 저장경로: " .. saveDir, 5.5)
+        return true
+    else
+        setDevMsg("저장 실패", 3.5)
+        return false
+    end
+end
+
+local function loadDevMap()
+    if applySavedMapToWorld() then
+        setDevMsg("불러오기 완료(" .. DevEditor.lastSavedMapName .. ")", 3.5)
+    else
+        setDevMsg("불러올 수 있는 저장 맵 파일이 없습니다.", 3.0)
+    end
+end
+
+local function getDevActionButtonRects()
+    local y, h = 10, 28
+    local gap = 8
+    local exitW, saveW, clearW, removeW = 108, 96, 96, 96
+    local exitX = World.winW - 12 - exitW
+    local saveX = exitX - gap - saveW
+    local clearX = saveX - gap - clearW
+    local removeX = clearX - gap - removeW
+    return {
+        remove = { x = removeX, y = y, w = removeW, h = h },
+        clear  = { x = clearX,  y = y, w = clearW,  h = h },
+        save   = { x = saveX,   y = y, w = saveW,   h = h },
+        exit   = { x = exitX,   y = y, w = exitW,   h = h }
+    }
+end
+
+local function getDevToolButtonRect(idx)
+    local count = math.max(1, #DevEditor.tools)
+    local marginX, gap = 12, 4
+    local usableW = World.winW - marginX * 2 - gap * (count - 1)
+    local bw = math.floor(usableW / count)
+    local bh = 26
+    local startX = marginX + (idx - 1) * (bw + gap)
+    return startX, 44, bw, bh
+end
+
+function love.load()
+    love.window.setTitle("Realm Blitz 모바일 - 인트로(세로) & 가로형 맵에디터/전장")
+    love.graphics.setDefaultFilter("nearest", "nearest")
+    loadKoreanFont()
+    Skin.load()
+    -- 새 UI 그림 (스킬 아이콘 · 보물 상자): art/ui/
+    local function uiImg(p)
+        if not love.filesystem.getInfo(p) then return nil end
+        local ok, im = pcall(love.graphics.newImage, p)
+        return ok and im or nil
+    end
+    Assets.ui = {
+        chestClosed = uiImg("art/ui/chest_closed.png"), chestOpen = uiImg("art/ui/chest_open.png"),
+        skill = { aoe = uiImg("art/ui/skill_aoe.png"), king = uiImg("art/ui/skill_king.png"), fire = uiImg("art/ui/skill_fire.png"),
+                  ice = uiImg("art/ui/skill_water.png"), wind = uiImg("art/ui/skill_wind.png"), none = uiImg("art/ui/skill_none.png") }
+    }
+    HeroInv.skillIcons = Assets.ui.skill
+
+    -- 이미지 로드: 실제 파일명(대소문자)과 정확히 일치해야 .love 패키지/안드로이드/맥에서도 로드됩니다.
+    local function loadImg(...)
+        for _, name in ipairs({ ... }) do
+            if love.filesystem.getInfo(name) then
+                local ok, img = pcall(love.graphics.newImage, name)
+                if ok then return img end
+            end
+        end
+        return nil
+    end
+    Assets.spriteSheet = loadImg("hero.png")
+    Assets.baseBlue = loadImg("base_Blue.png", "base_blue.png")
+    Assets.baseRed = loadImg("base_Red.png", "base_red.png")
+    Assets.mine = loadImg("mine.png")
+    Assets.treeImg = loadImg("Tree.png", "tree.png")
+    if Assets.treeImg then
+        local tw, th = Assets.treeImg:getDimensions()
+        if tw >= 500 and th >= 400 then Assets.treeQuad = love.graphics.newQuad(0, 0, tw / 4, th / 3, tw, th) end
+    end
+    Assets.rockImg = loadImg("rock.png")
+    Assets.bushImg = loadImg("bush.png")
+    Assets.towerBlueImg = loadImg("Tower_Blue.png", "tower_blue.png")
+    Assets.towerRedImg = loadImg("Tower_Red.png", "tower_red.png")
+    Assets.barracksBlueImg = loadImg("barracks_blue.png")
+    Assets.barracksRedImg = loadImg("barracks_red.png")
+    -- 일꾼: 전용 시트가 없으면 Pawn.png(6열 시트, 2번째 줄 = 이동)를 공용으로 쓰고 적군은 붉게 틴트
+    Assets.workerBlueImg = loadImg("worker_blue.png", "Pawn.png")
+    Assets.workerRedImg = loadImg("worker_red.png") or Assets.workerBlueImg
+    Assets.workerRedTint = not love.filesystem.getInfo("worker_red.png")
+    if Assets.workerBlueImg then
+        local iw, ih = Assets.workerBlueImg:getDimensions()
+        local fw = iw / 6
+        local rowY = (ih >= fw * 2) and fw or 0
+        for i = 0, 5 do table.insert(Assets.workerQuads, love.graphics.newQuad(i * fw, rowY, fw, fw, iw, ih)) end
+    end
+
+    -- 영웅별 아트셋 (art/hero_<id>/): 전투 시트(대기·이동·시전·사망 4줄), 초상화, 전신, 스킬 이펙트, 스킬 아이콘
+    Assets.heroArt = {}
+    for _, hid in ipairs(HeroRoster.ORDER) do
+        local dir = "art/hero_" .. hid .. "/"
+        local art = {
+            sheet = loadImg(dir .. "hero_" .. hid .. "_sheet.png"),
+            portrait = loadImg(dir .. "hero_" .. hid .. "_portrait.png"),
+            full = loadImg(dir .. "hero_" .. hid .. "_full.png"),
+            fx = loadImg(dir .. "fx_skill_" .. hid .. ".png"),
+            icon = loadImg(dir .. "icon_skill_" .. hid .. ".png")
+        }
+        if art.sheet then
+            local sw, sh = art.sheet:getDimensions()
+            local fw = sw / 6
+            art.rows = {}
+            for row = 0, math.floor(sh / fw) - 1 do
+                local q = {}
+                for c = 0, 5 do table.insert(q, love.graphics.newQuad(c * fw, row * fw, fw, fw, sw, sh)) end
+                art.rows[row + 1] = q   -- 1 대기 · 2 이동 · 3 시전 · 4 사망
+            end
+        end
+        if art.fx then
+            local fxw, fxh = art.fx:getDimensions()
+            art.fxFrames = {}
+            for c = 0, math.floor(fxw / fxh) - 1 do table.insert(art.fxFrames, love.graphics.newQuad(c * fxh, 0, fxh, fxh, fxw, fxh)) end
+        end
+        if art.full then art.full:setFilter("linear", "linear") end
+        if art.portrait then art.portrait:setFilter("linear", "nearest") end
+        Assets.heroArt[hid] = art
+    end
+
+    if Assets.spriteSheet then
+        local imgW, imgH = Assets.spriteSheet:getDimensions()
+        local cols = 6
+        local frameW = imgW / cols
+        local frameH = frameW
+        local runRowY = (imgH >= frameH * 2) and frameH or 0
+        for i = 0, cols - 1 do
+            table.insert(Assets.frames, love.graphics.newQuad(i * frameW, runRowY, frameW, frameH, imgW, imgH))
+        end
+    end
+
+    math.randomseed(42)
+    for x = 40, World.mapW - 40, 85 do
+        if x > 220 and x < World.mapW - 220 then
+            table.insert(World.trees, { x = x + math.random(-15, 15), y = 95 + math.random(-10, 15) })
+        end
+        table.insert(World.trees, { x = x + math.random(-15, 15), y = 665 + math.random(-15, 15) })
+    end
+    for i = 1, 12 do
+        local rx = math.random(400, World.mapW - 400)
+        local ry = (i % 2 == 0) and math.random(150, 250) or math.random(520, 610)
+        table.insert(World.rocks, { x = rx, y = ry })
+    end
+    for i = 1, 16 do
+        local bx = math.random(390, World.mapW - 390)
+        local by = (i % 2 == 0) and math.random(140, 290) or math.random(490, 620)
+        table.insert(World.bushes, { x = bx, y = by })
+    end
+    for i = 1, 35 do
+        table.insert(World.grassPatches, {
+            x = math.random(40, World.mapW - 40),
+            y = math.random(80, World.mapH - 40),
+            w = math.random(40, 100),
+            h = math.random(20, 45)
+        })
+    end
+
+    math.randomseed(os.time())
+    SaveSystem.load(Account)
+    Account.maxStage = math.max(Account.maxStage or 1, Account.stage or 1)
+    if Account.nextItemUid then HeroInv.nextItemUid = math.max(HeroInv.nextItemUid, Account.nextItemUid) end
+    HeroInv.init(Account)
+    MetaSys.init(Account)
+    MetaSys.checkDailyReset(Account)
+    LobbyUI.load()
+    LobbyUI.init(Account)
+    ArmyUI.load()
+    ArmyUI.init(Account)
+    SFX.init()
+    SFX.setEnabled(Account.soundEnabled)
+    TeamArt.shared()
+    resetGame("title")
+end
+
+function love.quit()
+    Account.nextItemUid = HeroInv.nextItemUid
+    SaveSystem.save(Account)
+    return false
+end
+
+-- 모바일: 앱이 백그라운드로 갈 때 저장
+function love.focus(focused)
+    if not focused then
+        Account.nextItemUid = HeroInv.nextItemUid
+        SaveSystem.save(Account)
+    end
+end
+
+function love.textinput(t)
+    if DevEditor.active and DevEditor.saveModalOpen then
+        if #DevEditor.mapNameInput < 24 then
+            DevEditor.mapNameInput = DevEditor.mapNameInput .. t
+        end
+    end
+end
+
+function love.keypressed(key)
+    if DevEditor.active then
+        if DevEditor.saveModalOpen then
+            if key == "backspace" then
+                DevEditor.mapNameInput = DevEditor.mapNameInput:sub(1, -2)
+            elseif key == "return" then
+                confirmSaveMapWithName()
+            elseif key == "escape" then
+                DevEditor.saveModalOpen = false
+            end
+            return
+        end
+
+        if key == "escape" then
+            exitLandscapeMapEditorToIntro()
+        elseif key == "g" then
+            DevEditor.snapToGrid = not DevEditor.snapToGrid
+            setDevMsg("그리드 스냅: " .. (DevEditor.snapToGrid and "ON" or "OFF"), 2.0)
+        elseif key == "s" then
+            openSaveMapModal()
+        elseif key == "l" then
+            loadDevMap()
+        end
+        return
+    end
+
+    if World.gamePhase == "title" then
+        if MetaSys.isOpen() then
+            MetaSys.keypressed(key)
+            return
+        end
+        if HeroInv.isOpen() then
+            HeroInv.keypressed(key)
+            return
+        end
+        if DevMenu.activeSubView then
+            if key == "escape" then DevMenu.activeSubView = nil end
+            return
+        end
+        if DevMenu.open then
+            if key == "escape" then DevMenu.open = false end
+            return
+        end
+        if UI.settingsModalOpen then
+            if key == "escape" then UI.settingsModalOpen = false end
+            return
+        end
+        if UI.matching then
+            if key == "escape" then UI.matching = nil end
+            return
+        end
+        if UI.armyMenuOpen then
+            if key == "escape" then UI.armyMenuOpen = false end
+            return
+        end
+        if key == "return" or key == "space" then
+            startMatching()
+        elseif key == "f10" then
+            DEV_MODE = not DEV_MODE
+        end
+        return
+    end
+
+    if UI.surrenderConfirmOpen then
+        if key == "escape" then
+            UI.surrenderConfirmOpen = false
+        end
+        return
+    end
+
+    if UI.choiceModalOpen or UI.elementModalOpen or UI.elementSkillModalOpen then
+        if key == "escape" then
+            UI.choiceModalOpen = false
+            UI.elementModalOpen = false
+            UI.elementSkillModalOpen = false
+            UI.currentChoices = {}
+        end
+        return
+    end
+
+    if World.gamePhase == "gameover" and (key == "return" or key == "space" or key == "escape") then
+        resetGame("title")
+        return
+    end
+
+    if key == "r" and World.gamePhase == "gameover" then
+        resetGame("title")
+    elseif key == "t" and (World.gamePhase == "prep" or World.gamePhase == "battle") then
+        UI.autoBattle = not UI.autoBattle
+        hero.targetingMode = false
+        UI.drawBanner.text = UI.autoBattle and "아군 자동 전투 ON — 건설·강화·영웅 이동/스킬 자동 진행" or "아군 자동 전투 OFF — 수동 조작 모드"
+        UI.drawBanner.color = UI.autoBattle and { 0.35, 1.0, 0.72 } or { 0.85, 0.90, 1.0 }
+        UI.drawBanner.timer = 2.2
+    elseif key == "q" and hero.skillTimer <= 0 and (World.gamePhase == "prep" or World.gamePhase == "battle") then
+        hero.targetingMode = not hero.targetingMode
+    elseif key == "escape" then
+        hero.targetingMode = false
+        hero.moveTarget = nil
+    end
+end
+
+-- 건설 카드 모달 하단 버튼 위치 (닫기 / 다시 뽑기)
+local function getChoiceModalButtons(withReroll)
+    local y, h = World.winH / 2 + 140, 54
+    if withReroll then
+        return { x = World.winW / 2 - 270, y = y, w = 250, h = h }, { x = World.winW / 2 + 20, y = y, w = 250, h = h }
+    end
+    return { x = World.winW / 2 - 125, y = y, w = 250, h = h }, nil
+end
+
+-- 게임 종료 화면 버튼 위치
+local function getGameOverButtons()
+    local gx, gy, gw = World.winW / 2 - 300, World.winH / 2 - 190, 600
+    local chest = { x = gx + 80, y = gy + 200, w = gw - 160, h = 60 }
+    local back = { x = gx + 110, y = gy + 280, w = gw - 220, h = 56 }
+    return chest, back
+end
+
+local function getCardRect(index)
+    -- 가로 화면: 카드 3장을 나란히
+    local cardW, cardH = 384, 230
+    local gap = 22
+    local totalW = cardW * 3 + gap * 2
+    local startX = (World.winW - totalW) / 2
+    return startX + (index - 1) * (cardW + gap), World.winH / 2 - cardH / 2 + 4, cardW, cardH
+end
+
+local function triggerAreaMagicAt(caster, team, targetX, targetY)
+    caster.skillTimer = caster.skillCd
+    caster.castTimer = 0.6
+    caster.facing = (targetX >= caster.x) and 1 or -1
+    if team == "blue" then
+        MetaSys.recordEvent(Account, "heroSkills", 1)
+    end
+    local heroId = (team == "blue") and (Account.selectedHeroId or "human") or (World.redHeroId or "human")
+    local hDef = HeroRoster.getHero(heroId)
+    local sType = hDef.skillType or "smite"
+
+    local effPower = caster.aoePower
+    local effRadius = caster.aoeRadius
+    if sType == "warcry" then
+        effPower = math.floor(caster.aoePower * 0.96)
+    elseif sType == "starfall" then
+        effPower = math.floor(caster.aoePower * 0.85)
+        effRadius = caster.aoeRadius + 25
+    elseif sType == "barrage" then
+        effPower = math.floor(caster.aoePower * 1.22)
+        effRadius = math.max(85, caster.aoeRadius - 10)
+    elseif sType == "raise" then
+        effPower = math.floor(caster.aoePower * 0.68)
+    end
+
+    for _, u in ipairs(World.units) do
+        if u.team ~= team and u.hp > 0 then
+            local dx, dy = u.x - targetX, u.y - targetY
+            if math.sqrt(dx * dx + dy * dy) <= effRadius then
+                local dealtA = math.max(5, effPower - u.def)
+                u.hp = u.hp - dealtA
+                onHit({ x = targetX, y = targetY, range = 30 }, u, dealtA, "unit")
+                if sType == "starfall" then
+                    applySlow(u, 3.5, 0.55)
+                end
+            end
+        elseif u.team == team and u.hp > 0 and sType == "warcry" then
+            local dx, dy = u.x - targetX, u.y - targetY
+            if math.sqrt(dx * dx + dy * dy) <= effRadius + 40 then
+                u.frenzyTimer = math.max(u.frenzyTimer or 0, 6.0)
+            end
+        end
+    end
+    for _, w in ipairs(World.workers) do
+        if w.team ~= team and isWorkerAttackable(w) then
+            local dx, dy = w.x - targetX, w.y - targetY
+            if math.sqrt(dx * dx + dy * dy) <= effRadius then
+                w.hp = w.hp - math.max(5, effPower - (w.def or 0))
+            end
+        end
+    end
+
+    -- 종족 영웅 고유 부가 효과
+    if sType == "barrage" then
+        local mySlots = (team == "blue") and World.blueSlots or World.redSlots
+        for _, sl in ipairs(mySlots) do
+            if sl.building and sl.hp > 0 and sl.hp < sl.maxHp then
+                sl.hp = math.min(sl.maxHp, sl.hp + 60)
+            end
+        end
+        if team == "blue" then World.blueBaseHp = math.min(baseMax("blue"), World.blueBaseHp + 60)
+        else World.redBaseHp = math.min(baseMax("red"), World.redBaseHp + 60) end
+    elseif sType == "raise" then
+        -- 소환 해골은 팀당 최대 4기 · 25초 후 소멸 (정원 밖 무한 누적 방지)
+        local alive = 0
+        for _, u in ipairs(World.units) do
+            if u.team == team and u.isSummon and u.hp > 0 then alive = alive + 1 end
+        end
+        for i = 1, math.min(2, 4 - alive) do
+            spawnUnit(team, "Knight", targetX + math.random(-28, 28), targetY + math.random(-24, 24), nil, true)
+            World.units[#World.units].lifeTimer = 25
+        end
+    end
+    if team == "blue" then SFX.play("skill") end
+    spawnSpriteFx("explosion", targetX, targetY - 10, effRadius / 70, 0.7)
+    spawnSpriteFx("explosion_small", targetX - effRadius * 0.4, targetY, effRadius / 140, 0.5, 0.08)
+    spawnSpriteFx("explosion_small", targetX + effRadius * 0.4, targetY - 6, effRadius / 140, 0.5, 0.14)
+    World.shake = math.max(World.shake or 0, 9)
+    World.hitstop = 0.06
+    SFX.play("boom", 0.15)
+
+    local fxCol = (team == "blue") and hDef.color or { 0.9, 0.25, 0.85 }
+    local art = Assets.heroArt and Assets.heroArt[heroId]
+    if art and art.fx and art.fxFrames and #art.fxFrames > 0 then
+        -- 스프라이트 스킬 이펙트 (정사각 프레임 · 착탄점 = 가로 50%, 세로 65% · 마법진 반경 ≈ 프레임의 31%)
+        table.insert(World.areaEffects, {
+            x = targetX, y = targetY, radius = effRadius, color = fxCol,
+            timer = 0.85, maxTimer = 0.85,
+            sprite = art.fx, frames = art.fxFrames, enemyTint = (team == "red")
+        })
+    else
+        table.insert(World.areaEffects, {
+            x = targetX, y = targetY, radius = effRadius,
+            color = fxCol,
+            timer = 0.45, maxTimer = 0.45
+        })
+    end
+    spawnPopup(targetX, targetY - 25, hDef.skillName .. " -" .. effPower, fxCol)
+end
+
+-- ───────── v0.13 스킬 덱 (전투) ─────────
+-- 적이 가장 많이 모인 곳 (반경 안 적 수가 최대인 적 유닛)
+local function enemyCluster(team, radius)
+    local best, bestN = nil, 0
+    local r2 = radius * radius
+    for _, u in ipairs(World.units) do
+        if u.team ~= team and u.hp > 0 then
+            local n = 0
+            for _, v in ipairs(World.units) do
+                if v.team == u.team and v.hp > 0 then
+                    local dx, dy = v.x - u.x, v.y - u.y
+                    if dx * dx + dy * dy <= r2 then n = n + 1 end
+                end
+            end
+            if n > bestN then best, bestN = u, n end
+        end
+    end
+    return best, bestN
+end
+
+local function hitEnemiesIn(team, x, y, radius, dmg, slowDur, slowFactor)
+    local n = 0
+    local r2 = radius * radius
+    for _, u in ipairs(World.units) do
+        if u.team ~= team and u.hp > 0 then
+            local dx, dy = u.x - x, u.y - y
+            if dx * dx + dy * dy <= r2 then
+                if dmg > 0 then
+                    local d = math.max(5, dmg - (u.def or 0))
+                    u.hp = u.hp - d
+                    onHit({ x = x, y = y, range = 30 }, u, d, "unit")
+                end
+                if slowDur then applySlow(u, slowDur, slowFactor) end
+                n = n + 1
+            end
+        end
+    end
+    return n
+end
+
+local function castDeckSkill(team, id)
+    local sd = ArmyUI.skillById(id)
+    if not sd or sd.cd <= 0 then return false end
+    World.deckCd = World.deckCd or {}
+    if (World.deckCd[id] or 0) > 0 then return false end
+    if id == "heal" then
+        local n = 0
+        for _, u in ipairs(World.units) do
+            if u.team == team and u.hp > 0 and u.hp < u.maxHp then
+                local h = math.floor(u.maxHp * 0.3)
+                u.hp = math.min(u.maxHp, u.hp + h)
+                spawnPopup(u.x, u.y - 40, "+" .. h, { 0.4, 1, 0.5 })
+                n = n + 1
+            end
+        end
+        if n == 0 then return false end
+    elseif id == "warcry" then
+        local n = 0
+        for _, u in ipairs(World.units) do
+            if u.team == team and u.hp > 0 then
+                u.frenzyTimer = math.max(u.frenzyTimer or 0, 8.0)
+                n = n + 1
+            end
+        end
+        if n == 0 then return false end
+        for _, u in ipairs(World.units) do
+            if u.team == team and u.hp > 0 and math.random() < 0.3 then spawnPopup(u.x, u.y - 44, "우와!", { 1, 0.6, 0.3 }) end
+        end
+    else
+        local target = enemyCluster(team, 120)
+        if not target then return false end
+        local tx, ty = target.x, target.y
+        if id == "meteor" then
+            hitEnemiesIn(team, tx, ty, 120, 140)
+            spawnSpriteFx("explosion", tx, ty - 10, 1.8, 0.7)
+            spawnSpriteFx("explosion_small", tx - 50, ty, 0.9, 0.5, 0.1)
+            World.shake = math.max(World.shake or 0, 10)
+            World.hitstop = 0.06
+            SFX.play("boom", 0.1)
+        elseif id == "freeze" then
+            hitEnemiesIn(team, tx, ty, 140, 10, 3.0, 0.05)
+            table.insert(World.areaEffects, { x = tx, y = ty, radius = 140, color = { 0.55, 0.88, 1.0 }, timer = 0.9, maxTimer = 0.9 })
+        elseif id == "trap" then
+            hitEnemiesIn(team, tx, ty, 110, 70, 4.0, 0.4)
+            table.insert(World.areaEffects, { x = tx, y = ty, radius = 110, color = { 0.80, 0.62, 0.40 }, timer = 0.8, maxTimer = 0.8 })
+            spawnSpriteFx("explosion_small", tx, ty, 1.0, 0.4)
+        elseif id == "lightning" then
+            local px, py = tx, ty - 320
+            local stamp = math.random(1, 999999)
+            for k = 1, 6 do
+                local best, bd = nil, 999999
+                for _, u in ipairs(World.units) do
+                    if u.team ~= team and u.hp > 0 and u.chainStamp ~= stamp then
+                        local dx, dy = u.x - px, u.y - py
+                        local d2 = dx * dx + dy * dy
+                        if d2 < bd then best, bd = u, d2 end
+                    end
+                end
+                if not best then break end
+                best.chainStamp = stamp
+                local d = math.max(5, 75 - (best.def or 0))
+                best.hp = best.hp - d
+                onHit({ x = px, y = py, range = 200 }, best, d, "unit")
+                table.insert(World.attackLines, { x1 = px, y1 = py, x2 = best.x, y2 = best.y - 20, color = { 1, 0.95, 0.55 }, timer = 0.32 })
+                px, py = best.x, best.y - 20
+            end
+            World.shake = math.max(World.shake or 0, 6)
+        end
+    end
+    World.deckCd[id] = sd.cd
+    if team == "blue" then
+        SFX.play("skill")
+        UI.drawBanner.text = "[" .. sd.name .. "] 발동!"
+        UI.drawBanner.color = { 1, 0.85, 0.4 }
+        UI.drawBanner.timer = 1.6
+    end
+    return true
+end
+
+local function isInsideRect(px, py, rx, ry, rw, rh)
+    return px >= rx and px <= rx + rw and py >= ry and py <= ry + rh
+end
+
+local function getSurrenderChoiceRects()
+    local boxW, boxH = 420, 210
+    local bx = (World.winW - boxW) / 2
+    local by = (World.winH - boxH) / 2
+    local btnW, btnH, gap = 165, 50, 24
+    local totalBtnW = btnW * 2 + gap
+    local startBtnX = bx + (boxW - totalBtnW) / 2
+    local btnY = by + boxH - 76
+    return
+        bx, by, boxW, boxH,
+        startBtnX, btnY, btnW, btnH,
+        startBtnX + btnW + gap, btnY, btnW, btnH
+end
+
+local function getDevMenuItemRect(idx)
+    local mw, mh = 360, 440
+    local mx = (PortraitW - mw) / 2
+    local my = (PortraitH - mh) / 2
+    local bw, bh, gap = 312, 42, 8
+    local bx = mx + (mw - bw) / 2
+    local by = my + 68 + (idx - 1) * (bh + gap)
+    return bx, by, bw, bh, mx, my, mw, mh
+end
+
+local function handleDevSubViewClick(x, y)
+    if isInsideRect(x, y, 220, 620, 280, 44) then
+        if DevMenu.activeSubView == "ai" then
+            Account.aiLevel = Account.aiLevel + 1
+        elseif DevMenu.activeSubView == "google" then
+            Account.googleStoreLinked = not Account.googleStoreLinked
+        elseif DevMenu.activeSubView == "apple" then
+            Account.appleStoreLinked = not Account.appleStoreLinked
+        end
+        return
+    end
+    if isInsideRect(x, y, 220, 678, 280, 44) then
+        DevMenu.activeSubView = nil
+        return
+    end
+end
+
+local function handleDevMenuClick(x, y)
+    if DevMenu.activeSubView then
+        handleDevSubViewClick(x, y)
+        return
+    end
+
+    local _, _, _, _, mx, my, mw, mh = getDevMenuItemRect(1)
+    for i, item in ipairs(DevMenu.items) do
+        local bx, by, bw, bh = getDevMenuItemRect(i)
+        if isInsideRect(x, y, bx, by, bw, bh) then
+            if item.id == "editor" then
+                enterLandscapeMapEditor()
+            else
+                DevMenu.activeSubView = item.id
+            end
+            return
+        end
+    end
+
+    if isInsideRect(x, y, mx + 90, my + mh - 54, 180, 38) then
+        DevMenu.open = false
+    end
+end
+
+local function handleSaveMapModalClick(x, y)
+    local mw, mh = 440, 220
+    local mx = (World.winW - mw) / 2
+    local my = (World.winH - mh) / 2
+    if isInsideRect(x, y, mx + 44, my + 148, 160, 44) then
+        confirmSaveMapWithName()
+        return
+    end
+    if isInsideRect(x, y, mx + 236, my + 148, 160, 44) then
+        DevEditor.saveModalOpen = false
+        return
+    end
+end
+
+local function handleLandscapeEditorClick(x, y, button)
+    if DevEditor.saveModalOpen then
+        if button == 1 then handleSaveMapModalClick(x, y) end
+        return
+    end
+
+    -- 상단 우측 액션 버튼 (제거 모드 토글, 모두 제거, 맵 저장, 에디터 나가기)
+    local actionBtns = getDevActionButtonRects()
+    if isInsideRect(x, y, actionBtns.save.x, actionBtns.save.y, actionBtns.save.w, actionBtns.save.h) then
+        openSaveMapModal()
+        return
+    end
+    if isInsideRect(x, y, actionBtns.exit.x, actionBtns.exit.y, actionBtns.exit.w, actionBtns.exit.h) then
+        exitLandscapeMapEditorToIntro()
+        return
+    end
+    if isInsideRect(x, y, actionBtns.remove.x, actionBtns.remove.y, actionBtns.remove.w, actionBtns.remove.h) then
+        DevEditor.removeMode = not DevEditor.removeMode
+        setDevMsg(DevEditor.removeMode and "제거 모드 ON — 슬롯/오브젝트를 클릭해 제거하세요." or "제거 모드 OFF", 2.4)
+        return
+    end
+    if isInsideRect(x, y, actionBtns.clear.x, actionBtns.clear.y, actionBtns.clear.w, actionBtns.clear.h) then
+        removeAllEditorItems()
+        return
+    end
+
+    -- 도구 버튼 선택
+    for i = 1, #DevEditor.tools do
+        local bx, by, bw, bh = getDevToolButtonRect(i)
+        if isInsideRect(x, y, bx, by, bw, bh) then
+            DevEditor.removeMode = false
+            DevEditor.toolIndex = i
+            setDevMsg("선택 도구: " .. DevEditor.tools[i].label, 2.0)
+            return
+        end
+    end
+
+    if y > 76 then
+        local wx, wy = x + World.camX, y
+        if button == 1 then
+            DevEditor.isPainting = true
+            applyDevToolAt(wx, wy)
+        elseif button == 2 then
+            DevEditor.isErasing = true
+            eraseDevAt(wx, wy)
+        end
+    end
+end
+
+-- v0.13 하단 내비게이션 이동 (상점 · 군대 · 전투 · 퀘스트 · 랭킹)
+local function openLobbyNav(nav)
+    if nav == "army" then
+        ArmyUI.openScreen("units", Account)
+    elseif nav == "shop" or nav == "quest" or nav == "ranking" then
+        MetaSys.open(nav, Account)
+    end
+end
+
+local function handleTitleClick(x, y, button)
+    if DevMenu.open then
+        if button == 1 then handleDevMenuClick(x, y) end
+        return
+    end
+    if button ~= 1 then return end
+
+    if UI.settingsModalOpen then
+        -- 캐릭터(왕) 색상: ◀ 이전 / ▶ 또는 줄 클릭 = 다음
+        if isInsideRect(x, y, SETTINGS.prev.x, SETTINGS.prev.y, SETTINGS.prev.w, SETTINGS.prev.h) then
+            Account.playerColor = TeamArt.nextColor(Account.playerColor or "Blue", -1)
+            refreshTeamColors()
+            return
+        end
+        local R = SETTINGS.charRow
+        if isInsideRect(x, y, R.x, R.y, R.w, R.h) then
+            Account.playerColor = TeamArt.nextColor(Account.playerColor or "Blue", 1)
+            refreshTeamColors()
+            return
+        end
+        if isInsideRect(x, y, 140, 474, 440, 56) then
+            Account.loggedIn = not Account.loggedIn
+            Account.provider = Account.loggedIn and "구글/애플 연동 계정" or "로그아웃 상태 (재로그인 필요)"
+            return
+        end
+        if isInsideRect(x, y, 140, 544, 440, 56) then
+            Account.graphicsQuality = (Account.graphicsQuality == "사각화(블록)") and "고대비 사각화" or "사각화(블록)"
+            return
+        end
+        if isInsideRect(x, y, 140, 614, 440, 56) then
+            Account.soundEnabled = not Account.soundEnabled
+            SFX.setEnabled(Account.soundEnabled)
+            return
+        end
+        if isInsideRect(x, y, 220, 700, 280, 52) then
+            UI.settingsModalOpen = false
+            return
+        end
+        return
+    end
+
+    -- v0.13 프로필 팝업이 열려 있으면 팝업이 먼저 받음
+    if LobbyUI.isOpen() then
+        LobbyUI.profileClick(Account, x, y)
+        return
+    end
+
+    local hc = UI.introHeroCard
+    if isInsideRect(x, y, hc.x, hc.y, hc.w, hc.h) then
+        LobbyUI.openProfile("player")
+        return
+    end
+
+    local sb = UI.settingsBtn
+    if isInsideRect(x, y, sb.x, sb.y, sb.w, sb.h) then
+        LobbyUI.openProfile("settings")
+        return
+    end
+
+    if LobbyUI.gaugeClick(Account, x, y) then return end
+
+    local cb = UI.introChestBtn
+    if isInsideRect(x, y, cb.x - 8, cb.y, cb.w + 16, cb.h + 26) then
+        if (Account.pendingChests or 0) > 0 then
+            HeroInv.openScreen("chest", Account)
+        else
+            LobbyUI.toast((LobbyUI.CHEST_WINS - (Account.chestWins or 0)) .. "번 더 이기면 보물 상자를 받아요")
+        end
+        return
+    end
+
+    local devB = UI.introDevBtn
+    if DEV_MODE and isInsideRect(x, y, devB.x, devB.y, devB.w, devB.h) then
+        DevMenu.open = true
+        DevMenu.activeSubView = nil
+        return
+    end
+
+    local dep = UI.deployBtn
+    if isInsideRect(x, y, dep.x, dep.y, dep.w, dep.h) then
+        startMatching()
+        return
+    end
+
+    -- 하단 아이콘 내비게이션
+    local nav = LobbyUI.navClick(x, y)
+    if nav then openLobbyNav(nav) end
+end
+
+local function toggleAutoBattle()
+    UI.autoBattle = not UI.autoBattle
+    hero.targetingMode = false
+    hero.moveTarget = nil
+    UI.drawBanner.text = UI.autoBattle and "아군 자동 전투 ON — 건설·강화·영웅 이동/스킬 자동 진행" or "아군 자동 전투 OFF — 수동 조작 모드"
+    UI.drawBanner.color = UI.autoBattle and { 0.35, 1.0, 0.72 } or { 0.85, 0.90, 1.0 }
+    UI.drawBanner.timer = 2.2
+end
+
+local function showBanner(text, color, sec)
+    UI.drawBanner.text = text
+    UI.drawBanner.color = color or { 1, 1, 1 }
+    UI.drawBanner.timer = sec or 2.2
+end
+
+function love.mousepressed(x, y, button)
+    if button ~= 1 and button ~= 2 then return end
+
+    if World.gamePhase == "title" and not DevEditor.active then
+        local sx = love.graphics.getWidth() / PortraitW
+        local sy = love.graphics.getHeight() / PortraitH
+        if UI.matching then
+            -- 매칭 중에는 취소 버튼만
+            local vx, vy = x / sx, y / sy
+            local mcb = UI.matchCancelBtn
+            if not UI.matching.found and isInsideRect(vx, vy, mcb.x, mcb.y, mcb.w, mcb.h) then UI.matching = nil; SFX.play("click") end
+            return
+        end
+        if MetaSys.isOpen() then
+            MetaSys.mousepressed(x / sx, y / sy, button, Account, HeroInv)
+        elseif ArmyUI.isOpen() then
+            if button == 1 then
+                local nav = ArmyUI.mousepressed(x / sx, y / sy, Account)
+                if nav and nav ~= "battle" then openLobbyNav(nav) end
+            end
+        elseif HeroInv.isOpen() then
+            HeroInv.mousepressed(x / sx, y / sy, button, Account)
+        else
+            handleTitleClick(x / sx, y / sy, button)
+        end
+        if button == 1 then SFX.play("click") end
+        Account.nextItemUid = HeroInv.nextItemUid
+        SaveSystem.markDirty()
+        return
+    end
+
+    -- 가로 화면 좌표 → 가상 1280x720 좌표
+    x, y = Screen.toVirtual(x, y)
+
+    if DevEditor.active then
+        handleLandscapeEditorClick(x, y, button)
+        return
+    end
+
+    if World.gamePhase == "gameover" then
+        if button == 1 and LobbyUI.resultClick(x, y) == "continue" then
+            resetGame("title")
+        end
+        return
+    end
+    if World.gamePhase == "dying" then return end
+    if World.paused then
+        local r1, r2 = UI.pauseResumeBtn, UI.pauseQuitBtn
+        if isInsideRect(x, y, r1.x, r1.y, r1.w, r1.h) then World.paused = false
+        elseif isInsideRect(x, y, r2.x, r2.y, r2.w, r2.h) then World.paused = false; openSurrenderConfirm() end
+        return
+    end
+    if button == 2 then
+        hero.moveTarget = nil
+        return
+    end
+
+    if UI.surrenderConfirmOpen then
+        local _, _, _, _, yesX, yesY, yesW, yesH, noX, noY, noW, noH = getSurrenderChoiceRects()
+        if isInsideRect(x, y, yesX, yesY, yesW, yesH) then
+            resetGame("title")
+            return
+        elseif isInsideRect(x, y, noX, noY, noW, noH) then
+            UI.surrenderConfirmOpen = false
+            return
+        end
+        return
+    end
+
+    if not anyModalOpen() then
+        if isInsideRect(x, y, UI.autoBattleBtn.x, UI.autoBattleBtn.y, UI.autoBattleBtn.w, UI.autoBattleBtn.h) then
+            toggleAutoBattle()
+            return
+        end
+
+        -- 일시정지 · 이모트
+        local pb, eb = UI.pauseBtn, UI.emoteBtn
+        if isInsideRect(x, y, pb.x, pb.y, pb.w, pb.h) then
+            World.paused = true
+            UI.emoteOpen = false
+            return
+        end
+        if isInsideRect(x, y, eb.x, eb.y, eb.w, eb.h) then
+            UI.emoteOpen = not UI.emoteOpen
+            return
+        end
+        if UI.emoteOpen then
+            for i, txt in ipairs(EMOTES) do
+                local ex = eb.x - 10 - (#EMOTES - i + 1) * 104
+                if isInsideRect(x, y, ex, eb.y + 2, 98, 44) then
+                    World.myEmote = { text = txt, t = 2.5 }
+                    UI.emoteOpen = false
+                    if math.random() < 0.6 then
+                        World.oppEmote = { text = EMOTE_REPLY[math.random(1, #EMOTE_REPLY)], t = 2.5 + 0.8 + math.random() * 1.5 }
+                    end
+                    SFX.play("click")
+                    return
+                end
+            end
+            UI.emoteOpen = false
+        end
+
+        -- 덱 스킬 (육각형 버튼)
+        for i, sid in ipairs(World.deck or {}) do
+            local cx, cy = deckSlotPos(i)
+            local dx, dy = x - cx, y - cy
+            if dx * dx + dy * dy <= 48 * 48 then
+                if sid == "aoe" then
+                    if hero.skillTimer <= 0 then hero.targetingMode = not hero.targetingMode
+                    else showBanner("[광역 마법] 재사용 대기 중 (" .. math.ceil(hero.skillTimer) .. "초)", { 1, 0.8, 0.5 }, 1.2) end
+                elseif sid == "king" then
+                    if not findKing("blue") then showBanner("왕이 전장에 없습니다 (왕 해금 카드로 소환)", { 1, 0.8, 0.5 }, 1.5)
+                    elseif not useKingCharge("blue") then showBanner("[왕의 돌격] 재사용 대기 중 (" .. math.ceil(blueState.kingChargeTimer) .. "초)", { 1, 0.8, 0.5 }, 1.5) end
+                else
+                    local sd = ArmyUI.skillById(sid)
+                    local rem = 0
+                    if World.deckCd and World.deckCd[sid] then rem = World.deckCd[sid] end
+                    if rem > 0 then showBanner("[" .. sd.name .. "] 재사용 대기 중 (" .. math.ceil(rem) .. "초)", { 1, 0.8, 0.5 }, 1.2)
+                    elseif not castDeckSkill("blue", sid) then showBanner("[" .. sd.name .. "] 사용할 대상이 없습니다", { 1, 0.7, 0.5 }, 1.2) end
+                end
+                return
+            end
+        end
+    end
+
+    if UI.elementSkillModalOpen then
+        local cards = getElementDetailCards(blueState, blueState.mageElement or "fire")
+        for i, card in ipairs(cards) do
+            local cx, cy, cw, ch = getCardRect(i)
+            if isInsideRect(x, y, cx, cy, cw, ch) then
+                local cost = getChoiceCost("upgrade_chosen_element_skill")
+                if World.blueGold < cost then
+                    showBanner("골드가 부족합니다! (필요 " .. cost .. "G)", { 1, 0.45, 0.45 })
+                    return
+                end
+                UI.elementSkillModalOpen = false
+                if applyElementDetailSkill("blue", card.id) then
+                    World.blueGold = World.blueGold - cost
+                    UI.pendingChoices = nil
+                    SFX.play("click")
+                end
+                return
+            end
+        end
+        local closeBtn = getChoiceModalButtons(false)
+        if isInsideRect(x, y, closeBtn.x, closeBtn.y, closeBtn.w, closeBtn.h) then
+            UI.elementSkillModalOpen = false
+        end
+        return
+    end
+
+    if UI.elementModalOpen then
+        local elems = { "fire", "ice", "wind" }
+        for i, el in ipairs(elems) do
+            local cx, cy, cw, ch = getCardRect(i)
+            if isInsideRect(x, y, cx, cy, cw, ch) then
+                local cost = getChoiceCost("select_mage_element")
+                if World.blueGold < cost then
+                    showBanner("골드가 부족합니다! (필요 " .. cost .. "G)", { 1, 0.45, 0.45 })
+                    return
+                end
+                UI.elementModalOpen = false
+                if not blueState.mageElement and applyMageElement("blue", el) then
+                    World.blueGold = World.blueGold - cost
+                    UI.pendingChoices = nil
+                    SFX.play("click")
+                end
+                return
+            end
+        end
+        local closeBtn = getChoiceModalButtons(false)
+        if isInsideRect(x, y, closeBtn.x, closeBtn.y, closeBtn.w, closeBtn.h) then
+            UI.elementModalOpen = false
+        end
+        return
+    end
+
+    if UI.choiceModalOpen then
+        for i, choice in ipairs(UI.currentChoices) do
+            local cx, cy, cw, ch = getCardRect(i)
+            if isInsideRect(x, y, cx, cy, cw, ch) then
+                local cost = getChoiceCost(choice.id)
+                if World.blueGold < cost then
+                    showBanner("골드가 부족합니다! (" .. World.blueGold .. "/" .. cost .. "G) — 카드는 유지됩니다.", { 1, 0.45, 0.45 })
+                    return
+                end
+                UI.choiceModalOpen = false
+                if choice.id == "select_mage_element" or choice.id == "upgrade_chosen_element_skill" then
+                    -- 세부 모달에서 실제 속성/기술을 확정할 때 골드 차감
+                    applyChoice("blue", choice)
+                elseif tryBuyChoice("blue", choice) then
+                    UI.pendingChoices = nil
+                    UI.currentChoices = {}
+                else
+                    -- 상황 변화(건물 파괴 등)로 무효가 된 카드 → 무료로 새 카드 지급
+                    local generated = generateThreeChoices("blue", World.blueGold)
+                    UI.pendingChoices = (#generated > 0) and generated or nil
+                    UI.currentChoices = generated
+                    UI.choiceModalOpen = #generated > 0
+                    showBanner("상황이 바뀌어 적용할 수 없는 카드라 새 카드로 교체했습니다.", { 1, 0.7, 0.45 })
+                end
+                return
+            end
+        end
+        local closeBtn, rerollBtn = getChoiceModalButtons(true)
+        if isInsideRect(x, y, closeBtn.x, closeBtn.y, closeBtn.w, closeBtn.h) then
+            -- 닫아도 같은 카드가 유지되어 무료 리롤 불가
+            UI.choiceModalOpen = false
+            return
+        end
+        if rerollBtn and isInsideRect(x, y, rerollBtn.x, rerollBtn.y, rerollBtn.w, rerollBtn.h) then
+            if World.blueGold >= UI.REROLL_COST then
+                World.blueGold = World.blueGold - UI.REROLL_COST
+                local generated = generateThreeChoices("blue", World.blueGold)
+                if #generated > 0 then
+                    UI.currentChoices = generated
+                    UI.pendingChoices = generated
+                end
+                SFX.play("click")
+            else
+                showBanner("다시 뽑기 골드가 부족합니다! (" .. UI.REROLL_COST .. "G)", { 1, 0.45, 0.45 })
+            end
+        end
+        return
+    end
+
+    if hero.targetingMode then
+        if y < 78 then return end   -- 위 HUD를 누르면 시전 안 함
+        local vsc = World.viewScale or 1
+        local worldX = math.max(30, math.min(World.mapW - 30, x / vsc))
+        local worldY = math.max(100, math.min(World.mapH - 50, (y - (World.viewOY or 0)) / vsc))
+        hero.targetingMode = false
+        triggerAreaMagicAt(hero, "blue", worldX, worldY)
+        return
+    end
+
+    if isInsideRect(x, y, UI.drawBtn.x, UI.drawBtn.y, UI.drawBtn.w, UI.drawBtn.h) then
+        if World.spawnEnabled and World.blueGold >= UI.drawBtn.cost then
+            local list = UI.pendingChoices
+            if not list or #list == 0 then
+                list = generateThreeChoices("blue", World.blueGold)
+                UI.pendingChoices = list
+            end
+            if #list > 0 then
+                UI.currentChoices = list
+                UI.choiceModalOpen = true
+            else
+                UI.pendingChoices = nil
+                showBanner("모든 건물 및 강화 항목을 최대치까지 완료했습니다!", { 0.75, 0.95, 1.0 }, 2.4)
+            end
+        end
+        return
+    end
+
+    -- 전장 드래그(카메라 이동) 또는 짧은 탭(영웅 이동) 시작
+    World.isDragging = true
+    World.pressX, World.pressY = x, y
+    World.dragDist = 0
+end
+
+function love.mousereleased(x, y, button)
+    if World.gamePhase == "title" and ArmyUI.isOpen() and button == 1 then
+        ArmyUI.mousereleased(x * PortraitW / love.graphics.getWidth(), y * PortraitH / love.graphics.getHeight(), Account)
+        return
+    end
+    if button == 1 then
+        if World.isDragging and not DevEditor.active and (World.gamePhase == "prep" or World.gamePhase == "battle") and not anyModalOpen() then
+            -- 거의 움직이지 않은 탭이면 영웅을 해당 위치로 이동 (모바일 터치 조작)
+            if (World.dragDist or 0) < 14 and not World.HERO_FIXED then
+                local vx, vy = Screen.toVirtual(x, y)
+                if vy > 70 then
+                    local tx = math.max(40, math.min(World.mapW - 40, vx + World.camX))
+                    local ty = math.max(120, math.min(World.mapH - 95, vy))
+                    hero.moveTarget = { x = tx, y = ty }
+                    spawnPopup(tx, ty - 10, "▼", { 0.6, 0.95, 1.0 })
+                end
+            end
+        end
+        World.isDragging = false
+        DevEditor.isPainting = false
+    elseif button == 2 then
+        DevEditor.isErasing = false
+    end
+end
+
+function love.wheelmoved(dx, dy)
+    if World.gamePhase == "title" and ArmyUI.isOpen() then ArmyUI.wheel(dy) end
+end
+
+function love.mousemoved(x, y, dx, dy)
+    x, y = Screen.toVirtual(x, y)
+    dx, dy = dx / Screen.scale, dy / Screen.scale
+    if DevEditor.active and not DevEditor.saveModalOpen then
+        if y > 76 then
+            local wx, wy = x + World.camX, y
+            if DevEditor.isPainting then
+                applyDevToolAt(wx, wy, true)
+            elseif DevEditor.isErasing then
+                eraseDevAt(wx, wy)
+            end
+        end
+        return
+    end
+    if World.isDragging and not anyModalOpen() then
+        World.dragDist = (World.dragDist or 0) + math.abs(dx) + math.abs(dy)
+        -- (가로 전장은 맵 전체가 한 화면이라 카메라 이동 없음)
+    end
+end
+
+-- [왕의 돌격]: 왕 주변 220px 아군 6초 광폭화 (재사용 18초)
+local function useKingCharge(team)
+    local st = getTeamState(team)
+    local king = findKing(team)
+    if not king or st.kingChargeTimer > 0 then return false end
+    st.kingChargeTimer = 18
+    local n = 0
+    for _, a in ipairs(World.units) do
+        if a.team == team and a.hp > 0 and distBetween(a.x, a.y, king.x, king.y) <= 220 then
+            a.frenzyTimer = math.max(a.frenzyTimer or 0, 6.0)
+            n = n + 1
+        end
+    end
+    table.insert(World.areaEffects, { x = king.x, y = king.y, radius = 220, color = { 1.0, 0.78, 0.25 }, timer = 0.6, maxTimer = 0.6 })
+    spawnSpriteFx("heal", king.x, king.y - 20, 0.9, 0.8)
+    spawnPopup(king.x, king.y - 50, "왕의 돌격! (" .. n .. "명 광폭화)", { 1, 0.85, 0.3 })
+    if team == "blue" then SFX.play("skill") end
+    return true
+end
+
+-- 적 AI · 자동전투: 왕 근처(200px)에 적이 오면 자동 사용
+local function autoKingCharge(team)
+    local st = getTeamState(team)
+    if st.kingChargeTimer > 0 then return end
+    local king = findKing(team)
+    if not king then return end
+    for _, o in ipairs(World.units) do
+        if o.team ~= team and o.hp > 0 and distBetween(o.x, o.y, king.x, king.y) <= 200 then
+            useKingCharge(team)
+            return
+        end
+    end
+end
+
+local function updateRedHeroAutoMagic(dt)
+    if redHero.skillTimer > 0 then redHero.skillTimer = math.max(0, redHero.skillTimer - dt) end
+    if redHero.skillTimer <= 0 then
+        local targets = {}
+        for _, u in ipairs(World.units) do if u.team == "blue" and u.hp > 0 then table.insert(targets, u) end end
+        if #targets > 0 then
+            -- 적 영웅도 아군 밀집 지점을 노림 (AI 레벨이 높을수록 정확)
+            local tgt = targets[math.random(1, #targets)]
+            if math.random(1, 100) <= math.min(90, 35 + getEnemyTier() * 7) then
+                local bestHits = -1
+                for _, c in ipairs(targets) do
+                    local hits = 0
+                    for _, o in ipairs(targets) do
+                        if distBetween(c.x, c.y, o.x, o.y) <= redHero.aoeRadius then hits = hits + 1 end
+                    end
+                    if hits > bestHits then bestHits = hits; tgt = c end
+                end
+            end
+            triggerAreaMagicAt(redHero, "red", tgt.x, tgt.y)
+        end
+    end
+end
+
+local function updateBlueAutoBattle(dt)
+    if not UI.autoBattle or anyModalOpen() then return end
+    if World.gamePhase ~= "prep" and World.gamePhase ~= "battle" then return end
+
+    -- 1) 아군 영웅 광역 마법 자동 시전 (적 밀집도가 가장 높은 위치 조준)
+    if hero.skillTimer <= 0 then
+        local bestX, bestY, bestHits = nil, nil, 0
+        for _, u in ipairs(World.units) do
+            if u.team == "red" and u.hp > 0 then
+                local hits = 0
+                for _, other in ipairs(World.units) do
+                    if other.team == "red" and other.hp > 0 and distBetween(u.x, u.y, other.x, other.y) <= hero.aoeRadius then
+                        hits = hits + 1
+                    end
+                end
+                if hits > bestHits then
+                    bestHits = hits
+                    bestX, bestY = u.x, u.y
+                end
+            end
+        end
+        if bestX and bestY then
+            hero.targetingMode = false
+            triggerAreaMagicAt(hero, "blue", bestX, bestY)
+        end
+    end
+
+    -- 2) 아군 자동 건설·강화 (모달을 띄우지 않고 추천 카드 자동 선택)
+    if World.spawnEnabled and World.blueGold >= 80 then
+        World.blueAiTimer = World.blueAiTimer - dt
+        if World.blueAiTimer <= 0 then
+            World.blueAiTimer = 1.6
+            local blueBld = countBuildings("blue")
+            local wantSave = (blueBld >= 2) and (not blueState.kingUsed) and World.blueGold < getChoiceCost("summon_king")
+            if wantSave and math.random(1, 100) <= 25 then
+                return
+            end
+
+            local list = UI.pendingChoices or generateThreeChoices("blue", World.blueGold)
+            if #list > 0 then
+                local picked = list[1]
+                for _, c in ipairs(list) do
+                    if c.recommended then picked = c; break end
+                end
+                if tryBuyChoice("blue", picked, function(cards) return cards[1] end) then
+                    UI.pendingChoices = nil
+                elseif World.blueGold >= getChoiceCost(picked.id) then
+                    -- 골드가 충분한데 실패 = 상황이 바뀌어 무효가 된 카드 → 새로 뽑기
+                    UI.pendingChoices = nil
+                end
+            end
+        end
+    end
+end
+
+local function updateBuildings(slots, team, dt)
+    local st = getTeamState(team)
+    local fy = fwdY(team)
+
+    -- 생산 라인 1개: 정원 미만이면 타이머 진행 → 건물 전방(아군 위 / 적군 아래)에서 출격
+    local function produce(slot, timerKey, intervalKey, alive, cap, unitType, iv, xOff)
+        if alive < cap then
+            slot[intervalKey] = iv
+            slot[timerKey] = (slot[timerKey] or 0) + dt
+            if slot[timerKey] >= iv then
+                slot[timerKey] = 0
+                spawnUnit(team, unitType, slot.x + fy * 46, slot.y + (xOff or 0) + math.random(-8, 8), slot)
+            end
+            return true
+        end
+        slot[timerKey] = 0
+        return false
+    end
+
+    for _, slot in ipairs(slots) do
+        slot.isProducing = false
+        slot.isProducingKnight = false
+        slot.isProducingArcher = false
+        if slot.building and slot.hp > 0 then
+            if slot.building == "mage_tower" then
+                if World.spawnEnabled then
+                    slot.isProducing = produce(slot, "spawnTimer", "spawnInterval", countAliveUnitsForSlotAndType(slot, "Mage"), st.mageCap, "Mage", 3.0)
+                end
+            elseif slot.building == "archery" then
+                if World.spawnEnabled then
+                    slot.isProducing = produce(slot, "spawnTimer", "spawnInterval", countAliveUnitsForSlotAndType(slot, "Archer"), st.archerCap, "Archer", 3.0)
+                end
+            elseif slot.building == "barracks" then
+                if World.spawnEnabled then
+                    -- 전사 라인 (Knight / Swordsman / Berserker) · 창병 라인 (Lancer / Horseman) 동시 생산
+                    slot.isProducingKnight = produce(slot, "knightSpawnTimer", "knightSpawnInterval", countAliveLine(slot, "warrior"), st.knightCap, st.warriorClass, 3.0, -14)
+                    if st.lancerUnlocked then
+                        slot.isProducingArcher = produce(slot, "archerSpawnTimer", "archerSpawnInterval", countAliveLine(slot, "lancer"), st.lancerCap, st.lancerClass, (st.lancerClass == "Horseman") and 4.0 or 3.2, 14)
+                    else
+                        slot.archerSpawnTimer = 0
+                    end
+                    slot.isProducing = slot.isProducingKnight or slot.isProducingArcher
+                end
+            elseif slot.building == "defense_tower" then
+                slot.spawnInterval = 1.0 * (World.ATK_INTERVAL_MULT or 1)
+                slot.spawnTimer = slot.spawnTimer + dt
+                if slot.spawnTimer >= slot.spawnInterval then
+                    local bestEnemy, bestDist = nil, 250
+                    for _, u in ipairs(World.units) do
+                        if u.team ~= team and u.hp > 0 then
+                            local d = distBetween(slot.x, slot.y, u.x, u.y)
+                            if d <= bestDist then bestDist = d; bestEnemy = u end
+                        end
+                    end
+                    for _, w in ipairs(World.workers) do
+                        if w.team ~= team and isWorkerAttackable(w) then
+                            local d = distBetween(slot.x, slot.y, w.x, w.y)
+                            if d <= bestDist then bestDist = d; bestEnemy = w end
+                        end
+                    end
+                    if bestEnemy then
+                        slot.spawnTimer = 0
+                        local towerDmg = 34 + ((team == "red") and math.min(30, getEnemyTier() * 2) or 0)
+                        if team == "blue" then
+                            local _, tAtk = ArmyUI.buildingMult(Account, "defense_tower")
+                            towerDmg = math.floor(towerDmg * tAtk + 0.5)
+                        end
+                        local dealtT = math.max(6, towerDmg - (bestEnemy.def or 0))
+                        bestEnemy.hp = bestEnemy.hp - dealtT
+                        onHit({ x = slot.x, y = slot.y, range = 250 }, bestEnemy, dealtT, "unit")
+                        spawnProjectile("arrow", slot.x, slot.y - 40, bestEnemy.x, bestEnemy.y - 8, 0.22)
+                    end
+                end
+            end
+        end
+    end
+
+    -- 특수 유닛(성직자 · 공성 투석기): 해금 시 본성 전방에서 자동 생산
+    if World.spawnEnabled then
+        local basePos = (team == "blue") and World.blueBasePos or World.redBasePos
+        local spList = {
+            { flag = st.special1Unlocked, tKey = "special1Timer", uType = "Special1", cap = st.special1Cap, iv = 4.2 },
+            { flag = st.special2Unlocked, tKey = "special2Timer", uType = "Special2", cap = st.special2Cap, iv = 4.8 }
+        }
+        for _, sp in ipairs(spList) do
+            if sp.flag then
+                local alive = 0
+                for _, u in ipairs(World.units) do
+                    if u.team == team and u.type == sp.uType and u.hp > 0 then alive = alive + 1 end
+                end
+                if alive < sp.cap then
+                    st[sp.tKey] = (st[sp.tKey] or 0) + dt
+                    if st[sp.tKey] >= sp.iv then
+                        st[sp.tKey] = 0
+                        spawnUnit(team, sp.uType, basePos.x + fy * 120, basePos.y + math.random(-48, 48), nil)
+                    end
+                else
+                    st[sp.tKey] = 0
+                end
+            end
+        end
+    end
+
+    -- [왕의 돌격] 재사용 대기
+    if st.kingChargeTimer > 0 then st.kingChargeTimer = math.max(0, st.kingChargeTimer - dt) end
+end
+
+local function cleanupDestroyedBuildings(slots, team)
+    local st = getTeamState(team)
+    for i = #slots, 1, -1 do
+        local sl = slots[i]
+        if sl.building and sl.hp <= 0 then
+            spawnPopup(sl.x, sl.y - 30, "건물 파괴! (재건설 가능)", team == "blue" and { 1, 0.35, 0.35 } or { 0.4, 0.9, 1 })
+            SFX.play("boom")
+            spawnSpriteFx("explosion", sl.x, sl.y - 10, 1.5, 0.8)
+            spawnSpriteFx("explosion", sl.x - 24, sl.y + 6, 0.9, 0.7, 0.12)
+            spawnSpriteFx("explosion", sl.x + 22, sl.y - 20, 0.9, 0.7, 0.22)
+            World.shake = math.max(World.shake or 0, 10)
+            World.hitstop = 0.08
+            if team == "blue" then UI.pendingChoices = nil end
+            if sl.building == "barracks" then
+                st.hasBarracks = false
+                sl.building = nil; sl.hp = 0; sl.maxHp = 0; sl.isProducing = false
+                sl.knightSpawnTimer = 0; sl.archerSpawnTimer = 0; sl.isProducingKnight = false; sl.isProducingArcher = false
+            elseif sl.building == "royal_guard_post" then
+                st.hasRoyalGuardPost = false
+                sl.building = nil; sl.hp = 0; sl.maxHp = 0; sl.isProducing = false
+            elseif sl.building == "gm_tower" then
+                st.hasGrandMasterTower = false
+                sl.building = nil; sl.hp = 0; sl.maxHp = 0; sl.isProducing = false
+            elseif sl.building == "mage_tower" then
+                st.hasMageTower = false
+                sl.building = nil; sl.hp = 0; sl.maxHp = 0; sl.isProducing = false
+            elseif sl.building == "archery" then
+                st.hasArchery = false
+                sl.building = nil; sl.hp = 0; sl.maxHp = 0; sl.isProducing = false
+            elseif sl.building == "defense_tower" then
+                st.hasDefenseTower = false
+                table.remove(slots, i)
+            end
+        end
+    end
+end
+
+function love.update(rawDt)
+    rawDt = math.min(rawDt, 0.1) -- 프레임 급락(창 이동·백그라운드 복귀) 시 순간이동 방지
+    HeroInv.update(rawDt)
+    MetaSys.update(rawDt)
+    SaveSystem.update(Account, rawDt)
+    LobbyUI.update(rawDt, Account)
+    LobbyUI.updateResult(rawDt)
+    if ArmyUI.isOpen() then ArmyUI.update(rawDt) end
+    if LobbyUI.colorDirty then
+        LobbyUI.colorDirty = false
+        refreshTeamColors()
+        SaveSystem.save(Account)
+    end
+    if LobbyUI.resetDirty then
+        LobbyUI.resetDirty = false
+        HeroInv.init(Account)
+        MetaSys.init(Account)
+        LobbyUI.init(Account)
+        ArmyUI.init(Account)
+        refreshTeamColors()
+        SaveSystem.save(Account)
+    end
+
+    if DevEditor.active then
+        if DevEditor.msgTimer > 0 then
+            DevEditor.msgTimer = math.max(0, DevEditor.msgTimer - rawDt)
+        end
+        if not DevEditor.saveModalOpen then
+            if love.keyboard.isDown("right", "d") then
+                World.camX = math.min(World.mapW - World.winW, World.camX + 460 * rawDt)
+            elseif love.keyboard.isDown("left", "a") then
+                World.camX = math.max(0, World.camX - 460 * rawDt)
+            end
+        end
+        return
+    end
+
+    if UI.matching then updateMatching(rawDt) end
+    if World.gamePhase == "title" or World.gamePhase == "gameover" then return end
+    if World.paused and (World.gamePhase == "prep" or World.gamePhase == "battle") then return end
+
+    if World.gamePhase == "dying" then
+        World.heroDeathAnim.timer = World.heroDeathAnim.timer + rawDt
+        if World.heroDeathAnim.timer >= World.heroDeathAnim.duration then
+            World.heroDeathAnim.active = false
+            World.gamePhase = "gameover"
+            if World.pendingResult then
+                LobbyUI.openResult(World.pendingResult, World.opponent and World.opponent.name or "")
+                World.pendingResult = nil
+            end
+        end
+        return
+    end
+
+    Nav.budget = Nav.BUDGET_PER_FRAME
+    local speedMult = (not World.spawnEnabled) and 2.0 or 1.0
+    local dt = rawDt * speedMult
+    -- 타격감: 큰 타격 순간 아주 짧게 멈칫 (히트스톱) · 화면 흔들림 감쇠 · 피해 숫자
+    if (World.hitstop or 0) > 0 then World.hitstop = World.hitstop - rawDt; dt = dt * 0.2 end
+    World.shake = math.max(0, (World.shake or 0) - rawDt * 28)
+    for i = #World.dmgNums, 1, -1 do local d = World.dmgNums[i]; d.t = d.t + rawDt; if d.t > 0.8 then table.remove(World.dmgNums, i) end end
+    for _, hu in ipairs(World.units) do if (hu.hitT or 0) > 0 then hu.hitT = hu.hitT - rawDt end end
+    for _, sl in ipairs(World.blueSlots) do if (sl.hitT or 0) > 0 then sl.hitT = sl.hitT - rawDt end end
+    for _, sl in ipairs(World.redSlots) do if (sl.hitT or 0) > 0 then sl.hitT = sl.hitT - rawDt end end
+    if World.baseHitT then for k, v in pairs(World.baseHitT) do World.baseHitT[k] = math.max(0, v - rawDt) end end
+    updateWeather(rawDt)
+
+    if World.gameTimer > 0 then
+        World.gameTimer = math.max(0, World.gameTimer - dt)
+        if World.gameTimer <= 0 then
+            World.spawnEnabled = false
+            World.gamePhase = "battle"
+            UI.surrenderConfirmOpen = false
+            UI.choiceModalOpen = false; UI.elementModalOpen = false; UI.elementSkillModalOpen = false
+            hero.targetingMode = false
+            UI.drawBanner.text = "5분 경과! 추가 생산 중단 & 2배속 진행 — 기존 병력으로 결판!"
+            UI.drawBanner.color = { 1, 0.35, 0.35 }
+            UI.drawBanner.timer = 5.0
+        end
+    end
+
+    -- v0.13 스킬 덱 재사용 대기 · 자동 전투 시 자동 시전
+    for k, v in pairs(World.deckCd or {}) do World.deckCd[k] = math.max(0, v - dt) end
+    if UI.autoBattle and World.gamePhase == "battle" then
+        World.autoSkillT = (World.autoSkillT or 0) - dt
+        if World.autoSkillT <= 0 then
+            World.autoSkillT = 1.5
+            for _, sid in ipairs(World.deck or {}) do
+                local sd = ArmyUI.skillById(sid)
+                if sd and sd.cd > 0 and (World.deckCd[sid] or 0) <= 0 then
+                    local _, cnt = enemyCluster("blue", 120)
+                    if cnt >= 3 then castDeckSkill("blue", sid); break end
+                end
+            end
+        end
+    end
+    -- 이모트 말풍선 · 상대 반응
+    if World.myEmote then World.myEmote.t = World.myEmote.t - rawDt; if World.myEmote.t <= 0 then World.myEmote = nil end end
+    if World.oppEmote then
+        World.oppEmote.t = World.oppEmote.t - rawDt
+        if World.oppEmote.t <= 0 then World.oppEmote = nil end
+    end
+
+    updateSlowWorkerProduction("blue", dt); updateSlowWorkerProduction("red", dt)
+    updateWorkerRespawnQueue("blue", dt); updateWorkerRespawnQueue("red", dt)
+
+    World.redAiTimer = World.redAiTimer - dt
+    if World.redAiTimer <= 0 then
+        World.redAiTimer = math.max(1.3, 2.2 - math.min(0.9, getEnemyTier() * 0.08))
+        if World.spawnEnabled and World.redGold >= 80 then performRedAiAction() end
+    end
+
+    updateBuildings(World.blueSlots, "blue", dt); updateBuildings(World.redSlots, "red", dt)
+    autoKingCharge("red")
+    if UI.autoBattle then autoKingCharge("blue") end
+    if UI.drawBanner.timer > 0 then UI.drawBanner.timer = UI.drawBanner.timer - rawDt end
+
+    hero.isMoving = false
+    if not World.HERO_FIXED and not anyModalOpen() then
+        local hMoveX, hMoveY = 0, 0
+        if love.keyboard.isDown("right", "d") then hMoveX = 1; hero.facing = 1; hero.isMoving = true
+        elseif love.keyboard.isDown("left", "a") then hMoveX = -1; hero.facing = -1; hero.isMoving = true end
+        if love.keyboard.isDown("down", "s") then hMoveY = 1; hero.isMoving = true
+        elseif love.keyboard.isDown("up", "w") then hMoveY = -1; hero.isMoving = true end
+        if hMoveX ~= 0 or hMoveY ~= 0 then
+            hero.moveTarget = nil
+            local len = math.sqrt(hMoveX * hMoveX + hMoveY * hMoveY)
+            local hMult = getTerrainSpeedMult(hero.x, hero.y)
+            local hSpd = math.max(20, hero.speed * hMult)
+            local nx = hero.x + (hMoveX / len) * hSpd * dt
+            local ny = hero.y + (hMoveY / len) * hSpd * dt
+            if not isBlockedByObstacle(nx, ny, 14) then
+                hero.x, hero.y = nx, ny
+            elseif not isBlockedByObstacle(nx, hero.y, 14) then
+                hero.x = nx
+            elseif not isBlockedByObstacle(hero.x, ny, 14) then
+                hero.y = ny
+            end
+        elseif hero.moveTarget then
+            -- 탭 이동 (모바일): 목표 지점까지 이동 후 정지
+            if moveTowards(hero, hero.moveTarget.x, hero.moveTarget.y, dt) then
+                hero.moveTarget = nil
+            else
+                hero.isMoving = true
+            end
+        elseif UI.autoBattle then
+            -- 아군 자동 전투 ON 시 영웅이 아군 전선 후방 지원 위치로 자동 이동
+            local frontX, frontY = 500, 400
+            local foundBlue = false
+            for _, u in ipairs(World.units) do
+                if u.team == "blue" and u.hp > 0 then
+                    if not foundBlue or u.x > frontX then
+                        frontX, frontY = u.x, u.y
+                        foundBlue = true
+                    end
+                end
+            end
+            local goalX = foundBlue and math.max(240, math.min(World.mapW - 240, frontX - 95)) or 500
+            local goalY = foundBlue and math.max(180, math.min(World.mapH - 160, frontY)) or 400
+            if distBetween(hero.x, hero.y, goalX, goalY) > 22 then
+                moveTowards(hero, goalX, goalY, dt)
+                hero.isMoving = true
+            end
+        end
+    end
+
+    hero.x = math.max(40, math.min(World.mapW - 40, hero.x))
+    hero.y = math.max(120, math.min(World.mapH - 95, hero.y))
+
+    if hero.isMoving and not World.isDragging then
+        local targetCamX = math.max(0, math.min(World.mapW - World.winW, hero.x - World.winW / 2))
+        World.camX = World.camX + (targetCamX - World.camX) * math.min(1, rawDt * 8)
+    end
+
+    if hero.isMoving and #Assets.frames > 0 then
+        Assets.animTimer = Assets.animTimer + dt
+        if Assets.animTimer >= 0.09 then Assets.animTimer = 0; Assets.currentFrame = Assets.currentFrame % #Assets.frames + 1 end
+    else
+        Assets.currentFrame = 1
+    end
+
+    if hero.skillTimer > 0 then hero.skillTimer = math.max(0, hero.skillTimer - dt) end
+    if hero.castTimer and hero.castTimer > 0 then hero.castTimer = hero.castTimer - dt end
+    if redHero.castTimer and redHero.castTimer > 0 then redHero.castTimer = redHero.castTimer - dt end
+    Assets.idleTimer = (Assets.idleTimer or 0) + rawDt
+    updateBlueAutoBattle(dt)
+    updateRedHeroAutoMagic(dt)
+
+    for _, w in ipairs(World.workers) do
+        if w.hp > 0 then
+            if w.slowTimer > 0 then w.slowTimer = w.slowTimer - dt; if w.slowTimer <= 0 then w.slowFactor = nil end end
+            if w.burnTimer > 0 and isWorkerAttackable(w) then w.burnTimer = w.burnTimer - dt; w.hp = math.max(1, w.hp - w.burnDmg * dt) end
+            local basePos = (w.team == "blue") and World.blueBasePos or World.redBasePos
+            local minePos = (w.team == "blue") and World.blueMinePos or World.redMinePos
+            if w.state == "to_mine" then
+                if moveTowards(w, minePos.x, minePos.y + 28, dt) then w.state = "mining"; w.mineTimer = 0 end
+            elseif w.state == "mining" then
+                w.mineTimer = w.mineTimer + dt
+                if w.mineTimer >= w.mineDuration then w.carryGold = true; w.state = "to_base" end
+            elseif w.state == "to_base" then
+                if moveTowards(w, basePos.x, basePos.y - 25, dt) then
+                    w.carryGold = false; w.state = "to_mine"
+                    if w.team == "blue" then
+                        local gainG = 10 + MetaSys.getPetBonuses(Account).mineGold
+                        World.blueGold = World.blueGold + gainG
+                        SFX.play("coin")
+                        spawnPopup(basePos.x, basePos.y - 55, "+" .. gainG .. "G", { 1, 0.9, 0.2 })
+                    else World.redGold = World.redGold + 10; spawnPopup(basePos.x, basePos.y - 55, "+10G", { 1, 0.6, 0.4 }) end
+                end
+            end
+            w.animTimer = w.animTimer + dt
+            if w.animTimer >= 0.12 then w.animTimer = 0; w.frame = (w.frame % 6) + 1 end
+        end
+    end
+
+    -- 오라 발산 유닛을 프레임당 한 번만 수집 (기존: 유닛마다 전체 순회)
+    local auraEmitters = {}
+    for _, a in ipairs(World.units) do
+        if a.hp > 0 and (a.trait == "def_aura" or a.trait == "atk_aura" or a.trait == "king") then
+            table.insert(auraEmitters, a)
+        end
+    end
+
+    -- 재사용 버퍼 (매 프레임 테이블 생성 최소화)
+    local inRange = {}
+
+    for _, u in ipairs(World.units) do
+        if u.hp > 0 then
+            if u.slowTimer > 0 then
+                u.slowTimer = u.slowTimer - dt
+                if u.slowTimer <= 0 then u.slowFactor = nil end
+            end
+            if u.burnTimer > 0 then u.burnTimer = u.burnTimer - dt; u.hp = u.hp - u.burnDmg * dt end
+            if u.frenzyTimer and u.frenzyTimer > 0 then u.frenzyTimer = u.frenzyTimer - dt end
+            if u.weakenTimer and u.weakenTimer > 0 then u.weakenTimer = u.weakenTimer - dt end
+            if u.atkTimer > 0 then u.atkTimer = u.atkTimer - dt end
+            if u.movedT and u.movedT > 0 then u.movedT = u.movedT - dt end
+            if u.atkAnimT and u.atkAnimT > 0 then u.atkAnimT = u.atkAnimT - dt end
+            if u.lifeTimer then
+                u.lifeTimer = u.lifeTimer - dt
+                if u.lifeTimer <= 0 then u.hp = 0 end
+            end
+
+            -- 트리엔트 자가 체력 재생
+            if u.trait == "treant" and u.hp < u.maxHp then
+                u.hp = math.min(u.maxHp, u.hp + 6 * dt)
+            end
+
+            -- 주변 아군 오라 버프 집계 (방어 오라 / 공격 오라)
+            local auraDefBonus, auraAtkMult = 0, 1.0
+            for _, ally in ipairs(auraEmitters) do
+                if ally ~= u and ally.team == u.team and ally.hp > 0 and distBetween(u.x, u.y, ally.x, ally.y) <= ((ally.trait == "king") and 144 or 125) then
+                    if ally.trait == "king" then
+                        auraDefBonus = math.max(auraDefBonus, 3)
+                        auraAtkMult = math.max(auraAtkMult, 1.15)
+                    elseif ally.trait == "def_aura" then auraDefBonus = math.max(auraDefBonus, 3)
+                    else auraAtkMult = math.max(auraAtkMult, 1.15) end
+                end
+            end
+
+            local slowCd = (u.slowTimer > 0) and (1 + (1 - (u.slowFactor or 0.55)) * 1.2) or 1.0
+            local cdMult = slowCd * ((u.frenzyTimer and u.frenzyTimer > 0) and 0.72 or 1.0)
+
+            -- 성직자(힐러) / 수리 공병 지원 행동 우선 체크
+            local didSupport = false
+            if u.trait == "healer" and u.atkTimer <= 0 then
+                local healed = 0
+                for _, ally in ipairs(World.units) do
+                    if ally ~= u and ally.team == u.team and ally.hp > 0 and ally.hp < ally.maxHp and distBetween(u.x, u.y, ally.x, ally.y) <= u.range + 20 then
+                        ally.hp = math.min(ally.maxHp, ally.hp + 14)
+                        table.insert(World.attackLines, { x1 = u.x, y1 = u.y - 6, x2 = ally.x, y2 = ally.y - 6, color = { 0.45, 1.0, 0.65 }, timer = 0.16 })
+                        spawnSpriteFx("heal", ally.x, ally.y - 4, 0.3, 0.55)
+                        healed = healed + 1
+                        if healed >= u.areaTargets then break end
+                    end
+                end
+                if healed > 0 then
+                    u.atkTimer = u.atkSpeed * cdMult
+                    startAttackAnim(u)
+                    didSupport = true
+                end
+            elseif u.trait == "repair" and u.atkTimer <= 0 then
+                local mySlots = (u.team == "blue") and World.blueSlots or World.redSlots
+                for _, sl in ipairs(mySlots) do
+                    if sl.building and sl.hp > 0 and sl.hp < sl.maxHp and distBetween(u.x, u.y, sl.x, sl.y) <= u.range + 50 then
+                        sl.hp = math.min(sl.maxHp, sl.hp + 28)
+                        table.insert(World.attackLines, { x1 = u.x, y1 = u.y - 6, x2 = sl.x, y2 = sl.y - 6, color = { 1.0, 0.88, 0.35 }, timer = 0.16 })
+                        startAttackAnim(u, sl.x)
+                        u.atkTimer = u.atkSpeed * cdMult
+                        didSupport = true
+                        break
+                    end
+                end
+                -- 본성 수리 (설명과 동일하게 동작)
+                if not didSupport then
+                    local myBase = (u.team == "blue") and World.blueBasePos or World.redBasePos
+                    local baseKey = (u.team == "blue") and "blueBaseHp" or "redBaseHp"
+                    if World[baseKey] < baseMax(u.team) and distBetween(u.x, u.y, myBase.x, myBase.y) <= u.range + 70 then
+                        World[baseKey] = math.min(baseMax(u.team), World[baseKey] + 20)
+                        table.insert(World.attackLines, { x1 = u.x, y1 = u.y - 6, x2 = myBase.x, y2 = myBase.y, color = { 1.0, 0.88, 0.35 }, timer = 0.16 })
+                        u.atkTimer = u.atkSpeed * cdMult
+                        didSupport = true
+                    end
+                end
+            end
+
+            if not didSupport then
+                -- 가장 가까운 목표 탐색 (정렬 없이 선형 탐색) + 공격 범위 내 후보만 수집
+                local isAssassin = (u.trait == "assassin")
+                local isSiege = (u.trait == "siege")
+                local hitRange = u.range + 28
+                local best, bestKey, bestDist = nil, math.huge, math.huge
+                local nIn = 0
+
+                local function consider(kind, obj, prio)
+                    local d = distBetween(u.x, u.y, obj.x, obj.y)
+                    local key = d + prio
+                    if key < bestKey then best, bestKey, bestDist = obj, key, d end
+                    if d <= hitRange then
+                        nIn = nIn + 1
+                        local slot = inRange[nIn]
+                        if not slot then slot = {}; inRange[nIn] = slot end
+                        slot.kind, slot.obj, slot.dist, slot.sortKey = kind, obj, d, key
+                    end
+                end
+
+                for _, other in ipairs(World.units) do
+                    if other.team ~= u.team and other.hp > 0 and (not other.isAir or u.canHitAir) then
+                        local prio = 0
+                        if isAssassin and (other.type == "Archer" or other.type == "Mage" or other.type == "Special1") then
+                            prio = -120 -- 후방 원거리/지원 유닛 우선 침투
+                        end
+                        consider("unit", other, prio)
+                    end
+                end
+                for _, ew in ipairs(World.workers) do
+                    if ew.team ~= u.team and isWorkerAttackable(ew) then
+                        consider("worker", ew, isAssassin and -90 or 0)
+                    end
+                end
+                local enemySlots = (u.team == "blue") and World.redSlots or World.blueSlots
+                for _, sl in ipairs(enemySlots) do
+                    if sl.building and sl.hp > 0 then
+                        consider("building", sl, isSiege and -80 or 0)
+                    end
+                end
+
+                local enemyBase = (u.team == "blue") and World.redBasePos or World.blueBasePos
+                local baseDist = distBetween(u.x, u.y, enemyBase.x, enemyBase.y)
+
+                local atkMult = auraAtkMult
+                if u.trait == "berserk" and u.hp <= u.maxHp * 0.5 then atkMult = atkMult * 1.45 end
+                if u.weakenTimer and u.weakenTimer > 0 then atkMult = atkMult * 0.75 end
+                local effAtk = math.floor(u.atk * atkMult + 0.5)
+
+                if best and (bestDist <= u.range or bestDist < baseDist) then
+                    if bestDist <= u.range then
+                        if u.atkTimer <= 0 then
+                            u.atkTimer = u.atkSpeed * cdMult
+                            local st = getTeamState(u.team)
+                            -- 범위 내 후보를 우선순위(거리+특성) 순으로 정렬 (보통 몇 개뿐)
+                            for i = nIn + 1, #inRange do inRange[i].sortKey = math.huge end
+                            table.sort(inRange, function(a, b) return a.sortKey < b.sortKey end)
+                            local hits = 0
+                            for i = 1, nIn do
+                                local item = inRange[i]
+                                if hits >= u.areaTargets then break end
+                                hits = hits + 1
+                                local target = item.obj
+                                local dmgBase = effAtk
+                                if item.kind == "building" and (isSiege or u.trait == "bomber") then
+                                    dmgBase = math.floor(dmgBase * 1.8)
+                                end
+                                local targetDef = (target.def or 0) + ((item.kind == "unit") and auraDefBonus or 0)
+                                local dealt = math.max(3, dmgBase - targetDef)
+                                target.hp = target.hp - dealt
+                                onHit(u, target, dealt, item.kind)
+                                if u.type == "Mage" then
+                                    -- 속성 이펙트: 불 = 폭발+불꽃 · 물 = 물보라 · 바람 = 먼지 회오리 · 속성 전 = 빛(치유 이펙트)
+                                    local el = st.mageElement
+                                    if el == "fire" then
+                                        spawnSpriteFx("explosion_small", target.x, target.y - 10, 0.8, 0.45)
+                                        spawnSpriteFx("fire2", target.x, target.y - 6, 0.7, 0.6)
+                                    elseif el == "ice" then spawnSpriteFx("water", target.x, target.y - 8, 0.85, 0.5)
+                                    elseif el == "wind" then spawnSpriteFx("dust", target.x, target.y - 8, 1.0, 0.5)
+                                    else spawnSpriteFx("heal", target.x, target.y - 10, 0.5, 0.45) end
+                                elseif (u.artKind == "catapult") then
+                                    spawnSpriteFx("stone_hit", target.x, target.y - 6, 0.95, 0.45, 0.45)
+                                    spawnSpriteFx("explosion_small", target.x, target.y - 8, 0.5, 0.4, 0.45)
+                                end
+                                if item.kind ~= "building" then
+                                    if u.type == "Mage" and st.mageElement then
+                                        if st.mageElement == "fire" then
+                                            applyBurn(target, 3.0, 8 + st.fireDotBonus)
+                                        elseif st.mageElement == "ice" then
+                                            applySlow(target, 3.0, math.max(0.25, 0.55 - st.iceSlowBonus))
+                                        end
+                                    elseif u.trait == "slow_shot" then
+                                        applySlow(target, 2.5, 0.60)
+                                    elseif u.trait == "flamer" then
+                                        applyBurn(target, 3.0, 9)
+                                    elseif u.trait == "lifesteal" then
+                                        applyBurn(target, 2.5, 7)
+                                        u.hp = math.min(u.maxHp, u.hp + 8)
+                                    elseif u.trait == "curse" and item.kind == "unit" then
+                                        target.weakenTimer = math.max(target.weakenTimer or 0, 3.5)
+                                    end
+                                end
+                                local ak = u.artKind or TeamArt.unitKind(u.type, u.trait)
+                                if ak == "monk" or not teamSet(u.team) then   -- 마법 계열만 빛줄기 표시 (근접·화살은 스프라이트로)
+                                    table.insert(World.attackLines, { x1 = u.x, y1 = u.y - 6, x2 = target.x, y2 = target.y - 6, color = u.color, timer = 0.14 })
+                                end
+                            end
+                            if hits > 0 then
+                                local first = inRange[1].obj
+                                startAttackAnim(u, first.x)
+                                local kind = u.artKind or TeamArt.unitKind(u.type, u.trait)
+                                if kind == "archer" then spawnProjectile("arrow", u.x, u.y - 10, first.x, first.y - 8, 0.22)
+                                elseif kind == "catapult" then spawnProjectile("stone", u.x, u.y - 20, first.x, first.y - 4, 0.45) end
+                                SFX.play("hit", 0.25)
+                            end
+                            -- 고블린 폭파병 자폭 광역 효과
+                            if u.trait == "bomber" and hits > 0 then
+                                table.insert(World.areaEffects, { x = u.x, y = u.y, radius = 64, color = { 1.0, 0.52, 0.14 }, timer = 0.35, maxTimer = 0.35 })
+                                spawnSpriteFx("explosion", u.x, u.y - 10, 0.6, 0.6)
+                                u.hp = 0
+                                SFX.play("boom", 0.1)
+                            end
+                        end
+                    else
+                        moveTowards(u, best.x, best.y, dt)
+                    end
+                else
+                    if baseDist <= u.range + 45 then
+                        if u.atkTimer <= 0 then
+                            u.atkTimer = u.atkSpeed * cdMult
+                            startAttackAnim(u, enemyBase.x)
+                            local akb = u.artKind or TeamArt.unitKind(u.type, u.trait)
+                            if akb == "archer" then spawnProjectile("arrow", u.x, u.y - 10, enemyBase.x, enemyBase.y - 20, 0.25)
+                            elseif akb == "catapult" then
+                                spawnProjectile("stone", u.x, u.y - 20, enemyBase.x, enemyBase.y - 10, 0.5)
+                                spawnSpriteFx("stone_hit", enemyBase.x + math.random(-20, 20), enemyBase.y - 10, 0.7, 0.45, 0.5)
+                            end
+                            local baseDmg = (isSiege or u.trait == "bomber") and math.floor(effAtk * 1.8) or effAtk
+                            if u.team == "blue" then World.redBaseHp = math.max(0, World.redBaseHp - baseDmg)
+                            else World.blueBaseHp = math.max(0, World.blueBaseHp - baseDmg) end
+                            addDmgNum(enemyBase.x + math.random(-40, 40), enemyBase.y - 70, baseDmg, u.team == "red", true)
+                            World.baseHitT = World.baseHitT or {}
+                            World.baseHitT[(u.team == "blue") and "red" or "blue"] = 0.14
+                            if isSiege then World.shake = math.max(World.shake, 4) end
+                            if not teamSet(u.team) then
+                                table.insert(World.attackLines, { x1 = u.x, y1 = u.y - 6, x2 = enemyBase.x, y2 = enemyBase.y, color = { 1, 0.9, 0.2 }, timer = 0.14 })
+                            end
+                            if u.trait == "bomber" then
+                                table.insert(World.areaEffects, { x = u.x, y = u.y, radius = 64, color = { 1.0, 0.52, 0.14 }, timer = 0.35, maxTimer = 0.35 })
+                                spawnSpriteFx("explosion", u.x, u.y - 10, 0.6, 0.6)
+                                u.hp = 0
+                                SFX.play("boom", 0.1)
+                            end
+                        end
+                    else
+                        moveTowards(u, enemyBase.x, enemyBase.y, dt)
+                    end
+                end
+            end
+        end
+    end
+
+    cleanupDestroyedBuildings(World.blueSlots, "blue")
+    cleanupDestroyedBuildings(World.redSlots, "red")
+
+    -- 같은 팀 유닛끼리 살짝 벌리기 (유닛이 2배로 커져 한 덩어리로 겹치는 것 방지)
+    do
+        local SEP = 15 * TeamArt.SIZE_MULT
+        local us = World.units
+        for i = 1, #us do
+            local a = us[i]
+            if a.hp > 0 and not a.isAir then
+                for j = i + 1, #us do
+                    local b = us[j]
+                    if b.hp > 0 and not b.isAir and b.team == a.team then
+                        local dx, dy = b.x - a.x, b.y - a.y
+                        local d2 = dx * dx + dy * dy
+                        if d2 < SEP * SEP then
+                            local d = math.sqrt(d2)
+                            if d < 0.01 then dx, dy, d = 0, (j % 2 == 0) and 1 or -1, 1 end
+                            local push = math.min(1.5, (SEP - d) * 0.5) * dt * 30 * 0.5
+                            local px, py = dx / d * push, dy / d * push * 0.6
+                            if not isBlockedByObstacle(b.x + px, b.y + py, 8) then b.x, b.y = b.x + px, b.y + py end
+                            if not isBlockedByObstacle(a.x - px, a.y - py, 8) then a.x, a.y = a.x - px, a.y - py end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    -- 사망 처리 (어보미네이션 사망 시 맹독 폭발 처리 포함)
+    for i = #World.units, 1, -1 do
+        local du = World.units[i]
+        if du.hp <= 0 then
+            if du.trait == "death_nova" then
+                for _, other in ipairs(World.units) do
+                    if other.team ~= du.team and other.hp > 0 and distBetween(du.x, du.y, other.x, other.y) <= 92 then
+                        other.hp = other.hp - 32
+                    end
+                end
+                table.insert(World.areaEffects, { x = du.x, y = du.y, radius = 92, color = { 0.45, 0.92, 0.35 }, timer = 0.4, maxTimer = 0.4 })
+            end
+            if du.team == "red" then SFX.play("death", 0.2) end
+            spawnSpriteFx("dead", du.x, du.y - 6, 0.55 * TeamArt.SIZE_MULT * 0.7, 1.1)
+            if du.type == "King" then
+                spawnPopup(du.x, du.y - 40, (du.team == "blue") and "아군 왕 전사!" or "적 왕 쓰러짐!", { 1, 0.8, 0.3 })
+            end
+            table.remove(World.units, i)
+        end
+    end
+
+    for i = #World.workers, 1, -1 do
+        if World.workers[i].hp <= 0 then
+            local dw = World.workers[i]
+            table.remove(World.workers, i)
+            spawnSpriteFx("dead", dw.x, dw.y - 4, 0.45, 1.0)
+            spawnPopup(dw.x, dw.y - 25, "일꾼 사망 (" .. World.WORKER_RESPAWN_DELAY .. "초 후 복귀)", { 1, 0.45, 0.45 })
+            if World.spawnEnabled then
+                local q = getWorkerQueue(dw.team)
+                local aliveNow = countAliveWorkers(dw.team)
+                if aliveNow + #q < World.MAX_WORKERS then
+                    table.insert(q, World.WORKER_RESPAWN_DELAY)
+                end
+            end
+        end
+    end
+
+    if World.redBaseHp <= 0 then beginMatchEnd("BLUE")
+    elseif World.blueBaseHp <= 0 then beginMatchEnd("RED")
+    elseif not World.spawnEnabled then
+        local bLeft, rLeft = countUnits("blue"), countUnits("red")
+        if rLeft <= 0 and bLeft > 0 then beginMatchEnd("BLUE")
+        elseif bLeft <= 0 and rLeft > 0 then beginMatchEnd("RED")
+        elseif rLeft <= 0 and bLeft <= 0 then beginMatchEnd(World.blueBaseHp >= World.redBaseHp and "BLUE" or "RED") end
+    end
+
+    for i = #World.attackLines, 1, -1 do World.attackLines[i].timer = World.attackLines[i].timer - dt; if World.attackLines[i].timer <= 0 then table.remove(World.attackLines, i) end end
+    for i = #World.areaEffects, 1, -1 do World.areaEffects[i].timer = World.areaEffects[i].timer - dt; if World.areaEffects[i].timer <= 0 then table.remove(World.areaEffects, i) end end
+    for i = #World.popups, 1, -1 do local p = World.popups[i]; p.y = p.y - 35 * dt; p.timer = p.timer - dt; if p.timer <= 0 then table.remove(World.popups, i) end end
+    -- 양: 집 주변을 천천히 어슬렁 (장식)
+    for _, sh in ipairs(World.sheep or {}) do
+        sh.t = sh.t - dt
+        if sh.state == "move" then
+            local dx, dy = sh.tx - sh.x, sh.ty - sh.y
+            local d = math.sqrt(dx * dx + dy * dy)
+            if d < 2 or sh.t <= 0 then sh.state = (math.random() < 0.5) and "grass" or "idle"; sh.t = 2 + math.random() * 3
+            else sh.x = sh.x + dx / d * 18 * dt; sh.y = sh.y + dy / d * 18 * dt; sh.facing = (dx > 0) and 1 or -1 end
+        elseif sh.t <= 0 then
+            sh.state = "move"; sh.t = 3
+            sh.tx = sh.hx + math.random(-40, 40); sh.ty = sh.hy + math.random(-20, 20)
+        end
+    end
+    for _, c in ipairs(World.clouds or {}) do
+        c.x = c.x + c.v * rawDt
+        if c.x > World.mapW + 100 then c.x = -420; c.y = math.random(80, World.mapH - 160) end
+    end
+    for i = #World.projectiles, 1, -1 do local p = World.projectiles[i]; p.t = p.t + dt; if p.t >= p.dur then table.remove(World.projectiles, i) end end
+    for i = #World.spriteFx, 1, -1 do local e = World.spriteFx[i]; e.t = e.t + dt; if e.t >= e.dur then table.remove(World.spriteFx, i) end end
+end
+
+-- 위치 기반 고정 변형 번호 (같은 나무는 항상 같은 모양)
+local function variantAt(x, y, n)
+    return (math.floor(x * 7 + y * 13) % n) + 1
+end
+
+local function drawRock(r)
+    local sh = TeamArt.shared()
+    if sh and #sh.rocks > 0 then
+        local img = sh.rocks[variantAt(r.x, r.y, #sh.rocks)]
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(img, r.x, r.y, 0, 0.9, 0.9, img:getWidth() / 2, img:getHeight() / 2 + 4)
+    elseif Assets.rockImg then love.graphics.setColor(1, 1, 1); love.graphics.draw(Assets.rockImg, r.x, r.y, 0, 0.7, 0.7, Assets.rockImg:getWidth()/2, Assets.rockImg:getHeight()/2)
+    else love.graphics.setColor(0.48, 0.50, 0.52); love.graphics.ellipse("fill", r.x, r.y, 14, 10) end
+end
+
+local function drawBush(b)
+    local sh = TeamArt.shared()
+    if sh and #sh.bushes > 0 then
+        local bu = sh.bushes[variantAt(b.x, b.y, #sh.bushes)]
+        love.graphics.setColor(1, 1, 1)
+        local n = #bu.quads
+        local idx = math.floor((love.timer.getTime() + (b.x % 11) * 0.21) * 6) % n + 1
+        love.graphics.draw(bu.img, bu.quads[idx], b.x, b.y, 0, 0.5, 0.5, bu.size / 2, bu.size / 2)
+    elseif Assets.bushImg then love.graphics.setColor(1, 1, 1); love.graphics.draw(Assets.bushImg, b.x, b.y, 0, 0.7, 0.7, Assets.bushImg:getWidth()/2, Assets.bushImg:getHeight()/2)
+    else love.graphics.setColor(0.20, 0.46, 0.20); love.graphics.circle("fill", b.x, b.y, 12) end
+end
+
+local function drawMine(gm)
+    local sh = TeamArt.shared()
+    if sh and sh.goldBig then
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(sh.goldBig, gm.x, gm.y, 0, 0.75, 0.75, 64, 64)
+        if sh.goldSmall then love.graphics.draw(sh.goldSmall, gm.x + 34, gm.y + 10, 0, 0.45, 0.45, 64, 64) end
+    elseif Assets.mine then
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(Assets.mine, gm.x, gm.y, 0, 0.6, 0.6, Assets.mine:getWidth()/2, Assets.mine:getHeight()/2)
+    else
+        love.graphics.setColor(0.98, 0.80, 0.18, 0.55)
+        love.graphics.rectangle("fill", gm.x - 28, gm.y - 28, 56, 56, 8)
+    end
+end
+
+-- 연못 (통과 불가): 물 + 물가 테두리 + 물결 바위
+local function drawPond(p)
+    local sh = TeamArt.shared()
+    love.graphics.setColor(0.27, 0.62, 0.66)
+    if sh and sh.water then
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.stencil(function() love.graphics.rectangle("fill", p.x, p.y, p.w, p.h, 22) end, "replace", 1)
+        love.graphics.setStencilTest("greater", 0)
+        for yy = p.y, p.y + p.h, 64 do
+            for xx = p.x, p.x + p.w, 64 do love.graphics.draw(sh.water, xx, yy) end
+        end
+        love.graphics.setStencilTest()
+    else
+        love.graphics.rectangle("fill", p.x, p.y, p.w, p.h, 22)
+    end
+    -- 물가 (모래·거품 테두리)
+    love.graphics.setLineWidth(5); love.graphics.setColor(0.86, 0.80, 0.58, 0.9)
+    love.graphics.rectangle("line", p.x - 2, p.y - 2, p.w + 4, p.h + 4, 24)
+    love.graphics.setLineWidth(2); love.graphics.setColor(0.85, 0.98, 0.96, 0.75)
+    local wob = math.sin(love.timer.getTime() * 2) * 1.5
+    love.graphics.rectangle("line", p.x + 4 + wob, p.y + 4, p.w - 8 - wob * 2, p.h - 8, 18)
+    love.graphics.setLineWidth(1)
+    if sh and #sh.waterRocks > 0 then
+        local wr = sh.waterRocks[variantAt(p.x, p.y, #sh.waterRocks)]
+        local idx = math.floor(love.timer.getTime() * 6) % #wr.quads + 1
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(wr.img, wr.quads[idx], p.x + p.w * 0.25, p.y + p.h * 0.6, 0, 1, 1, wr.size / 2, wr.size / 2)
+        if p.w > 150 then love.graphics.draw(wr.img, wr.quads[(idx + 3) % #wr.quads + 1], p.x + p.w * 0.75, p.y + p.h * 0.35, 0, 0.8, 0.8, wr.size / 2, wr.size / 2) end
+    end
+end
+
+local function drawDeco(d)
+    local sh = TeamArt.shared()
+    local dd = sh and sh.decos and sh.decos[d.kind]
+    if not dd then return end
+    love.graphics.setColor(1, 1, 1)
+    local bob = (d.kind == "duck") and math.sin(love.timer.getTime() * 3 + d.x) * 2 or 0
+    local sc = (d.kind == "stump" or d.kind == "scarecrow" or d.kind:find("^sign")) and 0.6 or 0.8
+    love.graphics.draw(dd.img, d.x, d.y + bob, 0, sc, sc, dd.img:getWidth() / 2, dd.footY)
+end
+
+local function drawSheep(s)
+    local sh = TeamArt.shared()
+    local a = sh and sh.sheep and (sh.sheep[s.state] or sh.sheep.idle)
+    if not a then return end
+    love.graphics.setColor(0, 0, 0, 0.18); love.graphics.ellipse("fill", s.x, s.y + 2, 14, 4)
+    love.graphics.setColor(1, 1, 1)
+    TeamArt.drawAnim(a, s.x, s.y + 4, s.facing or 1, 0.5, love.timer.getTime() + s.seed, (s.state == "move") and 10 or 7)
+end
+
+
+-- ===== 날씨 (맵마다: 맑음 · 비 · 눈 · 눈보라 · 번개 · 비+번개 · 낙엽 바람) =====
+initWeather = function()
+    local w = World.weather or "clear"
+    local n = (w == "rain" and 230) or (w == "thunderrain" and 330) or (w == "snow" and 150) or (w == "blizzard" and 320) or (w == "leaves" and 40) or 0
+    local P = {}
+    for i = 1, n do P[i] = { x = math.random() * (LandscapeW + 200), y = math.random() * LandscapeH, s = 0.5 + math.random(), ph = math.random() * 6.28 } end
+    World.weatherFx = { p = P, flash = 0, bolt = nil, nextBolt = 2 + math.random() * 3, puddles = {}, t = 0 }
+    if w == "rain" or w == "thunderrain" then
+        for i = 1, 16 do table.insert(World.weatherFx.puddles, { x = math.random(80, World.mapW - 80), y = math.random(120, World.mapH - 60), w = math.random(26, 62) }) end
+    end
+end
+
+updateWeather = function(dt)
+    local W = World.weatherFx
+    if not W then return end
+    local w = World.weather
+    W.t = W.t + dt
+    for _, p in ipairs(W.p) do
+        if w == "rain" or w == "thunderrain" then p.y = p.y + 1000 * dt * p.s; p.x = p.x - 170 * dt * p.s
+        elseif w == "snow" then p.y = p.y + 42 * dt * p.s; p.x = p.x + math.sin(W.t * 1.5 + p.ph) * 22 * dt
+        elseif w == "blizzard" then p.y = p.y + 120 * dt * p.s; p.x = p.x - 280 * dt * p.s
+        elseif w == "leaves" then p.y = p.y + 40 * dt * p.s; p.x = p.x + 95 * dt * p.s + math.sin(W.t * 2 + p.ph) * 30 * dt end
+        if p.y > LandscapeH + 10 then p.y = -10; p.x = math.random() * (LandscapeW + 200) end
+        if p.x < -30 then p.x = LandscapeW + 20 elseif p.x > LandscapeW + 220 then p.x = -20 end
+    end
+    if w == "lightning" or w == "thunderrain" then
+        W.nextBolt = W.nextBolt - dt
+        if W.nextBolt <= 0 then
+            W.nextBolt = (w == "thunderrain") and (2.5 + math.random() * 3.5) or (3 + math.random() * 4)
+            local gx, gy = math.random(120, World.mapW - 120), math.random(150, World.mapH - 70)
+            local pts = {}
+            local x, y = gx + math.random(-80, 80), 0
+            table.insert(pts, { x, y })
+            while y < gy - 10 do
+                y = math.min(gy, y + math.random(30, 60)); x = x + math.random(-30, 30)
+                table.insert(pts, { x, y })
+            end
+            table.insert(pts, { gx, gy })
+            W.bolt = { pts = pts, t = 0.24, gx = gx, gy = gy }
+            W.flash = 0.35
+            World.shake = math.max(World.shake or 0, 6)
+            spawnSpriteFx("explosion_small", gx, gy - 10, 0.9, 0.5)
+            spawnSpriteFx("fire2", gx, gy - 4, 0.8, 1.0, 0.1)
+            SFX.play("boom", 0.25)
+        end
+    end
+    if W.bolt then W.bolt.t = W.bolt.t - dt; if W.bolt.t <= 0 then W.bolt = nil end end
+    if W.flash > 0 then W.flash = math.max(0, W.flash - dt) end
+end
+
+-- 바닥 위 (월드 좌표): 눈 덮인 땅 · 물웅덩이
+drawWeatherGround = function()
+    local w = World.weather
+    if w == "snow" or w == "blizzard" then
+        love.graphics.setColor(0.93, 0.96, 1.0, (w == "blizzard") and 0.46 or 0.38)
+        love.graphics.rectangle("fill", 0, 0, World.mapW, World.mapH)
+        for i = 1, 46 do
+            local x = (i * 173) % World.mapW
+            local y = 90 + ((i * 97) % (World.mapH - 120))
+            love.graphics.setColor(1, 1, 1, 0.6)
+            love.graphics.ellipse("fill", x, y, 16 + (i % 5) * 7, 5 + (i % 3) * 2)
+        end
+    elseif w == "rain" or w == "thunderrain" then
+        local W = World.weatherFx
+        local now = love.timer.getTime()
+        for _, p in ipairs(W and W.puddles or {}) do
+            love.graphics.setColor(0.32, 0.42, 0.58, 0.38)
+            love.graphics.ellipse("fill", p.x, p.y, p.w, p.w * 0.32)
+            local r = (now * 1.3 + p.x * 0.01) % 1
+            love.graphics.setColor(0.8, 0.9, 1, 0.55 * (1 - r))
+            love.graphics.ellipse("line", p.x + p.w * 0.25, p.y, 4 + r * 16, (4 + r * 16) * 0.35)
+        end
+    end
+end
+
+-- 월드 위 (월드 좌표): 번개 줄기
+drawWeatherWorld = function()
+    local W = World.weatherFx
+    if not (W and W.bolt) then return end
+    local a = math.max(0, W.bolt.t / 0.24)
+    local pts = W.bolt.pts
+    love.graphics.setBlendMode("add")
+    for pass = 1, 2 do
+        if pass == 1 then love.graphics.setColor(0.45, 0.65, 1, 0.6 * a); love.graphics.setLineWidth(16)
+        else love.graphics.setColor(1, 1, 1, a); love.graphics.setLineWidth(5) end
+        for i = 1, #pts - 1 do love.graphics.line(pts[i][1], pts[i][2], pts[i + 1][1], pts[i + 1][2]) end
+    end
+    love.graphics.setLineWidth(1)
+    love.graphics.setColor(1, 1, 0.8, 0.5 * a)
+    love.graphics.circle("fill", W.bolt.gx, W.bolt.gy, 34)
+    love.graphics.setBlendMode("alpha")
+end
+
+-- 화면 위 (화면 좌표): 어두움 · 빗줄기 · 눈송이 · 낙엽 · 번쩍임
+drawWeatherScreen = function()
+    local W = World.weatherFx
+    if not W then return end
+    local w = World.weather
+    local dark = (w == "rain" and 0.16) or (w == "thunderrain" and 0.30) or (w == "lightning" and 0.26) or (w == "blizzard" and 0.06) or 0
+    if dark > 0 then love.graphics.setColor(0.05, 0.07, 0.15, dark); love.graphics.rectangle("fill", 0, 0, LandscapeW, LandscapeH) end
+    if w == "rain" or w == "thunderrain" then
+        love.graphics.setLineWidth(2)
+        love.graphics.setColor(0.75, 0.85, 1, 0.5)
+        for _, p in ipairs(W.p) do love.graphics.line(p.x, p.y, p.x - 7 * p.s, p.y + 22 * p.s) end
+        love.graphics.setLineWidth(1)
+        love.graphics.setColor(0.85, 0.92, 1, 0.6)
+        for i = 1, 22 do love.graphics.ellipse("line", math.random(0, LandscapeW), math.random(100, LandscapeH), 5, 1.6) end
+    elseif w == "snow" or w == "blizzard" then
+        love.graphics.setColor(1, 1, 1, 0.92)
+        for _, p in ipairs(W.p) do local s = 2 + p.s * 2.2; love.graphics.rectangle("fill", p.x, p.y, s, s) end
+        if w == "blizzard" then love.graphics.setColor(0.9, 0.95, 1, 0.14); love.graphics.rectangle("fill", 0, 0, LandscapeW, LandscapeH) end
+    elseif w == "leaves" then
+        for i, p in ipairs(W.p) do
+            local c = (i % 3 == 0) and { 0.95, 0.55, 0.15 } or ((i % 3 == 1) and { 0.85, 0.3, 0.15 } or { 0.95, 0.8, 0.25 })
+            love.graphics.setColor(c[1], c[2], c[3], 0.92)
+            local r = W.t * 2 + p.ph
+            local cx, cy = math.cos(r) * 5, math.sin(r) * 2.5
+            love.graphics.polygon("fill", p.x - cx, p.y - cy, p.x - cy, p.y + cx * 0.5, p.x + cx, p.y + cy, p.x + cy, p.y - cx * 0.5)
+        end
+    end
+    if W.flash > 0 then love.graphics.setColor(1, 1, 1, math.min(0.75, W.flash * 2.2)); love.graphics.rectangle("fill", 0, 0, LandscapeW, LandscapeH) end
+end
+
+-- ===== 매칭 (상대 찾기) =====
+local MATCH_LANG = { { "ko", 40, "KR" }, { "en", 25, "US" }, { "ja", 20, "JP" }, { "zh", 15, "CN" } }
+local MATCH_TIPS = {
+    "일꾼들이 전 세계를 뛰어다니며 상대를 찾는 중...",
+    "상대가 갑옷 끈을 묶는 중...",
+    "양 떼가 길을 막고 있습니다. 비켜 달라고 부탁하는 중...",
+    "서버 탐색 중 · KR · US · JP · CN",
+    "비슷한 실력의 왕을 찾고 있습니다...",
+    "상대 왕이 왕관을 고쳐 쓰는 중...",
+}
+local function playerPower()
+    local sum, n = 0, 0
+    for _, p in pairs(Account.unitProgress or {}) do sum = sum + ((p.level or 1) - 1); n = n + 1 end
+    local ul = (n > 0) and (sum / n) or 0
+    return ((Account.level or 1) - 1) * 0.5 + ((Account.heroLevel or 1) - 1) * 0.5 + ul * 0.8
+end
+-- 5경기마다: 3경기 = 비슷하거나 조금 약한 상대 · 2경기 = 조금 더 강한 상대 (순서는 섞음)
+local function nextMatchStrong()
+    Account.matchQueue = Account.matchQueue or {}
+    if #Account.matchQueue == 0 then
+        local q = { false, false, false, true, true }
+        for i = #q, 2, -1 do local j = math.random(1, i); q[i], q[j] = q[j], q[i] end
+        Account.matchQueue = q
+    end
+    local v = table.remove(Account.matchQueue, 1)
+    SaveSystem.markDirty()
+    return v
+end
+local function pickOpponent(strong)
+    local r, acc, pick = math.random(1, 100), 0, MATCH_LANG[1]
+    for _, L in ipairs(MATCH_LANG) do acc = acc + L[2]; if r <= acc then pick = L; break end end
+    local list = MatchNames[pick[1]]
+    local p = math.floor(playerPower() + 0.5)
+    local tier = strong and (p + 2 + math.random(0, 1)) or math.max(0, p - math.random(0, 1))
+    local lvl = math.max(1, (Account.level or 1) + (strong and math.random(1, 4) or math.random(-2, 1)))
+    local mapIndex = strong and math.random(5, 10) or math.random(1, 7)
+    local skins = LobbyUI.SKINS
+    return { name = list[math.random(1, #list)], country = pick[3], level = lvl, tier = tier, strong = strong,
+             mapIndex = mapIndex, wins = lvl * 3 + math.random(2, 40), color = nil,
+             skin = skins[math.random(1, #skins)].id, vp = math.max(0, (Account.vp or 0) + math.random(-40, strong and 90 or 40)) }
+end
+startMatching = function()
+    if UI.matching then return end
+    UI.matching = { t = 0, dur = 2.8 + math.random() * 2.6, found = nil, foundT = 0, shown = "?", flick = 0, tip = math.random(1, #MATCH_TIPS) }
+    SFX.play("click")
+end
+updateMatching = function(dt)
+    local m = UI.matching
+    if not m then return end
+    m.t = m.t + dt
+    if not m.found then
+        m.flick = m.flick - dt
+        if m.flick <= 0 then
+            m.flick = 0.08
+            local L = MATCH_LANG[math.random(1, #MATCH_LANG)]
+            local lst = MatchNames[L[1]]
+            m.shown = lst[math.random(1, #lst)]
+        end
+        if math.floor(m.t / 1.6) ~= math.floor((m.t - dt) / 1.6) then m.tip = (m.tip % #MATCH_TIPS) + 1 end
+        if m.t >= m.dur then
+            m.found = pickOpponent(nextMatchStrong())
+            m.found.color = TeamArt.enemyColorFor(Account.playerColor or "Blue", math.random(1, 4))
+            m.foundT = 0
+            SFX.play("coin")
+        end
+    else
+        m.foundT = m.foundT + dt
+        if m.foundT >= 2.2 then
+            World.opponent = m.found
+            UI.matching = nil
+            resetGame("prep")
+        end
+    end
+end
+
+-- 떠다니는 구름 (그림 자체에 바닥 그림자 포함) · 어려운 맵은 많아서 시야를 가림
+local function drawClouds()
+    local sh = TeamArt.shared()
+    if not (sh and #sh.clouds > 0) then return end
+    local hard = World.mapInfo and World.mapInfo.difficulty == "hard"
+    for _, c in ipairs(World.clouds or {}) do
+        local img = sh.clouds[((c.kind - 1) % #sh.clouds) + 1]
+        love.graphics.setColor(1, 1, 1, hard and 0.88 or 0.7)
+        love.graphics.draw(img, c.x, c.y, 0, c.s, c.s, img:getWidth() / 2, img:getHeight() / 2)
+    end
+end
+
+-- 잔디 바닥 (타일 배치를 한 번만 만들어 재사용)
+local groundBatch, groundBatchColor = nil, nil
+local function drawGround()
+    local sh = TeamArt.shared()
+    if not (sh and sh.groundImg) then return false end
+    -- 타일 지형 맵 (숲길·고원): 한 번 그려둔 캔버스를 사용
+    if World.groundSpec then
+        if World.groundCanvasSpec ~= World.groundSpec then
+            World.groundCanvas = TeamArt.buildGround(World.groundSpec, World.mapW, World.mapH)
+            World.groundCanvasSpec = World.groundSpec
+        end
+        if World.groundCanvas then
+            love.graphics.setColor(1, 1, 1)
+            love.graphics.draw(World.groundCanvas, 0, 0)
+            return true
+        end
+    end
+    local g = (sh.ground and sh.ground[World.tileColor or 1]) or { img = sh.groundImg, quad = sh.grassQuad }
+    if not groundBatch or groundBatchColor ~= (World.tileColor or 1) then
+        groundBatch = love.graphics.newSpriteBatch(g.img, 400)
+        groundBatchColor = World.tileColor or 1
+        for gy = 0, World.mapH, 64 do
+            for gx = 0, World.mapW, 64 do groundBatch:add(g.quad, gx, gy) end
+        end
+    end
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.draw(groundBatch)
+    return true
+end
+
+local function drawTree(x, y, kind)
+    local sh = TeamArt.shared()
+    if sh and #sh.trees > 0 then
+        local tr = sh.trees[(kind and sh.trees[kind]) and kind or variantAt(x, y, #sh.trees)]
+        love.graphics.setColor(1, 1, 1)
+        local t = love.timer.getTime() + (x % 17) * 0.13
+        -- 나무 이미지의 밑동이 (x, y+16) 지점에 오도록 (장애물 판정 중심 = 줄기 근처)
+        TeamArt.drawAnim(tr, x, y + 16, 1, (tr.height == 256) and 0.52 or 0.6, t, 6)
+        if World.weather == "snow" or World.weather == "blizzard" then
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(0.42, 0.46, 0.52)
+            TeamArt.drawAnim(tr, x, y + 16, 1, (tr.height == 256) and 0.52 or 0.6, t, 6)
+            love.graphics.setBlendMode("alpha")
+        end
+        return
+    end
+    if Assets.treeImg then
+        love.graphics.setColor(1, 1, 1)
+        if Assets.treeQuad then
+            local _, _, qw, qh = Assets.treeQuad:getViewport()
+            love.graphics.draw(Assets.treeImg, Assets.treeQuad, x, y, 0, 0.7, 0.7, qw / 2, qh / 2)
+        else
+            love.graphics.draw(Assets.treeImg, x, y, 0, 0.7, 0.7, Assets.treeImg:getWidth() / 2, Assets.treeImg:getHeight() / 2)
+        end
+    else
+        love.graphics.setColor(0, 0, 0, 0.25); love.graphics.ellipse("fill", x, y + 18, 22, 10)
+        love.graphics.setColor(0.42, 0.26, 0.14); love.graphics.rectangle("fill", x - 6, y, 12, 20)
+        love.graphics.setColor(0.16, 0.42, 0.18); love.graphics.circle("fill", x, y - 10, 24)
+        love.graphics.setColor(0.22, 0.52, 0.22); love.graphics.circle("fill", x - 5, y - 16, 16)
+    end
+end
+
+local function drawMergedRivers()
+    local rivers = World.rivers
+    local count = #rivers
+    if count == 0 then return end
+
+    -- 인접/겹치는 강가 노드 쌍 계산 (거리 96px 이내는 하나의 강줄기로 연결)
+    local links = {}
+    for i = 1, count do
+        local a = rivers[i]
+        for j = i + 1, count do
+            local b = rivers[j]
+            local dx, dy = b.x - a.x, b.y - a.y
+            if dx * dx + dy * dy <= 96 * 96 then
+                table.insert(links, { a.x, a.y, b.x, b.y })
+            end
+        end
+    end
+
+    -- 1단계: 외곽 물가 테두리 (합집합 외곽선만 남도록 먼저 전체 렌더)
+    love.graphics.setColor(0.64, 0.89, 0.99, 0.92)
+    love.graphics.setLineWidth(74)
+    for _, lk in ipairs(links) do
+        love.graphics.line(lk[1], lk[2], lk[3], lk[4])
+    end
+    for i = 1, count do
+        local rv = rivers[i]
+        love.graphics.ellipse("fill", rv.x, rv.y, 56, 40)
+    end
+
+    -- 2단계: 깊은 물 본체 (불투명 채우기로 내부 경계선 완전 병합)
+    love.graphics.setColor(0.14, 0.48, 0.84, 1.0)
+    love.graphics.setLineWidth(64)
+    for _, lk in ipairs(links) do
+        love.graphics.line(lk[1], lk[2], lk[3], lk[4])
+    end
+    for i = 1, count do
+        local rv = rivers[i]
+        love.graphics.ellipse("fill", rv.x, rv.y, 51, 35)
+    end
+
+    -- 3단계: 중앙 맑은 물결 층 (통합 내부 하이라이트)
+    love.graphics.setColor(0.24, 0.63, 0.95, 1.0)
+    love.graphics.setLineWidth(36)
+    for _, lk in ipairs(links) do
+        love.graphics.line(lk[1], lk[2], lk[3], lk[4])
+    end
+    for i = 1, count do
+        local rv = rivers[i]
+        love.graphics.ellipse("fill", rv.x, rv.y, 35, 22)
+    end
+
+    -- 4단계: 은은한 흐르는 물결 반짝임
+    local t = love.timer.getTime()
+    love.graphics.setColor(0.75, 0.95, 1.0, 0.36)
+    love.graphics.setLineWidth(2)
+    for i = 1, count do
+        local rv = rivers[i]
+        local wave = math.sin(t * 2.4 + rv.x * 0.04 + rv.y * 0.03) * 6
+        love.graphics.line(rv.x - 16 + wave, rv.y - 4, rv.x + 8 + wave, rv.y - 4)
+        love.graphics.line(rv.x - 6 - wave * 0.7, rv.y + 8, rv.x + 16 - wave * 0.7, rv.y + 8)
+    end
+    love.graphics.setLineWidth(1)
+end
+
+local function drawBuildingHpBar(x, y, hp, maxHp)
+    if not maxHp or maxHp <= 0 then return end
+    local ratio = math.max(0, hp / maxHp)
+    love.graphics.setColor(0, 0, 0, 0.75); love.graphics.rectangle("fill", x - 26, y - 38, 52, 7, 2)
+    love.graphics.setColor(0.3, 0.95, 0.45); love.graphics.rectangle("fill", x - 25, y - 37, 50 * ratio, 5, 2)
+    love.graphics.setColor(1, 1, 1); love.graphics.printf(math.ceil(hp), x - 28, y - 52, 56, "center")
+end
+
+local function drawMiniProdBar(x, y, label, timer, interval, fillCol, textCol)
+    local ratio = math.max(0, math.min(1, (timer or 0) / math.max(0.01, interval or 3.0)))
+    local remain = math.max(0, (interval or 3.0) - (timer or 0))
+    love.graphics.setColor(0, 0, 0, 0.82)
+    love.graphics.rectangle("fill", x - 42, y, 84, 13, 3)
+    love.graphics.setColor(fillCol[1], fillCol[2], fillCol[3], 0.92)
+    love.graphics.rectangle("fill", x - 24, y + 2, 42 * ratio, 9, 2)
+    love.graphics.setColor(textCol[1], textCol[2], textCol[3])
+    love.graphics.printf(label, x - 42, y - 1, 18, "center")
+    love.graphics.printf(string.format("%.1f", remain), x + 18, y - 1, 26, "center")
+end
+
+local function drawBuildingProductionGauge(slot)
+    if slot.building == "barracks" then
+        local yOff = slot.y + 42
+        if slot.isProducingKnight then
+            drawMiniProdBar(slot.x, yOff, "전", slot.knightSpawnTimer, slot.knightSpawnInterval, { 0.35, 0.78, 1.0 }, { 0.82, 0.95, 1.0 })
+            yOff = yOff + 15
+        end
+        if slot.isProducingArcher then
+            drawMiniProdBar(slot.x, yOff, "창", slot.archerSpawnTimer, slot.archerSpawnInterval, { 0.50, 0.70, 1.0 }, { 0.80, 0.90, 1.0 })
+        end
+        return
+    end
+
+    if not slot.isProducing or not slot.spawnInterval or slot.spawnInterval <= 0 then return end
+    local ratio = math.max(0, math.min(1, slot.spawnTimer / slot.spawnInterval))
+    local remain = math.max(0, slot.spawnInterval - slot.spawnTimer)
+    local bx, by = slot.x - 28, slot.y + 42
+
+    love.graphics.setColor(0, 0, 0, 0.80)
+    love.graphics.rectangle("fill", bx, by, 56, 7, 3)
+    love.graphics.setColor(1.0, 0.82, 0.25)
+    love.graphics.rectangle("fill", bx + 1, by + 1, 54 * ratio, 5, 2)
+    love.graphics.setColor(1.0, 0.95, 0.65)
+    love.graphics.printf(string.format("%.1fs", remain), slot.x - 32, by + 7, 64, "center")
+end
+
+local function drawBuildingLabels(slot, team, st)
+    if slot.building == "mage_tower" then
+        local alive = countAliveUnitsForSlotAndType(slot, "Mage")
+        love.graphics.setColor(0, 0, 0, 0.7); love.graphics.rectangle("fill", slot.x - 28, slot.y + 34, 56, 16, 3)
+        love.graphics.setColor(0.9, 0.7, 1); love.graphics.printf("마 " .. alive .. "/" .. st.mageCap, slot.x - 28, slot.y + 35, 56, "center")
+    elseif slot.building == "barracks" then
+        local kAlive, lAlive = countAliveLine(slot, "warrior"), countAliveLine(slot, "lancer")
+        local txt = "전" .. kAlive .. "/" .. st.knightCap .. (st.lancerUnlocked and (" 창" .. lAlive .. "/" .. st.lancerCap) or "")
+        love.graphics.setColor(0, 0, 0, 0.7); love.graphics.rectangle("fill", slot.x - 46, slot.y + 34, 92, 16, 3)
+        love.graphics.setColor(0.6, 0.95, 1); love.graphics.printf(txt, slot.x - 46, slot.y + 35, 92, "center")
+    elseif slot.building == "archery" then
+        local aAlive = countAliveUnitsForSlotAndType(slot, "Archer")
+        love.graphics.setColor(0, 0, 0, 0.7); love.graphics.rectangle("fill", slot.x - 28, slot.y + 34, 56, 16, 3)
+        love.graphics.setColor(0.6, 1, 0.7); love.graphics.printf("궁 " .. aAlive .. "/" .. st.archerCap, slot.x - 28, slot.y + 35, 56, "center")
+    elseif slot.building == "royal_guard_post" then
+        local gAlive = countAliveUnitsForSlotAndType(slot, "RoyalGriffin")
+        love.graphics.setColor(0, 0, 0, 0.7); love.graphics.rectangle("fill", slot.x - 32, slot.y + 34, 64, 16, 3)
+        love.graphics.setColor(1.0, 0.9, 0.45); love.graphics.printf("공중 " .. gAlive .. "/" .. st.griffinCap, slot.x - 32, slot.y + 35, 64, "center")
+    elseif slot.building == "gm_tower" then
+        local gmAlive = countAliveUnitsForSlotAndType(slot, "GrandMaster")
+        love.graphics.setColor(0, 0, 0, 0.7); love.graphics.rectangle("fill", slot.x - 32, slot.y + 34, 64, 16, 3)
+        love.graphics.setColor(1.0, 0.85, 0.35); love.graphics.printf("정예 " .. gmAlive .. "/" .. st.grandMasterCap, slot.x - 32, slot.y + 35, 64, "center")
+    end
+end
+
+local function drawBuilding(slot, team)
+    local isBlue = (team == "blue")
+    local st = getTeamState(team)
+    local set = teamSet(team)
+    local b = set and set.buildings[slot.building]
+    if b then
+        -- 팀 색상 건물 이미지 (밑면을 슬롯 아래쪽에 맞춤)
+        local iw, ih = b.img:getDimensions()
+        local bottom = slot.y + 30
+        love.graphics.setColor(0, 0, 0, 0.22)
+        love.graphics.ellipse("fill", slot.x, bottom - 2, iw * b.scale * 0.45, 7)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(b.img, slot.x, bottom, 0, b.scale, b.scale, iw / 2, ih - 8)
+        if (slot.hitT or 0) > 0 then
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(1, 1, 1, math.min(1, slot.hitT / 0.14) * 0.6)
+            love.graphics.draw(b.img, slot.x, bottom, 0, b.scale, b.scale, iw / 2, ih - 8)
+            love.graphics.setBlendMode("alpha")
+            love.graphics.setColor(1, 1, 1)
+        end
+        local top = bottom - (ih - 8) * b.scale
+        drawBuildingHpBar(slot.x, top + 30, slot.hp, slot.maxHp)
+        drawBuildingLabels(slot, team, st)
+        if slot.building ~= "defense_tower" then
+            local saveY = slot.y
+            slot.y = slot.y + 12     -- 생산 게이지를 라벨 아래로
+            drawBuildingProductionGauge(slot)
+            slot.y = saveY
+        end
+        return
+    end
+
+    -- (에셋 없을 때) 기존 도형 방식
+    if slot.building == "mage_tower" then
+        local img = isBlue and Assets.towerBlueImg or Assets.towerRedImg
+        if img then love.graphics.setColor(1, 1, 1); love.graphics.draw(img, slot.x, slot.y - 6, 0, 0.55, 0.55, img:getWidth()/2, img:getHeight()/2)
+        else love.graphics.setColor(0.62, 0.38, 0.92); love.graphics.rectangle("fill", slot.x - 20, slot.y - 24, 40, 48, 5) end
+    elseif slot.building == "barracks" then
+        local img = isBlue and Assets.barracksBlueImg or Assets.barracksRedImg
+        if img then love.graphics.setColor(1, 1, 1); love.graphics.draw(img, slot.x, slot.y - 4, 0, 0.55, 0.55, img:getWidth()/2, img:getHeight()/2)
+        else love.graphics.setColor(0.22, 0.55, 0.88); love.graphics.rectangle("fill", slot.x - 26, slot.y - 16, 52, 40, 5) end
+    elseif slot.building == "royal_guard_post" then
+        love.graphics.setColor(0.85, 0.68, 0.18); love.graphics.rectangle("fill", slot.x - 25, slot.y - 24, 50, 48, 6)
+    elseif slot.building == "defense_tower" then
+        love.graphics.setColor(0.3, 0.68, 0.48); love.graphics.rectangle("fill", slot.x - 20, slot.y - 22, 40, 44, 5)
+    elseif slot.building == "gm_tower" then
+        love.graphics.setColor(0.95, 0.65, 0.15); love.graphics.rectangle("fill", slot.x - 24, slot.y - 26, 48, 50, 6)
+    end
+    drawBuildingHpBar(slot.x, slot.y, slot.hp, slot.maxHp)
+    drawBuildingLabels(slot, team, st)
+    drawBuildingProductionGauge(slot)
+end
+
+local function drawWorker(w)
+    local set = teamSet(w.team)
+    local pawn = set and set.units.pawn
+    local bob = 0
+    if pawn then
+        local anim = (w.state == "mining") and pawn.mine or (w.carryGold and pawn.carry or pawn.run) or pawn.idle
+        local M = TeamArt.SIZE_MULT
+        love.graphics.setColor(0, 0, 0, 0.22); love.graphics.ellipse("fill", w.x, w.y + 12, 10 * M, 4 * M)
+        love.graphics.setColor(1, 1, 1)
+        TeamArt.drawAnim(anim, w.x, w.y + 12, w.facing or 1, TeamArt.kindScale("pawn"), love.timer.getTime() + (w.animSeed or 0), 10)
+    else
+        local img = (w.team == "blue") and Assets.workerBlueImg or Assets.workerRedImg
+        bob = (w.state == "mining") and math.sin(love.timer.getTime() * 14) * 2 or 0
+        if img and #Assets.workerQuads > 0 then
+            if w.team == "red" and Assets.workerRedTint then love.graphics.setColor(1, 0.55, 0.55) else love.graphics.setColor(1, 1, 1) end
+            local _, _, fw, fh = Assets.workerQuads[1]:getViewport()
+            local ws = 56 / fw
+            love.graphics.draw(img, Assets.workerQuads[w.frame], w.x, w.y + bob, 0, w.facing * ws, ws, fw / 2, fh / 2)
+        else
+            local c = teamRGB(w.team)
+            love.graphics.setColor(c[1], c[2], c[3]); love.graphics.rectangle("fill", w.x - 8, w.y - 4 + bob, 16, 14, 4)
+            love.graphics.setColor(0.96, 0.84, 0.72); love.graphics.circle("fill", w.x, w.y - 10 + bob, 7)
+        end
+        if w.carryGold then love.graphics.setColor(1, 0.85, 0.1); love.graphics.circle("fill", w.x, w.y - 22, 6) end
+    end
+    local barUp = pawn and (12 - 41 * TeamArt.SIZE_MULT) or -29   -- 스프라이트 크기에 맞춘 바 높이
+    if w.hp < w.maxHp then
+        local ratio = math.max(0, w.hp / w.maxHp)
+        love.graphics.setColor(0, 0, 0, 0.7); love.graphics.rectangle("fill", w.x - 12, w.y + barUp, 24, 4)
+        love.graphics.setColor(1, 0.35, 0.35); love.graphics.rectangle("fill", w.x - 11, w.y + barUp + 1, 22 * ratio, 2)
+    end
+    if w.state == "mining" then
+        local ratio = w.mineTimer / w.mineDuration
+        love.graphics.setColor(0, 0, 0, 0.6); love.graphics.rectangle("fill", w.x - 14, w.y + barUp - 5, 28, 5)
+        love.graphics.setColor(1, 0.85, 0.2); love.graphics.rectangle("fill", w.x - 13, w.y + barUp - 4, 26 * ratio, 3)
+    end
+end
+
+local function drawUnitHpBar(u, x, topY)
+    local hpRatio = math.max(0, u.hp / u.maxHp)
+    local c = teamRGB(u.team)
+    love.graphics.setColor(0, 0, 0, 0.7); love.graphics.rectangle("fill", x - 14, topY, 30, 6)
+    love.graphics.setColor(c[1], c[2], c[3]); love.graphics.rectangle("fill", x - 13, topY + 1, 28 * hpRatio, 4)
+    -- v0.13 유닛 레벨 배지
+    if u.lv then
+        love.graphics.setColor(c[1] * 0.6, c[2] * 0.6, c[3] * 0.6, 0.95); love.graphics.rectangle("fill", x - 27, topY - 3, 13, 12, 3)
+        love.graphics.setColor(1, 1, 1); love.graphics.print(tostring(u.lv), x - 24, topY - 4, 0, 0.62, 0.62)
+    end
+end
+
+local function drawUnit(u)
+    local set = teamSet(u.team)
+    local kind = u.artKind or TeamArt.unitKind(u.type, u.trait)
+    u.artKind = kind
+    local spr = set and set.units[kind]
+    if spr then
+        local sc = TeamArt.kindScale(kind)
+        local lift = u.isAir and (18 + math.sin(love.timer.getTime() * 4 + u.bobOffset) * 3) or 0
+        -- 그림자 (공중 유닛은 떠 있는 만큼 작고 옅게)
+        local M = TeamArt.SIZE_MULT
+        lift = lift * M
+        if u.trait == "king" then
+            -- 왕 오라 범위 (바닥)
+            local kc = teamRGB(u.team)
+            local pulse = 0.5 + 0.5 * math.sin(love.timer.getTime() * 3)
+            love.graphics.setColor(kc[1], kc[2], kc[3], 0.10 + 0.05 * pulse)
+            love.graphics.ellipse("fill", u.x, u.y + 14, 144, 144 * 0.62)
+            love.graphics.setColor(1, 0.85, 0.35, 0.45)
+            love.graphics.setLineWidth(2); love.graphics.ellipse("line", u.x, u.y + 14, 144, 144 * 0.62); love.graphics.setLineWidth(1)
+        end
+        love.graphics.setColor(0, 0, 0, u.isAir and 0.16 or 0.24)
+        love.graphics.ellipse("fill", u.x, u.y + 14, (u.isAir and 10 or 13) * M, (u.isAir and 3 or 4) * M)
+        -- 상태별 애니메이션: 공격 > 이동 > 대기
+        local anim, prog
+        if (u.atkAnimT or 0) > 0 and spr.attack then
+            anim, prog = spr.attack, 1 - u.atkAnimT / (u.atkAnimDur or 0.4)
+        elseif (u.movedT or 0) > 0 and spr.run then
+            anim = spr.run
+        elseif kind == "catapult" and spr.load and (u.atkTimer or 0) > 0 then
+            anim, prog = spr.load, math.max(0, math.min(1, 1 - u.atkTimer / math.max(0.1, u.atkSpeed)))   -- 돌 장전
+        else
+            anim = spr.idle or spr.run
+        end
+        -- 화상/둔화/저주/광폭화 상태를 색으로 살짝 표시
+        if u.burnTimer > 0 then love.graphics.setColor(1, 0.78, 0.7)
+        elseif u.slowTimer > 0 then love.graphics.setColor(0.75, 0.9, 1)
+        elseif (u.weakenTimer or 0) > 0 then love.graphics.setColor(0.85, 0.75, 1)
+        elseif (u.frenzyTimer or 0) > 0 then love.graphics.setColor(1, 0.85, 0.75)
+        else love.graphics.setColor(1, 1, 1) end
+        TeamArt.drawAnim(anim, u.x, u.y + 14 - lift, u.facing or 1, sc, love.timer.getTime() + u.bobOffset, (anim == spr.run) and 11 or 8, prog)
+        if (u.hitT or 0) > 0 then   -- 맞는 순간 하얗게 번쩍
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(1, 1, 1, math.min(1, u.hitT / 0.14) * 0.9)
+            TeamArt.drawAnim(anim, u.x, u.y + 14 - lift, u.facing or 1, sc, love.timer.getTime() + u.bobOffset, (anim == spr.run) and 11 or 8, prog)
+            love.graphics.setBlendMode("alpha")
+        end
+        if u.burnTimer > 0 then   -- 화상: 작은 불꽃
+            local sh = TeamArt.shared()
+            local fa = sh and sh.fx.fire
+            if fa then
+                love.graphics.setColor(1, 1, 1, 0.9)
+                local idx = math.floor(love.timer.getTime() * 12 + u.bobOffset) % #fa.quads + 1
+                love.graphics.draw(fa.img, fa.quads[idx], u.x, u.y + 6 - lift, 0, 0.4 * M, 0.4 * M, fa.size / 2, fa.size * 0.8)
+            end
+        end
+        if u.trait == "healer" then
+            love.graphics.setBlendMode("add")
+            local g = 0.18 + 0.10 * math.sin(love.timer.getTime() * 4 + u.bobOffset)
+            love.graphics.setColor(1.0, 0.95, 0.55, g)
+            love.graphics.circle("fill", u.x, u.y - 6 - lift, 15 * M)
+            love.graphics.setBlendMode("alpha")
+        end
+        if u.isSummon then   -- 소환 유닛은 반투명 오라
+            love.graphics.setColor(0.7, 0.5, 1, 0.25); love.graphics.circle("line", u.x, u.y + 6 - lift, 16 * M)
+        end
+        local bodyH = (spr.idle and spr.idle.size or 192) * 0.42 * sc
+        drawUnitHpBar(u, u.x, u.y + 14 - lift - bodyH - 6)
+        return
+    end
+
+    -- (에셋 없을 때) 기존 도형 방식
+    local isGriffin = (u.type == "RoyalGriffin")
+    local bob = math.sin(love.timer.getTime() * (isGriffin and 9 or 6) + u.bobOffset) * (isGriffin and 4 or 2)
+    local scale = (u.type == "GrandMaster") and 1.35 or (isGriffin and 1.22 or 1.0)
+    local c = teamRGB(u.team)
+    love.graphics.setColor(c[1], c[2], c[3], 0.75)
+    love.graphics.ellipse("fill", u.x, u.y + (isGriffin and 20 or 13) * scale, 14 * scale, 6 * scale)
+    local drawY = u.y - (isGriffin and 8 or 0) + bob
+    love.graphics.setColor(u.color[1], u.color[2], u.color[3])
+    love.graphics.rectangle("fill", u.x - 10 * scale, drawY - 8 * scale, 20 * scale, 18 * scale, 5)
+    love.graphics.setColor(0.98, 0.86, 0.74); love.graphics.circle("fill", u.x, drawY - 14 * scale, 7 * scale)
+    love.graphics.setColor(0.08, 0.08, 0.1); love.graphics.printf(u.mark or "?", u.x - 16, drawY - 7 * scale, 32, "center")
+    drawUnitHpBar(u, u.x, drawY - 28 * scale)
+end
+
+local function drawBaseHpBar(x, y, hp, isBlue)
+    local team = isBlue and "blue" or "red"
+    local maxHp = baseMax(team)
+    local ratio = math.max(0, math.min(1, hp / maxHp))
+    local c = teamRGB(team)
+    local by = y - 142
+    if not (Skin.ready and Skin.bar(x - 84, by, 168, 40, ratio, c)) then
+        love.graphics.setColor(0, 0, 0, 0.75); love.graphics.rectangle("fill", x - 70, by + 12, 140, 14, 4)
+        love.graphics.setColor(c[1], c[2], c[3]); love.graphics.rectangle("fill", x - 68, by + 14, 136 * ratio, 10, 3)
+    end
+    love.graphics.setColor(0, 0, 0, 0.6)
+    love.graphics.printf(math.ceil(hp) .. " / " .. maxHp, x - 70 + 1, by - 13, 140, "center")
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(math.ceil(hp) .. " / " .. maxHp, x - 70, by - 14, 140, "center")
+end
+
+-- 영웅 아트셋 시트가 있으면 상태별 애니메이션(대기/이동/시전/사망)으로 그림
+-- 본성 (팀 색상 성)
+local function drawBase(team)
+    local pos = (team == "blue") and World.blueBasePos or World.redBasePos
+    local hp = (team == "blue") and World.blueBaseHp or World.redBaseHp
+    local set = teamSet(team)
+    local b = set and set.buildings.base
+    love.graphics.setColor(1, 1, 1)
+    if b then
+        local iw, ih = b.img:getDimensions()
+        love.graphics.draw(b.img, pos.x, pos.y + 40, 0, b.scale, b.scale, iw / 2, ih - 8)
+        local ht = 0
+        if World.baseHitT and World.baseHitT[team] then ht = World.baseHitT[team] end
+        if ht > 0 then
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(1, 0.9, 0.8, math.min(1, ht / 0.14) * 0.45)
+            love.graphics.draw(b.img, pos.x, pos.y + 40, 0, b.scale, b.scale, iw / 2, ih - 8)
+            love.graphics.setBlendMode("alpha")
+            love.graphics.setColor(1, 1, 1)
+        end
+    else
+        local img = (team == "blue") and Assets.baseBlue or Assets.baseRed
+        if img then love.graphics.draw(img, pos.x, pos.y, 0, 0.55, 0.55, img:getWidth()/2, img:getHeight()/2) end
+    end
+    drawBaseHpBar(pos.x, pos.y, hp, team == "blue")
+end
+
+-- 투사체(화살·돌) · 스프라이트 이펙트(폭발·회복·불꽃·먼지)
+local function drawProjectilesAndFx()
+    local sh = TeamArt.shared()
+    for _, p in ipairs(World.projectiles or {}) do
+        local t = math.min(1, p.t / p.dur)
+        local x = p.x1 + (p.x2 - p.x1) * t
+        local arc = (p.kind == "stone") and 70 or 18
+        local y = p.y1 + (p.y2 - p.y1) * t - math.sin(t * math.pi) * arc
+        love.graphics.setColor(1, 1, 1)
+        if p.kind == "arrow" and sh and sh.arrow then
+            local dy = (p.y2 - p.y1) - math.cos(t * math.pi) * math.pi * arc
+            local ang = math.atan2(dy, p.x2 - p.x1)
+            love.graphics.draw(sh.arrow, x, y, ang, 0.5, 0.5, 32, 32)
+        elseif p.kind == "stone" and sh and sh.stone then
+            local idx = math.floor(p.t * 12) % #sh.stone.quads + 1
+            love.graphics.draw(sh.stone.img, sh.stone.quads[idx], x, y, 0, 0.35, 0.35, sh.stone.size / 2, sh.stone.size / 2)
+        else
+            love.graphics.setColor(0.95, 0.9, 0.7); love.graphics.circle("fill", x, y, 3)
+        end
+    end
+    for _, e in ipairs(World.spriteFx or {}) do
+        local a = sh and sh.fx[e.kind]
+        if a and e.t >= 0 then
+            love.graphics.setColor(1, 1, 1, e.alpha or 1)
+            local n = #a.quads
+            local idx = math.min(n, math.floor(e.t / e.dur * n) + 1)
+            love.graphics.draw(a.img, a.quads[idx], e.x, e.y, 0, e.scale, e.scale, a.size / 2, a.size / 2)
+        end
+    end
+end
+
+local function drawHeroFromArt(hObj, isBlue, art)
+    local rows = art.rows
+    local isDying = World.heroDeathAnim.active and ((isBlue and World.heroDeathAnim.team == "blue") or (not isBlue and World.heroDeathAnim.team == "red"))
+    local isDead = (World.gamePhase == "gameover") and ((isBlue and World.winner == "RED") or (not isBlue and World.winner == "BLUE"))
+    local row, idx
+    if (isDying or isDead) and rows[4] then
+        local p = isDead and 1 or math.min(1, World.heroDeathAnim.timer / World.heroDeathAnim.duration)
+        row, idx = 4, math.min(6, math.floor(p * 6) + 1)
+        if idx >= 6 and isDead then return end
+    elseif hObj.castTimer and hObj.castTimer > 0 and rows[3] then
+        row, idx = 3, math.min(6, math.floor((1 - hObj.castTimer / 0.6) * 6) + 1)
+    elseif hObj.isMoving and rows[2] then
+        row, idx = 2, Assets.currentFrame
+    else
+        row, idx = 1, math.floor((Assets.idleTimer or 0) / 0.14) % 6 + 1
+    end
+    local quad = rows[row] and rows[row][idx] or rows[1][1]
+    local _, _, fw, fh = quad:getViewport()
+    if isBlue then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(1, 0.55, 0.55) end
+    love.graphics.draw(art.sheet, quad, hObj.x, hObj.y, 0, hObj.facing * 0.7, 0.7, fw / 2, fh / 2)
+    love.graphics.setColor(isBlue and 0.6 or 1, isBlue and 0.95 or 0.65, isBlue and 1 or 0.65)
+    love.graphics.printf((isBlue and "영웅 Lv." or "적 영웅 Lv.") .. hObj.level, hObj.x - 40, hObj.y - 46, 80, "center")
+end
+
+-- 왕(King) 스프라이트로 영웅 그리기: 대기·이동·공격(스킬 시전), 사망은 쓰러지며 사라짐
+local function drawHeroAsKing(hObj, isBlue)
+    local team = isBlue and "blue" or "red"
+    local set = teamSet(team)
+    local k = set and set.units.king
+    if not (k and k.idle) then return false end
+    local isDying = World.heroDeathAnim.active and World.heroDeathAnim.team == team
+    local isDead = (World.gamePhase == "gameover") and ((isBlue and World.winner == "RED") or (not isBlue and World.winner == "BLUE"))
+    if isDead then return true end
+    local sc = TeamArt.kindScale("king")
+    local footY = hObj.y + 26
+    local M = TeamArt.SIZE_MULT
+    love.graphics.setColor(0, 0, 0, 0.25); love.graphics.ellipse("fill", hObj.x, footY, 18 * M, 6 * M)
+    local c = teamRGB(team)
+    love.graphics.setColor(c[1], c[2], c[3], 0.35); love.graphics.ellipse("line", hObj.x, footY, 22 * M, 8 * M)
+    if isDying then
+        local p = math.min(1, World.heroDeathAnim.timer / World.heroDeathAnim.duration)
+        local q = k.idle.quads[1]
+        love.graphics.setColor(1, 1, 1, 1 - p)
+        love.graphics.draw(k.idle.img, q, hObj.x, footY, (isBlue and -1 or 1) * p * math.pi / 2, (hObj.facing or 1) * sc, sc, k.idle.size / 2, k.idle.footY)
+    else
+        love.graphics.setColor(1, 1, 1)
+        if hObj.castTimer and hObj.castTimer > 0 and k.attack then
+            TeamArt.drawAnim(k.attack, hObj.x, footY, hObj.facing or 1, sc, nil, nil, 1 - hObj.castTimer / 0.6)
+        elseif hObj.isMoving and k.run then
+            TeamArt.drawAnim(k.run, hObj.x, footY, hObj.facing or 1, sc, love.timer.getTime(), 11)
+        else
+            TeamArt.drawAnim(k.idle, hObj.x, footY, hObj.facing or 1, sc, love.timer.getTime(), 8)
+        end
+    end
+    local labelY = footY - (k.idle.footY or k.idle.size * 0.7) * sc * 0.62 - 18
+    love.graphics.setColor(0, 0, 0, 0.55); love.graphics.rectangle("fill", hObj.x - 40, labelY, 80, 16, 4)
+    love.graphics.setColor(c[1] * 0.5 + 0.5, c[2] * 0.5 + 0.5, c[3] * 0.5 + 0.5)
+    love.graphics.printf((isBlue and "왕 Lv." or "적 왕 Lv.") .. hObj.level, hObj.x - 40, labelY + 1, 80, "center")
+    return true
+end
+
+local function drawHeroEntity(hObj, isBlue, frameQuad)
+    local heroId = isBlue and (Account.selectedHeroId or "human") or (World.redHeroId or "human")
+    -- 모든 영웅 = 왕(King) 스프라이트 (팀 색상: 적은 항상 다른 색)
+    if drawHeroAsKing(hObj, isBlue) then return end
+    local art = Assets.heroArt and Assets.heroArt[heroId]
+    if art and art.sheet and art.rows and art.rows[1] then
+        drawHeroFromArt(hObj, isBlue, art)
+        return
+    end
+    if not Assets.spriteSheet or not frameQuad then return end
+    local isDyingThisHero = World.heroDeathAnim.active and ((isBlue and World.heroDeathAnim.team == "blue") or (not isBlue and World.heroDeathAnim.team == "red"))
+    if isDyingThisHero and World.heroDeathAnim.timer >= World.heroDeathAnim.duration then return end
+
+    local _, _, frameW, frameH = frameQuad:getViewport()
+    local alpha, rot, scaleY = 1.0, 0, 0.7
+    if isDyingThisHero then
+        local p = math.min(1, World.heroDeathAnim.timer / World.heroDeathAnim.duration)
+        rot = (isBlue and -1 or 1) * (p * math.pi / 2)
+        scaleY = 0.7 * (1 - p * 0.45)
+        alpha = 1 - p
+    end
+
+    love.graphics.setColor(isBlue and 0.35 or 1, isBlue and 0.75 or 0.45, isBlue and 1 or 0.45, 0.35 * alpha)
+    love.graphics.ellipse("fill", hObj.x, hObj.y + 24, 24, 10)
+    love.graphics.setColor(isBlue and 1 or 1, isBlue and 1 or 0.55, isBlue and 1 or 0.55, alpha)
+    love.graphics.draw(Assets.spriteSheet, frameQuad, hObj.x, hObj.y, rot, hObj.facing * 0.7, scaleY, frameW / 2, frameH / 2)
+    love.graphics.setColor(isBlue and 0.6 or 1, isBlue and 0.95 or 0.65, isBlue and 1 or 0.65, alpha)
+    love.graphics.printf((isBlue and "영웅 Lv." or "적 영웅 Lv.") .. hObj.level, hObj.x - 40, hObj.y - 46, 80, "center")
+end
+
+-- v0.13 이모트 문구
+local EMOTES = { "좋아!", "하하하", "으악!", "GG" }
+local EMOTE_REPLY = { "어림없지!", "하하하", "덤벼라!", "GG", "좋은 승부!", "으악!" }
+
+-- v0.13 덱 스킬 육각형 버튼 (오른쪽 아래)
+local function deckSlotPos(i)
+    return World.winW - 250 + (i - 1) * 100, World.winH - 74
+end
+local function hexPoly(cx, cy, r)
+    local pts = {}
+    for k = 0, 5 do
+        local a = math.pi / 6 + k * math.pi / 3
+        table.insert(pts, cx + math.cos(a) * r)
+        table.insert(pts, cy + math.sin(a) * r)
+    end
+    return pts
+end
+local function deckSkillState(id)
+    -- 반환: 남은 시간, 전체 시간, 사용 가능 여부
+    if id == "aoe" then return math.max(0, hero.skillTimer), hero.skillCd, hero.skillTimer <= 0 end
+    if id == "king" then
+        local alive = findKing("blue") ~= nil
+        local cd = blueState.kingChargeTimer or 0
+        return math.max(0, cd), 18, alive and cd <= 0
+    end
+    local sd = ArmyUI.skillById(id)
+    local rem = 0
+    if World.deckCd and World.deckCd[id] then rem = World.deckCd[id] end
+    return rem, (sd and sd.cd) or 1, rem <= 0
+end
+local function drawDeckSkills()
+    for i, id in ipairs(World.deck or {}) do
+        local cx, cy = deckSlotPos(i)
+        local rem, total, ready = deckSkillState(id)
+        local sel = (id == "aoe" and hero.targetingMode)
+        love.graphics.setColor(0, 0, 0, 0.45)
+        love.graphics.polygon("fill", hexPoly(cx + 2, cy + 4, 46))
+        love.graphics.setColor(sel and 1 or (ready and 0.98 or 0.45), sel and 0.95 or (ready and 0.78 or 0.48), sel and 0.4 or (ready and 0.25 or 0.55))
+        love.graphics.polygon("fill", hexPoly(cx, cy, 46))
+        love.graphics.setColor(0.12, 0.10, 0.18)
+        love.graphics.polygon("fill", hexPoly(cx, cy, 40))
+        local ic = ArmyUI.icons[id]
+        if ic then
+            if ready then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.5, 0.5, 0.55) end
+            local k = 58 / ic:getWidth()
+            love.graphics.draw(ic, cx - 29, cy - 29, 0, k, k)
+        end
+        if not ready then
+            love.graphics.setColor(0, 0, 0, 0.45)
+            love.graphics.polygon("fill", hexPoly(cx, cy, 40))
+            love.graphics.setColor(1, 1, 1)
+            local txt = (id == "king" and not findKing("blue")) and "-" or tostring(math.ceil(rem))
+            love.graphics.printf(txt, cx - 40, cy - 16, 80 / 1.5, "center", 0, 1.5, 1.5)
+        elseif ready then
+            local p = 0.5 + 0.5 * math.sin(love.timer.getTime() * 5 + i)
+            love.graphics.setColor(1, 0.9, 0.4, 0.15 + 0.2 * p)
+            love.graphics.polygon("fill", hexPoly(cx, cy, 40))
+        end
+        -- 충전 막대
+        local ratio = ready and 1 or math.max(0, math.min(1, 1 - rem / math.max(0.1, total)))
+        love.graphics.setColor(0, 0, 0, 0.7)
+        love.graphics.rectangle("fill", cx - 38, cy + 50, 76, 9, 4)
+        love.graphics.setColor(ready and 1 or 0.4, ready and 0.85 or 0.75, ready and 0.3 or 1)
+        love.graphics.rectangle("fill", cx - 38, cy + 50, 76 * ratio, 9, 4)
+    end
+end
+
+local function drawHeroSkillIcon()
+    local ic = UI.heroSkillIcon
+    local x, y, s = ic.x, ic.y, ic.size
+    local ready = (hero.skillTimer <= 0)
+    local ratio = ready and 1.0 or math.max(0, math.min(1, 1.0 - (hero.skillTimer / hero.skillCd)))
+    local hovered = UI.isHovered(x, y, s, s, false) and (not anyModalOpen())
+
+    -- 외곽 그림자 & 베이스 프레임
+    UI.drawPanel(
+        x, y, s, s, 12,
+        { 0.08, 0.11, 0.18, 0.96 },
+        hero.targetingMode and { 1.0, 0.95, 0.35, 1.0 }
+            or (ready and { 1.0, hovered and 0.88 or 0.72, 0.25, 1.0 } or { 0.42, 0.46, 0.56, 0.8 }),
+        (hero.targetingMode or (ready and hovered)) and 3 or 2
+    )
+
+    -- 쿨다운 충전 바
+    if not ready then
+        love.graphics.setColor(0.95, 0.58, 0.18, 0.36)
+        love.graphics.rectangle("fill", x + 3, y + s - 3 - (s - 6) * ratio, s - 6, (s - 6) * ratio, 8)
+    end
+
+    -- 중앙 마법 오브 아이콘 (영웅 아트셋 아이콘이 있으면 그 이미지 사용)
+    local cx, cy = x + s / 2, y + s / 2 - 2
+    local skillArt = Assets.heroArt and Assets.heroArt[Account.selectedHeroId or "human"]
+    if Assets.ui and Assets.ui.skill.aoe then skillArt = { icon = Assets.ui.skill.aoe } end
+    if skillArt and skillArt.icon then
+        local iw = skillArt.icon:getWidth()
+        local isz = s - 8
+        if ready then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.55, 0.55, 0.6) end
+        love.graphics.draw(skillArt.icon, x + 4, y + 4, 0, isz / iw, isz / iw)
+        if ready then
+            local pulse = 0.10 + 0.10 * math.sin(love.timer.getTime() * 5)
+            love.graphics.setColor(1.0, 0.85, 0.35, pulse)
+            love.graphics.rectangle("fill", x + 4, y + 4, isz, isz, 6)
+        end
+    else
+        if ready then
+            local pulse = 0.20 + 0.12 * math.sin(love.timer.getTime() * 5)
+            love.graphics.setColor(1.0, 0.72, 0.18, pulse)
+            love.graphics.circle("fill", cx, cy, 23)
+        end
+        love.graphics.setColor(
+            ready and (hero.targetingMode and 1.0 or 0.98) or 0.38,
+            ready and (hero.targetingMode and 0.90 or 0.62) or 0.40,
+            ready and 0.20 or 0.48
+        )
+        love.graphics.circle("fill", cx, cy, 17)
+        love.graphics.setColor(1, 1, 1, ready and 0.35 or 0.12)
+        love.graphics.circle("fill", cx - 4, cy - 5, 6)
+        love.graphics.setColor(0.10, 0.06, 0.02)
+        love.graphics.printf("광역", x, cy - 8, s, "center")
+    end
+
+
+    if not ready then
+        love.graphics.setColor(0, 0, 0, 0.55)
+        love.graphics.rectangle("fill", x + 2, y + 2, s - 4, s - 4, 10)
+        love.graphics.setColor(1, 0.92, 0.45)
+        love.graphics.printf(string.format("%.1fs", hero.skillTimer), x, y + s / 2 + 7, s, "center")
+    else
+        love.graphics.setColor(0, 0, 0, 0.65)
+        love.graphics.rectangle("fill", x - 6, y + s + 4, s + 12, 18, 5)
+        love.graphics.setColor(1, 0.95, 0.55)
+        love.graphics.printf(hero.targetingMode and "위치선택" or "광역 마법", x - 6, y + s + 5, s + 12, "center")
+    end
+
+    -- [왕의 돌격] 아이콘 (왕 생존 시만)
+    local king = findKing("blue")
+    if king then
+        local kc = UI.kingSkillIcon
+        local kx, ky, ks = kc.x, kc.y, kc.size
+        local cd = blueState.kingChargeTimer
+        UI.drawPanel(kx, ky, ks, ks, 12, { 0.08, 0.11, 0.18, 0.96 }, (cd <= 0) and { 1.0, 0.82, 0.3, 1 } or { 0.42, 0.46, 0.56, 0.8 }, 2)
+        local kim = (Assets.ui and Assets.ui.skill.king) or (teamSet("blue") and teamSet("blue").avatar)
+        if kim then
+            if cd <= 0 then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.5, 0.5, 0.55) end
+            love.graphics.draw(kim, kx + 4, ky + 4, 0, (ks - 8) / kim:getWidth(), (ks - 8) / kim:getHeight())
+        end
+        if cd > 0 then
+            love.graphics.setColor(1, 0.92, 0.45)
+            love.graphics.printf(string.format("%.0fs", cd), kx, ky + ks / 2 - 8, ks, "center")
+        end
+        love.graphics.setColor(0, 0, 0, 0.65)
+        love.graphics.rectangle("fill", kx - 6, ky + ks + 4, ks + 12, 18, 5)
+        love.graphics.setColor(1, 0.9, 0.5)
+        love.graphics.printf("왕의 돌격", kx - 6, ky + ks + 5, ks + 12, "center")
+    end
+end
+
+local function drawSurrenderConfirmModal()
+    local bx, by, boxW, boxH, yesX, yesY, yesW, yesH, noX, noY, noW, noH = getSurrenderChoiceRects()
+
+    love.graphics.setColor(0, 0, 0, 0.74)
+    love.graphics.rectangle("fill", 0, 0, World.winW, World.winH)
+
+    UI.drawPanel(bx, by, boxW, boxH, 16, { 0.10, 0.13, 0.20, 0.98 }, { 0.95, 0.42, 0.38, 0.95 }, 2)
+    love.graphics.setColor(0.85, 0.24, 0.24, 0.22)
+    love.graphics.rectangle("fill", bx + 2, by + 2, boxW - 4, 56, 14)
+
+    love.graphics.setColor(1.0, 0.90, 0.50)
+    love.graphics.printf("항복하시겠습니까?", bx, by + 22, boxW / 1.2, "center", 0, 1.2, 1.2)
+    love.graphics.setColor(0.85, 0.89, 0.96)
+    love.graphics.printf("항복 시 현재 전투를 종료하고 인트로로 돌아갑니다.", bx + 16, by + 78, boxW - 32, "center")
+
+    UI.drawButton(yesX, yesY, yesW, yesH, "항복한다", { 0.78, 0.20, 0.22 }, { 1, 1, 1 }, UI.isHovered(yesX, yesY, yesW, yesH, false), false, 10)
+    UI.drawButton(noX, noY, noW, noH, "계속 싸운다", { 0.22, 0.28, 0.38 }, { 0.95, 0.97, 1.0 }, UI.isHovered(noX, noY, noW, noH, false), false, 10)
+end
+
+-- 카드 그림: 유닛 종류 / 왕 초상화 / 투석기 초상화 / 일꾼 / 방어 타워
+local function drawCardArt(art, x, y, size)
+    if not art then return false end
+    if Assets.ui and art:sub(1, 5) == "icon_" then
+        local im = Assets.ui.skill[art:sub(6)]
+        if im then love.graphics.setColor(1, 1, 1); love.graphics.draw(im, x, y, 0, size / im:getWidth(), size / im:getHeight()); return true end
+    end
+    if art == "skill" and Assets.ui and Assets.ui.skill.aoe then
+        love.graphics.setColor(1, 1, 1); love.graphics.draw(Assets.ui.skill.aoe, x, y, 0, size / Assets.ui.skill.aoe:getWidth(), size / Assets.ui.skill.aoe:getHeight()); return true
+    end
+    local set = teamSet("blue")
+    if not set then return false end
+    love.graphics.setColor(1, 1, 1)
+    if art == "King" and set.avatar then
+        love.graphics.draw(set.avatar, x, y, 0, size / set.avatar:getWidth(), size / set.avatar:getHeight())
+        return true
+    end
+    if art == "Special2" then
+        local sh = TeamArt.shared()
+        local av = sh and sh.catapultAvatar and sh.catapultAvatar[TeamArt.AVATAR_INDEX[teamColor("blue")] or 1]
+        if av then love.graphics.draw(av, x, y, 0, size / av:getWidth(), size / av:getHeight()); return true end
+    end
+    if art == "tower" then
+        local b = set.buildings.defense_tower
+        if b then
+            local iw, ih = b.img:getDimensions()
+            local s = size / ih
+            love.graphics.draw(b.img, x + size / 2, y, 0, s, s, iw / 2, 0)
+            return true
+        end
+        return false
+    end
+    if art == "skill" then
+        local sa = Assets.heroArt and Assets.heroArt[Account.selectedHeroId or "human"]
+        if sa and sa.icon then love.graphics.draw(sa.icon, x, y, 0, size / sa.icon:getWidth(), size / sa.icon:getHeight()); return true end
+        return Skin.ready and Skin.icon("sword", x + 8, y + 8, size - 16)
+    end
+    local kind = (art == "pawn") and "pawn" or TeamArt.unitKind(art, nil)
+    local spr = set.units[kind]
+    local a = spr and (spr.idle or spr.run)
+    if not a then return false end
+    -- 프레임 가운데(몸통)를 상자에 맞춤
+    local fs = a.size
+    local s = size / (fs * 0.55)
+    love.graphics.draw(a.img, a.quads[1], x + size / 2, y + size * 0.98, 0, s, s, fs / 2, a.footY or fs * 0.72)
+    return true
+end
+
+local function drawCardModal(titleText, cards, withReroll)
+    love.graphics.setColor(0, 0, 0, 0.74)
+    love.graphics.rectangle("fill", 0, 0, World.winW, World.winH)
+
+    -- 제목: 노란 큰 리본
+    local _, firstY = getCardRect(1)
+    local titleW, titleH = 640, 64
+    local titleX, titleY = (World.winW - titleW) / 2, firstY - 96
+    love.graphics.setColor(1, 1, 1)
+    if not (Skin.ready and Skin.ribbon(titleX, titleY, titleW, titleH, 3)) then
+        UI.drawPanel(titleX, titleY + 8, titleW, 48, 12, { 0.10, 0.13, 0.22, 0.96 }, { 0.95, 0.80, 0.32, 0.85 }, 1.5)
+    end
+    love.graphics.setColor(0.22, 0.12, 0.02)
+    love.graphics.printf(titleText, titleX + 70, titleY + 22, titleW - 140, "center")
+
+    for i, c in ipairs(cards) do
+        local cx, cy, cw, ch = getCardRect(i)
+        local hovered = UI.isHovered(cx, cy, cw, ch, false)
+        local drawY = hovered and (cy - 4) or cy
+        local borderCol = hovered and { 1.0, 0.95, 0.55, 1.0 }
+            or (c.recommended and { 1.0, 0.88, 0.28, 1.0 } or { c.color[1], c.color[2], c.color[3], 0.9 })
+        UI.drawPanel(cx, drawY, cw, ch, 14, { 0.10, 0.13, 0.20, 0.98 }, borderCol, (hovered or c.recommended) and 2.5 or 1.8)
+
+        -- 카드 머리띠: 카드 색 작은 리본
+        local ci = Skin.colorIndex(c.color)
+        love.graphics.setColor(1, 1, 1)
+        if not (Skin.ready and Skin.ribbonSmall(cx + 14, drawY + 8, cw - 28, 44, ci)) then
+            love.graphics.setColor(c.color[1], c.color[2], c.color[3], 0.95)
+            love.graphics.rectangle("fill", cx + 2, drawY + 2, cw - 4, 42, 12)
+        end
+        love.graphics.setColor(0, 0, 0, 0.5)
+        love.graphics.printf(c.title, cx + 41, drawY + 19, cw - 80, "center", 0, 1.05, 1.05)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.printf(c.title, cx + 40, drawY + 18, cw - 80, "center", 0, 1.05, 1.05)
+
+        if c.recommended then
+            love.graphics.setColor(1.0, 0.85, 0.20)
+            love.graphics.rectangle("fill", cx + cw - 104, drawY - 14, 92, 24, 8)
+            love.graphics.setColor(0.12, 0.08, 0.02)
+            love.graphics.printf("★ 추천", cx + cw - 104, drawY - 10, 92, "center")
+        end
+
+        -- 왼쪽 그림 상자 + 오른쪽 설명
+        local artX, artY, artS = cx + 22, drawY + 58, 84
+        local hasArt = drawCardArt(c.art, artX, artY, artS)
+        local tx = hasArt and (cx + 120) or (cx + 20)
+        love.graphics.setColor(0.94, 0.96, 1.0)
+        love.graphics.printf(c.desc, tx, drawY + 66, cx + cw - 20 - tx, hasArt and "left" or "center")
+
+        local affordable = (not c.cost) or (World.blueGold >= c.cost)
+        if affordable then
+            love.graphics.setColor(hovered and 1 or 0.85, hovered and 0.96 or 0.9, hovered and 0.65 or 0.75)
+            love.graphics.printf(hovered and "눌러서 선택" or "선택 가능", tx, drawY + ch - 34, cx + cw - 20 - tx, "right")
+        else
+            love.graphics.setColor(1.0, 0.5, 0.45)
+            love.graphics.printf("골드 부족 (" .. c.cost .. "G)", tx, drawY + ch - 34, cx + cw - 20 - tx, "right")
+        end
+    end
+
+    local closeBtn, rerollBtn = getChoiceModalButtons(withReroll)
+    UI.drawButton(closeBtn.x, closeBtn.y, closeBtn.w, closeBtn.h, "닫기", { 0.22, 0.25, 0.34 }, { 0.92, 0.95, 1.0 }, UI.isHovered(closeBtn.x, closeBtn.y, closeBtn.w, closeBtn.h, false), false, 10, 1.1)
+    if rerollBtn then
+        local canReroll = World.blueGold >= UI.REROLL_COST
+        UI.drawButton(rerollBtn.x, rerollBtn.y, rerollBtn.w, rerollBtn.h, "다시 뽑기 (" .. UI.REROLL_COST .. "G)", { 0.70, 0.22, 0.22 }, { 1, 1, 1 },
+            canReroll and UI.isHovered(rerollBtn.x, rerollBtn.y, rerollBtn.w, rerollBtn.h, false), not canReroll, 10, 1.1)
+    end
+end
+
+local function drawBlockCampBackground()
+    local highContrast = (Account.graphicsQuality == "고대비 사각화")
+    love.graphics.clear(highContrast and 0.10 or 0.14, highContrast and 0.23 or 0.28, highContrast and 0.15 or 0.20)
+
+    -- 잔디 타일 격자
+    for gx = 24, World.winW - 84, 96 do
+        for gy = 210, 860, 96 do
+            love.graphics.setColor(0.20, 0.36, 0.24, highContrast and 0.58 or 0.35)
+            love.graphics.rectangle("fill", gx, gy, 88, 88, 8)
+            love.graphics.setColor(0.62, 0.86, 0.66, 0.14)
+            love.graphics.rectangle("line", gx, gy, 88, 88, 8)
+        end
+    end
+
+    -- 중앙 진영 광장 플랫폼
+    UI.drawPanel(110, 326, 500, 444, 18, { 0.36, 0.28, 0.19, 0.86 }, { 0.95, 0.80, 0.35, 0.72 }, 2)
+    love.graphics.setColor(0.48, 0.38, 0.25, 0.55)
+    love.graphics.rectangle("fill", 124, 340, 472, 416, 14)
+
+    -- 캠프 헤더 라벨
+    love.graphics.setColor(0.08, 0.10, 0.16, 0.82)
+    love.graphics.rectangle("fill", 250, 314, 220, 26, 8)
+    love.graphics.setColor(1.0, 0.90, 0.45)
+    love.graphics.printf("아군 요새 미리보기", 250, 319, 220, "center")
+
+    local blocks = {
+        { x = 290, y = 470, w = 140, h = 110, r = 0.25, g = 0.65, b = 1.00, label = "영웅 본성", sub = "MAIN" },
+        { x = 152, y = 372, w = 114, h = 84,  r = 0.95, g = 0.78, b = 0.20, label = "금광", sub = "GOLD" },
+        { x = 152, y = 502, w = 114, h = 92,  r = 0.30, g = 0.72, b = 0.95, label = "병영", sub = "UNIT" },
+        { x = 454, y = 372, w = 114, h = 92,  r = 0.72, g = 0.42, b = 0.95, label = "마법사탑", sub = "MAGIC" },
+        { x = 454, y = 502, w = 114, h = 92,  r = 0.35, g = 0.85, b = 0.58, label = "방어용탑", sub = "DEF" },
+        { x = 290, y = 625, w = 140, h = 96,  r = 0.95, g = 0.65, b = 0.20, label = "왕실 근위소", sub = "ELITE" }
+    }
+    for _, blk in ipairs(blocks) do
+        UI.drawPanel(blk.x, blk.y, blk.w, blk.h, 10, { blk.r * 0.28, blk.g * 0.28, blk.b * 0.28, 0.92 }, { blk.r, blk.g, blk.b, 0.95 }, 2)
+        love.graphics.setColor(blk.r, blk.g, blk.b, 0.32)
+        love.graphics.rectangle("fill", blk.x + 2, blk.y + 2, blk.w - 4, 22, 8)
+        love.graphics.setColor(blk.r, blk.g, blk.b, 0.95)
+        love.graphics.printf(blk.sub, blk.x, blk.y + 5, blk.w, "center")
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.printf(blk.label, blk.x + 4, blk.y + blk.h / 2 + 2, blk.w - 8, "center")
+    end
+end
+
+
+local function drawSettingsModal()
+    love.graphics.setColor(0, 0, 0, 0.74)
+    love.graphics.rectangle("fill", 0, 0, World.winW, World.winH)
+    local P = SETTINGS.panel
+    UI.drawPanel(P.x, P.y, P.w, P.h, 18, { 0.09, 0.12, 0.19, 0.98 }, { 0.95, 0.80, 0.30, 0.95 }, 2)
+    love.graphics.setColor(0.95, 0.78, 0.28, 0.16)
+    love.graphics.rectangle("fill", P.x + 2, P.y + 2, P.w - 4, 62, 16)
+    love.graphics.setColor(1.0, 0.92, 0.45)
+    love.graphics.printf("게임 설정 (캐릭터 · 계정 · 그래픽 · 소리)", P.x, P.y + 22, P.w / 1.15, "center", 0, 1.15, 1.15)
+
+    -- 게임 캐릭터(왕) 색상 선택
+    local R = SETTINGS.charRow
+    local pc = Account.playerColor or "Blue"
+    local rgb = TeamArt.RGB[pc] or { 1, 1, 1 }
+    UI.drawPanel(R.x, R.y, R.w, R.h, 12, { 0.12, 0.16, 0.24, 0.98 }, { rgb[1], rgb[2], rgb[3], 0.95 }, 2)
+    local set = TeamArt.get(pc)
+    if set and set.avatar then
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(set.avatar, R.x + 8, R.y + 6, 0, 92 / set.avatar:getWidth(), 92 / set.avatar:getHeight())
+    else
+        love.graphics.setColor(rgb[1], rgb[2], rgb[3]); love.graphics.rectangle("fill", R.x + 14, R.y + 14, 76, 76, 10)
+    end
+    love.graphics.setColor(1, 0.95, 0.75)
+    love.graphics.print("게임 캐릭터: " .. (TeamArt.NAMES[pc] or pc) .. " 왕", R.x + 112, R.y + 16, 0, 1.1, 1.1)
+    love.graphics.setColor(0.78, 0.86, 0.96)
+    local nextEnemy = TeamArt.enemyColorFor(pc, Account.stage)
+    love.graphics.print("내 군대: " .. (TeamArt.NAMES[pc] or pc), R.x + 112, R.y + 48)
+    love.graphics.print("다음 적: " .. (TeamArt.NAMES[nextEnemy] or nextEnemy) .. " (항상 다른 색)", R.x + 112, R.y + 70)
+    UI.drawButton(SETTINGS.prev.x, SETTINGS.prev.y, SETTINGS.prev.w, SETTINGS.prev.h, "◀", { 0.22, 0.28, 0.40 }, { 1, 1, 1 }, UI.isHovered(SETTINGS.prev.x, SETTINGS.prev.y, SETTINGS.prev.w, SETTINGS.prev.h, true), false, 8, 1.2)
+    UI.drawButton(SETTINGS.nextB.x, SETTINGS.nextB.y, SETTINGS.nextB.w, SETTINGS.nextB.h, "▶", { 0.22, 0.28, 0.40 }, { 1, 1, 1 }, UI.isHovered(SETTINGS.nextB.x, SETTINGS.nextB.y, SETTINGS.nextB.w, SETTINGS.nextB.h, true), false, 8, 1.2)
+
+    UI.drawButton(140, 474, 440, 56, "계정 로그인: " .. Account.provider .. " (클릭 전환)", { 0.19, 0.34, 0.56 }, { 1, 1, 1 }, UI.isHovered(140, 474, 440, 56, true), false, 12)
+    UI.drawButton(140, 544, 440, 56, "그래픽 설정: " .. Account.graphicsQuality .. " (클릭 전환)", { 0.18, 0.45, 0.34 }, { 1, 1, 1 }, UI.isHovered(140, 544, 440, 56, true), false, 12)
+    UI.drawButton(140, 614, 440, 56, "소리 설정: " .. (Account.soundEnabled and "소리 켜짐 (ON)" or "소리 꺼짐 (OFF)") .. " (클릭 전환)", { 0.46, 0.32, 0.16 }, { 1, 1, 1 }, UI.isHovered(140, 614, 440, 56, true), false, 12)
+    UI.drawButton(220, 700, 280, 52, "설정 닫기", { 0.65, 0.20, 0.22 }, { 1, 1, 1 }, UI.isHovered(220, 700, 280, 52, true), false, 12)
+end
+
+local function drawDevSubViewModal()
+    love.graphics.setColor(0, 0, 0, 0.76)
+    love.graphics.rectangle("fill", 0, 0, World.winW, World.winH)
+
+    UI.drawPanel(140, 420, 440, 320, 16, { 0.09, 0.12, 0.19, 0.98 }, { 0.52, 0.82, 1.0, 0.95 }, 2)
+    love.graphics.setColor(0.30, 0.60, 0.92, 0.16)
+    love.graphics.rectangle("fill", 142, 422, 436, 52, 14)
+
+    local v = DevMenu.activeSubView
+    if v == "users" then
+        love.graphics.setColor(1.0, 0.90, 0.38)
+        love.graphics.printf("1. 전체사용자 조회", 140, 440, 440 / 1.15, "center", 0, 1.15, 1.15)
+        love.graphics.setColor(0.90, 0.94, 1.0)
+        love.graphics.printf("총 등록 계정: 128명 (접속 중: 1명)\n• 현재 계정 Lv." .. Account.level .. " | 단계 " .. Account.stage .. "\n• 보유 골드 " .. Account.gold .. "G / 보석 " .. Account.gems .. "개", 165, 498, 390, "left")
+    elseif v == "ai" then
+        love.graphics.setColor(1.0, 0.90, 0.38)
+        love.graphics.printf("3. AI레벨 강화", 140, 440, 440 / 1.15, "center", 0, 1.15, 1.15)
+        love.graphics.setColor(0.90, 0.94, 1.0)
+        love.graphics.printf("현재 적군 AI 레벨: Lv." .. Account.aiLevel .. "\n(레벨 상승 시 적군 스탯 · 판단력 · 반응속도 강화)", 160, 512, 400, "center")
+        UI.drawButton(220, 620, 280, 44, "AI 레벨 +1 강화", { 0.20, 0.54, 0.86 }, { 1, 1, 1 }, UI.isHovered(220, 620, 280, 44, true), false, 10)
+    elseif v == "board" then
+        love.graphics.setColor(1.0, 0.90, 0.38)
+        love.graphics.printf("4. 게시판", 140, 440, 440 / 1.15, "center", 0, 1.15, 1.15)
+        love.graphics.setColor(0.90, 0.94, 1.0)
+        love.graphics.printf("[공지] 모바일 렐름블리츠 밸런스·UI 리뉴얼 빌드\n[팁] 5분 경과 시 추가 생산 중단 & 2배속 결판\n[맵] 아군/적군 슬롯 각 5개 + 방어탑 각 1개 필수", 165, 498, 390, "left")
+    elseif v == "google" then
+        love.graphics.setColor(1.0, 0.90, 0.38)
+        love.graphics.printf("5. 구글스토어 연동", 140, 440, 440 / 1.15, "center", 0, 1.15, 1.15)
+        love.graphics.setColor(0.90, 0.94, 1.0)
+        love.graphics.printf("연동 상태: " .. (Account.googleStoreLinked and "연동 완료" or "미연동"), 165, 520, 390, "center")
+        UI.drawButton(220, 620, 280, 44, Account.googleStoreLinked and "연동 해제" or "구글스토어 연동하기", { 0.20, 0.62, 0.38 }, { 1, 1, 1 }, UI.isHovered(220, 620, 280, 44, true), false, 10)
+    elseif v == "apple" then
+        love.graphics.setColor(1.0, 0.90, 0.38)
+        love.graphics.printf("6. 애플스토어 연동", 140, 440, 440 / 1.15, "center", 0, 1.15, 1.15)
+        love.graphics.setColor(0.90, 0.94, 1.0)
+        love.graphics.printf("연동 상태: " .. (Account.appleStoreLinked and "연동 완료" or "미연동"), 165, 520, 390, "center")
+        UI.drawButton(220, 620, 280, 44, Account.appleStoreLinked and "연동 해제" or "애플스토어 연동하기", { 0.30, 0.38, 0.56 }, { 1, 1, 1 }, UI.isHovered(220, 620, 280, 44, true), false, 10)
+    end
+
+    UI.drawButton(220, 678, 280, 44, "뒤로 가기", { 0.62, 0.20, 0.22 }, { 1, 1, 1 }, UI.isHovered(220, 678, 280, 44, true), false, 10)
+end
+
+local function drawDevMenuModal()
+    if DevMenu.activeSubView then
+        drawDevSubViewModal()
+        return
+    end
+
+    love.graphics.setColor(0, 0, 0, 0.74)
+    love.graphics.rectangle("fill", 0, 0, World.winW, World.winH)
+
+    local _, _, _, _, mx, my, mw, mh = getDevMenuItemRect(1)
+    UI.drawPanel(mx, my, mw, mh, 16, { 0.09, 0.12, 0.19, 0.98 }, { 0.95, 0.80, 0.30, 0.95 }, 2)
+    love.graphics.setColor(0.95, 0.78, 0.28, 0.14)
+    love.graphics.rectangle("fill", mx + 2, my + 2, mw - 4, 52, 14)
+
+    love.graphics.setColor(1.0, 0.92, 0.42)
+    love.graphics.printf("개발자 모드 선택", mx, my + 18, mw / 1.15, "center", 0, 1.15, 1.15)
+
+    for i, item in ipairs(DevMenu.items) do
+        local bx, by, bw, bh = getDevMenuItemRect(i)
+        local bg = (item.id == "editor") and { 0.18, 0.44, 0.74 } or { 0.16, 0.21, 0.32 }
+        UI.drawButton(bx, by, bw, bh, item.label, bg, { 1, 1, 1 }, UI.isHovered(bx, by, bw, bh, true), false, 9)
+    end
+
+    UI.drawButton(mx + 90, my + mh - 54, 180, 38, "닫기", { 0.64, 0.20, 0.22 }, { 1, 1, 1 }, UI.isHovered(mx + 90, my + mh - 54, 180, 38, true), false, 9)
+end
+
+
+-- ===== 군대 메뉴 (영웅 / 병사 / 스킬) =====
+local function drawArmyMenu()
+    love.graphics.setColor(0, 0, 0, 0.72); love.graphics.rectangle("fill", 0, 0, PortraitW, PortraitH)
+    UI.drawPanel(70, 300, 580, 700, 18, { 0.09, 0.12, 0.19, 0.98 }, { 0.95, 0.80, 0.30, 0.95 }, 2)
+    love.graphics.setColor(1, 1, 1)
+    if not (Skin.ready and Skin.ribbon(150, 270, 420, 80, 1)) then UI.drawPanel(150, 280, 420, 60, 10, { 0.12, 0.3, 0.6, 1 }, nil) end
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf("군대", 150, 290, 420 / 1.5, "center", 0, 1.5, 1.5)
+    local set = TeamArt.get(Account.playerColor or "Blue")
+    for i, b in ipairs(UI.armyBtns) do
+        local x, y, w, h = armyBtnRect(i)
+        local hov = UI.isHovered(x, y, w, h, true)
+        UI.drawButton(x, y, w, h, "", (i == 3) and { 0.78, 0.22, 0.24 } or { 0.20, 0.45, 0.80 }, { 1, 1, 1 }, hov, false, 16)
+        local ix, iy, is = x + 22, y + 18, h - 36
+        love.graphics.setColor(1, 1, 1)
+        if b.id == "hero" and set and set.avatar then
+            love.graphics.draw(set.avatar, ix, iy, 0, is / set.avatar:getWidth(), is / set.avatar:getHeight())
+        elseif b.id == "units" and set and set.units.warrior and set.units.warrior.idle then
+            local a = set.units.warrior.idle
+            local sc = is / (a.size * 0.55)
+            TeamArt.drawAnim(a, ix + is / 2, iy + is * 0.98, 1, sc, love.timer.getTime(), 8)
+        elseif b.id == "skill" and Assets.ui and Assets.ui.skill.aoe then
+            love.graphics.draw(Assets.ui.skill.aoe, ix, iy, 0, is / Assets.ui.skill.aoe:getWidth(), is / Assets.ui.skill.aoe:getHeight())
+        end
+        love.graphics.setColor(0, 0, 0, 0.45)
+        love.graphics.print(b.label, ix + is + 26, y + 26, 0, 1.9, 1.9)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.print(b.label, ix + is + 24, y + 24, 0, 1.9, 1.9)
+        love.graphics.setColor(0.9, 0.95, 1)
+        love.graphics.print(b.sub, ix + is + 26, y + 84)
+    end
+    UI.drawButton(230, 924, 260, 54, "닫기", { 0.22, 0.25, 0.34 }, { 1, 1, 1 }, UI.isHovered(230, 924, 260, 54, true), false, 10, 1.1)
+end
+
+-- ===== 매칭 화면 (코믹한 상대 찾기) =====
+function drawMatchingScreen()
+    -- v0.13 매칭 화면: 대각선 분할 (위 빨강 = 상대 / 아래 파랑 = 나) + 가운데 VS 방패 + 코믹 요소
+    local m = UI.matching
+    if not m then return end
+    local W, H = PortraitW, PortraitH
+    local t = m.t
+    local myColor = Account.playerColor or "Blue"
+    local mySet = TeamArt.get(myColor)
+    local cx, cy = W / 2, 640
+    local yl, yr = 700, 580   -- 대각선 (왼쪽 y, 오른쪽 y)
+    love.graphics.setColor(0.45, 0.14, 0.15, 1)
+    love.graphics.polygon("fill", 0, 0, W, 0, W, yr, 0, yl)
+    love.graphics.setColor(0.12, 0.26, 0.50, 1)
+    love.graphics.polygon("fill", 0, yl, W, yr, W, H, 0, H)
+    -- 위: 빨강 (상대)
+    for i = 0, 13 do
+        local k = i / 13
+        love.graphics.setColor(0.62 - k * 0.22, 0.12 + k * 0.03, 0.14 + k * 0.02, 1)
+        local y0, y1 = i * 54, i * 54 + 55
+        love.graphics.polygon("fill", 0, math.min(y0, yl), W, math.min(y0, yr), W, math.min(y1, yr), 0, math.min(y1, yl))
+    end
+    -- 아래: 파랑 (나)
+    for i = 0, 13 do
+        local k = i / 13
+        love.graphics.setColor(0.10 + k * 0.03, 0.22 + k * 0.06, 0.52 - k * 0.12, 1)
+        local y0, y1 = 560 + i * 55, 560 + i * 55 + 56
+        love.graphics.polygon("fill", 0, math.max(y0, yl), W, math.max(y0, yr), W, math.max(y1, yr), 0, math.max(y1, yl))
+    end
+    -- 줄무늬 질감
+    love.graphics.setColor(1, 1, 1, 0.04)
+    for i = -10, 30 do
+        local x0 = i * 60 + (t * 40) % 60
+        love.graphics.polygon("fill", x0, 0, x0 + 24, 0, x0 - 400, H, x0 - 424, H)
+    end
+    -- 가운데 검은 대각선
+    love.graphics.setColor(0, 0, 0, 1)
+    love.graphics.setLineWidth(14)
+    love.graphics.line(0, yl, W, yr)
+    love.graphics.setLineWidth(1)
+
+    local function banner(isEnemy, k, name, vp, lv, skinId, color, sub)
+        local bw, bh = 640, 150
+        local by = isEnemy and 300 or 820
+        local bx = isEnemy and (W - bw - 10 + (1 - k) * 700) or (10 - (1 - k) * 700)
+        love.graphics.setColor(1, 1, 1)
+        if not (Skin.ready and Skin.ribbon(bx, by, bw, bh, 3)) then
+            love.graphics.setColor(0.95, 0.75, 0.25); love.graphics.rectangle("fill", bx, by + 20, bw, bh - 40, 14)
+        end
+        local ax = isEnemy and (bx + bw - 190) or (bx + 70)
+        LobbyUI.drawAvatar(skinId, color, ax, by + 14, 120, isEnemy and { 1, 0.5, 0.45 } or { 0.5, 0.8, 1 })
+        local tx = isEnemy and (bx + 120) or (bx + 210)
+        love.graphics.setColor(0.25, 0.13, 0.03)
+        love.graphics.printf(name, tx, by + 28, 330 / 1.4, "left", 0, 1.4, 1.4)
+        LobbyUI.icon("medal", tx, by + 76, 30)
+        love.graphics.setColor(0.25, 0.13, 0.03)
+        love.graphics.printf(tostring(vp), tx + 36, by + 80, 80 / 1.1, "left", 0, 1.1, 1.1)
+        love.graphics.printf("★ Lv." .. lv, tx + 130, by + 80, 120 / 1.1, "left", 0, 1.1, 1.1)
+        if sub then love.graphics.printf(sub, tx + 260, by + 82, 80, "left") end
+    end
+
+    if not m.found then
+        -- 위: 레이더 + 물음표 (상대 탐색)
+        if Skin.ready then love.graphics.setColor(1, 1, 1); Skin.ribbon(110, 40, W - 220, 84, 2) end
+        love.graphics.setColor(1, 0.97, 0.9)
+        local dots = string.rep(".", math.floor(t * 3) % 4)
+        love.graphics.printf("상대를 찾는 중" .. dots, 110, 62, (W - 220) / 1.35, "center", 0, 1.35, 1.35)
+        local rx, ry = W / 2, 330
+        love.graphics.setColor(0.1, 0.02, 0.02, 0.45); love.graphics.circle("fill", rx, ry, 160)
+        love.graphics.setColor(1, 0.6, 0.5, 0.55); love.graphics.setLineWidth(2)
+        love.graphics.circle("line", rx, ry, 160); love.graphics.circle("line", rx, ry, 105); love.graphics.circle("line", rx, ry, 52)
+        local ang = t * 2.6
+        for k = 0, 10 do
+            local a2 = ang - k * 0.05
+            love.graphics.setColor(1, 0.7, 0.6, 0.5 - k * 0.045)
+            love.graphics.line(rx, ry, rx + math.cos(a2) * 160, ry + math.sin(a2) * 160)
+        end
+        love.graphics.setLineWidth(1)
+        for k = 1, 5 do
+            local ph = (t * 0.7 + k * 0.37) % 1
+            local r = 40 + (k * 31) % 110
+            local a3 = k * 1.9 + math.floor(t * 0.7 + k * 0.37) * 2.3
+            love.graphics.setColor(1, 0.9, 0.4, 1 - ph)
+            love.graphics.circle("fill", rx + math.cos(a3) * r, ry + math.sin(a3) * r, 6)
+        end
+        love.graphics.setColor(1, 0.95, 0.6)
+        local qy = ry - 40 - math.abs(math.sin(t * 4)) * 10
+        love.graphics.print("?", rx - 18, qy, 0, 3.6, 3.6)
+        -- 스쳐 지나가는 아이디 (슬롯머신)
+        love.graphics.setColor(0, 0, 0, 0.45)
+        love.graphics.rectangle("fill", 140, 500, W - 280, 50, 12)
+        love.graphics.setColor(1, 0.85, 0.8)
+        love.graphics.printf("탐색: " .. (m.shown or "?"), 140, 514, W - 280, "center")
+        -- 아래: 내 배너 (먼저 보임)
+        banner(false, 1, Account.nickname or "나", Account.vp or 0, Account.level or 1, Account.skinId, myColor, nil)
+        -- 일꾼이 돋보기를 들고 뛰고 양이 쫓아감
+        local pawn = mySet and mySet.units.pawn
+        local runY = 1060
+        local px = 60 + ((t * 150) % (W - 40))
+        if pawn and pawn.run then
+            love.graphics.setColor(0, 0, 0, 0.25); love.graphics.ellipse("fill", px, runY, 18, 5)
+            love.graphics.setColor(1, 1, 1)
+            TeamArt.drawAnim(pawn.run, px, runY, 1, 0.85, t, 12)
+            love.graphics.setColor(0.45, 0.28, 0.12); love.graphics.setLineWidth(5)
+            love.graphics.line(px + 26, runY - 60, px + 46, runY - 82); love.graphics.setLineWidth(4)
+            love.graphics.setColor(0.85, 0.95, 1, 0.45); love.graphics.circle("fill", px + 56, runY - 94, 18)
+            love.graphics.setColor(0.95, 0.8, 0.3); love.graphics.circle("line", px + 56, runY - 94, 18); love.graphics.setLineWidth(1)
+        end
+        local sh = TeamArt.shared()
+        local sheep = sh and sh.sheep and (sh.sheep.move or sh.sheep.idle)
+        if sheep then
+            local sx = px - 120
+            if sx < 40 then sx = sx + (W - 40) end
+            love.graphics.setColor(1, 1, 1)
+            TeamArt.drawAnim(sheep, sx, runY + 4, 1, 0.9, t, 10)
+            love.graphics.print("메에~", sx - 20, runY - 70)
+        end
+        love.graphics.setColor(0.85, 0.9, 1)
+        love.graphics.printf(MATCH_TIPS[m.tip] or "", 40, 1092, W - 80, "center")
+        local cb = UI.matchCancelBtn
+        UI.drawButton(cb.x, cb.y, cb.w, cb.h, "취소", { 0.22, 0.25, 0.34 }, { 1, 1, 1 }, UI.isHovered(cb.x, cb.y, cb.w, cb.h, true), false, 10, 1.1)
+    else
+        local f = m.found
+        local k = math.min(1, m.foundT / 0.45)
+        local ek = 1 - (1 - k) * (1 - k)
+        banner(true, ek, f.name, f.vp or 0, f.level, f.skin or "king", f.color or "Red", "[" .. f.country .. "]")
+        banner(false, ek, Account.nickname or "나", Account.vp or 0, Account.level or 1, Account.skinId, myColor, nil)
+        love.graphics.setColor(1, 1, 1)
+        if Skin.ready then Skin.ribbon(130, 40, W - 260, 84, 3) end
+        love.graphics.setColor(0.28, 0.14, 0.03)
+        love.graphics.printf("상대 발견!", 130, 62, (W - 260) / 1.4, "center", 0, 1.4, 1.4)
+        local mi = StageMaps.load(f.mapIndex)
+        love.graphics.setColor(0, 0, 0, 0.45)
+        love.graphics.rectangle("fill", 60, 1040, W - 120, 92, 14)
+        love.graphics.setColor(0.9, 0.95, 1)
+        love.graphics.printf("맵: " .. ((mi and mi.name) or "?") .. "  ·  날씨: " .. (StageMaps.WEATHER_LABEL[StageMaps.weatherFor(f.mapIndex)] or "맑음"), 60, 1056, W - 120, "center")
+        love.graphics.setColor(1, 0.9, 0.5)
+        love.graphics.printf("곧 전투가 시작됩니다... " .. math.max(0, math.ceil(2.2 - m.foundT)), 60, 1094, W - 120, "center")
+    end
+
+    -- 가운데 VS 방패 (금테 보라) + 타이머
+    local punch = m.found and (1 + 0.55 * math.max(0, 1 - m.foundT * 3.5) * math.abs(math.sin(m.foundT * 18))) or (1 + 0.04 * math.sin(t * 4))
+    love.graphics.push()
+    love.graphics.translate(cx, cy)
+    love.graphics.scale(punch, punch)
+    love.graphics.rotate(-0.08)
+    love.graphics.setColor(0, 0, 0, 0.45)
+    love.graphics.polygon("fill", -86, -86 + 8, 86, -86 + 8, 96, -10 + 8, 0, 112 + 8, -96, -10 + 8)
+    love.graphics.setColor(0.98, 0.78, 0.22)
+    love.graphics.polygon("fill", -90, -92, 90, -92, 100, -12, 0, 112, -100, -12)
+    love.graphics.setColor(0.62, 0.42, 0.10)
+    love.graphics.polygon("fill", -78, -80, 78, -80, 86, -14, 0, 94, -86, -14)
+    love.graphics.setColor(0.45, 0.20, 0.70)
+    love.graphics.polygon("fill", -70, -72, 70, -72, 78, -16, 0, 84, -78, -16)
+    love.graphics.setColor(0.62, 0.36, 0.90)
+    love.graphics.polygon("fill", -70, -72, 70, -72, 74, -40, -74, -40)
+    love.graphics.setColor(0, 0, 0, 0.5)
+    love.graphics.printf("VS", -80 + 4, -46 + 5, 160 / 2.8, "center", 0, 2.8, 2.8)
+    love.graphics.setColor(1, 0.95, 0.7)
+    love.graphics.printf("VS", -80, -46, 160 / 2.8, "center", 0, 2.8, 2.8)
+    love.graphics.pop()
+    local secs = m.found and m.foundT or t
+    love.graphics.setColor(0, 0, 0, 0.6)
+    love.graphics.rectangle("fill", cx - 70, cy + 128, 140, 40, 12)
+    LobbyUI.icon("clock", cx - 62, cy + 132, 32)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.print(string.format("%02d:%02d", math.floor(secs / 60), math.floor(secs % 60)), cx - 22, cy + 138, 0, 1.1, 1.1)
+end
+
+local function drawMobileIntroScreen()
+    local sx = love.graphics.getWidth() / PortraitW
+    local sy = love.graphics.getHeight() / PortraitH
+    love.graphics.push()
+    love.graphics.scale(sx, sy)
+
+    -- v0.10.1 인트로 배경: 바다 위 섬 마을에서 성을 짓는 장면 (에셋이 없으면 예전 요새 미리보기)
+    love.graphics.clear(0.26, 0.55, 0.58)
+    if IntroScene.draw(Account.playerColor or "Blue", love.timer.getTime()) == false then
+        drawBlockCampBackground()
+    end
+
+    -- 상단 리소스 헤더 바 (나무 탁자)
+    if Skin.ready then
+        love.graphics.setColor(1, 1, 1)
+        Skin.nine(Skin.sheets.wood, 0, 0, PortraitW, 78, 0.5)
+    else
+        love.graphics.setColor(0.05, 0.08, 0.13, 0.94)
+        love.graphics.rectangle("fill", 0, 0, World.winW, 76)
+    end
+
+    -- 레벨 & 경험치 바 필
+    UI.drawPanel(18, 12, 195, 50, 12, { 0.12, 0.24, 0.44, 0.96 }, { 0.42, 0.74, 1.0, 0.85 }, 1.5)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf("Lv." .. Account.level .. "  (" .. Account.exp .. "/" .. Account.maxExp .. ")", 22, 18, 187, "center")
+    local expRatio = math.max(0, math.min(1, Account.exp / math.max(1, Account.maxExp)))
+    love.graphics.setColor(0.05, 0.08, 0.14, 0.85)
+    love.graphics.rectangle("fill", 30, 44, 171, 8, 4)
+    love.graphics.setColor(0.32, 0.86, 1.0)
+    love.graphics.rectangle("fill", 30, 44, 171 * expRatio, 8, 4)
+
+    -- 골드 필
+    UI.drawPanel(227, 12, 232, 50, 12, { 0.22, 0.17, 0.07, 0.96 }, { 0.96, 0.78, 0.24, 0.85 }, 1.5)
+    if not (Skin.ready and Skin.icon("gold", 238, 22, 30)) then
+        love.graphics.setColor(1.0, 0.84, 0.18)
+        love.graphics.circle("fill", 252, 37, 9)
+        love.graphics.setColor(0.45, 0.30, 0.04)
+        love.graphics.printf("G", 244, 29, 16, "center")
+    end
+    love.graphics.setColor(1.0, 0.90, 0.35)
+    love.graphics.printf("골드  " .. formatShortGold(Account.gold) .. "G", 266, 28, 184, "center")
+
+    -- 보석 필
+    UI.drawPanel(473, 12, 229, 50, 12, { 0.22, 0.10, 0.30, 0.96 }, { 0.82, 0.48, 1.0, 0.85 }, 1.5)
+    love.graphics.setColor(0.86, 0.50, 1.0)
+    love.graphics.polygon("fill", 498, 27, 507, 37, 498, 47, 489, 37)
+    love.graphics.setColor(0.95, 0.76, 1.0)
+    love.graphics.printf("보석  " .. Account.gems .. "개", 510, 28, 182, "center")
+
+    -- v0.13 플레이어 프로필 카드 (누르면 프로필 팝업)
+    local noModal = (not DevMenu.open) and (not LobbyUI.isOpen())
+    local hc = UI.introHeroCard
+    LobbyUI.drawProfileCard(Account, hc.x, hc.y, hc.w, hc.h, noModal and UI.isHovered(hc.x, hc.y, hc.w, hc.h, true))
+
+    -- 우상단 설정(톱니) 버튼 → 프로필 팝업의 설정 탭
+    local sb = UI.settingsBtn
+    UI.drawButton(sb.x, sb.y, sb.w, sb.h, "", { 0.14, 0.19, 0.28 }, { 0.94, 0.96, 1.0 }, noModal and UI.isHovered(sb.x, sb.y, sb.w, sb.h, true), false, 14)
+    if Skin.ready then love.graphics.setColor(1, 1, 1); Skin.icon("gear", sb.x + 10, sb.y + 8, sb.w - 20) end
+
+    -- 승리 포인트 보상 게이지 (출전 버튼 위)
+    local tNow = love.timer.getTime()
+    LobbyUI.drawGauge(Account, tNow)
+
+    -- 보물 상자 (출전 버튼 왼쪽 · 3승마다 1개)
+    local cb = UI.introChestBtn
+    LobbyUI.drawChestWidget(Account, cb.x, cb.y, cb.w, tNow, noModal and UI.isHovered(cb.x, cb.y, cb.w, cb.h, true))
+
+    -- 출전 버튼 (v0.13: 30% 작게)
+    local dep = UI.deployBtn
+    local depHov = noModal and UI.isHovered(dep.x, dep.y, dep.w, dep.h, true)
+    local pulse = 0.5 + 0.5 * math.sin(tNow * 3.2)
+    love.graphics.setColor(1, 0.85, 0.3, 0.18 + 0.22 * pulse)
+    love.graphics.rectangle("fill", dep.x - 9, dep.y - 9, dep.w + 18, dep.h + 18, 20)
+    UI.drawButton(dep.x, dep.y, dep.w, dep.h, "", { 0.94, 0.68, 0.12 }, { 0.12, 0.07, 0.01 }, depHov, false, 18)
+    if Skin.ready then Skin.icon("sword", dep.x + 22, dep.y + 18, 52) end
+    love.graphics.setColor(0.28, 0.14, 0.03)
+    love.graphics.printf("출전!", dep.x + 64, dep.y + 12, (dep.w - 76) / 1.6, "center", 0, 1.6, 1.6)
+    love.graphics.setColor(0.42, 0.25, 0.08)
+    love.graphics.printf("1:1 대전 · 상대 찾기", dep.x + 64, dep.y + 58, dep.w - 76, "center", 0, 0.9, 0.9)
+
+    -- 개발자 모드 버튼
+    local devB = UI.introDevBtn
+    if DEV_MODE then
+        UI.drawButton(devB.x, devB.y, devB.w, devB.h, "개발자", { 0.15, 0.22, 0.34 }, { 0.72, 0.90, 1.0 }, noModal and UI.isHovered(devB.x, devB.y, devB.w, devB.h, true), false, 9)
+    end
+
+    -- 하단 아이콘 내비게이션 (상점 · 군대 · 전투 · 퀘스트 · 랭킹)
+    LobbyUI.drawNav("battle", { quest = MetaSys.countClaimableQuests(Account), army = ArmyUI.countUpgradable(Account) })
+
+    -- 에셋이 없을 때만 경고
+    local mySet = TeamArt.get(Account.playerColor or "Blue")
+    local sh = TeamArt.shared()
+    if not (mySet and sh) then
+        love.graphics.setColor(0, 0, 0, 0.6)
+        love.graphics.rectangle("fill", 8, 1166, 520, 24, 4)
+        love.graphics.setColor(1, 0.55, 0.45)
+        love.graphics.print((mySet or sh) and "에셋 일부 누락" or "에셋 없음 (Tiny Swords/Warfare 폴더 확인)", 14, 1170)
+    end
+
+    -- 인트로 상단 버전 표시
+    do
+        local vtxt = "RealmBlitz " .. GAME_VERSION .. "  ·  " .. BUILD_ID
+        local vw = 470
+        love.graphics.setColor(0.04, 0.06, 0.10, 0.88)
+        love.graphics.rectangle("fill", (PortraitW - vw) / 2, 80, vw, 22, 11)
+        love.graphics.setColor(1.0, 0.86, 0.40, 0.9)
+        love.graphics.rectangle("line", (PortraitW - vw) / 2, 80, vw, 22, 11)
+        love.graphics.setColor(1.0, 0.92, 0.62)
+        love.graphics.printf(vtxt, (PortraitW - vw) / 2, 83, vw, "center")
+    end
+
+    if DevMenu.open then
+        drawDevMenuModal()
+    elseif LobbyUI.isOpen() then
+        LobbyUI.drawProfilePopup(Account)
+    end
+    if UI.matching then drawMatchingScreen() end
+    LobbyUI.drawToast(PortraitW, PortraitH)
+
+    love.graphics.pop()
+end
+
+local function drawSaveMapModal()
+    local mw, mh = 440, 220
+    local mx = (World.winW - mw) / 2
+    local my = (World.winH - mh) / 2
+
+    love.graphics.setColor(0, 0, 0, 0.74)
+    love.graphics.rectangle("fill", 0, 0, World.winW, World.winH)
+
+    UI.drawPanel(mx, my, mw, mh, 16, { 0.09, 0.12, 0.19, 0.98 }, { 0.35, 0.86, 0.56, 0.95 }, 2)
+    love.graphics.setColor(0.20, 0.62, 0.38, 0.16)
+    love.graphics.rectangle("fill", mx + 2, my + 2, mw - 4, 52, 14)
+
+    love.graphics.setColor(1.0, 0.92, 0.45)
+    love.graphics.printf("맵 이름 입력 후 저장", mx, my + 18, mw / 1.15, "center", 0, 1.15, 1.15)
+
+    love.graphics.setColor(0.05, 0.07, 0.12)
+    love.graphics.rectangle("fill", mx + 36, my + 68, mw - 72, 44, 10)
+    love.graphics.setColor(0.65, 0.85, 1.0, 0.85)
+    love.graphics.setLineWidth(1.5)
+    love.graphics.rectangle("line", mx + 36, my + 68, mw - 72, 44, 10)
+    love.graphics.setLineWidth(1)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(DevEditor.mapNameInput .. "_", mx + 48, my + 82, mw - 96, "left")
+
+    love.graphics.setColor(0.75, 0.84, 0.94)
+    love.graphics.printf("파일명: map_" .. sanitizeMapName(DevEditor.mapNameInput) .. ".lua", mx + 36, my + 120, mw - 72, "center")
+
+    UI.drawButton(mx + 44, my + 148, 160, 44, "저장 확인", { 0.18, 0.64, 0.36 }, { 1, 1, 1 }, UI.isHovered(mx + 44, my + 148, 160, 44, false), false, 10)
+    UI.drawButton(mx + 236, my + 148, 160, 44, "취소", { 0.52, 0.22, 0.24 }, { 1, 1, 1 }, UI.isHovered(mx + 236, my + 148, 160, 44, false), false, 10)
+end
+
+local function drawLandscapeMapEditorScreen()
+    love.graphics.setColor(0.28, 0.50, 0.25)
+    love.graphics.rectangle("fill", 0, 0, LandscapeW, LandscapeH)
+    love.graphics.push()
+    love.graphics.translate(-math.floor(World.camX), 0)
+
+    if DevEditor.snapToGrid then
+        love.graphics.setColor(1, 1, 1, 0.08)
+        for gx = 0, World.mapW, DevEditor.gridSize do
+            love.graphics.line(gx, 76, gx, World.mapH)
+        end
+        for gy = 96, World.mapH, DevEditor.gridSize do
+            love.graphics.line(0, gy, World.mapW, gy)
+        end
+    end
+
+    love.graphics.setColor(1, 1, 1, 0.22)
+    love.graphics.line(World.mapW / 2, 90, World.mapW / 2, World.mapH - 40)
+
+    -- 1) 강가 먼저 그려서 슬롯과 겹칠 때 함께 섞여 보이도록 처리 (겹치는 강가는 하나로 병합)
+    drawMergedRivers()
+
+    -- 2) 아군/적군 본성 위치 표시
+    if hasValidSpot(World.blueBasePos) then
+        love.graphics.setColor(0.20, 0.62, 1.0, 0.45)
+        love.graphics.rectangle("fill", World.blueBasePos.x - 32, World.blueBasePos.y - 32, 64, 64, 8)
+        love.graphics.setColor(0.65, 0.90, 1.0, 0.95); love.graphics.rectangle("line", World.blueBasePos.x - 32, World.blueBasePos.y - 32, 64, 64, 8)
+        love.graphics.setColor(1, 1, 1); love.graphics.printf("아군본성", World.blueBasePos.x - 42, World.blueBasePos.y - 8, 84, "center")
+    end
+    if hasValidSpot(World.redBasePos) then
+        love.graphics.setColor(1.0, 0.30, 0.30, 0.45)
+        love.graphics.rectangle("fill", World.redBasePos.x - 32, World.redBasePos.y - 32, 64, 64, 8)
+        love.graphics.setColor(1.0, 0.70, 0.70, 0.95); love.graphics.rectangle("line", World.redBasePos.x - 32, World.redBasePos.y - 32, 64, 64, 8)
+        love.graphics.setColor(1, 1, 1); love.graphics.printf("적군본성", World.redBasePos.x - 42, World.redBasePos.y - 8, 84, "center")
+    end
+
+    -- 3) 진영별 금광
+    for mi, gm in ipairs({ World.blueMinePos, World.redMinePos }) do
+        love.graphics.setColor(0.98, 0.80, 0.18, 0.45)
+        love.graphics.rectangle("fill", gm.x - 28, gm.y - 28, 56, 56, 8)
+        love.graphics.setColor(1.0, 0.90, 0.35, 0.95); love.graphics.rectangle("line", gm.x - 28, gm.y - 28, 56, 56, 8)
+        love.graphics.setColor(1, 1, 1); love.graphics.printf((mi == 1) and "아군금광" or "적군금광", gm.x - 42, gm.y - 8, 84, "center")
+    end
+
+    -- 4) 아군/적군 방어탑 슬롯
+    if hasValidSpot(World.blueDefenseSpot) then
+        love.graphics.setColor(0.35, 0.88, 0.58, 0.42)
+        love.graphics.rectangle("fill", World.blueDefenseSpot.x - 28, World.blueDefenseSpot.y - 28, 56, 56, 8)
+        love.graphics.setColor(0.55, 0.95, 0.72, 0.95); love.graphics.rectangle("line", World.blueDefenseSpot.x - 28, World.blueDefenseSpot.y - 28, 56, 56, 8)
+        love.graphics.setColor(1, 1, 1); love.graphics.printf("아군방어탑", World.blueDefenseSpot.x - 44, World.blueDefenseSpot.y - 8, 88, "center")
+    end
+    if hasValidSpot(World.redDefenseSpot) then
+        love.graphics.setColor(0.95, 0.45, 0.65, 0.42)
+        love.graphics.rectangle("fill", World.redDefenseSpot.x - 28, World.redDefenseSpot.y - 28, 56, 56, 8)
+        love.graphics.setColor(1.0, 0.65, 0.75, 0.95); love.graphics.rectangle("line", World.redDefenseSpot.x - 28, World.redDefenseSpot.y - 28, 56, 56, 8)
+        love.graphics.setColor(1, 1, 1); love.graphics.printf("적군방어탑", World.redDefenseSpot.x - 44, World.redDefenseSpot.y - 8, 88, "center")
+    end
+
+    -- 5) 아군/적군 건물 슬롯
+    for i, sl in ipairs(World.blueSlots) do
+        love.graphics.setColor(0.25, 0.75, 1.0, 0.45)
+        love.graphics.rectangle("fill", sl.x - 26, sl.y - 26, 52, 52, 7)
+        love.graphics.setColor(0.7, 0.92, 1.0, 0.95); love.graphics.rectangle("line", sl.x - 26, sl.y - 26, 52, 52, 7)
+        love.graphics.setColor(1, 1, 1); love.graphics.printf("아군#" .. i, sl.x - 36, sl.y - 8, 72, "center")
+    end
+    for i, sl in ipairs(World.redSlots) do
+        love.graphics.setColor(1.0, 0.40, 0.40, 0.45)
+        love.graphics.rectangle("fill", sl.x - 26, sl.y - 26, 52, 52, 7)
+        love.graphics.setColor(1.0, 0.75, 0.75, 0.95); love.graphics.rectangle("line", sl.x - 26, sl.y - 26, 52, 52, 7)
+        love.graphics.setColor(1, 1, 1); love.graphics.printf("적군#" .. i, sl.x - 36, sl.y - 8, 72, "center")
+    end
+
+    for _, tr in ipairs(World.trees) do drawTree(tr.x, tr.y) end
+    for _, rk in ipairs(World.rocks) do drawRock(rk) end
+    for _, bs in ipairs(World.bushes) do drawBush(bs) end
+
+    local mx, my = UI.getMousePos(false)
+    if my > 76 and not DevEditor.saveModalOpen then
+        local curTool = DevEditor.tools[DevEditor.toolIndex]
+        local sx, sy = snapDevCoord(mx + World.camX, my, (not DevEditor.removeMode) and curTool and isTerrainDevTool(curTool.id))
+        if DevEditor.removeMode then
+            love.graphics.setColor(1.0, 0.25, 0.25, 0.85)
+            love.graphics.rectangle("line", sx - 28, sy - 28, 56, 56, 6)
+        elseif curTool and curTool.id == "river" then
+            love.graphics.setColor(0.45, 0.86, 1.0, 0.75)
+            love.graphics.setLineWidth(2)
+            love.graphics.ellipse("line", sx, sy, 52, 36)
+            love.graphics.setLineWidth(1)
+        elseif curTool then
+            love.graphics.setColor(curTool.color[1], curTool.color[2], curTool.color[3], 0.65)
+            love.graphics.rectangle("line", sx - 24, sy - 24, 48, 48, 6)
+        end
+    end
+
+    love.graphics.pop()
+
+    -- 가로형 맵에디터 상단 툴바
+    local bDef = hasValidSpot(World.blueDefenseSpot) and 1 or 0
+    local rDef = hasValidSpot(World.redDefenseSpot) and 1 or 0
+    love.graphics.setColor(0.06, 0.09, 0.14, 0.97)
+    love.graphics.rectangle("fill", 0, 0, World.winW, 76)
+    love.graphics.setColor(0.45, 0.72, 1.0, 0.35)
+    love.graphics.rectangle("fill", 0, 74, World.winW, 2)
+
+    love.graphics.setColor(1.0, 0.90, 0.38)
+    love.graphics.print("가로형 맵에디터 | 아군건물:" .. #World.blueSlots .. "/5 · 적군건물:" .. #World.redSlots .. "/5 · 아군방어탑:" .. bDef .. "/1 · 적군방어탑:" .. rDef .. "/1 · 금광: 진영별 1개(좌/우 클릭)", 12, 14)
+
+    -- 상단 우측 액션 버튼 (제거 모드 토글, 모두 제거, 맵 저장, 에디터 나가기)
+    local actionBtns = getDevActionButtonRects()
+    local noSaveModal = not DevEditor.saveModalOpen
+
+    UI.drawButton(actionBtns.remove.x, actionBtns.remove.y, actionBtns.remove.w, actionBtns.remove.h,
+        DevEditor.removeMode and "제거 (ON)" or "제거",
+        DevEditor.removeMode and { 0.82, 0.22, 0.24 } or { 0.20, 0.24, 0.34 }, { 1, 1, 1 },
+        noSaveModal and UI.isHovered(actionBtns.remove.x, actionBtns.remove.y, actionBtns.remove.w, actionBtns.remove.h, false), false, 7)
+
+    UI.drawButton(actionBtns.clear.x, actionBtns.clear.y, actionBtns.clear.w, actionBtns.clear.h,
+        "모두 제거", { 0.52, 0.18, 0.20 }, { 1, 1, 1 },
+        noSaveModal and UI.isHovered(actionBtns.clear.x, actionBtns.clear.y, actionBtns.clear.w, actionBtns.clear.h, false), false, 7)
+
+    UI.drawButton(actionBtns.save.x, actionBtns.save.y, actionBtns.save.w, actionBtns.save.h,
+        "맵 저장", { 0.18, 0.60, 0.34 }, { 1, 1, 1 },
+        noSaveModal and UI.isHovered(actionBtns.save.x, actionBtns.save.y, actionBtns.save.w, actionBtns.save.h, false), false, 7)
+
+    UI.drawButton(actionBtns.exit.x, actionBtns.exit.y, actionBtns.exit.w, actionBtns.exit.h,
+        "에디터 나가기", { 0.68, 0.20, 0.22 }, { 1, 1, 1 },
+        noSaveModal and UI.isHovered(actionBtns.exit.x, actionBtns.exit.y, actionBtns.exit.w, actionBtns.exit.h, false), false, 7)
+
+    for i, t in ipairs(DevEditor.tools) do
+        local bx, by, bw, bh = getDevToolButtonRect(i)
+        local sel = (not DevEditor.removeMode) and (i == DevEditor.toolIndex)
+        local hov = noSaveModal and UI.isHovered(bx, by, bw, bh, false)
+        love.graphics.setColor(
+            sel and t.color[1] or (hov and 0.25 or 0.16),
+            sel and t.color[2] or (hov and 0.29 or 0.20),
+            sel and t.color[3] or (hov and 0.38 or 0.28)
+        )
+        love.graphics.rectangle("fill", bx, by, bw, bh, 6)
+        if sel then
+            love.graphics.setColor(1, 1, 1, 0.18)
+            love.graphics.rectangle("fill", bx + 2, by + 1, bw - 4, bh * 0.44, 5)
+        end
+        love.graphics.setLineWidth(sel and 2 or 1)
+        love.graphics.setColor(sel and 1.0 or (hov and 0.85 or 0.45), sel and 0.95 or (hov and 0.90 or 0.50), sel and 0.65 or (hov and 1.0 or 0.58))
+        love.graphics.rectangle("line", bx, by, bw, bh, 6)
+        love.graphics.setLineWidth(1)
+        love.graphics.setColor(sel and 0.06 or 0.93, sel and 0.06 or 0.95, sel and 0.08 or 0.98)
+        love.graphics.printf(t.label, bx + 2, by + 5, bw - 4, "center")
+    end
+
+    if DevEditor.msgTimer > 0 then
+        -- 하단 맵 편집을 가리지 않도록 상단 툴바 바로 아래에 컴팩트 안내 배너 표시
+        UI.drawPanel(14, 82, 660, 28, 8, { 0.06, 0.09, 0.14, 0.84 }, { 0.45, 0.90, 0.65, 0.60 }, 1.2)
+        love.graphics.setColor(0.78, 1.0, 0.84)
+        love.graphics.printf(DevEditor.msg, 24, 88, 640, "left")
+    end
+
+    if DevEditor.saveModalOpen then
+        drawSaveMapModal()
+    end
+end
+
+local drawBattleScreen
+
+function love.draw()
+    if DevEditor.active or World.gamePhase ~= "title" then
+        -- 가로 화면: 1280x720 가상 해상도를 실제 창 크기에 맞춰 확대/축소 (레터박스)
+        love.graphics.clear(0, 0, 0)
+        love.graphics.push()
+        love.graphics.translate(Screen.ox, Screen.oy)
+        love.graphics.scale(Screen.scale, Screen.scale)
+        if Screen.scale ~= 1 or Screen.ox ~= 0 or Screen.oy ~= 0 then
+            love.graphics.setScissor(Screen.ox, Screen.oy, math.ceil(LandscapeW * Screen.scale), math.ceil(LandscapeH * Screen.scale))
+        end
+        if DevEditor.active then
+            drawLandscapeMapEditorScreen()
+        else
+            drawBattleScreen()
+        end
+        love.graphics.setScissor()
+        love.graphics.pop()
+        return
+    end
+
+    if World.gamePhase == "title" then
+        if MetaSys.isOpen() then
+            MetaSys.draw(Account, UI, HeroInv, PortraitW, PortraitH)
+        elseif HeroInv.isOpen() then
+            HeroInv.draw(Account, UI, Assets, PortraitW, PortraitH)
+        elseif ArmyUI.isOpen() then
+            ArmyUI.draw(Account, PortraitW, PortraitH)
+        else
+            drawMobileIntroScreen()
+        end
+        return
+    end
+
+end
+
+drawBattleScreen = function()
+    local W, H = LandscapeW, LandscapeH
+    love.graphics.setColor(0.28, 0.50, 0.30)
+    love.graphics.rectangle("fill", 0, 0, W, H)
+    love.graphics.push()
+    local shx, shy = 0, 0
+    if (World.shake or 0) > 0 then shx = (math.random() * 2 - 1) * World.shake; shy = (math.random() * 2 - 1) * World.shake * 0.7 end
+    -- 맵 전체(1400x720)를 한 화면에 맞춰 보여 줌 (스크롤 없음)
+    local vs = LandscapeW / World.mapW
+    World.viewScale, World.viewOY = vs, LandscapeH - World.mapH * vs
+    love.graphics.translate(shx, World.viewOY + shy)
+    love.graphics.scale(vs, vs)
+
+    -- ① 바닥 (타일 지형) + 날씨 바닥 (눈 · 물웅덩이)
+    if not drawGround() then
+        love.graphics.setColor(0.28, 0.51, 0.24)
+        love.graphics.rectangle("fill", 0, 0, World.mapW, World.mapH)
+    end
+    drawWeatherGround()
+    for _, p in ipairs(World.ponds or {}) do drawPond(p) end
+
+    -- ② 바닥에 붙은 것들: 덤불, 빈 슬롯 표시
+    for _, b in ipairs(World.bushes) do drawBush(b) end
+    local bc, rc = teamRGB("blue"), teamRGB("red")
+    if hasValidSpot(World.blueDefenseSpot) and not blueState.hasDefenseTower then
+        love.graphics.setColor(bc[1], bc[2], bc[3], 0.22); love.graphics.rectangle("fill", World.blueDefenseSpot.x - 34, World.blueDefenseSpot.y - 30, 68, 60, 8)
+        love.graphics.setColor(bc[1], bc[2], bc[3], 0.80); love.graphics.rectangle("line", World.blueDefenseSpot.x - 34, World.blueDefenseSpot.y - 30, 68, 60, 8)
+        love.graphics.setColor(1, 1, 1, 0.9)
+        love.graphics.printf("방어탑", World.blueDefenseSpot.x - 34, World.blueDefenseSpot.y - 8, 68, "center")
+    end
+    if hasValidSpot(World.redDefenseSpot) and not redState.hasDefenseTower then
+        love.graphics.setColor(rc[1], rc[2], rc[3], 0.22); love.graphics.rectangle("fill", World.redDefenseSpot.x - 34, World.redDefenseSpot.y - 30, 68, 60, 8)
+        love.graphics.setColor(rc[1], rc[2], rc[3], 0.75); love.graphics.rectangle("line", World.redDefenseSpot.x - 34, World.redDefenseSpot.y - 30, 68, 60, 8)
+    end
+    for _, pair in ipairs({ { World.blueSlots, bc }, { World.redSlots, rc } }) do
+        for _, slot in ipairs(pair[1]) do
+            if not slot.building then
+                local c = pair[2]
+                love.graphics.setColor(c[1], c[2], c[3], 0.20); love.graphics.rectangle("fill", slot.x - 30, slot.y - 30, 60, 60, 8)
+                love.graphics.setColor(c[1], c[2], c[3], 0.65); love.graphics.rectangle("line", slot.x - 30, slot.y - 30, 60, 60, 8)
+            end
+        end
+    end
+
+    -- ③ 깊이 정렬 그리기
+    local list = {}
+    local function push(y, fn, a, b) list[#list + 1] = { y = y, fn = fn, a = a, b = b } end
+    for _, r in ipairs(World.rocks) do push(r.y + 6, drawRock, r) end
+    for _, d in ipairs(World.decos or {}) do push(d.y, drawDeco, d) end
+    for _, t in ipairs(World.trees) do push(t.y + 16, function(tt) drawTree(tt.x, tt.y, tt.kind) end, t) end
+    for _, s in ipairs(World.sheep or {}) do push(s.y + 4, drawSheep, s) end
+    for _, gm in ipairs({ World.blueMinePos, World.redMinePos }) do push(gm.y + 20, drawMine, gm) end
+    push(World.blueBasePos.y + 40, drawBase, "blue")
+    push(World.redBasePos.y + 40, drawBase, "red")
+    for _, slot in ipairs(World.blueSlots) do if slot.building then push(slot.y + 30, drawBuilding, slot, "blue") end end
+    for _, slot in ipairs(World.redSlots) do if slot.building then push(slot.y + 30, drawBuilding, slot, "red") end end
+    for _, w in ipairs(World.workers) do push(w.y + 12, drawWorker, w) end
+    for _, u in ipairs(World.units) do push(u.y + 14 + (u.isAir and 40 or 0), drawUnit, u) end
+    table.sort(list, function(p, q) return p.y < q.y end)
+    for _, it in ipairs(list) do it.fn(it.a, it.b) end
+
+    -- ④ 투사체 · 이펙트 · 번개
+    drawProjectilesAndFx()
+    for _, fx in ipairs(World.areaEffects) do
+        local ratio = fx.timer / fx.maxTimer
+        if fx.sprite then
+            local n = #fx.frames
+            local idx = math.min(n, math.floor((1 - ratio) * n) + 1)
+            local _, _, fw = fx.frames[idx]:getViewport()
+            local s = fx.radius / (fw * 0.31)
+            if fx.enemyTint then love.graphics.setColor(1, 0.45, 0.7) else love.graphics.setColor(1, 1, 1) end
+            love.graphics.setBlendMode("add")
+            love.graphics.draw(fx.sprite, fx.frames[idx], fx.x, fx.y, 0, s, s, fw * 0.5, fw * 0.65)
+            love.graphics.setBlendMode("alpha")
+        else
+            love.graphics.setColor(fx.color[1], fx.color[2], fx.color[3], 0.35 * ratio); love.graphics.circle("fill", fx.x, fx.y, fx.radius)
+            love.graphics.setColor(fx.color[1], fx.color[2], fx.color[3], 0.9 * ratio); love.graphics.setLineWidth(3); love.graphics.circle("line", fx.x, fx.y, fx.radius); love.graphics.setLineWidth(1)
+        end
+        -- 충격파 고리 (퍼져 나가며 사라짐)
+        love.graphics.setColor(1, 1, 1, 0.5 * ratio); love.graphics.setLineWidth(4)
+        love.graphics.circle("line", fx.x, fx.y, fx.radius * (1.25 - ratio * 0.4)); love.graphics.setLineWidth(1)
+    end
+    love.graphics.setLineWidth(3)
+    for _, line in ipairs(World.attackLines) do
+        love.graphics.setColor(line.color[1], line.color[2], line.color[3], line.timer / 0.14)
+        love.graphics.line(line.x1, line.y1, line.x2, line.y2)
+    end
+    love.graphics.setLineWidth(1)
+    drawWeatherWorld()
+
+    if hero.targetingMode then
+        local vmx, vmy = UI.getMousePos(false)
+        local mx, my = vmx / (World.viewScale or 1), (vmy - (World.viewOY or 0)) / (World.viewScale or 1)
+        love.graphics.setColor(1, 0.6, 0.2, 0.25); love.graphics.circle("fill", mx, my, hero.aoeRadius)
+        love.graphics.setColor(1, 0.7, 0.2, 0.9); love.graphics.setLineWidth(2); love.graphics.circle("line", mx, my, hero.aoeRadius); love.graphics.setLineWidth(1)
+    end
+    drawClouds()
+
+    for _, p in ipairs(World.popups) do
+        love.graphics.setColor(0, 0, 0, 0.5 * math.min(1, p.timer))
+        love.graphics.printf(p.text, p.x - 69, p.y + 1, 140, "center")
+        love.graphics.setColor(p.color[1], p.color[2], p.color[3], math.min(1, p.timer))
+        love.graphics.printf(p.text, p.x - 70, p.y, 140, "center")
+    end
+    -- 피해 숫자 (튀어 오르며 사라짐)
+    for _, d in ipairs(World.dmgNums or {}) do
+        local a = 1 - math.max(0, (d.t - 0.45) / 0.35)
+        local pop = 1 + math.max(0, 0.12 - d.t) * 4
+        local sc = (d.big and 1.35 or 1.0) * pop
+        local yy = d.y - d.t * 42
+        local txt = tostring(math.floor(d.v))
+        love.graphics.setColor(0, 0, 0, 0.7 * a)
+        love.graphics.printf(txt, d.x - 40 + 1, yy + 1, 80 / sc, "center", 0, sc, sc)
+        if d.red then love.graphics.setColor(1, 0.38, 0.32, a) else love.graphics.setColor(1, 0.96, 0.55, a) end
+        love.graphics.printf(txt, d.x - 40, yy, 80 / sc, "center", 0, sc, sc)
+    end
+    love.graphics.pop()
+
+    -- 날씨 (화면 전체: 빗줄기 · 눈 · 낙엽 · 번쩍임)
+    drawWeatherScreen()
+
+    -- ===== v0.13 전투 HUD =====
+    local bCurW, bTotW = getWorkerCurrentAndTotal("blue")
+    local rCurW, rTotW = getWorkerCurrentAndTotal("red")
+    local bUnits, rUnits = countUnits("blue"), countUnits("red")
+    local hudB, hudR = teamRGB("blue"), teamRGB("red")
+    local opp = World.opponent
+    if Skin.ready then
+        love.graphics.setColor(1, 1, 1)
+        Skin.nine(Skin.sheets.wood, 0, 0, W, 78, 0.5)
+    else
+        love.graphics.setColor(0.05, 0.08, 0.13, 0.92); love.graphics.rectangle("fill", 0, 0, W, 78)
+    end
+    -- 왼쪽 위: 내 아바타 · 닉네임 · 승리 포인트 · 에너지(본성 체력)
+    LobbyUI.drawAvatar(Account.skinId, teamColor("blue"), 10, 7, 64, hudB)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.print(Account.nickname or "나", 84, 5)
+    LobbyUI.icon("medal", 330, 3, 22)
+    love.graphics.setColor(1, 0.92, 0.6)
+    love.graphics.print(tostring(Account.vp or 0), 356, 5)
+    local bRatio = math.max(0, World.blueBaseHp / baseMax("blue"))
+    local rRatio = math.max(0, World.redBaseHp / baseMax("red"))
+    if not (Skin.ready and Skin.bar(78, 26, 340, 46, bRatio, hudB)) then
+        love.graphics.setColor(0.1, 0.1, 0.1); love.graphics.rectangle("fill", 84, 36, 326, 22, 8)
+        love.graphics.setColor(hudB[1], hudB[2], hudB[3]); love.graphics.rectangle("fill", 84, 36, 326 * bRatio, 22, 8)
+    end
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf("에너지 " .. math.ceil(World.blueBaseHp), 78, 40, 340, "center", 0, 0.9, 0.9)
+    -- 오른쪽 위: 상대
+    LobbyUI.drawAvatar(opp and opp.skin or "king", teamColor("red"), W - 74, 7, 64, hudR)
+    local oName = opp and opp.name or ("적군 " .. (TeamArt.NAMES[teamColor("red")] or ""))
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(oName, W - 420, 5, 334, "right")
+    LobbyUI.icon("medal", W - 420, 3, 22)
+    love.graphics.setColor(1, 0.92, 0.6)
+    love.graphics.print(tostring(opp and opp.vp or 0), W - 394, 5)
+    if not (Skin.ready and Skin.bar(W - 418, 26, 340, 46, rRatio, hudR)) then
+        love.graphics.setColor(0.1, 0.1, 0.1); love.graphics.rectangle("fill", W - 412, 36, 326, 22, 8)
+        love.graphics.setColor(hudR[1], hudR[2], hudR[3]); love.graphics.rectangle("fill", W - 412, 36, 326 * rRatio, 22, 8)
+    end
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf("에너지 " .. math.ceil(World.redBaseHp), W - 418, 40, 340, "center", 0, 0.9, 0.9)
+    -- 가운데: 타이머 + "9 VS 3" + 줄다리기 막대
+    local mins, secs = math.floor(World.gameTimer / 60), math.floor(World.gameTimer % 60)
+    local clkX, clkY, clkW, clkH = W / 2 - 112, 4, 224, 70
+    UI.drawPanel(clkX, clkY, clkW, clkH, 12, { 0.10, 0.12, 0.20, 0.97 }, World.spawnEnabled and { 0.95, 0.82, 0.35, 0.85 } or { 1.0, 0.32, 0.32, 0.98 }, 1.8)
+    LobbyUI.icon("clock", clkX + 30, clkY + 9, 28)
+    love.graphics.setColor(1, World.spawnEnabled and 0.95 or 0.4, World.spawnEnabled and 0.65 or 0.4)
+    love.graphics.printf(World.spawnEnabled and string.format("%02d:%02d", mins, secs) or "결판!", clkX + 58, clkY + 9, (clkW - 80) / 1.15, "center", 0, 1.15, 1.15)
+    local totU = bUnits + rUnits
+    local blueRatio = (totU > 0) and (bUnits / totU) or 0.5
+    love.graphics.setColor(hudB[1], hudB[2], hudB[3])
+    love.graphics.printf(tostring(bUnits), clkX + 8, clkY + 42, 40, "center")
+    love.graphics.setColor(1, 0.9, 0.5)
+    love.graphics.printf("VS", clkX, clkY + 42, clkW, "center")
+    love.graphics.setColor(hudR[1], hudR[2], hudR[3])
+    love.graphics.printf(tostring(rUnits), clkX + clkW - 48, clkY + 42, 40, "center")
+    love.graphics.setColor(hudR[1], hudR[2], hudR[3], 0.9); love.graphics.rectangle("fill", clkX + 50, clkY + 48, clkW - 100, 8, 4)
+    love.graphics.setColor(hudB[1], hudB[2], hudB[3], 0.95); love.graphics.rectangle("fill", clkX + 50, clkY + 48, (clkW - 100) * blueRatio, 8, 4)
+    love.graphics.setColor(1, 1, 1); love.graphics.rectangle("fill", clkX + 50 + (clkW - 100) * blueRatio - 2, clkY + 44, 4, 16)
+
+    -- 아래 줄: 자동전투 · 내 정보 / 상대 정보 · 이모트 · 일시정지
+    local canToggleAuto = (World.gamePhase == "prep" or World.gamePhase == "battle") and (not anyModalOpen())
+    local ab = UI.autoBattleBtn
+    UI.drawButton(ab.x, ab.y, ab.w, ab.h, UI.autoBattle and "자동전투 ON" or "자동전투 OFF",
+        UI.autoBattle and { 0.14, 0.62, 0.44 } or { 0.18, 0.23, 0.34 }, { 1, 1, 1 },
+        canToggleAuto and UI.isHovered(ab.x, ab.y, ab.w, ab.h, false), not canToggleAuto, 9)
+    love.graphics.setColor(0, 0, 0, 0.45)
+    love.graphics.rectangle("fill", ab.x + ab.w + 8, ab.y + 6, 250, 28, 8)
+    love.graphics.setColor(0.85, 0.94, 1)
+    local respawnInfo = (#World.blueWorkerRespawnQueue > 0 and World.spawnEnabled) and (" (+" .. string.format("%.0f", World.blueWorkerRespawnQueue[1]) .. "s)") or ""
+    love.graphics.print("일꾼 " .. bCurW .. "/" .. bTotW .. respawnInfo .. " · 건물 " .. countBuildings("blue") .. "/" .. getMaxBuildings("blue"), ab.x + ab.w + 16, ab.y + 11)
+    love.graphics.setColor(0, 0, 0, 0.45)
+    love.graphics.rectangle("fill", W - 430, ab.y + 6, 290, 28, 8)
+    love.graphics.setColor(1, 0.82, 0.78)
+    love.graphics.printf((opp and ("[" .. opp.country .. "] Lv." .. opp.level .. " · ") or "") .. "일꾼 " .. rCurW .. "/" .. rTotW .. " · 건물 " .. countBuildings("red") .. "/" .. getMaxBuildings("red"), W - 426, ab.y + 11, 280, "right")
+    local eb, pb = UI.emoteBtn, UI.pauseBtn
+    UI.drawButton(eb.x, eb.y, eb.w, eb.h, "", { 0.18, 0.23, 0.34 }, { 1, 1, 1 }, UI.isHovered(eb.x, eb.y, eb.w, eb.h, false), false, 10)
+    LobbyUI.icon("chat", eb.x + 7, eb.y + 6, eb.w - 14)
+    UI.drawButton(pb.x, pb.y, pb.w, pb.h, "", { 0.18, 0.23, 0.34 }, { 1, 1, 1 }, UI.isHovered(pb.x, pb.y, pb.w, pb.h, false), false, 10)
+    LobbyUI.icon("pause", pb.x + 7, pb.y + 6, pb.w - 14)
+    -- 이모트 고르기
+    if UI.emoteOpen then
+        for i, txt in ipairs(EMOTES) do
+            local ex, ey = eb.x - 10 - (#EMOTES - i + 1) * 104, eb.y + 2
+            UI.drawPanel(ex, ey, 98, 44, 10, { 0.98, 0.96, 0.9, 0.98 }, { 0.3, 0.3, 0.4, 1 }, 1.5)
+            love.graphics.setColor(0.15, 0.1, 0.05)
+            love.graphics.printf(txt, ex, ey + 13, 98, "center")
+        end
+    end
+    -- 말풍선
+    local function bubble(x, y, txt, right)
+        local w = 150
+        local bx = right and (x - w) or x
+        love.graphics.setColor(1, 1, 1, 0.97)
+        love.graphics.rectangle("fill", bx, y, w, 46, 12)
+        love.graphics.polygon("fill", right and (x - 30) or (x + 20), y, right and (x - 14) or (x + 36), y, right and (x - 10) or (x + 10), y - 14)
+        love.graphics.setColor(0.15, 0.1, 0.05)
+        love.graphics.printf(txt, bx, y + 14, w, "center")
+    end
+    if World.myEmote then bubble(20, 140, World.myEmote.text, false) end
+    if World.oppEmote and World.oppEmote.t <= 2.5 then bubble(W - 20, 140, World.oppEmote.text, true) end
+
+    -- 안내 배너
+    if hero.targetingMode then
+        UI.drawPanel(W / 2 - 330, 132, 660, 46, 10, { 0.08, 0.10, 0.16, 0.92 }, { 1.0, 0.72, 0.22, 0.9 }, 1.5)
+        love.graphics.setColor(1, 0.82, 0.30); love.graphics.printf("광역 마법: 전장의 목표 위치를 누르세요 (아이콘을 다시 누르면 취소)", W / 2 - 320, 146, 640, "center")
+    elseif UI.drawBanner.timer > 0 then
+        local alpha = math.min(1, UI.drawBanner.timer)
+        UI.drawPanel(W / 2 - 360, 130, 720, 50, 10, { 0.07, 0.10, 0.16, 0.90 * alpha }, { UI.drawBanner.color[1], UI.drawBanner.color[2], UI.drawBanner.color[3], 0.75 * alpha }, 1.5)
+        love.graphics.setColor(UI.drawBanner.color[1], UI.drawBanner.color[2], UI.drawBanner.color[3], alpha)
+        love.graphics.printf(UI.drawBanner.text, W / 2 - 346, 145, 692, "center")
+    end
+
+    -- 오른쪽 아래: 육각형 스킬 버튼 (덱 3칸)
+    drawDeckSkills()
+
+    -- 아래 가운데: 건설 버튼 (망치 · "건설" · 골드/비용)
+    local db = UI.drawBtn
+    local canAfford = World.spawnEnabled and (World.blueGold >= db.cost) and (World.gamePhase == "prep" or World.gamePhase == "battle") and (not anyModalOpen())
+    if canAfford then
+        local pulse = 0.5 + 0.5 * math.sin(love.timer.getTime() * 6)
+        love.graphics.setColor(1, 0.95, 0.4, 0.25 + 0.4 * pulse)
+        love.graphics.rectangle("fill", db.x - 6, db.y - 6, db.w + 12, db.h + 12, 18)
+    end
+    UI.drawButton(db.x, db.y, db.w, db.h, "", { 0.94, 0.68, 0.12 }, { 0.12, 0.07, 0.01 }, canAfford and UI.isHovered(db.x, db.y, db.w, db.h, false), not World.spawnEnabled, 14)
+    if Skin.ready then love.graphics.setColor(1, 1, 1); Skin.icon("hammer", db.x + 14, db.y + 10, db.h - 20) end
+    love.graphics.setColor(0.28, 0.14, 0.03)
+    love.graphics.printf(World.spawnEnabled and "건설" or "건설 종료", db.x + db.h, db.y + 8, (db.w - db.h - 10) / 1.3, "center", 0, 1.3, 1.3)
+    if Skin.ready then love.graphics.setColor(1, 1, 1); Skin.icon("gold", db.x + db.h + 14, db.y + 44, 26) end
+    if canAfford then love.graphics.setColor(0.1, 0.5, 0.15) else love.graphics.setColor(0.6, 0.15, 0.1) end
+    love.graphics.print(World.blueGold .. " / " .. db.cost, db.x + db.h + 46, db.y + 46, 0, 1.1, 1.1)
+
+    -- 일시정지 창
+    if World.paused then
+        love.graphics.setColor(0, 0, 0, 0.6); love.graphics.rectangle("fill", 0, 0, W, H)
+        UI.drawPanel(W / 2 - 220, H / 2 - 170, 440, 340, 18, { 0.08, 0.11, 0.19, 0.99 }, { 0.95, 0.78, 0.28, 1 }, 2.5)
+        love.graphics.setColor(1, 0.92, 0.6)
+        love.graphics.printf("일시정지", W / 2 - 220, H / 2 - 140, 440 / 1.5, "center", 0, 1.5, 1.5)
+        local r1, r2 = UI.pauseResumeBtn, UI.pauseQuitBtn
+        UI.drawButton(r1.x, r1.y, r1.w, r1.h, "계속하기", { 0.2, 0.55, 0.3 }, { 1, 1, 1 }, UI.isHovered(r1.x, r1.y, r1.w, r1.h, false), false, 12, 1.2)
+        UI.drawButton(r2.x, r2.y, r2.w, r2.h, "항복", { 0.78, 0.20, 0.22 }, { 1, 1, 1 }, UI.isHovered(r2.x, r2.y, r2.w, r2.h, false), false, 12, 1.2)
+    end
+
+    if UI.choiceModalOpen then
+        drawCardModal("건설 · 강화 — 1장을 고르세요 (보유 " .. World.blueGold .. "G)", UI.currentChoices, true)
+    elseif UI.elementModalOpen then
+        drawCardModal("마법사 속성 선택 (100G)", {
+            { title = "불 속성 (100G)", desc = "교전 시 지속 피해\n(화상 도트 데미지)", color = { 1.0, 0.4, 0.2 }, art = "icon_fire" },
+            { title = "물 속성 (100G)", desc = "교전 시 이동속도 및\n공격속도 둔화", color = { 0.4, 0.85, 1.0 }, art = "icon_ice" },
+            { title = "바람 속성 (100G)", desc = "공격력 증가\n사정거리 +45 / 범위 +1", color = { 0.35, 0.95, 0.8 }, art = "icon_wind" }
+        })
+    elseif UI.elementSkillModalOpen then
+        drawCardModal("속성 기술 업그레이드 (중복불가 · 100G)", getElementDetailCards(blueState, blueState.mageElement or "fire"))
+    end
+    if UI.surrenderConfirmOpen then drawSurrenderConfirmModal() end
+
+    if World.gamePhase == "gameover" then
+        if not LobbyUI.result then
+            LobbyUI.openResult(World.pendingResult or { win = World.winner == "BLUE", gold = 0, cards = {}, vpDelta = 0, rankDelta = 0 }, World.opponent and World.opponent.name or "")
+            World.pendingResult = nil
+        end
+        LobbyUI.drawResult(Account)
+    end
+end

@@ -1,0 +1,67 @@
+{
+ "out": "/home/claude/gproj/godot/gen",
+ "modules": [
+  {
+   "src": "/home/claude/rb/match_names.lua",
+   "autoload": "MatchNames"
+  },
+  {
+   "src": "/home/claude/rb/hero_roster.lua",
+   "autoload": "HeroRoster"
+  },
+  {
+   "src": "/home/claude/rb/meta_systems.lua",
+   "autoload": "MetaSys"
+  },
+  {
+   "src": "/home/claude/rb/hero_inventory.lua",
+   "autoload": "HeroInv"
+  },
+  {
+   "src": "/home/claude/rb/sprite_manifest.lua",
+   "autoload": "SpriteManifest"
+  },
+  {
+   "src": "/home/claude/rb/team_art.lua",
+   "autoload": "TeamArt"
+  },
+  {
+   "src": "/home/claude/rb/pathfinding.lua",
+   "autoload": "Nav"
+  },
+  {
+   "src": "/home/claude/rb/stage_maps.lua",
+   "autoload": "StageMaps"
+  },
+  {
+   "src": "/home/claude/rb/save_system.lua",
+   "autoload": "SaveSystem"
+  },
+  {
+   "src": "/home/claude/rb/sfx.lua",
+   "autoload": "SFX"
+  },
+  {
+   "src": "/home/claude/rb/ui_skin.lua",
+   "autoload": "UISkin"
+  },
+  {
+   "src": "/home/claude/rb/intro_scene.lua",
+   "autoload": "IntroScene"
+  },
+  {
+   "src": "/home/claude/rb/lobby_ui.lua",
+   "autoload": "LobbyUI"
+  },
+  {
+   "src": "/home/claude/rb/army_ui.lua",
+   "autoload": "ArmyUI"
+  },
+  {
+   "src": "/home/claude/rb/main.lua",
+   "autoload": "App",
+   "app": true
+  }
+ ],
+ "glue": "/home/claude/gx/app_glue.gd"
+}

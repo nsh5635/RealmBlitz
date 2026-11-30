@@ -1,0 +1,1100 @@
+extends Node
+## lobby_ui.lua (LÖVE) 에서 lua2gd.py 로 변환. 2026-11-30 이후 이 GDScript 파일이 원본입니다
+
+var loaded
+var ic
+var avatars
+var popup
+var viewTier
+var result
+var toastMsg
+var toastT
+var promptFor
+var gaugeFx
+var version
+var colorDirty
+var resetDirty
+var chestImg
+var chestOpenImg
+var SKINS
+var TITLES
+var COLOR_ROW
+var TRIBE
+var CODES
+var NEWS
+var gaugeRect
+var CHEST_WINS
+var NAV
+var PP
+var SET_BTNS
+var RES_CLAIM
+var RES_CONT
+
+
+func _ready() -> void:
+	_lua_init()
+
+func _lua_init() -> void:
+	loaded = false
+	ic = {}
+	avatars = {}
+	popup = null
+	viewTier = 0
+	result = null
+	toastMsg = ""
+	toastT = 0
+	promptFor = ""
+	gaugeFx = 0
+	version = "v0.13.0"
+	colorDirty = false
+	resetDirty = false
+	chestImg = null
+	chestOpenImg = null
+	SKINS = {1: {"id": "king", "name": "왕", "col": 0, "price": 0}, 2: {"id": "knight", "name": "기사", "col": 1, "price": 0}, 3: {"id": "guard", "name": "경비병", "col": 2, "price": 30}, 4: {"id": "lancer", "name": "창기병", "col": 3, "price": 50}, 5: {"id": "monk", "name": "수도승", "col": 4, "price": 80}}
+	TITLES = {1: {"id": "t1", "name": "신병", "need": 0, "col": {1: 0.8, 2: 0.86, 3: 0.94}}, 2: {"id": "t2", "name": "견습 기사", "need": 3, "col": {1: 0.55, 2: 0.85, 3: 1.0}}, 3: {"id": "t3", "name": "용맹한 전사", "need": 10, "col": {1: 0.45, 2: 1.0, 3: 0.6}}, 4: {"id": "t4", "name": "요새의 수호자", "need": 25, "col": {1: 1.0, 2: 0.8, 3: 0.3}}, 5: {"id": "t5", "name": "전장의 군주", "need": 50, "col": {1: 1.0, 2: 0.5, 3: 0.4}}, 6: {"id": "t6", "name": "전설의 왕", "need": 100, "col": {1: 0.9, 2: 0.6, 3: 1.0}}}
+	COLOR_ROW = {"Blue": 1, "Red": 2, "Yellow": 3, "Purple": 4, "Black": 5}
+	TRIBE = {1: {"id": "Blue", "rgb": {1: 0.25, 2: 0.55, 3: 0.95}}, 2: {"id": "Red", "rgb": {1: 0.9, 2: 0.28, 3: 0.28}}, 3: {"id": "Yellow", "rgb": {1: 0.98, 2: 0.8, 3: 0.22}}, 4: {"id": "Purple", "rgb": {1: 0.66, 2: 0.38, 3: 0.92}}, 5: {"id": "Black", "rgb": {1: 0.3, 2: 0.32, 3: 0.38}}}
+	CODES = {"REALM2026": {"gold": 500, "gems": 10, "label": "500 골드 · 보석 10개"}, "BLITZ": {"gold": 300, "gems": 0, "label": "300 골드"}}
+	NEWS = {1: "v0.13.0", 2: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 3: "· 승리 포인트 보상 게이지 · 새 결과 화면", 4: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 5: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 6: "· 공격 속도 조정 (공격 간격 ×1.5)", 7: "", 8: "v0.12.0", 9: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
+	gaugeRect = {"x": 30, "y": 896, "w": 660, "h": 128}
+	CHEST_WINS = 3
+	NAV = {1: {"id": "shop", "label": "상점"}, 2: {"id": "army", "label": "군대"}, 3: {"id": "battle", "label": "전투"}, 4: {"id": "quest", "label": "퀘스트"}, 5: {"id": "ranking", "label": "랭킹"}}
+	PP = {"x": 40, "y": 150, "w": 640, "h": 980}
+	SET_BTNS = {1: {"id": "lang", "label": "언어: 한국어"}, 2: {"id": "terms", "label": "이용약관"}, 3: {"id": "privacy", "label": "개인정보 처리방침"}, 4: {"id": "news", "label": "새로운 소식"}, 5: {"id": "code", "label": "코드 교환"}, 6: {"id": "logout", "label": "로그아웃"}}
+	RES_CLAIM = {"x": 470, "y": 560, "w": 340, "h": 84}
+	RES_CONT = {"x": 520, "y": 560, "w": 240, "h": 70}
+
+func img(path = null, _x1 = null, _x2 = null, _x3 = null):
+	if (not L.t(LOV.filesystem_getInfo(path))):
+		return null
+	var __m = L.pcall(Callable(LG, "newImage"), [path])
+	var ok = __m[0] if __m.size() > 0 else null
+	var i = __m[1] if __m.size() > 1 else null
+	if L.t(ok):
+		i.setFilter("nearest", "nearest")
+		return i
+	return null
+
+func inside(px = null, py = null, x = null, y = null, w = null, h = null, _x1 = null, _x2 = null, _x3 = null):
+	return ((((px >= x) and (px <= (x + w))) and (py >= y)) and (py <= (y + h)))
+
+func load_(_x1 = null, _x2 = null, _x3 = null):
+	if L.t(loaded):
+		return
+	loaded = true
+	var names = {1: "medal", 2: "trophy", 3: "pencil", 4: "check", 5: "clock", 6: "pause", 7: "chat", 8: "lock", 9: "gem", 10: "excl", 11: "card", 12: "bag"}
+	for _u in L.ipairs(names):
+		var n = names[_u]
+		ic[L.k(n)] = img(("art/ui/ic_" + L.tostring(n) + ".png"))
+	var AV = "Tiny Swords (Free Pack)/Tiny Swords (Free Pack)/UI Elements/UI Elements/Human Avatars/"
+	for i in range(1, int(25) + 1):
+		avatars[i] = img((L.tostring(AV) + L.tostring(L.format("Avatars_%02d.png", [i]))))
+	chestImg = img("art/ui/chest_closed.png")
+	chestOpenImg = img("art/ui/chest_open.png")
+
+func toast(msg = null, _x1 = null, _x2 = null, _x3 = null):
+	toastMsg = msg
+	toastT = 2.4
+
+func newUuid(_x1 = null, _x2 = null, _x3 = null):
+	var hex = "0123456789abcdef"
+	var parts = {}
+	var lens = {1: 8, 2: 4, 3: 4, 4: 4, 5: 12}
+	for _u in L.ipairs(lens):
+		var n = lens[_u]
+		var s = ""
+		for _u_2 in range(1, int(n) + 1):
+			var k = L.random(1, 16)
+			s = (L.tostring(s) + L.tostring(L.ssub(hex, k, k)))
+		L.tinsert(parts, s)
+	return L.tconcat(parts, "-")
+
+func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	if ((not L.t(Account.get("nickname"))) or (Account.get("nickname") == "")):
+		Account["nickname"] = ("용사" + L.tostring(L.random(1000, 9999)))
+	Account["skinId"] = (Account.get("skinId") if L.t(Account.get("skinId")) else "king")
+	Account["ownedSkins"] = (Account.get("ownedSkins") if L.t(Account.get("ownedSkins")) else {"king": true, "knight": true})
+	Account["titleId"] = (Account.get("titleId") if L.t(Account.get("titleId")) else "t1")
+	Account["vp"] = (Account.get("vp") if L.t(Account.get("vp")) else 0)
+	Account["vpBest"] = (Account.get("vpBest") if L.t(Account.get("vpBest")) else Account.get("vp"))
+	Account["rankScore"] = (Account.get("rankScore") if L.t(Account.get("rankScore")) else (Account.get("matchStats").get("wins") if L.t(Account.get("matchStats")) else 0))
+	Account["rankBest"] = (Account.get("rankBest") if L.t(Account.get("rankBest")) else Account.get("rankScore"))
+	Account["rewardClaimed"] = (Account.get("rewardClaimed") if L.t(Account.get("rewardClaimed")) else {})
+	Account["chestWins"] = (Account.get("chestWins") if L.t(Account.get("chestWins")) else 0)
+	Account["uuid"] = (Account.get("uuid") if L.t(Account.get("uuid")) else newUuid())
+	Account["sfxVol"] = (Account.get("sfxVol") if L.t(Account.get("sfxVol")) else 1.0)
+	Account["musicVol"] = (Account.get("musicVol") if L.t(Account.get("musicVol")) else 0.7)
+	Account["redeemedCodes"] = (Account.get("redeemedCodes") if L.t(Account.get("redeemedCodes")) else {})
+	if (not L.t(Account.get("cardsCollected"))):
+		var n = 0
+		var __it1 = (Account.get("unitProgress") if L.t(Account.get("unitProgress")) else {})
+		for _u in L.pairs(__it1):
+			var p = __it1[_u]
+			n = ((n + (p.get("cards") if L.t(p.get("cards")) else 0)) + (((p.get("level") if L.t(p.get("level")) else 1) - 1) * 5))
+		Account["cardsCollected"] = n
+	SFX.volume = (0.55 * Account.get("sfxVol"))
+
+func icon(name = null, x = null, y = null, size = null, a = null, _x1 = null, _x2 = null, _x3 = null):
+	var im = ic.get(L.k(name))
+	if (not L.t(im)):
+		return false
+	LG.setColor(1, 1, 1, (a if L.t(a) else 1))
+	LG.draw(im, x, y, 0, L.div(size, im.getWidth()), L.div(size, im.getHeight()))
+	return true
+
+func skinById(id = null, _x1 = null, _x2 = null, _x3 = null):
+	for _u in L.ipairs(SKINS):
+		var s = SKINS[_u]
+		if (s.get("id") == id):
+			return s
+	return SKINS.get(1)
+
+func titleById(id = null, _x1 = null, _x2 = null, _x3 = null):
+	for _u in L.ipairs(TITLES):
+		var t = TITLES[_u]
+		if (t.get("id") == id):
+			return t
+	return TITLES.get(1)
+
+func avatarImage(skinId = null, color = null, _x1 = null, _x2 = null, _x3 = null):
+	var sk = skinById(skinId)
+	if (sk.get("col") == 0):
+		var set = TeamArt.get_((color if L.t(color) else "Blue"))
+		return (set.get("avatar") if L.t(set) else set)
+	var row = (COLOR_ROW.get(L.k((color if L.t(color) else "Blue"))) if L.t(COLOR_ROW.get(L.k((color if L.t(color) else "Blue")))) else 1)
+	return avatars.get(L.k((((row - 1) * 5) + sk.get("col"))))
+
+func drawAvatar(skinId = null, color = null, x = null, y = null, size = null, frame = null, _x1 = null, _x2 = null, _x3 = null):
+	var fr = (frame if L.t(frame) else {1: 0.95, 2: 0.78, 3: 0.28})
+	LG.setColor(0, 0, 0, 0.35)
+	LG.rectangle("fill", (x + 3), (y + 4), size, size, 10)
+	LG.setColor(0.16, 0.24, 0.38)
+	LG.rectangle("fill", x, y, size, size, 10)
+	var im = avatarImage(skinId, color)
+	if L.t(im):
+		LG.setColor(1, 1, 1)
+		var k = L.div((size - 6), L.lmax(im.getWidth(), im.getHeight()))
+		LG.draw(im, (x + L.div(size, 2)), (y + L.div(size, 2)), 0, k, k, L.div(im.getWidth(), 2), L.div(im.getHeight(), 2))
+	LG.setLineWidth(3)
+	LG.setColor(fr.get(1), fr.get(2), fr.get(3))
+	LG.rectangle("line", x, y, size, size, 10)
+	LG.setLineWidth(1)
+
+func tierInfo(vp = null, _x1 = null, _x2 = null, _x3 = null):
+	var t = 1
+	var start = 0
+	var target = 200
+	while (vp >= (start + target)):
+		start = (start + target)
+		t = (t + 1)
+		target = (200 + ((t - 1) * 100))
+	return [t, start, target]
+
+func tierRange(t = null, _x1 = null, _x2 = null, _x3 = null):
+	var start = 0
+	for i in range(1, int((t - 1)) + 1):
+		start = ((start + 200) + ((i - 1) * 100))
+	return [start, (200 + ((t - 1) * 100))]
+
+func nodeReward(t = null, i = null, _x1 = null, _x2 = null, _x3 = null):
+	if ((i == 1) or (i == 3)):
+		return ["chest", 1]
+	return ["gold", ((100 + (t * 50)) + (100 if (i == 4) else 0))]
+
+func countClaimable(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	var cur = tierInfo((Account.get("vp") if L.t(Account.get("vp")) else 0))[0]
+	var n = 0
+	for t in range(1, int(cur) + 1):
+		var __m = tierRange(t)
+		var start = __m[0] if __m.size() > 0 else null
+		var target = __m[1] if __m.size() > 1 else null
+		for i in range(1, int(4) + 1):
+			var need = (start + L.floor_(L.div((target * i), 4)))
+			if (((Account.get("vp") if L.t(Account.get("vp")) else 0) >= need) and (not L.t(Account.get("rewardClaimed").get(L.k((L.tostring(t) + "-" + L.tostring(i))))))):
+				n = (n + 1)
+	return n
+
+func drawProfileCard(Account = null, x = null, y = null, w = null, h = null, hov = null, _x1 = null, _x2 = null, _x3 = null):
+	App.UI_drawPanel(x, y, w, h, 16, {1: 0.08, 2: 0.12, 3: 0.19, 4: 0.96}, ({1: 1.0, 2: 0.95, 3: 0.55, 4: 1.0} if L.t(hov) else {1: 0.95, 2: 0.78, 3: 0.28, 4: 0.9}), (2.5 if L.t(hov) else 2))
+	drawAvatar(Account.get("skinId"), Account.get("playerColor"), (x + 14), (y + 12), (h - 24))
+	var tx = ((x + h) + 2)
+	var tt = titleById(Account.get("titleId"))
+	LG.setColor(1, 1, 1)
+	LG.lprint(Account.get("nickname"), tx, (y + 12), 0, 1.25, 1.25)
+	LG.setColor(tt.get("col").get(1), tt.get("col").get(2), tt.get("col").get(3))
+	LG.lprint(tt.get("name"), tx, (y + 42))
+	LG.setColor(0.12, 0.18, 0.3, 0.95)
+	LG.rectangle("fill", tx, ((y + h) - 40), 92, 28, 8)
+	LG.rectangle("fill", (tx + 100), ((y + h) - 40), ((w - (tx - x)) - 112), 28, 8)
+	LG.setColor(1.0, 0.86, 0.25)
+	LG.lprint("★", (tx + 8), ((y + h) - 36))
+	LG.setColor(1, 1, 1)
+	LG.lprint(("Lv." + L.tostring((Account.get("level") if L.t(Account.get("level")) else 1))), (tx + 30), ((y + h) - 36))
+	icon("medal", (tx + 104), ((y + h) - 40), 28)
+	LG.setColor(1, 0.94, 0.62)
+	LG.lprint(L.tostring((Account.get("vp") if L.t(Account.get("vp")) else 0)), (tx + 136), ((y + h) - 36))
+
+func gaugeNodePos(i = null, _x1 = null, _x2 = null, _x3 = null):
+	var g = gaugeRect
+	var bx = (g.get("x") + 40)
+	var bw = (g.get("w") - 80)
+	return [(bx + L.div((bw * i), 4)), (g.get("y") + 86)]
+
+func drawGauge(Account = null, t = null, _x1 = null, _x2 = null, _x3 = null):
+	var g = gaugeRect
+	var curT = tierInfo((Account.get("vp") if L.t(Account.get("vp")) else 0))[0]
+	var vt = (viewTier if (viewTier > 0) else curT)
+	var __m = tierRange(vt)
+	var start = __m[0] if __m.size() > 0 else null
+	var target = __m[1] if __m.size() > 1 else null
+	var cur = L.lmax(0, L.lmin(target, ((Account.get("vp") if L.t(Account.get("vp")) else 0) - start)))
+	App.UI_drawPanel(g.get("x"), g.get("y"), g.get("w"), g.get("h"), 16, {1: 0.08, 2: 0.1, 3: 0.18, 4: 0.92}, {1: 0.95, 2: 0.78, 3: 0.28, 4: 0.9}, 2)
+	LG.setColor((1 if (vt > 1) else 0.4), (0.9 if (vt > 1) else 0.4), (0.5 if (vt > 1) else 0.4))
+	LG.lprint("◀", (g.get("x") + 22), (g.get("y") + 14), 0, 1.3, 1.3)
+	LG.setColor(1, 0.92, 0.55)
+	LG.printf(("단계 " + L.tostring(vt) + L.tostring(("" if (vt == curT) else (" (지남)" if (vt < curT) else " (잠김)")))), (g.get("x") + 50), (g.get("y") + 16), 180, "center", 0, 1.0, 1.0)
+	LG.setColor(1, 0.9, 0.5)
+	LG.lprint("▶", (g.get("x") + 236), (g.get("y") + 14), 0, 1.3, 1.3)
+	icon("medal", ((g.get("x") + g.get("w")) - 210), (g.get("y") + 8), 34)
+	LG.setColor(1, 1, 1)
+	LG.printf((L.tostring(cur) + " / " + L.tostring(target)), ((g.get("x") + g.get("w")) - 172), (g.get("y") + 16), 150, "left", 0, 1.15, 1.15)
+	var bx = (g.get("x") + 40)
+	var by = (g.get("y") + 76)
+	var bw = (g.get("w") - 80)
+	LG.setColor(0.04, 0.05, 0.1)
+	LG.rectangle("fill", bx, by, bw, 20, 10)
+	LG.setColor(0.98, 0.72, 0.18)
+	LG.rectangle("fill", bx, by, L.div((bw * cur), target), 20, 10)
+	LG.setColor(1, 1, 1, 0.25)
+	LG.rectangle("fill", (bx + 4), (by + 3), L.lmax(0, (L.div((bw * cur), target) - 8)), 5, 3)
+	for i in range(1, int(4) + 1):
+		var __m_2 = gaugeNodePos(i)
+		var nx = __m_2[0] if __m_2.size() > 0 else null
+		var ny = __m_2[1] if __m_2.size() > 1 else null
+		var need = (start + L.floor_(L.div((target * i), 4)))
+		var key = (L.tostring(vt) + "-" + L.tostring(i))
+		var claimed = Account.get("rewardClaimed").get(L.k(key))
+		var ready = ((not L.t(claimed)) and ((Account.get("vp") if L.t(Account.get("vp")) else 0) >= need))
+		if L.t(ready):
+			var p = (0.5 + (0.5 * sin(((t * 5) + i))))
+			LG.setColor(1, 0.9, 0.3, (0.35 + (0.35 * p)))
+			LG.circle("fill", nx, ny, (34 + (p * 6)))
+		LG.setColor((0.25 if L.t(claimed) else 0.16), (0.32 if L.t(claimed) else 0.2), (0.22 if L.t(claimed) else 0.3))
+		LG.circle("fill", nx, ny, 28)
+		LG.setLineWidth(3)
+		LG.setColor((1 if L.t(ready) else 0.75), (0.85 if L.t(ready) else 0.62), (0.3 if L.t(ready) else 0.3))
+		LG.circle("line", nx, ny, 28)
+		LG.setLineWidth(1)
+		var __m_3 = nodeReward(vt, i)
+		var kind = __m_3[0] if __m_3.size() > 0 else null
+		var amt = __m_3[1] if __m_3.size() > 1 else null
+		if (kind == "chest"):
+			var cim = chestImg
+			if L.t(cim):
+				LG.setColor(1, 1, 1, (0.5 if L.t(claimed) else 1))
+				var k = L.div(44, cim.getWidth())
+				LG.draw(cim, nx, (ny + 18), 0, k, k, L.div(cim.getWidth(), 2), cim.getHeight())
+		else:
+			LG.setColor(1, 1, 1, (0.5 if L.t(claimed) else 1))
+			if (not (L.t(UISkin.ready_) and L.t(UISkin.icon("gold", (nx - 20), (ny - 22), 40)))):
+				icon("bag", (nx - 20), (ny - 22), 40, (0.5 if L.t(claimed) else 1))
+			LG.setColor(1, 0.95, 0.7)
+			LG.printf(L.tostring(amt), (nx - 30), (ny + 12), 60, "center", 0, 0.8, 0.8)
+		if L.t(claimed):
+			icon("check", (nx + 4), (ny - 30), 30)
+
+func gaugeClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
+	var g = gaugeRect
+	if (not L.t(inside(x, y, g.get("x"), g.get("y"), g.get("w"), g.get("h")))):
+		return false
+	var curT = tierInfo((Account.get("vp") if L.t(Account.get("vp")) else 0))[0]
+	var vt = (viewTier if (viewTier > 0) else curT)
+	if L.t(inside(x, y, (g.get("x") + 10), (g.get("y") + 4), 40, 44)):
+		viewTier = L.lmax(1, (vt - 1))
+		SFX.play("click")
+		return true
+	if L.t(inside(x, y, (g.get("x") + 226), (g.get("y") + 4), 40, 44)):
+		viewTier = L.lmin((curT + 1), (vt + 1))
+		SFX.play("click")
+		return true
+	var __m = tierRange(vt)
+	var start = __m[0] if __m.size() > 0 else null
+	var target = __m[1] if __m.size() > 1 else null
+	for i in range(1, int(4) + 1):
+		var __m_2 = gaugeNodePos(i)
+		var nx = __m_2[0] if __m_2.size() > 0 else null
+		var ny = __m_2[1] if __m_2.size() > 1 else null
+		if L.t(inside(x, y, (nx - 34), (ny - 34), 68, 68)):
+			var need = (start + L.floor_(L.div((target * i), 4)))
+			var key = (L.tostring(vt) + "-" + L.tostring(i))
+			if L.t(Account.get("rewardClaimed").get(L.k(key))):
+				toast("이미 받은 보상입니다")
+			elif ((Account.get("vp") if L.t(Account.get("vp")) else 0) < need):
+				toast(("승리 포인트 " + L.tostring(need) + "점이 되면 받을 수 있어요"))
+			else:
+				Account.get("rewardClaimed")[L.k(key)] = true
+				var __m_3 = nodeReward(vt, i)
+				var kind = __m_3[0] if __m_3.size() > 0 else null
+				var amt = __m_3[1] if __m_3.size() > 1 else null
+				if (kind == "chest"):
+					HeroInv.grantVictoryChest(Account)
+					toast("보물 상자 +1 (출전 버튼 왼쪽에서 열기)")
+				else:
+					Account["gold"] = ((Account.get("gold") if L.t(Account.get("gold")) else 0) + amt)
+					toast(("골드 +" + L.tostring(amt)))
+				SFX.play("coin")
+				SaveSystem.save(Account)
+			return true
+	return true
+
+func drawChestWidget(Account = null, x = null, y = null, size = null, t = null, hov = null, _x1 = null, _x2 = null, _x3 = null):
+	var chests = (Account.get("pendingChests") if L.t(Account.get("pendingChests")) else 0)
+	var cim = (chestOpenImg if (chests > 0) else chestImg)
+	var bounce = ((abs(sin((t * 3))) * 6) if (chests > 0) else 0)
+	if (chests > 0):
+		LG.setColor(1, 0.85, 0.3, (0.25 + (0.2 * sin((t * 4)))))
+		LG.circle("fill", (x + L.div(size, 2)), (y + L.div(size, 2)), (size * 0.6))
+	LG.setColor(0, 0, 0, 0.25)
+	LG.ellipse("fill", (x + L.div(size, 2)), ((y + size) - 4), (size * 0.42), 8)
+	if L.t(cim):
+		LG.setColor(1, 1, 1)
+		var k = (L.div(size, cim.getWidth()) * (1.06 if L.t(hov) else 1))
+		LG.draw(cim, (x + L.div(size, 2)), ((y + size) - bounce), 0, k, k, L.div(cim.getWidth(), 2), cim.getHeight())
+	if (chests > 0):
+		LG.setColor(0.95, 0.22, 0.22)
+		LG.circle("fill", ((x + size) - 8), (y + 10), 15)
+		LG.setColor(1, 1, 1)
+		LG.printf(L.tostring(chests), ((x + size) - 23), (y + 2), 30, "center")
+	LG.setColor(0, 0, 0, 0.6)
+	LG.rectangle("fill", (x - 6), ((y + size) + 2), (size + 12), 22, 6)
+	LG.setColor(1, 0.92, 0.6)
+	var left = (CHEST_WINS - (Account.get("chestWins") if L.t(Account.get("chestWins")) else 0))
+	LG.printf(("열기!" if (chests > 0) else (L.tostring(left) + "승 후 받기")), (x - 6), ((y + size) + 4), (size + 12), "center")
+
+func addChestWin(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	Account["chestWins"] = ((Account.get("chestWins") if L.t(Account.get("chestWins")) else 0) + 1)
+	if (Account.get("chestWins") >= CHEST_WINS):
+		Account["chestWins"] = 0
+		HeroInv.grantVictoryChest(Account)
+		return true
+	return false
+
+func drawNavGlyph(id = null, cx = null, cy = null, s = null, _x1 = null, _x2 = null, _x3 = null):
+	if (id == "shop"):
+		LG.setColor(0.95, 0.45, 0.35)
+		LG.rectangle("fill", (cx - (s * 0.5)), (cy - (s * 0.42)), s, (s * 0.22))
+		LG.setColor(0.98, 0.95, 0.86)
+		LG.rectangle("fill", (cx - (s * 0.42)), (cy - (s * 0.2)), (s * 0.84), (s * 0.58))
+		LG.setColor(0.45, 0.28, 0.12)
+		LG.rectangle("fill", (cx - (s * 0.12)), (cy + (s * 0.05)), (s * 0.24), (s * 0.33))
+	elif (id == "army"):
+		LG.setColor(0.55, 0.65, 0.85)
+		LG.polygon("fill", (cx - (s * 0.4)), (cy - (s * 0.4)), (cx + (s * 0.4)), (cy - (s * 0.4)), (cx + (s * 0.4)), cy, cx, (cy + (s * 0.45)), (cx - (s * 0.4)), cy)
+		LG.setColor(1, 0.85, 0.3)
+		LG.polygon("fill", (cx - (s * 0.18)), (cy - (s * 0.28)), (cx + (s * 0.18)), (cy - (s * 0.28)), (cx + (s * 0.18)), (cy - (s * 0.02)), cx, (cy + (s * 0.2)), (cx - (s * 0.18)), (cy - (s * 0.02)))
+	elif (id == "battle"):
+		LG.setLineWidth((s * 0.12))
+		LG.setColor(0.85, 0.9, 1)
+		LG.line((cx - (s * 0.38)), (cy - (s * 0.38)), (cx + (s * 0.38)), (cy + (s * 0.38)))
+		LG.line((cx + (s * 0.38)), (cy - (s * 0.38)), (cx - (s * 0.38)), (cy + (s * 0.38)))
+		LG.setColor(0.75, 0.5, 0.2)
+		LG.line((cx - (s * 0.42)), (cy + (s * 0.2)), (cx - (s * 0.2)), (cy + (s * 0.42)))
+		LG.line((cx + (s * 0.42)), (cy + (s * 0.2)), (cx + (s * 0.2)), (cy + (s * 0.42)))
+		LG.setLineWidth(1)
+	elif (id == "quest"):
+		LG.setColor(0.95, 0.88, 0.68)
+		LG.rectangle("fill", (cx - (s * 0.32)), (cy - (s * 0.42)), (s * 0.64), (s * 0.84), 4)
+		LG.setColor(0.45, 0.32, 0.2)
+		for k in range(0, int(2) + 1):
+			LG.rectangle("fill", (cx - (s * 0.2)), ((cy - (s * 0.24)) + ((k * s) * 0.2)), (s * 0.4), (s * 0.06))
+	else:
+		icon("trophy", (cx - (s * 0.5)), (cy - (s * 0.5)), s)
+
+func drawNav(active = null, badges = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(UISkin.ready_):
+		LG.setColor(1, 1, 1)
+		UISkin.nine(UISkin.sheets.get("wood"), 0, 1196, 720, 84, 0.5)
+	else:
+		LG.setColor(0.05, 0.07, 0.12, 0.98)
+		LG.rectangle("fill", 0, 1196, 720, 84)
+	for i in L.ipairs(NAV):
+		var nv = NAV[i]
+		var nx = ((i - 1) * 144)
+		var on = (nv.get("id") == active)
+		if L.t(on):
+			LG.setColor(0.98, 0.78, 0.25, 0.95)
+			LG.rectangle("fill", (nx + 8), 1200, 128, 76, 14)
+			LG.setColor(0.35, 0.2, 0.06)
+			LG.rectangle("fill", (nx + 12), 1204, 120, 68, 12)
+		elif L.t(App.UI_isHovered(nx, 1196, 144, 84, true)):
+			LG.setColor(1, 1, 1, 0.08)
+			LG.rectangle("fill", (nx + 8), 1200, 128, 76, 14)
+		var s = (44 if L.t(on) else 36)
+		drawNavGlyph(nv.get("id"), (nx + 72), (1228 if L.t(on) else 1230), s)
+		LG.setColor((1 if L.t(on) else 0.85), (0.92 if L.t(on) else 0.85), (0.55 if L.t(on) else 0.85))
+		LG.printf(nv.get("label"), nx, 1252, 144, "center")
+		var b = (badges.get(L.k(nv.get("id"))) if L.t(badges) else badges)
+		if (L.t(b) and (b > 0)):
+			icon("excl", (nx + 100), 1198, 30)
+
+func navClick(x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
+	if (y < 1196):
+		return null
+	var i = (L.floor_(L.div(x, 144)) + 1)
+	var nv = NAV.get(L.k(i))
+	if L.t(nv):
+		SFX.play("click")
+		return nv.get("id")
+	return null
+
+func openProfile(tab = null, _x1 = null, _x2 = null, _x3 = null):
+	popup = {"tab": (tab if L.t(tab) else "player"), "sub": null, "delStep": 0}
+	SFX.play("click")
+
+func isOpen(_x1 = null, _x2 = null, _x3 = null):
+	return (popup != null)
+
+func winsOf(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	return (Account.get("matchStats").get("wins") if L.t(Account.get("matchStats")) else 0)
+
+func lossesOf(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	return (Account.get("matchStats").get("losses") if L.t(Account.get("matchStats")) else 0)
+
+func editBtn(x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
+	LG.setColor(0.2, 0.45, 0.85)
+	LG.rectangle("fill", x, y, 40, 40, 8)
+	LG.setColor(0.6, 0.8, 1)
+	LG.rectangle("line", x, y, 40, 40, 8)
+	icon("pencil", (x + 4), (y + 4), 32)
+
+func drawPlayerTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = null):
+	var P = PP
+	var x = (P.get("x") + 30)
+	var y = (P.get("y") + 130)
+	var tt = titleById(Account.get("titleId"))
+	drawAvatar(Account.get("skinId"), Account.get("playerColor"), x, y, 150)
+	editBtn((x + 118), (y + 118))
+	LG.setColor(1, 1, 1)
+	LG.lprint(Account.get("nickname"), (x + 180), (y + 6), 0, 1.6, 1.6)
+	editBtn((x + 520), (y + 4))
+	LG.setColor(0.7, 0.8, 0.95)
+	LG.lprint(("ID " + L.tostring(L.ssub((Account.get("uuid") if L.t(Account.get("uuid")) else ""), 1, 8))), (x + 182), (y + 50))
+	LG.setColor(1, 1, 1)
+	if (L.t(UISkin.ready_) and L.t(UISkin.ribbon((x + 176), (y + 80), 330, 64, 3))):
+		LG.setColor(0.28, 0.16, 0.04)
+	else:
+		LG.setColor(0.6, 0.42, 0.1)
+		LG.rectangle("fill", (x + 176), (y + 86), 330, 52, 10)
+		LG.setColor(1, 0.95, 0.75)
+	LG.printf(tt.get("name"), (x + 176), (y + 98), 330, "center", 0, 1.0, 1.0)
+	editBtn((x + 520), (y + 92))
+	LG.setColor(1, 0.86, 0.25)
+	LG.lprint(("★ Lv." + L.tostring((Account.get("level") if L.t(Account.get("level")) else 1))), (x + 186), (y + 150), 0, 1.1, 1.1)
+	icon("medal", (x + 320), (y + 144), 34)
+	LG.setColor(1, 1, 1)
+	LG.lprint(L.tostring((Account.get("vp") if L.t(Account.get("vp")) else 0)), (x + 358), (y + 150), 0, 1.1, 1.1)
+	var w = winsOf(Account)
+	var l = lossesOf(Account)
+	var rate = (L.floor_((L.div((w * 100), (w + l)) + 0.5)) if ((w + l) > 0) else 0)
+	var stats = {1: {1: "승리", 2: L.tostring(w)}, 2: {1: "패배", 2: L.tostring(l)}, 3: {1: "승률", 2: (L.tostring(rate) + "%")}, 4: {1: "최고 점수", 2: L.tostring((Account.get("vpBest") if L.t(Account.get("vpBest")) else 0))}, 5: {1: "수집한 카드", 2: L.tostring((Account.get("cardsCollected") if L.t(Account.get("cardsCollected")) else 0))}, 6: {1: "최고 랭크 점수", 2: L.tostring((Account.get("rankBest") if L.t(Account.get("rankBest")) else 0))}}
+	LG.setColor(1, 0.9, 0.55)
+	LG.lprint("통계", x, (y + 210), 0, 1.2, 1.2)
+	for i in L.ipairs(stats):
+		var s = stats[i]
+		var cx = (x + (L.mod((i - 1), 3) * 196))
+		var cy = ((y + 250) + (L.floor_(L.div((i - 1), 3)) * 104))
+		LG.setColor(0.12, 0.16, 0.26, 0.96)
+		LG.rectangle("fill", cx, cy, 184, 92, 12)
+		LG.setColor(0.7, 0.78, 0.92)
+		LG.printf(s.get(1), cx, (cy + 12), 184, "center")
+		LG.setColor(1, 1, 1)
+		LG.printf(s.get(2), cx, (cy + 40), L.div(184, 1.5), "center", 0, 1.5, 1.5)
+	if (p.get("sub") == "skin"):
+		var sy = (y + 470)
+		LG.setColor(1, 0.9, 0.55)
+		LG.lprint("스킨 선택", x, sy, 0, 1.2, 1.2)
+		for i_2 in L.ipairs(SKINS):
+			var sk = SKINS[i_2]
+			var cx_2 = (x + ((i_2 - 1) * 116))
+			var owned = Account.get("ownedSkins").get(L.k(sk.get("id")))
+			var sel = (Account.get("skinId") == sk.get("id"))
+			drawAvatar(sk.get("id"), Account.get("playerColor"), cx_2, (sy + 40), 104, ({1: 0.4, 2: 1, 3: 0.5} if L.t(sel) else {1: 0.6, 2: 0.6, 3: 0.7}))
+			LG.setColor(1, 1, 1)
+			LG.printf(sk.get("name"), cx_2, (sy + 150), 104, "center")
+			if L.t(sel):
+				icon("check", (cx_2 + 70), (sy + 36), 34)
+			elif (not L.t(owned)):
+				LG.setColor(0, 0, 0, 0.55)
+				LG.rectangle("fill", cx_2, (sy + 40), 104, 104, 10)
+				icon("gem", (cx_2 + 10), (sy + 172), 26)
+				LG.setColor(0.9, 0.75, 1)
+				LG.lprint(L.tostring(sk.get("price")), (cx_2 + 40), (sy + 176))
+			else:
+				LG.setColor(0.6, 1, 0.7)
+				LG.printf("보유", cx_2, (sy + 176), 104, "center")
+	elif (p.get("sub") == "title"):
+		var sy_2 = (y + 470)
+		LG.setColor(1, 0.9, 0.55)
+		LG.lprint("칭호 선택 (승리하면 해금)", x, sy_2, 0, 1.2, 1.2)
+		for i_3 in L.ipairs(TITLES):
+			var tl = TITLES[i_3]
+			var cx_3 = (x + (L.mod((i_3 - 1), 2) * 292))
+			var cy_2 = ((sy_2 + 40) + (L.floor_(L.div((i_3 - 1), 2)) * 62))
+			var open = (winsOf(Account) >= tl.get("need"))
+			var sel_2 = (Account.get("titleId") == tl.get("id"))
+			LG.setColor((0.2 if L.t(sel_2) else 0.12), (0.4 if L.t(sel_2) else 0.16), (0.25 if L.t(sel_2) else 0.26))
+			LG.rectangle("fill", cx_3, cy_2, 280, 52, 10)
+			LG.setColor((tl.get("col").get(1) if L.t(open) else 0.5), (tl.get("col").get(2) if L.t(open) else 0.5), (tl.get("col").get(3) if L.t(open) else 0.55))
+			LG.lprint(tl.get("name"), (cx_3 + 14), (cy_2 + 15), 0, 1.1, 1.1)
+			if L.t(sel_2):
+				icon("check", (cx_3 + 236), (cy_2 + 8), 34)
+			elif (not L.t(open)):
+				icon("lock", (cx_3 + 180), (cy_2 + 10), 30)
+				LG.setColor(0.85, 0.85, 0.9)
+				LG.lprint((L.tostring(tl.get("need")) + "승"), (cx_3 + 214), (cy_2 + 16))
+	else:
+		LG.setColor(0.75, 0.82, 0.95)
+		LG.printf("연필 버튼을 눌러 닉네임 · 스킨 · 칭호를 바꿀 수 있습니다.", x, (y + 480), 580, "center")
+	LG.setColor(0.55, 0.62, 0.75)
+	LG.printf(version, P.get("x"), ((P.get("y") + P.get("h")) - 40), (P.get("w") - 30), "right")
+
+func slider(x = null, y = null, w = null, v = null, label = null, _x1 = null, _x2 = null, _x3 = null):
+	LG.setColor(0.9, 0.92, 1)
+	LG.lprint(label, x, y)
+	LG.setColor(0.05, 0.07, 0.12)
+	LG.rectangle("fill", (x + 130), (y + 6), (w - 130), 14, 7)
+	LG.setColor(0.35, 0.75, 1)
+	LG.rectangle("fill", (x + 130), (y + 6), ((w - 130) * v), 14, 7)
+	LG.setColor(1, 1, 1)
+	LG.circle("fill", ((x + 130) + ((w - 130) * v)), (y + 13), 15)
+	LG.setColor(0.2, 0.4, 0.7)
+	LG.circle("line", ((x + 130) + ((w - 130) * v)), (y + 13), 15)
+	LG.setColor(1, 1, 1)
+	LG.printf((L.tostring(L.floor_(((v * 100) + 0.5))) + "%"), ((x + w) + 10), y, 60, "left")
+
+func setBtnRect(i = null, _x1 = null, _x2 = null, _x3 = null):
+	var P = PP
+	return [((P.get("x") + 30) + (L.mod((i - 1), 2) * 296)), ((P.get("y") + 380) + (L.floor_(L.div((i - 1), 2)) * 76)), 284, 62]
+
+func drawSettingsTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = null):
+	var P = PP
+	var x = (P.get("x") + 30)
+	var y = (P.get("y") + 130)
+	slider(x, (y + 10), 440, (Account.get("sfxVol") if L.t(Account.get("sfxVol")) else 1), "효과음")
+	slider(x, (y + 70), 440, (Account.get("musicVol") if L.t(Account.get("musicVol")) else 0.7), "음악")
+	LG.setColor(0.9, 0.92, 1)
+	LG.lprint("종족 색", x, (y + 140))
+	for i in L.ipairs(TRIBE):
+		var tr = TRIBE[i]
+		var cx = ((x + 130) + ((i - 1) * 86))
+		LG.setColor(tr.get("rgb").get(1), tr.get("rgb").get(2), tr.get("rgb").get(3))
+		LG.rectangle("fill", cx, (y + 124), 70, 56, 10)
+		LG.setColor(1, 1, 1, 0.8)
+		LG.rectangle("line", cx, (y + 124), 70, 56, 10)
+		if (Account.get("playerColor") == tr.get("id")):
+			icon("check", (cx + 16), (y + 126), 40)
+	for i_2 in L.ipairs(SET_BTNS):
+		var b = SET_BTNS[i_2]
+		var __m = setBtnRect(i_2)
+		var bx = __m[0] if __m.size() > 0 else null
+		var by = __m[1] if __m.size() > 1 else null
+		var bw = __m[2] if __m.size() > 2 else null
+		var bh = __m[3] if __m.size() > 3 else null
+		var label = b.get("label")
+		if (b.get("id") == "logout"):
+			label = ("로그아웃 (게스트)" if L.t(Account.get("loggedIn")) else "로그인 (게스트)")
+		App.UI_drawButton(bx, by, bw, bh, label, ({1: 0.85, 2: 0.3, 3: 0.3} if (b.get("id") == "logout") else {1: 0.2, 2: 0.45, 3: 0.8}), {1: 1, 2: 1, 3: 1}, App.UI_isHovered(bx, by, bw, bh, true), false, 10, 1.05)
+		if (b.get("id") == "code"):
+			icon("bag", (bx + 14), (by + 13), 36)
+	var dx = (P.get("x") + 30)
+	var dy = (P.get("y") + 620)
+	var dl = ("계정 삭제" if (p.get("delStep") == 0) else ("정말 삭제할까요? (한 번 더)" if (p.get("delStep") == 1) else "모든 기록이 지워집니다! 마지막 확인"))
+	App.UI_drawButton(dx, dy, 580, 62, dl, {1: 0.78, 2: 0.18, 3: 0.18}, {1: 1, 2: 1, 3: 1}, App.UI_isHovered(dx, dy, 580, 62, true), false, 10, 1.05)
+	LG.setColor(0.7, 0.78, 0.92)
+	LG.lprint("플레이어 UUID", dx, (dy + 90))
+	LG.setColor(0.08, 0.1, 0.16)
+	LG.rectangle("fill", dx, (dy + 118), 440, 48, 8)
+	LG.setColor(1, 1, 1)
+	LG.printf((Account.get("uuid") if L.t(Account.get("uuid")) else ""), (dx + 8), (dy + 132), L.div(424, 0.85), "left", 0, 0.85, 0.85)
+	App.UI_drawButton((dx + 452), (dy + 116), 128, 52, "복사", {1: 0.2, 2: 0.45, 3: 0.8}, {1: 1, 2: 1, 3: 1}, App.UI_isHovered((dx + 452), (dy + 116), 128, 52, true), false, 8, 1.0)
+	LG.setColor(0.55, 0.62, 0.75)
+	LG.printf(version, P.get("x"), ((P.get("y") + P.get("h")) - 40), (P.get("w") - 30), "right")
+	if (p.get("sub") == "news"):
+		App.UI_drawPanel((P.get("x") + 40), (P.get("y") + 200), (P.get("w") - 80), 560, 16, {1: 0.06, 2: 0.08, 3: 0.14, 4: 0.99}, {1: 0.95, 2: 0.78, 3: 0.28, 4: 1}, 2)
+		LG.setColor(1, 0.9, 0.55)
+		LG.printf("새로운 소식", (P.get("x") + 40), (P.get("y") + 222), (P.get("w") - 80), "center", 0, 1.0, 1.0)
+		for i_3 in L.ipairs(NEWS):
+			var ln = NEWS[i_3]
+			LG.setColor((1 if (i_3 == 1) else 0.88), (0.85 if (i_3 == 1) else 0.92), (0.4 if (i_3 == 1) else 1))
+			LG.lprint(ln, (P.get("x") + 70), ((P.get("y") + 262) + ((i_3 - 1) * 40)))
+		LG.setColor(0.7, 0.75, 0.85)
+		LG.printf("아무 곳이나 눌러 닫기", (P.get("x") + 40), (P.get("y") + 720), (P.get("w") - 80), "center")
+
+func drawProfilePopup(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	var p = popup
+	if (not L.t(p)):
+		return
+	var P = PP
+	LG.setColor(0, 0, 0, 0.7)
+	LG.rectangle("fill", 0, 0, 720, 1280)
+	App.UI_drawPanel(P.get("x"), P.get("y"), P.get("w"), P.get("h"), 20, {1: 0.08, 2: 0.11, 3: 0.19, 4: 0.99}, {1: 0.95, 2: 0.78, 3: 0.28, 4: 1}, 2.5)
+	var tabs = {1: {"id": "player", "label": "플레이어"}, 2: {"id": "settings", "label": "설정"}}
+	for i in L.ipairs(tabs):
+		var tb = tabs[i]
+		var tx = ((P.get("x") + 30) + ((i - 1) * 230))
+		var on = (p.get("tab") == tb.get("id"))
+		App.UI_drawButton(tx, (P.get("y") + 30), 220, 66, tb.get("label"), ({1: 0.95, 2: 0.7, 3: 0.15} if L.t(on) else {1: 0.18, 2: 0.26, 3: 0.42}), ({1: 0.2, 2: 0.1, 3: 0} if L.t(on) else {1: 1, 2: 1, 3: 1}), App.UI_isHovered(tx, (P.get("y") + 30), 220, 66, true), false, 10, 1.2)
+	var cx = ((P.get("x") + P.get("w")) - 84)
+	var cy = (P.get("y") + 26)
+	LG.setColor(0.85, 0.2, 0.2)
+	LG.rectangle("fill", cx, cy, 64, 64, 12)
+	LG.setColor(1, 0.6, 0.6)
+	LG.rectangle("line", cx, cy, 64, 64, 12)
+	LG.setColor(1, 1, 1)
+	LG.printf("✖", cx, (cy + 14), L.div(64, 1.8), "center", 0, 1.8, 1.8)
+	if (p.get("tab") == "player"):
+		drawPlayerTab(Account, p)
+	else:
+		drawSettingsTab(Account, p)
+	if (promptFor != ""):
+		LG.setColor(0, 0, 0, 0.5)
+		LG.rectangle("fill", P.get("x"), P.get("y"), P.get("w"), P.get("h"), 20)
+		LG.setColor(1, 1, 1)
+		LG.printf(("닉네임을 입력하세요 (2~12자)" if (promptFor == "nick") else "쿠폰 코드를 입력하세요"), P.get("x"), ((P.get("y") + L.div(P.get("h"), 2)) - 160), P.get("w"), "center")
+
+func applyColor(Account = null, color = null, _x1 = null, _x2 = null, _x3 = null):
+	Account["playerColor"] = color
+	colorDirty = true
+
+func resetAccount(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	var keep = {"uuid": Account.get("uuid")}
+	var keys = {}
+	for k in L.pairs(Account):
+		L.tinsert(keys, k)
+	for _u in L.ipairs(keys):
+		var k_2 = keys[_u]
+		Account[L.k(k_2)] = null
+	var __a2 = 1
+	var __a3 = 0
+	var __a4 = 100
+	var __a5 = 600
+	var __a6 = 20
+	Account["level"] = __a2
+	Account["exp"] = __a3
+	Account["maxExp"] = __a4
+	Account["gold"] = __a5
+	Account["gems"] = __a6
+	var __a7 = 1
+	var __a8 = 1
+	var __a9 = "Blue"
+	Account["stage"] = __a7
+	Account["maxStage"] = __a8
+	Account["playerColor"] = __a9
+	var __a10 = true
+	var __a11 = "게스트 계정"
+	var __a12 = "사각화(블록)"
+	var __a13 = true
+	var __a14 = 1
+	Account["loggedIn"] = __a10
+	Account["provider"] = __a11
+	Account["graphicsQuality"] = __a12
+	Account["soundEnabled"] = __a13
+	Account["aiLevel"] = __a14
+	Account["uuid"] = keep.get("uuid")
+	resetDirty = true
+
+func profileClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
+	var p = popup
+	if (not L.t(p)):
+		return false
+	if (promptFor != ""):
+		return true
+	var P = PP
+	if (p.get("sub") == "news"):
+		p["sub"] = null
+		return true
+	if (L.t(inside(x, y, ((P.get("x") + P.get("w")) - 84), (P.get("y") + 26), 64, 64)) or (not L.t(inside(x, y, P.get("x"), P.get("y"), P.get("w"), P.get("h"))))):
+		popup = null
+		SaveSystem.save(Account)
+		SFX.play("click")
+		return true
+	var __it15 = {1: "player", 2: "settings"}
+	for i in L.ipairs(__it15):
+		var id = __it15[i]
+		if L.t(inside(x, y, ((P.get("x") + 30) + ((i - 1) * 230)), (P.get("y") + 30), 220, 66)):
+			p["tab"] = id
+			p["sub"] = null
+			p["delStep"] = 0
+			SFX.play("click")
+			return true
+	var bx = (P.get("x") + 30)
+	var by = (P.get("y") + 130)
+	if (p.get("tab") == "player"):
+		if L.t(inside(x, y, (bx + 520), (by + 4), 40, 40)):
+			promptFor = "nick"
+			LOV.system_textPrompt(Account.get("nickname"), 12)
+			return true
+		if L.t(inside(x, y, bx, by, 160, 160)):
+			p["sub"] = ((null if (p.get("sub") == "skin") else (p.get("sub") == "skin")) if L.t((null if (p.get("sub") == "skin") else (p.get("sub") == "skin"))) else "skin")
+			SFX.play("click")
+			return true
+		if (L.t(inside(x, y, (bx + 520), (by + 92), 40, 40)) or L.t(inside(x, y, (bx + 176), (by + 80), 330, 64))):
+			p["sub"] = ((null if (p.get("sub") == "title") else (p.get("sub") == "title")) if L.t((null if (p.get("sub") == "title") else (p.get("sub") == "title"))) else "title")
+			SFX.play("click")
+			return true
+		var sy = (by + 470)
+		if (p.get("sub") == "skin"):
+			for i_2 in L.ipairs(SKINS):
+				var sk = SKINS[i_2]
+				var cx = (bx + ((i_2 - 1) * 116))
+				if L.t(inside(x, y, cx, (sy + 40), 104, 160)):
+					if L.t(Account.get("ownedSkins").get(L.k(sk.get("id")))):
+						Account["skinId"] = sk.get("id")
+						toast((L.tostring(sk.get("name")) + " 스킨 적용"))
+					elif ((Account.get("gems") if L.t(Account.get("gems")) else 0) >= sk.get("price")):
+						Account["gems"] = (Account.get("gems") - sk.get("price"))
+						Account.get("ownedSkins")[L.k(sk.get("id"))] = true
+						Account["skinId"] = sk.get("id")
+						toast((L.tostring(sk.get("name")) + " 스킨 구매! (보석 -" + L.tostring(sk.get("price")) + ")"))
+						SFX.play("coin")
+					else:
+						toast(("보석이 부족합니다 (필요 " + L.tostring(sk.get("price")) + "개)"))
+					SaveSystem.save(Account)
+					return true
+		elif (p.get("sub") == "title"):
+			for i_3 in L.ipairs(TITLES):
+				var tl = TITLES[i_3]
+				var cx_2 = (bx + (L.mod((i_3 - 1), 2) * 292))
+				var cy = ((sy + 40) + (L.floor_(L.div((i_3 - 1), 2)) * 62))
+				if L.t(inside(x, y, cx_2, cy, 280, 52)):
+					if (winsOf(Account) >= tl.get("need")):
+						Account["titleId"] = tl.get("id")
+						toast(("칭호 변경: " + L.tostring(tl.get("name"))))
+						SaveSystem.save(Account)
+					else:
+						toast((L.tostring(tl.get("need")) + "승을 달성하면 해금됩니다"))
+					return true
+		return true
+	var __it16 = {1: "sfxVol", 2: "musicVol"}
+	for k in L.ipairs(__it16):
+		var key = __it16[k]
+		var sy_2 = ((by + 10) + ((k - 1) * 60))
+		if L.t(inside(x, y, (bx + 110), (sy_2 - 10), 350, 46)):
+			var v = L.lmax(0, L.lmin(1, L.div((x - (bx + 130)), 310)))
+			Account[L.k(key)] = L.div(L.floor_(((v * 20) + 0.5)), 20)
+			if (key == "sfxVol"):
+				SFX.volume = (0.55 * Account.get("sfxVol"))
+				SFX.play("click")
+			return true
+	for i_4 in L.ipairs(TRIBE):
+		var tr = TRIBE[i_4]
+		if L.t(inside(x, y, ((bx + 130) + ((i_4 - 1) * 86)), (by + 124), 70, 56)):
+			applyColor(Account, tr.get("id"))
+			SFX.play("click")
+			return true
+	for i_5 in L.ipairs(SET_BTNS):
+		var b = SET_BTNS[i_5]
+		var __m = setBtnRect(i_5)
+		var rx = __m[0] if __m.size() > 0 else null
+		var ry = __m[1] if __m.size() > 1 else null
+		var rw = __m[2] if __m.size() > 2 else null
+		var rh = __m[3] if __m.size() > 3 else null
+		if L.t(inside(x, y, rx, ry, rw, rh)):
+			SFX.play("click")
+			if (b.get("id") == "lang"):
+				toast("다른 언어는 준비 중입니다")
+			elif ((b.get("id") == "terms") or (b.get("id") == "privacy")):
+				toast((L.tostring(b.get("label")) + " — 준비 중입니다"))
+			elif (b.get("id") == "news"):
+				p["sub"] = "news"
+			elif (b.get("id") == "code"):
+				promptFor = "code"
+				LOV.system_textPrompt("", 16)
+			elif (b.get("id") == "logout"):
+				Account["loggedIn"] = (not L.t(Account.get("loggedIn")))
+				toast(("게스트로 로그인했습니다" if L.t(Account.get("loggedIn")) else "로그아웃했습니다 (게스트)"))
+			return true
+	var dx = (P.get("x") + 30)
+	var dy = (P.get("y") + 620)
+	if L.t(inside(x, y, dx, dy, 580, 62)):
+		p["delStep"] = (p.get("delStep") + 1)
+		if (p.get("delStep") >= 3):
+			resetAccount(Account)
+			popup = null
+			toast("계정을 초기화했습니다")
+		SFX.play("click")
+		return true
+	if L.t(inside(x, y, (dx + 452), (dy + 116), 128, 52)):
+		LOV.system_setClipboardText((Account.get("uuid") if L.t(Account.get("uuid")) else ""))
+		toast("UUID를 복사했습니다")
+		return true
+	return true
+
+func update_(dt = null, Account = null, _x1 = null, _x2 = null, _x3 = null):
+	if (toastT > 0):
+		toastT = (toastT - dt)
+	if (promptFor != ""):
+		var st = LOV.system_textPromptState()
+		if (st != 0):
+			var what = promptFor
+			promptFor = ""
+			if (st == 1):
+				var s = LOV.system_textPromptResult()
+				if (what == "nick"):
+					var n = L.length(s)
+					if ((n < 2) or (n > 12)):
+						toast("닉네임은 2~12자여야 합니다")
+					else:
+						Account["nickname"] = s
+						toast(("닉네임 변경: " + L.tostring(s)))
+						SaveSystem.save(Account)
+				else:
+					var key = L.supper(s)
+					var c = CODES.get(L.k(key))
+					if (not L.t(c)):
+						toast("올바르지 않은 코드입니다")
+					elif L.t(Account.get("redeemedCodes").get(L.k(key))):
+						toast("이미 사용한 코드입니다")
+					else:
+						Account.get("redeemedCodes")[L.k(key)] = true
+						Account["gold"] = ((Account.get("gold") if L.t(Account.get("gold")) else 0) + c.get("gold"))
+						Account["gems"] = ((Account.get("gems") if L.t(Account.get("gems")) else 0) + c.get("gems"))
+						toast(("코드 교환 완료: " + L.tostring(c.get("label"))))
+						SFX.play("coin")
+						SaveSystem.save(Account)
+	if L.t(result):
+		result["t"] = (result.get("t") + dt)
+
+func drawToast(W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
+	if (toastT <= 0):
+		return
+	var a = L.lmin(1, (toastT * 2))
+	var w = 560
+	LG.setColor(0.05, 0.07, 0.12, (0.92 * a))
+	LG.rectangle("fill", L.div((W - w), 2), (H * 0.42), w, 56, 14)
+	LG.setColor(1, 0.85, 0.35, a)
+	LG.rectangle("line", L.div((W - w), 2), (H * 0.42), w, 56, 14)
+	LG.setColor(1, 1, 1, a)
+	LG.printf(toastMsg, (L.div((W - w), 2) + 10), ((H * 0.42) + 17), (w - 20), "center")
+
+func applyMatchResult(Account = null, win = null, strong = null, gold = null, _x1 = null, _x2 = null, _x3 = null):
+	init_(Account)
+	var res = {"win": win, "gold": (gold if L.t(gold) else 0), "cards": {}, "vpDelta": 0, "rankDelta": 0, "chest": false}
+	if L.t(win):
+		res["vpDelta"] = (L.random(10, 20) + (4 if L.t(strong) else 0))
+		res["rankDelta"] = 1
+		Account["rankScore"] = ((Account.get("rankScore") if L.t(Account.get("rankScore")) else 0) + 1)
+		Account["rankBest"] = L.lmax((Account.get("rankBest") if L.t(Account.get("rankBest")) else 0), Account.get("rankScore"))
+		res["chest"] = addChestWin(Account)
+	else:
+		res["vpDelta"] = (-L.random(3, 8))
+	var before = (Account.get("vp") if L.t(Account.get("vp")) else 0)
+	Account["vp"] = L.lmax(0, (before + res.get("vpDelta")))
+	res["vpDelta"] = (Account.get("vp") - before)
+	Account["vpBest"] = L.lmax((Account.get("vpBest") if L.t(Account.get("vpBest")) else 0), Account.get("vp"))
+	res["vpAfter"] = Account.get("vp")
+	var defs = HeroInv.UNIT_DEFS
+	var i1 = L.random(1, L.length(defs))
+	var i2 = L.random(1, (L.length(defs) - 1))
+	if (i2 >= i1):
+		i2 = (i2 + 1)
+	var __it17 = {1: i1, 2: i2}
+	for _u in L.ipairs(__it17):
+		var idx = __it17[_u]
+		var ud = defs.get(L.k(idx))
+		var n = (L.random(3, 6) if L.t(win) else L.random(1, 2))
+		var prog = Account.get("unitProgress").get(L.k(ud.get("id")))
+		prog["cards"] = (prog.get("cards") + n)
+		Account["cardsCollected"] = ((Account.get("cardsCollected") if L.t(Account.get("cardsCollected")) else 0) + n)
+		var need = HeroInv.getUnitLevelUpCost(prog)[0]
+		L.tinsert(res.get("cards"), {"id": ud.get("id"), "name": ud.get("name"), "n": n, "cards": prog.get("cards"), "need": need, "level": prog.get("level"), "color": ud.get("color")})
+	return res
+
+func openResult(res = null, oppName = null, _x1 = null, _x2 = null, _x3 = null):
+	result = {"res": res, "t": 0, "claimed": false, "claimT": 0, "opp": (oppName if L.t(oppName) else "")}
+
+func laurel(cx = null, cy = null, r = null, col = null, _x1 = null, _x2 = null, _x3 = null):
+	LG.setColor(col.get(1), col.get(2), col.get(3))
+	for side in L.irange((-1), 1, 2):
+		for k in range(0, int(6) + 1):
+			var ang = (L.div(PI, 2) + (side * (0.35 + (k * 0.36))))
+			var lx = (cx + (cos(ang) * r))
+			var ly = (cy + ((sin(ang) * r) * 0.92))
+			LG.push()
+			LG.translate(lx, ly)
+			LG.rotate((ang + (side * 0.9)))
+			LG.ellipse("fill", 0, 0, 16, 7)
+			LG.pop()
+
+func drawUnitMini(unitId = null, cx = null, cy = null, color = null, _x1 = null, _x2 = null, _x3 = null):
+	var set = TeamArt.get_((color if L.t(color) else "Blue"))
+	if (not L.t(set)):
+		return
+	var kind = TeamArt.unitKind(unitId)
+	var u = set.get("units").get(L.k(kind))
+	var anim = ((u.get("idle") if L.t(u.get("idle")) else u.get("run")) if L.t(u) else u)
+	if L.t(anim):
+		LG.setColor(1, 1, 1)
+		TeamArt.drawAnim(anim, cx, cy, 1, (TeamArt.kindScale(kind) * 0.9), LOV.timer_getTime(), 8)
+
+func drawResult(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	var R = result
+	if (not L.t(R)):
+		return
+	var res = R.get("res")
+	var W = 1280
+	var H = 720
+	var win = res.get("win")
+	var t = R.get("t")
+	for i in range(0, int(17) + 1):
+		var k = L.div(i, 17)
+		if L.t(win):
+			LG.setColor((0.3 - (k * 0.18)), (0.18 + (k * 0.05)), (0.55 - (k * 0.15)), 0.97)
+		else:
+			LG.setColor((0.55 - (k * 0.25)), 0.1, 0.12, 0.97)
+		LG.rectangle("fill", 0, (i * 40), W, 41)
+	LG.setColor(1, 1, 1, 0.05)
+	for k_2 in range(0, int(11) + 1):
+		var a = ((t * 0.2) + L.div((k_2 * PI), 6))
+		LG.polygon("fill", L.div(W, 2), 170, (L.div(W, 2) + (cos(a) * 900)), (170 + (sin(a) * 900)), (L.div(W, 2) + (cos((a + 0.18)) * 900)), (170 + (sin((a + 0.18)) * 900)))
+	LG.setColor(0, 0, 0, 0.35)
+	LG.rectangle("fill", 0, 0, W, 56)
+	LG.setColor(1, 1, 1)
+	if L.t(UISkin.ready_):
+		UISkin.icon("gold", 24, 10, 36)
+	LG.setColor(1, 0.9, 0.4)
+	LG.lprint(L.tostring((Account.get("gold") if L.t(Account.get("gold")) else 0)), 66, 18, 0, 1.1, 1.1)
+	icon("gem", 220, 12, 32)
+	LG.setColor(0.9, 0.75, 1)
+	LG.lprint(L.tostring((Account.get("gems") if L.t(Account.get("gems")) else 0)), 258, 18, 0, 1.1, 1.1)
+	icon("medal", (W - 300), 10, 36)
+	LG.setColor(1, 1, 1)
+	LG.lprint(L.tostring((Account.get("vp") if L.t(Account.get("vp")) else 0)), (W - 258), 18, 0, 1.1, 1.1)
+	icon("trophy", (W - 160), 10, 36)
+	LG.lprint(L.tostring((Account.get("rankScore") if L.t(Account.get("rankScore")) else 0)), (W - 118), 18, 0, 1.1, 1.1)
+	var pop = L.lmin(1, (t * 3))
+	var sc = ((3.4 * (0.6 + (0.4 * pop))) + (0.15 * L.lmax(0, (1 - abs(((t * 3) - 1))))))
+	LG.setColor(0, 0, 0, 0.5)
+	LG.printf(("승리" if L.t(win) else "패배"), (0 + 4), (70 + 5), L.div(W, sc), "center", 0, sc, sc)
+	LG.setColor((1 if L.t(win) else 1), (0.88 if L.t(win) else 0.55), (0.3 if L.t(win) else 0.5))
+	LG.printf(("승리" if L.t(win) else "패배"), 0, 70, L.div(W, sc), "center", 0, sc, sc)
+	if (R.get("opp") != ""):
+		LG.setColor(0.9, 0.9, 1, 0.8)
+		LG.printf(("VS " + L.tostring(R.get("opp"))), 0, 140, W, "center")
+	var cx = 330
+	var cy = 300
+	laurel(cx, cy, 70, ({1: 0.95, 2: 0.78, 3: 0.25} if L.t(win) else {1: 0.6, 2: 0.55, 3: 0.5}))
+	icon("medal", (cx - 40), (cy - 52), 80)
+	LG.setColor(0, 0, 0, 0.45)
+	LG.rectangle("fill", (cx - 70), (cy + 72), 140, 46, 14)
+	LG.setColor((0.5 if (res.get("vpDelta") >= 0) else 1), (1 if (res.get("vpDelta") >= 0) else 0.45), (0.6 if (res.get("vpDelta") >= 0) else 0.45))
+	LG.printf((L.tostring(("+" if (res.get("vpDelta") >= 0) else "")) + L.tostring(res.get("vpDelta"))), (cx - 70), (cy + 76), L.div(140, 1.6), "center", 0, 1.6, 1.6)
+	LG.setColor(1, 1, 1, 0.85)
+	LG.printf(("승리 포인트 " + L.tostring((res.get("vpAfter") if L.t(res.get("vpAfter")) else 0))), (cx - 120), (cy + 126), 240, "center")
+	LG.setColor(1, 1, 1)
+	if L.t(UISkin.ready_):
+		UISkin.icon("gold", (cx - 120), (cy + 160), 40)
+	LG.setColor(1, 0.9, 0.4)
+	LG.lprint(("+" + L.tostring(res.get("gold"))), (cx - 74), (cy + 168), 0, 1.2, 1.2)
+	if L.t(win):
+		icon("trophy", (cx + 30), (cy + 158), 40)
+		LG.setColor(1, 1, 1)
+		LG.lprint(("+" + L.tostring(res.get("rankDelta"))), (cx + 76), (cy + 168), 0, 1.2, 1.2)
+	var px = 560
+	var py = 190
+	var pw = 640
+	var ph = 330
+	App.UI_drawPanel(px, py, pw, ph, 18, {1: 0.08, 2: 0.06, 3: 0.14, 4: 0.85}, ({1: 0.85, 2: 0.65, 3: 1.0, 4: 0.9} if L.t(win) else {1: 1.0, 2: 0.5, 3: 0.5, 4: 0.9}), 2)
+	LG.setColor(1, 0.92, 0.6)
+	LG.printf(("승리 팩" if L.t(win) else "패배 팩"), px, (py + 18), L.div(pw, 1.3), "center", 0, 1.3, 1.3)
+	var items = {}
+	var __it18 = res.get("cards")
+	for _u in L.ipairs(__it18):
+		var c = __it18[_u]
+		L.tinsert(items, c)
+	for i_2 in L.ipairs(items):
+		var c_2 = items[i_2]
+		var delay = (0.4 + (i_2 * 0.25))
+		var a_2 = L.lmax(0, L.lmin(1, ((t - delay) * 3)))
+		var ix = ((px + 30) + ((i_2 - 1) * 200))
+		var iy = (py + 70)
+		LG.setColor((c_2.get("color").get(1) * 0.5), (c_2.get("color").get(2) * 0.5), (c_2.get("color").get(3) * 0.5), (0.95 * a_2))
+		LG.rectangle("fill", ix, (iy + ((1 - a_2) * 30)), 180, 230, 14)
+		LG.setColor(c_2.get("color").get(1), c_2.get("color").get(2), c_2.get("color").get(3), a_2)
+		LG.setLineWidth(3)
+		LG.rectangle("line", ix, (iy + ((1 - a_2) * 30)), 180, 230, 14)
+		LG.setLineWidth(1)
+		if (a_2 > 0.5):
+			drawUnitMini(c_2.get("id"), (ix + 90), (iy + 140), Account.get("playerColor"))
+		LG.setColor(1, 1, 1, a_2)
+		LG.printf(("Lv." + L.tostring(c_2.get("level"))), (ix + 8), (iy + 8), 80, "left")
+		LG.setColor(0.4, 1, 0.5, a_2)
+		LG.printf(("+" + L.tostring(c_2.get("n"))), (ix + 90), (iy + 6), L.div(80, 1.3), "right", 0, 1.3, 1.3)
+		LG.setColor(0.05, 0.05, 0.1, a_2)
+		LG.rectangle("fill", (ix + 10), (iy + 196), 160, 22, 8)
+		LG.setColor(0.35, 0.8, 1, a_2)
+		LG.rectangle("fill", (ix + 10), (iy + 196), (160 * L.lmin(1, L.div(c_2.get("cards"), L.lmax(1, c_2.get("need"))))), 22, 8)
+		LG.setColor(1, 1, 1, a_2)
+		LG.printf((L.tostring(c_2.get("cards")) + "/" + L.tostring(c_2.get("need"))), (ix + 10), (iy + 199), 160, "center")
+		LG.printf(c_2.get("name"), ix, (iy + 238), L.div(180, 0.85), "center", 0, 0.85, 0.85)
+	var ga = L.lmax(0, L.lmin(1, ((t - 1.0) * 3)))
+	var gx = (px + 450)
+	var gy = (py + 100)
+	icon("bag", (gx + 10), (gy + ((1 - ga) * 30)), 140, ga)
+	LG.setColor(1, 0.9, 0.4, ga)
+	LG.printf(("+" + L.tostring(res.get("gold"))), gx, (gy + 150), L.div(160, 1.3), "center", 0, 1.3, 1.3)
+	if L.t(res.get("chest")):
+		LG.setColor(1, 0.85, 0.4, ga)
+		LG.printf("보물 상자 +1", (gx - 20), (gy + 196), 200, "center")
+	if L.t(res.get("building")):
+		LG.setColor(0.6, 0.9, 1, ga)
+		LG.printf((L.tostring(res.get("building").get("name")) + " 카드 +" + L.tostring(res.get("building").get("n"))), (gx - 30), (gy + 222), 220, "center")
+	if (not L.t(R.get("claimed"))):
+		var b = RES_CLAIM
+		var p = (0.5 + (0.5 * sin((t * 4))))
+		LG.setColor(0.7, 0.4, 1, (0.25 + (0.2 * p)))
+		LG.rectangle("fill", (b.get("x") - 10), (b.get("y") - 10), (b.get("w") + 20), (b.get("h") + 20), 24)
+		LG.setColor(0.25, 0.1, 0.4)
+		LG.rectangle("fill", b.get("x"), (b.get("y") + 6), b.get("w"), b.get("h"), 18)
+		LG.setColor(0.62, 0.32, 0.92)
+		LG.rectangle("fill", b.get("x"), b.get("y"), b.get("w"), b.get("h"), 18)
+		LG.setColor(0.8, 0.6, 1)
+		LG.rectangle("fill", (b.get("x") + 8), (b.get("y") + 6), (b.get("w") - 16), 14, 8)
+		LG.setColor(1, 1, 1)
+		LG.printf("받기", b.get("x"), (b.get("y") + 22), L.div(b.get("w"), 1.8), "center", 0, 1.8, 1.8)
+	else:
+		var b_2 = RES_CONT
+		App.UI_drawButton(b_2.get("x"), b_2.get("y"), b_2.get("w"), b_2.get("h"), "계속", {1: 0.2, 2: 0.45, 3: 0.85}, {1: 1, 2: 1, 3: 1}, App.UI_isHovered(b_2.get("x"), b_2.get("y"), b_2.get("w"), b_2.get("h"), false), false, 14, 1.4)
+		var k_3 = L.lmin(1, (R.get("claimT") * 2))
+		if (k_3 < 1):
+			for i_3 in range(1, int(8) + 1):
+				var sx = (960 + (cos(i_3) * 60))
+				var sy = (380 + (sin((i_3 * 2)) * 40))
+				var ex = 66
+				var ey = 28
+				LG.setColor(1, 0.85, 0.3, (1 - k_3))
+				LG.circle("fill", (sx + ((ex - sx) * k_3)), (sy + ((ey - sy) * k_3)), 10)
+
+func resultClick(x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
+	var R = result
+	if (not L.t(R)):
+		return null
+	if (R.get("t") < 0.6):
+		return "wait"
+	if (not L.t(R.get("claimed"))):
+		var b = RES_CLAIM
+		if L.t(inside(x, y, b.get("x"), b.get("y"), b.get("w"), b.get("h"))):
+			R["claimed"] = true
+			R["claimT"] = 0
+			SFX.play("coin")
+		return "wait"
+	var b_2 = RES_CONT
+	if L.t(inside(x, y, b_2.get("x"), b_2.get("y"), b_2.get("w"), b_2.get("h"))):
+		result = null
+		return "continue"
+	return "wait"
+
+func updateResult(dt = null, _x1 = null, _x2 = null, _x3 = null):
+	if (L.t(result) and L.t(result.get("claimed"))):
+		result["claimT"] = (result.get("claimT") + dt)
+

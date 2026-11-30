@@ -1,0 +1,1113 @@
+-- Realm Blitz v0.13 로비 UI (lobby_ui.lua)
+-- 플레이어 프로필 카드·팝업(플레이어/설정 탭) · 승리 포인트 보상 게이지 · 보물 상자 위젯
+-- 승리/패배 결과 화면 · 아바타(스킨 5종) · 하단 아이콘 내비게이션 · 픽셀 아이콘
+-- 세로 화면 720x1280 / 결과 화면은 가로 1280x720 기준
+
+local TeamArt = require("team_art")
+local SaveSystem = require("save_system")
+local SFX = require("sfx")
+local HeroInv = require("hero_inventory")
+local UISkin = require("ui_skin")
+local LobbyUI = {}
+
+LobbyUI.loaded = false
+LobbyUI.ic = {}
+LobbyUI.avatars = {}
+LobbyUI.popup = nil          -- 프로필 팝업 상태
+LobbyUI.viewTier = 0         -- 보상 게이지에서 보고 있는 단계 (0 = 현재 단계)
+LobbyUI.result = nil         -- 결과 화면 상태
+LobbyUI.toastMsg = ""
+LobbyUI.toastT = 0
+LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
+LobbyUI.gaugeFx = 0
+LobbyUI.version = "v0.13.0"
+LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
+LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
+LobbyUI.chestImg = nil
+LobbyUI.chestOpenImg = nil
+
+-- 스킨 5종: 왕(기본) · 기사(무료) · 경비병 · 창기병 · 수도승 (보석 구매)
+LobbyUI.SKINS = {
+    { id = "king",   name = "왕",     col = 0, price = 0 },
+    { id = "knight", name = "기사",   col = 1, price = 0 },
+    { id = "guard",  name = "경비병", col = 2, price = 30 },
+    { id = "lancer", name = "창기병", col = 3, price = 50 },
+    { id = "monk",   name = "수도승", col = 4, price = 80 }
+}
+-- 칭호 6개 (누적 승리 수로 해금)
+LobbyUI.TITLES = {
+    { id = "t1", name = "신병",          need = 0,   col = { 0.80, 0.86, 0.94 } },
+    { id = "t2", name = "견습 기사",     need = 3,   col = { 0.55, 0.85, 1.00 } },
+    { id = "t3", name = "용맹한 전사",   need = 10,  col = { 0.45, 1.00, 0.60 } },
+    { id = "t4", name = "요새의 수호자", need = 25,  col = { 1.00, 0.80, 0.30 } },
+    { id = "t5", name = "전장의 군주",   need = 50,  col = { 1.00, 0.50, 0.40 } },
+    { id = "t6", name = "전설의 왕",     need = 100, col = { 0.90, 0.60, 1.00 } }
+}
+LobbyUI.COLOR_ROW = { Blue = 1, Red = 2, Yellow = 3, Purple = 4, Black = 5 }
+LobbyUI.TRIBE = {
+    { id = "Blue",   rgb = { 0.25, 0.55, 0.95 } },
+    { id = "Red",    rgb = { 0.90, 0.28, 0.28 } },
+    { id = "Yellow", rgb = { 0.98, 0.80, 0.22 } },
+    { id = "Purple", rgb = { 0.66, 0.38, 0.92 } },
+    { id = "Black",  rgb = { 0.30, 0.32, 0.38 } }
+}
+-- 쿠폰 코드 (사용자가 목록을 주면 교체)
+LobbyUI.CODES = {
+    REALM2026 = { gold = 500, gems = 10, label = "500 골드 · 보석 10개" },
+    BLITZ = { gold = 300, gems = 0, label = "300 골드" }
+}
+LobbyUI.NEWS = {
+    "v0.13.0",
+    "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종",
+    "· 승리 포인트 보상 게이지 · 새 결과 화면",
+    "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)",
+    "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD",
+    "· 공격 속도 조정 (공격 간격 ×1.5)",
+    "",
+    "v0.12.0",
+    "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"
+}
+
+local function img(path)
+    if not love.filesystem.getInfo(path) then return nil end
+    local ok, i = pcall(love.graphics.newImage, path)
+    if ok then i:setFilter("nearest", "nearest"); return i end
+    return nil
+end
+
+local function inside(px, py, x, y, w, h)
+    return px >= x and px <= x + w and py >= y and py <= y + h
+end
+
+function LobbyUI.load()
+    if LobbyUI.loaded then return end
+    LobbyUI.loaded = true
+    local names = { "medal", "trophy", "pencil", "check", "clock", "pause", "chat", "lock", "gem", "excl", "card", "bag" }
+    for _, n in ipairs(names) do LobbyUI.ic[n] = img("art/ui/ic_" .. n .. ".png") end
+    local AV = "Tiny Swords (Free Pack)/Tiny Swords (Free Pack)/UI Elements/UI Elements/Human Avatars/"
+    for i = 1, 25 do LobbyUI.avatars[i] = img(AV .. string.format("Avatars_%02d.png", i)) end
+    LobbyUI.chestImg = img("art/ui/chest_closed.png")
+    LobbyUI.chestOpenImg = img("art/ui/chest_open.png")
+end
+
+function LobbyUI.toast(msg)
+    LobbyUI.toastMsg = msg
+    LobbyUI.toastT = 2.4
+end
+
+local function newUuid()
+    local hex = "0123456789abcdef"
+    local parts = {}
+    local lens = { 8, 4, 4, 4, 12 }
+    for _, n in ipairs(lens) do
+        local s = ""
+        for _ = 1, n do
+            local k = math.random(1, 16)
+            s = s .. hex:sub(k, k)
+        end
+        table.insert(parts, s)
+    end
+    return table.concat(parts, "-")
+end
+
+function LobbyUI.init(Account)
+    if not Account.nickname or Account.nickname == "" then Account.nickname = "용사" .. math.random(1000, 9999) end
+    Account.skinId = Account.skinId or "king"
+    Account.ownedSkins = Account.ownedSkins or { king = true, knight = true }
+    Account.titleId = Account.titleId or "t1"
+    Account.vp = Account.vp or 0
+    Account.vpBest = Account.vpBest or Account.vp
+    Account.rankScore = Account.rankScore or ((Account.matchStats and Account.matchStats.wins) or 0)
+    Account.rankBest = Account.rankBest or Account.rankScore
+    Account.rewardClaimed = Account.rewardClaimed or {}
+    Account.chestWins = Account.chestWins or 0
+    Account.uuid = Account.uuid or newUuid()
+    Account.sfxVol = Account.sfxVol or 1.0
+    Account.musicVol = Account.musicVol or 0.7
+    Account.redeemedCodes = Account.redeemedCodes or {}
+    if not Account.cardsCollected then
+        local n = 0
+        for _, p in pairs(Account.unitProgress or {}) do n = n + (p.cards or 0) + ((p.level or 1) - 1) * 5 end
+        Account.cardsCollected = n
+    end
+    SFX.volume = 0.55 * Account.sfxVol
+end
+
+-- ───────── 아이콘 · 아바타 ─────────
+function LobbyUI.icon(name, x, y, size, a)
+    local im = LobbyUI.ic[name]
+    if not im then return false end
+    love.graphics.setColor(1, 1, 1, a or 1)
+    love.graphics.draw(im, x, y, 0, size / im:getWidth(), size / im:getHeight())
+    return true
+end
+
+function LobbyUI.skinById(id)
+    for _, s in ipairs(LobbyUI.SKINS) do if s.id == id then return s end end
+    return LobbyUI.SKINS[1]
+end
+
+function LobbyUI.titleById(id)
+    for _, t in ipairs(LobbyUI.TITLES) do if t.id == id then return t end end
+    return LobbyUI.TITLES[1]
+end
+
+function LobbyUI.avatarImage(skinId, color)
+    local sk = LobbyUI.skinById(skinId)
+    if sk.col == 0 then
+        local set = TeamArt.get(color or "Blue")
+        return set and set.avatar
+    end
+    local row = LobbyUI.COLOR_ROW[color or "Blue"] or 1
+    return LobbyUI.avatars[(row - 1) * 5 + sk.col]
+end
+
+-- 아바타 (금테 액자 + 그림). frame = 테두리 색
+function LobbyUI.drawAvatar(skinId, color, x, y, size, frame)
+    local fr = frame or { 0.95, 0.78, 0.28 }
+    love.graphics.setColor(0, 0, 0, 0.35)
+    love.graphics.rectangle("fill", x + 3, y + 4, size, size, 10)
+    love.graphics.setColor(0.16, 0.24, 0.38)
+    love.graphics.rectangle("fill", x, y, size, size, 10)
+    local im = LobbyUI.avatarImage(skinId, color)
+    if im then
+        love.graphics.setColor(1, 1, 1)
+        local k = (size - 6) / math.max(im:getWidth(), im:getHeight())
+        love.graphics.draw(im, x + size / 2, y + size / 2, 0, k, k, im:getWidth() / 2, im:getHeight() / 2)
+    end
+    love.graphics.setLineWidth(3)
+    love.graphics.setColor(fr[1], fr[2], fr[3])
+    love.graphics.rectangle("line", x, y, size, size, 10)
+    love.graphics.setLineWidth(1)
+end
+
+-- 승리 포인트 단계: 1단계 목표 200, 단계마다 +100
+function LobbyUI.tierInfo(vp)
+    local t, start, target = 1, 0, 200
+    while vp >= start + target do
+        start = start + target
+        t = t + 1
+        target = 200 + (t - 1) * 100
+    end
+    return t, start, target
+end
+
+function LobbyUI.tierRange(t)
+    local start = 0
+    for i = 1, t - 1 do start = start + 200 + (i - 1) * 100 end
+    return start, 200 + (t - 1) * 100
+end
+
+-- 보상 칸 4개: 상자 · 골드 · 상자 · 골드 (25% · 50% · 75% · 100%)
+function LobbyUI.nodeReward(t, i)
+    if i == 1 or i == 3 then return "chest", 1 end
+    return "gold", 100 + t * 50 + (i == 4 and 100 or 0)
+end
+
+function LobbyUI.countClaimable(Account)
+    local cur = LobbyUI.tierInfo(Account.vp or 0)
+    local n = 0
+    for t = 1, cur do
+        local start, target = LobbyUI.tierRange(t)
+        for i = 1, 4 do
+            local need = start + math.floor(target * i / 4)
+            if (Account.vp or 0) >= need and not Account.rewardClaimed[t .. "-" .. i] then n = n + 1 end
+        end
+    end
+    return n
+end
+
+-- ───────── 인트로: 프로필 카드 ─────────
+function LobbyUI.drawProfileCard(Account, x, y, w, h, hov)
+    UI.drawPanel(x, y, w, h, 16, { 0.08, 0.12, 0.19, 0.96 }, hov and { 1.0, 0.95, 0.55, 1.0 } or { 0.95, 0.78, 0.28, 0.90 }, hov and 2.5 or 2)
+    LobbyUI.drawAvatar(Account.skinId, Account.playerColor, x + 14, y + 12, h - 24)
+    local tx = x + h + 2
+    local tt = LobbyUI.titleById(Account.titleId)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.print(Account.nickname, tx, y + 12, 0, 1.25, 1.25)
+    love.graphics.setColor(tt.col[1], tt.col[2], tt.col[3])
+    love.graphics.print(tt.name, tx, y + 42)
+    -- ★ 레벨 · 🏅 승리 포인트
+    love.graphics.setColor(0.12, 0.18, 0.30, 0.95)
+    love.graphics.rectangle("fill", tx, y + h - 40, 92, 28, 8)
+    love.graphics.rectangle("fill", tx + 100, y + h - 40, w - (tx - x) - 112, 28, 8)
+    love.graphics.setColor(1.0, 0.86, 0.25)
+    love.graphics.print("★", tx + 8, y + h - 36)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.print("Lv." .. (Account.level or 1), tx + 30, y + h - 36)
+    LobbyUI.icon("medal", tx + 104, y + h - 40, 28)
+    love.graphics.setColor(1, 0.94, 0.62)
+    love.graphics.print(tostring(Account.vp or 0), tx + 136, y + h - 36)
+end
+
+-- ───────── 인트로: 보상 게이지 ─────────
+LobbyUI.gaugeRect = { x = 30, y = 896, w = 660, h = 128 }
+
+local function gaugeNodePos(i)
+    local g = LobbyUI.gaugeRect
+    local bx, bw = g.x + 40, g.w - 80
+    return bx + bw * i / 4, g.y + 86
+end
+
+function LobbyUI.drawGauge(Account, t)
+    local g = LobbyUI.gaugeRect
+    local curT = LobbyUI.tierInfo(Account.vp or 0)
+    local vt = (LobbyUI.viewTier > 0) and LobbyUI.viewTier or curT
+    local start, target = LobbyUI.tierRange(vt)
+    local cur = math.max(0, math.min(target, (Account.vp or 0) - start))
+    UI.drawPanel(g.x, g.y, g.w, g.h, 16, { 0.08, 0.10, 0.18, 0.92 }, { 0.95, 0.78, 0.28, 0.9 }, 2)
+    -- 단계 표시 ◀ 단계 n ▶
+    love.graphics.setColor(vt > 1 and 1 or 0.4, vt > 1 and 0.9 or 0.4, vt > 1 and 0.5 or 0.4)
+    love.graphics.print("◀", g.x + 22, g.y + 14, 0, 1.3, 1.3)
+    love.graphics.setColor(1, 0.92, 0.55)
+    love.graphics.printf("단계 " .. vt .. (vt == curT and "" or (vt < curT and " (지남)" or " (잠김)")), g.x + 50, g.y + 16, 180, "center", 0, 1.0, 1.0)
+    love.graphics.setColor(1, 0.9, 0.5)
+    love.graphics.print("▶", g.x + 236, g.y + 14, 0, 1.3, 1.3)
+    -- 🏅 현재 / 목표
+    LobbyUI.icon("medal", g.x + g.w - 210, g.y + 8, 34)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(cur .. " / " .. target, g.x + g.w - 172, g.y + 16, 150, "left", 0, 1.15, 1.15)
+    -- 막대
+    local bx, by, bw = g.x + 40, g.y + 76, g.w - 80
+    love.graphics.setColor(0.04, 0.05, 0.10)
+    love.graphics.rectangle("fill", bx, by, bw, 20, 10)
+    love.graphics.setColor(0.98, 0.72, 0.18)
+    love.graphics.rectangle("fill", bx, by, bw * cur / target, 20, 10)
+    love.graphics.setColor(1, 1, 1, 0.25)
+    love.graphics.rectangle("fill", bx + 4, by + 3, math.max(0, bw * cur / target - 8), 5, 3)
+    -- 보상 칸 4개
+    for i = 1, 4 do
+        local nx, ny = gaugeNodePos(i)
+        local need = start + math.floor(target * i / 4)
+        local key = vt .. "-" .. i
+        local claimed = Account.rewardClaimed[key]
+        local ready = (not claimed) and (Account.vp or 0) >= need
+        if ready then
+            local p = 0.5 + 0.5 * math.sin(t * 5 + i)
+            love.graphics.setColor(1, 0.9, 0.3, 0.35 + 0.35 * p)
+            love.graphics.circle("fill", nx, ny, 34 + p * 6)
+        end
+        love.graphics.setColor(claimed and 0.25 or 0.16, claimed and 0.32 or 0.20, claimed and 0.22 or 0.30)
+        love.graphics.circle("fill", nx, ny, 28)
+        love.graphics.setLineWidth(3)
+        love.graphics.setColor(ready and 1 or 0.75, ready and 0.85 or 0.62, ready and 0.3 or 0.3)
+        love.graphics.circle("line", nx, ny, 28)
+        love.graphics.setLineWidth(1)
+        local kind, amt = LobbyUI.nodeReward(vt, i)
+        if kind == "chest" then
+            local cim = LobbyUI.chestImg
+            if cim then
+                love.graphics.setColor(1, 1, 1, claimed and 0.5 or 1)
+                local k = 44 / cim:getWidth()
+                love.graphics.draw(cim, nx, ny + 18, 0, k, k, cim:getWidth() / 2, cim:getHeight())
+            end
+        else
+            love.graphics.setColor(1, 1, 1, claimed and 0.5 or 1)
+            if not (UISkin.ready and UISkin.icon("gold", nx - 20, ny - 22, 40)) then LobbyUI.icon("bag", nx - 20, ny - 22, 40, claimed and 0.5 or 1) end
+            love.graphics.setColor(1, 0.95, 0.7)
+            love.graphics.printf(tostring(amt), nx - 30, ny + 12, 60, "center", 0, 0.8, 0.8)
+        end
+        if claimed then LobbyUI.icon("check", nx + 4, ny - 30, 30) end
+    end
+end
+
+function LobbyUI.gaugeClick(Account, x, y)
+    local g = LobbyUI.gaugeRect
+    if not inside(x, y, g.x, g.y, g.w, g.h) then return false end
+    local curT = LobbyUI.tierInfo(Account.vp or 0)
+    local vt = (LobbyUI.viewTier > 0) and LobbyUI.viewTier or curT
+    if inside(x, y, g.x + 10, g.y + 4, 40, 44) then
+        LobbyUI.viewTier = math.max(1, vt - 1); SFX.play("click"); return true
+    end
+    if inside(x, y, g.x + 226, g.y + 4, 40, 44) then
+        LobbyUI.viewTier = math.min(curT + 1, vt + 1); SFX.play("click"); return true
+    end
+    local start, target = LobbyUI.tierRange(vt)
+    for i = 1, 4 do
+        local nx, ny = gaugeNodePos(i)
+        if inside(x, y, nx - 34, ny - 34, 68, 68) then
+            local need = start + math.floor(target * i / 4)
+            local key = vt .. "-" .. i
+            if Account.rewardClaimed[key] then
+                LobbyUI.toast("이미 받은 보상입니다")
+            elseif (Account.vp or 0) < need then
+                LobbyUI.toast("승리 포인트 " .. need .. "점이 되면 받을 수 있어요")
+            else
+                Account.rewardClaimed[key] = true
+                local kind, amt = LobbyUI.nodeReward(vt, i)
+                if kind == "chest" then
+                    HeroInv.grantVictoryChest(Account)
+                    LobbyUI.toast("보물 상자 +1 (출전 버튼 왼쪽에서 열기)")
+                else
+                    Account.gold = (Account.gold or 0) + amt
+                    LobbyUI.toast("골드 +" .. amt)
+                end
+                SFX.play("coin")
+                SaveSystem.save(Account)
+            end
+            return true
+        end
+    end
+    return true
+end
+
+-- ───────── 인트로: 보물 상자 위젯 (출전 왼쪽) ─────────
+LobbyUI.CHEST_WINS = 3
+function LobbyUI.drawChestWidget(Account, x, y, size, t, hov)
+    local chests = Account.pendingChests or 0
+    local cim = (chests > 0) and LobbyUI.chestOpenImg or LobbyUI.chestImg
+    local bounce = (chests > 0) and math.abs(math.sin(t * 3)) * 6 or 0
+    if chests > 0 then
+        love.graphics.setColor(1, 0.85, 0.3, 0.25 + 0.2 * math.sin(t * 4))
+        love.graphics.circle("fill", x + size / 2, y + size / 2, size * 0.6)
+    end
+    love.graphics.setColor(0, 0, 0, 0.25)
+    love.graphics.ellipse("fill", x + size / 2, y + size - 4, size * 0.42, 8)
+    if cim then
+        love.graphics.setColor(1, 1, 1)
+        local k = (size / cim:getWidth()) * (hov and 1.06 or 1)
+        love.graphics.draw(cim, x + size / 2, y + size - bounce, 0, k, k, cim:getWidth() / 2, cim:getHeight())
+    end
+    if chests > 0 then
+        love.graphics.setColor(0.95, 0.22, 0.22); love.graphics.circle("fill", x + size - 8, y + 10, 15)
+        love.graphics.setColor(1, 1, 1); love.graphics.printf(tostring(chests), x + size - 23, y + 2, 30, "center")
+    end
+    love.graphics.setColor(0, 0, 0, 0.6)
+    love.graphics.rectangle("fill", x - 6, y + size + 2, size + 12, 22, 6)
+    love.graphics.setColor(1, 0.92, 0.6)
+    local left = LobbyUI.CHEST_WINS - (Account.chestWins or 0)
+    love.graphics.printf((chests > 0) and "열기!" or (left .. "승 후 받기"), x - 6, y + size + 4, size + 12, "center")
+end
+
+-- 승리 시 상자 진행 (3승마다 상자 1개)
+function LobbyUI.addChestWin(Account)
+    Account.chestWins = (Account.chestWins or 0) + 1
+    if Account.chestWins >= LobbyUI.CHEST_WINS then
+        Account.chestWins = 0
+        HeroInv.grantVictoryChest(Account)
+        return true
+    end
+    return false
+end
+
+-- ───────── 하단 아이콘 내비게이션 (상점 · 군대 · 전투 · 퀘스트 · 랭킹) ─────────
+LobbyUI.NAV = {
+    { id = "shop",    label = "상점" },
+    { id = "army",    label = "군대" },
+    { id = "battle",  label = "전투" },
+    { id = "quest",   label = "퀘스트" },
+    { id = "ranking", label = "랭킹" }
+}
+local function drawNavGlyph(id, cx, cy, s)
+    if id == "shop" then
+        love.graphics.setColor(0.95, 0.45, 0.35); love.graphics.rectangle("fill", cx - s * 0.5, cy - s * 0.42, s, s * 0.22)
+        love.graphics.setColor(0.98, 0.95, 0.86); love.graphics.rectangle("fill", cx - s * 0.42, cy - s * 0.2, s * 0.84, s * 0.58)
+        love.graphics.setColor(0.45, 0.28, 0.12); love.graphics.rectangle("fill", cx - s * 0.12, cy + s * 0.05, s * 0.24, s * 0.33)
+    elseif id == "army" then
+        love.graphics.setColor(0.55, 0.65, 0.85); love.graphics.polygon("fill", cx - s * 0.4, cy - s * 0.4, cx + s * 0.4, cy - s * 0.4, cx + s * 0.4, cy, cx, cy + s * 0.45, cx - s * 0.4, cy)
+        love.graphics.setColor(1, 0.85, 0.3); love.graphics.polygon("fill", cx - s * 0.18, cy - s * 0.28, cx + s * 0.18, cy - s * 0.28, cx + s * 0.18, cy - s * 0.02, cx, cy + s * 0.2, cx - s * 0.18, cy - s * 0.02)
+    elseif id == "battle" then
+        love.graphics.setLineWidth(s * 0.12)
+        love.graphics.setColor(0.85, 0.9, 1)
+        love.graphics.line(cx - s * 0.38, cy - s * 0.38, cx + s * 0.38, cy + s * 0.38)
+        love.graphics.line(cx + s * 0.38, cy - s * 0.38, cx - s * 0.38, cy + s * 0.38)
+        love.graphics.setColor(0.75, 0.5, 0.2)
+        love.graphics.line(cx - s * 0.42, cy + s * 0.2, cx - s * 0.2, cy + s * 0.42)
+        love.graphics.line(cx + s * 0.42, cy + s * 0.2, cx + s * 0.2, cy + s * 0.42)
+        love.graphics.setLineWidth(1)
+    elseif id == "quest" then
+        love.graphics.setColor(0.95, 0.88, 0.68); love.graphics.rectangle("fill", cx - s * 0.32, cy - s * 0.42, s * 0.64, s * 0.84, 4)
+        love.graphics.setColor(0.45, 0.32, 0.2)
+        for k = 0, 2 do love.graphics.rectangle("fill", cx - s * 0.2, cy - s * 0.24 + k * s * 0.2, s * 0.4, s * 0.06) end
+    else
+        LobbyUI.icon("trophy", cx - s * 0.5, cy - s * 0.5, s)
+    end
+end
+
+function LobbyUI.drawNav(active, badges)
+    if UISkin.ready then
+        love.graphics.setColor(1, 1, 1)
+        UISkin.nine(UISkin.sheets.wood, 0, 1196, 720, 84, 0.5)
+    else
+        love.graphics.setColor(0.05, 0.07, 0.12, 0.98)
+        love.graphics.rectangle("fill", 0, 1196, 720, 84)
+    end
+    for i, nv in ipairs(LobbyUI.NAV) do
+        local nx = (i - 1) * 144
+        local on = (nv.id == active)
+        if on then
+            love.graphics.setColor(0.98, 0.78, 0.25, 0.95)
+            love.graphics.rectangle("fill", nx + 8, 1200, 128, 76, 14)
+            love.graphics.setColor(0.35, 0.2, 0.06)
+            love.graphics.rectangle("fill", nx + 12, 1204, 120, 68, 12)
+        elseif UI.isHovered(nx, 1196, 144, 84, true) then
+            love.graphics.setColor(1, 1, 1, 0.08)
+            love.graphics.rectangle("fill", nx + 8, 1200, 128, 76, 14)
+        end
+        local s = on and 44 or 36
+        drawNavGlyph(nv.id, nx + 72, on and 1228 or 1230, s)
+        love.graphics.setColor(on and 1 or 0.85, on and 0.92 or 0.85, on and 0.55 or 0.85)
+        love.graphics.printf(nv.label, nx, 1252, 144, "center")
+        local b = badges and badges[nv.id]
+        if b and b > 0 then LobbyUI.icon("excl", nx + 100, 1198, 30) end
+    end
+end
+
+function LobbyUI.navClick(x, y)
+    if y < 1196 then return nil end
+    local i = math.floor(x / 144) + 1
+    local nv = LobbyUI.NAV[i]
+    if nv then SFX.play("click"); return nv.id end
+    return nil
+end
+
+-- ───────── 프로필 팝업 (플레이어 / 설정) ─────────
+LobbyUI.PP = { x = 40, y = 150, w = 640, h = 980 }
+
+function LobbyUI.openProfile(tab)
+    LobbyUI.popup = { tab = tab or "player", sub = nil, delStep = 0 }
+    SFX.play("click")
+end
+
+function LobbyUI.isOpen() return LobbyUI.popup ~= nil end
+
+local function winsOf(Account) return (Account.matchStats and Account.matchStats.wins) or 0 end
+local function lossesOf(Account) return (Account.matchStats and Account.matchStats.losses) or 0 end
+
+local function editBtn(x, y)
+    love.graphics.setColor(0.2, 0.45, 0.85)
+    love.graphics.rectangle("fill", x, y, 40, 40, 8)
+    love.graphics.setColor(0.6, 0.8, 1)
+    love.graphics.rectangle("line", x, y, 40, 40, 8)
+    LobbyUI.icon("pencil", x + 4, y + 4, 32)
+end
+
+local function drawPlayerTab(Account, p)
+    local P = LobbyUI.PP
+    local x, y = P.x + 30, P.y + 130
+    local tt = LobbyUI.titleById(Account.titleId)
+    -- 아바타 + 닉네임 + 칭호 배너
+    LobbyUI.drawAvatar(Account.skinId, Account.playerColor, x, y, 150)
+    editBtn(x + 118, y + 118)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.print(Account.nickname, x + 180, y + 6, 0, 1.6, 1.6)
+    editBtn(x + 520, y + 4)
+    love.graphics.setColor(0.7, 0.8, 0.95)
+    love.graphics.print("ID " .. string.sub(Account.uuid or "", 1, 8), x + 182, y + 50)
+    -- 칭호 배너
+    love.graphics.setColor(1, 1, 1)
+    if UISkin.ready and UISkin.ribbon(x + 176, y + 80, 330, 64, 3) then
+        love.graphics.setColor(0.28, 0.16, 0.04)
+    else
+        love.graphics.setColor(0.6, 0.42, 0.1)
+        love.graphics.rectangle("fill", x + 176, y + 86, 330, 52, 10)
+        love.graphics.setColor(1, 0.95, 0.75)
+    end
+    love.graphics.printf(tt.name, x + 176, y + 98, 330, "center", 0, 1.0, 1.0)
+    editBtn(x + 520, y + 92)
+    -- ★ 레벨 · 🏅
+    love.graphics.setColor(1, 0.86, 0.25)
+    love.graphics.print("★ Lv." .. (Account.level or 1), x + 186, y + 150, 0, 1.1, 1.1)
+    LobbyUI.icon("medal", x + 320, y + 144, 34)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.print(tostring(Account.vp or 0), x + 358, y + 150, 0, 1.1, 1.1)
+
+    -- 통계 6칸
+    local w, l = winsOf(Account), lossesOf(Account)
+    local rate = (w + l > 0) and math.floor(w * 100 / (w + l) + 0.5) or 0
+    local stats = {
+        { "승리", tostring(w) }, { "패배", tostring(l) }, { "승률", rate .. "%" },
+        { "최고 점수", tostring(Account.vpBest or 0) }, { "수집한 카드", tostring(Account.cardsCollected or 0) }, { "최고 랭크 점수", tostring(Account.rankBest or 0) }
+    }
+    love.graphics.setColor(1, 0.9, 0.55)
+    love.graphics.print("통계", x, y + 210, 0, 1.2, 1.2)
+    for i, s in ipairs(stats) do
+        local cx = x + ((i - 1) % 3) * 196
+        local cy = y + 250 + math.floor((i - 1) / 3) * 104
+        love.graphics.setColor(0.12, 0.16, 0.26, 0.96)
+        love.graphics.rectangle("fill", cx, cy, 184, 92, 12)
+        love.graphics.setColor(0.7, 0.78, 0.92)
+        love.graphics.printf(s[1], cx, cy + 12, 184, "center")
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.printf(s[2], cx, cy + 40, 184 / 1.5, "center", 0, 1.5, 1.5)
+    end
+
+    -- 서브 선택창: 스킨 / 칭호
+    if p.sub == "skin" then
+        local sy = y + 470
+        love.graphics.setColor(1, 0.9, 0.55)
+        love.graphics.print("스킨 선택", x, sy, 0, 1.2, 1.2)
+        for i, sk in ipairs(LobbyUI.SKINS) do
+            local cx = x + (i - 1) * 116
+            local owned = Account.ownedSkins[sk.id]
+            local sel = Account.skinId == sk.id
+            LobbyUI.drawAvatar(sk.id, Account.playerColor, cx, sy + 40, 104, sel and { 0.4, 1, 0.5 } or { 0.6, 0.6, 0.7 })
+            love.graphics.setColor(1, 1, 1)
+            love.graphics.printf(sk.name, cx, sy + 150, 104, "center")
+            if sel then
+                LobbyUI.icon("check", cx + 70, sy + 36, 34)
+            elseif not owned then
+                love.graphics.setColor(0, 0, 0, 0.55)
+                love.graphics.rectangle("fill", cx, sy + 40, 104, 104, 10)
+                LobbyUI.icon("gem", cx + 10, sy + 172, 26)
+                love.graphics.setColor(0.9, 0.75, 1)
+                love.graphics.print(tostring(sk.price), cx + 40, sy + 176)
+            else
+                love.graphics.setColor(0.6, 1, 0.7)
+                love.graphics.printf("보유", cx, sy + 176, 104, "center")
+            end
+        end
+    elseif p.sub == "title" then
+        local sy = y + 470
+        love.graphics.setColor(1, 0.9, 0.55)
+        love.graphics.print("칭호 선택 (승리하면 해금)", x, sy, 0, 1.2, 1.2)
+        for i, tl in ipairs(LobbyUI.TITLES) do
+            local cx = x + ((i - 1) % 2) * 292
+            local cy = sy + 40 + math.floor((i - 1) / 2) * 62
+            local open = winsOf(Account) >= tl.need
+            local sel = Account.titleId == tl.id
+            love.graphics.setColor(sel and 0.2 or 0.12, sel and 0.4 or 0.16, sel and 0.25 or 0.26)
+            love.graphics.rectangle("fill", cx, cy, 280, 52, 10)
+            love.graphics.setColor(open and tl.col[1] or 0.5, open and tl.col[2] or 0.5, open and tl.col[3] or 0.55)
+            love.graphics.print(tl.name, cx + 14, cy + 15, 0, 1.1, 1.1)
+            if sel then LobbyUI.icon("check", cx + 236, cy + 8, 34)
+            elseif not open then
+                LobbyUI.icon("lock", cx + 180, cy + 10, 30)
+                love.graphics.setColor(0.85, 0.85, 0.9)
+                love.graphics.print(tl.need .. "승", cx + 214, cy + 16)
+            end
+        end
+    else
+        love.graphics.setColor(0.75, 0.82, 0.95)
+        love.graphics.printf("연필 버튼을 눌러 닉네임 · 스킨 · 칭호를 바꿀 수 있습니다.", x, y + 480, 580, "center")
+    end
+    love.graphics.setColor(0.55, 0.62, 0.75)
+    love.graphics.printf(LobbyUI.version, P.x, P.y + P.h - 40, P.w - 30, "right")
+end
+
+local function slider(x, y, w, v, label)
+    love.graphics.setColor(0.9, 0.92, 1)
+    love.graphics.print(label, x, y)
+    love.graphics.setColor(0.05, 0.07, 0.12)
+    love.graphics.rectangle("fill", x + 130, y + 6, w - 130, 14, 7)
+    love.graphics.setColor(0.35, 0.75, 1)
+    love.graphics.rectangle("fill", x + 130, y + 6, (w - 130) * v, 14, 7)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.circle("fill", x + 130 + (w - 130) * v, y + 13, 15)
+    love.graphics.setColor(0.2, 0.4, 0.7)
+    love.graphics.circle("line", x + 130 + (w - 130) * v, y + 13, 15)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(math.floor(v * 100 + 0.5) .. "%", x + w + 10, y, 60, "left")
+end
+
+LobbyUI.SET_BTNS = {
+    { id = "lang",   label = "언어: 한국어" },
+    { id = "terms",  label = "이용약관" },
+    { id = "privacy", label = "개인정보 처리방침" },
+    { id = "news",   label = "새로운 소식" },
+    { id = "code",   label = "코드 교환" },
+    { id = "logout", label = "로그아웃" }
+}
+local function setBtnRect(i)
+    local P = LobbyUI.PP
+    return P.x + 30 + ((i - 1) % 2) * 296, P.y + 380 + math.floor((i - 1) / 2) * 76, 284, 62
+end
+
+local function drawSettingsTab(Account, p)
+    local P = LobbyUI.PP
+    local x, y = P.x + 30, P.y + 130
+    slider(x, y + 10, 440, Account.sfxVol or 1, "효과음")
+    slider(x, y + 70, 440, Account.musicVol or 0.7, "음악")
+    love.graphics.setColor(0.9, 0.92, 1)
+    love.graphics.print("종족 색", x, y + 140)
+    for i, tr in ipairs(LobbyUI.TRIBE) do
+        local cx = x + 130 + (i - 1) * 86
+        love.graphics.setColor(tr.rgb[1], tr.rgb[2], tr.rgb[3])
+        love.graphics.rectangle("fill", cx, y + 124, 70, 56, 10)
+        love.graphics.setColor(1, 1, 1, 0.8)
+        love.graphics.rectangle("line", cx, y + 124, 70, 56, 10)
+        if Account.playerColor == tr.id then LobbyUI.icon("check", cx + 16, y + 126, 40) end
+    end
+    for i, b in ipairs(LobbyUI.SET_BTNS) do
+        local bx, by, bw, bh = setBtnRect(i)
+        local label = b.label
+        if b.id == "logout" then label = Account.loggedIn and "로그아웃 (게스트)" or "로그인 (게스트)" end
+        UI.drawButton(bx, by, bw, bh, label, b.id == "logout" and { 0.85, 0.3, 0.3 } or { 0.2, 0.45, 0.8 }, { 1, 1, 1 }, UI.isHovered(bx, by, bw, bh, true), false, 10, 1.05)
+        if b.id == "code" then LobbyUI.icon("bag", bx + 14, by + 13, 36) end
+    end
+    -- 삭제
+    local dx, dy = P.x + 30, P.y + 620
+    local dl = (p.delStep == 0) and "계정 삭제" or ((p.delStep == 1) and "정말 삭제할까요? (한 번 더)" or "모든 기록이 지워집니다! 마지막 확인")
+    UI.drawButton(dx, dy, 580, 62, dl, { 0.78, 0.18, 0.18 }, { 1, 1, 1 }, UI.isHovered(dx, dy, 580, 62, true), false, 10, 1.05)
+    -- UUID + 복사
+    love.graphics.setColor(0.7, 0.78, 0.92)
+    love.graphics.print("플레이어 UUID", dx, dy + 90)
+    love.graphics.setColor(0.08, 0.1, 0.16)
+    love.graphics.rectangle("fill", dx, dy + 118, 440, 48, 8)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(Account.uuid or "", dx + 8, dy + 132, 424 / 0.85, "left", 0, 0.85, 0.85)
+    UI.drawButton(dx + 452, dy + 116, 128, 52, "복사", { 0.2, 0.45, 0.8 }, { 1, 1, 1 }, UI.isHovered(dx + 452, dy + 116, 128, 52, true), false, 8, 1.0)
+    love.graphics.setColor(0.55, 0.62, 0.75)
+    love.graphics.printf(LobbyUI.version, P.x, P.y + P.h - 40, P.w - 30, "right")
+    -- 새로운 소식 창
+    if p.sub == "news" then
+        UI.drawPanel(P.x + 40, P.y + 200, P.w - 80, 560, 16, { 0.06, 0.08, 0.14, 0.99 }, { 0.95, 0.78, 0.28, 1 }, 2)
+        love.graphics.setColor(1, 0.9, 0.55)
+        love.graphics.printf("새로운 소식", P.x + 40, P.y + 222, P.w - 80, "center", 0, 1.0, 1.0)
+        for i, ln in ipairs(LobbyUI.NEWS) do
+            love.graphics.setColor(i == 1 and 1 or 0.88, i == 1 and 0.85 or 0.92, i == 1 and 0.4 or 1)
+            love.graphics.print(ln, P.x + 70, P.y + 262 + (i - 1) * 40)
+        end
+        love.graphics.setColor(0.7, 0.75, 0.85)
+        love.graphics.printf("아무 곳이나 눌러 닫기", P.x + 40, P.y + 720, P.w - 80, "center")
+    end
+end
+
+function LobbyUI.drawProfilePopup(Account)
+    local p = LobbyUI.popup
+    if not p then return end
+    local P = LobbyUI.PP
+    love.graphics.setColor(0, 0, 0, 0.7)
+    love.graphics.rectangle("fill", 0, 0, 720, 1280)
+    UI.drawPanel(P.x, P.y, P.w, P.h, 20, { 0.08, 0.11, 0.19, 0.99 }, { 0.95, 0.78, 0.28, 1 }, 2.5)
+    -- 탭
+    local tabs = { { id = "player", label = "플레이어" }, { id = "settings", label = "설정" } }
+    for i, tb in ipairs(tabs) do
+        local tx = P.x + 30 + (i - 1) * 230
+        local on = p.tab == tb.id
+        UI.drawButton(tx, P.y + 30, 220, 66, tb.label, on and { 0.95, 0.70, 0.15 } or { 0.18, 0.26, 0.42 }, on and { 0.2, 0.1, 0 } or { 1, 1, 1 }, UI.isHovered(tx, P.y + 30, 220, 66, true), false, 10, 1.2)
+    end
+    -- 빨간 ✖ 닫기
+    local cx, cy = P.x + P.w - 84, P.y + 26
+    love.graphics.setColor(0.85, 0.2, 0.2)
+    love.graphics.rectangle("fill", cx, cy, 64, 64, 12)
+    love.graphics.setColor(1, 0.6, 0.6)
+    love.graphics.rectangle("line", cx, cy, 64, 64, 12)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf("✖", cx, cy + 14, 64 / 1.8, "center", 0, 1.8, 1.8)
+    if p.tab == "player" then drawPlayerTab(Account, p) else drawSettingsTab(Account, p) end
+    if LobbyUI.promptFor ~= "" then
+        love.graphics.setColor(0, 0, 0, 0.5)
+        love.graphics.rectangle("fill", P.x, P.y, P.w, P.h, 20)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.printf(LobbyUI.promptFor == "nick" and "닉네임을 입력하세요 (2~12자)" or "쿠폰 코드를 입력하세요", P.x, P.y + P.h / 2 - 160, P.w, "center")
+    end
+end
+
+local function applyColor(Account, color)
+    Account.playerColor = color
+    LobbyUI.colorDirty = true
+end
+
+local function resetAccount(Account)
+    local keep = { uuid = Account.uuid }
+    local keys = {}
+    for k in pairs(Account) do table.insert(keys, k) end
+    for _, k in ipairs(keys) do Account[k] = nil end
+    Account.level, Account.exp, Account.maxExp, Account.gold, Account.gems = 1, 0, 100, 600, 20
+    Account.stage, Account.maxStage, Account.playerColor = 1, 1, "Blue"
+    Account.loggedIn, Account.provider, Account.graphicsQuality, Account.soundEnabled, Account.aiLevel = true, "게스트 계정", "사각화(블록)", true, 1
+    Account.uuid = keep.uuid
+    LobbyUI.resetDirty = true
+end
+
+function LobbyUI.profileClick(Account, x, y)
+    local p = LobbyUI.popup
+    if not p then return false end
+    if LobbyUI.promptFor ~= "" then return true end
+    local P = LobbyUI.PP
+    if p.sub == "news" then p.sub = nil; return true end
+    if inside(x, y, P.x + P.w - 84, P.y + 26, 64, 64) or not inside(x, y, P.x, P.y, P.w, P.h) then
+        LobbyUI.popup = nil
+        SaveSystem.save(Account)
+        SFX.play("click")
+        return true
+    end
+    for i, id in ipairs({ "player", "settings" }) do
+        if inside(x, y, P.x + 30 + (i - 1) * 230, P.y + 30, 220, 66) then p.tab = id; p.sub = nil; p.delStep = 0; SFX.play("click"); return true end
+    end
+    local bx, by = P.x + 30, P.y + 130
+    if p.tab == "player" then
+        if inside(x, y, bx + 520, by + 4, 40, 40) then
+            LobbyUI.promptFor = "nick"
+            love.system.textPrompt(Account.nickname, 12)
+            return true
+        end
+        if inside(x, y, bx, by, 160, 160) then p.sub = (p.sub == "skin") and nil or "skin"; SFX.play("click"); return true end
+        if inside(x, y, bx + 520, by + 92, 40, 40) or inside(x, y, bx + 176, by + 80, 330, 64) then p.sub = (p.sub == "title") and nil or "title"; SFX.play("click"); return true end
+        local sy = by + 470
+        if p.sub == "skin" then
+            for i, sk in ipairs(LobbyUI.SKINS) do
+                local cx = bx + (i - 1) * 116
+                if inside(x, y, cx, sy + 40, 104, 160) then
+                    if Account.ownedSkins[sk.id] then
+                        Account.skinId = sk.id
+                        LobbyUI.toast(sk.name .. " 스킨 적용")
+                    elseif (Account.gems or 0) >= sk.price then
+                        Account.gems = Account.gems - sk.price
+                        Account.ownedSkins[sk.id] = true
+                        Account.skinId = sk.id
+                        LobbyUI.toast(sk.name .. " 스킨 구매! (보석 -" .. sk.price .. ")")
+                        SFX.play("coin")
+                    else
+                        LobbyUI.toast("보석이 부족합니다 (필요 " .. sk.price .. "개)")
+                    end
+                    SaveSystem.save(Account)
+                    return true
+                end
+            end
+        elseif p.sub == "title" then
+            for i, tl in ipairs(LobbyUI.TITLES) do
+                local cx = bx + ((i - 1) % 2) * 292
+                local cy = sy + 40 + math.floor((i - 1) / 2) * 62
+                if inside(x, y, cx, cy, 280, 52) then
+                    if winsOf(Account) >= tl.need then
+                        Account.titleId = tl.id
+                        LobbyUI.toast("칭호 변경: " .. tl.name)
+                        SaveSystem.save(Account)
+                    else
+                        LobbyUI.toast(tl.need .. "승을 달성하면 해금됩니다")
+                    end
+                    return true
+                end
+            end
+        end
+        return true
+    end
+    -- 설정 탭
+    for k, key in ipairs({ "sfxVol", "musicVol" }) do
+        local sy = by + 10 + (k - 1) * 60
+        if inside(x, y, bx + 110, sy - 10, 350, 46) then
+            local v = math.max(0, math.min(1, (x - (bx + 130)) / 310))
+            Account[key] = math.floor(v * 20 + 0.5) / 20
+            if key == "sfxVol" then SFX.volume = 0.55 * Account.sfxVol; SFX.play("click") end
+            return true
+        end
+    end
+    for i, tr in ipairs(LobbyUI.TRIBE) do
+        if inside(x, y, bx + 130 + (i - 1) * 86, by + 124, 70, 56) then applyColor(Account, tr.id); SFX.play("click"); return true end
+    end
+    for i, b in ipairs(LobbyUI.SET_BTNS) do
+        local rx, ry, rw, rh = setBtnRect(i)
+        if inside(x, y, rx, ry, rw, rh) then
+            SFX.play("click")
+            if b.id == "lang" then LobbyUI.toast("다른 언어는 준비 중입니다")
+            elseif b.id == "terms" or b.id == "privacy" then LobbyUI.toast(b.label .. " — 준비 중입니다")
+            elseif b.id == "news" then p.sub = "news"
+            elseif b.id == "code" then LobbyUI.promptFor = "code"; love.system.textPrompt("", 16)
+            elseif b.id == "logout" then
+                Account.loggedIn = not Account.loggedIn
+                LobbyUI.toast(Account.loggedIn and "게스트로 로그인했습니다" or "로그아웃했습니다 (게스트)")
+            end
+            return true
+        end
+    end
+    local dx, dy = P.x + 30, P.y + 620
+    if inside(x, y, dx, dy, 580, 62) then
+        p.delStep = p.delStep + 1
+        if p.delStep >= 3 then
+            resetAccount(Account)
+            LobbyUI.popup = nil
+            LobbyUI.toast("계정을 초기화했습니다")
+        end
+        SFX.play("click")
+        return true
+    end
+    if inside(x, y, dx + 452, dy + 116, 128, 52) then
+        love.system.setClipboardText(Account.uuid or "")
+        LobbyUI.toast("UUID를 복사했습니다")
+        return true
+    end
+    return true
+end
+
+function LobbyUI.update(dt, Account)
+    if LobbyUI.toastT > 0 then LobbyUI.toastT = LobbyUI.toastT - dt end
+    if LobbyUI.promptFor ~= "" then
+        local st = love.system.textPromptState()
+        if st ~= 0 then
+            local what = LobbyUI.promptFor
+            LobbyUI.promptFor = ""
+            if st == 1 then
+                local s = love.system.textPromptResult()
+                if what == "nick" then
+                    local n = #s
+                    if n < 2 or n > 12 then
+                        LobbyUI.toast("닉네임은 2~12자여야 합니다")
+                    else
+                        Account.nickname = s
+                        LobbyUI.toast("닉네임 변경: " .. s)
+                        SaveSystem.save(Account)
+                    end
+                else
+                    local key = string.upper(s)
+                    local c = LobbyUI.CODES[key]
+                    if not c then
+                        LobbyUI.toast("올바르지 않은 코드입니다")
+                    elseif Account.redeemedCodes[key] then
+                        LobbyUI.toast("이미 사용한 코드입니다")
+                    else
+                        Account.redeemedCodes[key] = true
+                        Account.gold = (Account.gold or 0) + c.gold
+                        Account.gems = (Account.gems or 0) + c.gems
+                        LobbyUI.toast("코드 교환 완료: " .. c.label)
+                        SFX.play("coin")
+                        SaveSystem.save(Account)
+                    end
+                end
+            end
+        end
+    end
+    if LobbyUI.result then LobbyUI.result.t = LobbyUI.result.t + dt end
+end
+
+function LobbyUI.drawToast(W, H)
+    if LobbyUI.toastT <= 0 then return end
+    local a = math.min(1, LobbyUI.toastT * 2)
+    local w = 560
+    love.graphics.setColor(0.05, 0.07, 0.12, 0.92 * a)
+    love.graphics.rectangle("fill", (W - w) / 2, H * 0.42, w, 56, 14)
+    love.graphics.setColor(1, 0.85, 0.35, a)
+    love.graphics.rectangle("line", (W - w) / 2, H * 0.42, w, 56, 14)
+    love.graphics.setColor(1, 1, 1, a)
+    love.graphics.printf(LobbyUI.toastMsg, (W - w) / 2 + 10, H * 0.42 + 17, w - 20, "center")
+end
+
+-- ───────── 전투 결과 처리 · 결과 화면 ─────────
+-- 승리: 🏅 +10~20 · 랭크 🏆 +1 · 승리 팩 (유닛 카드 2종 + 골드 주머니)
+-- 패배: 🏅 -3~-8 · 패배 팩 (유닛 카드 소량 + 골드)
+function LobbyUI.applyMatchResult(Account, win, strong, gold)
+    LobbyUI.init(Account)
+    local res = { win = win, gold = gold or 0, cards = {}, vpDelta = 0, rankDelta = 0, chest = false }
+    if win then
+        res.vpDelta = math.random(10, 20) + (strong and 4 or 0)
+        res.rankDelta = 1
+        Account.rankScore = (Account.rankScore or 0) + 1
+        Account.rankBest = math.max(Account.rankBest or 0, Account.rankScore)
+        res.chest = LobbyUI.addChestWin(Account)
+    else
+        res.vpDelta = -math.random(3, 8)
+    end
+    local before = Account.vp or 0
+    Account.vp = math.max(0, before + res.vpDelta)
+    res.vpDelta = Account.vp - before
+    Account.vpBest = math.max(Account.vpBest or 0, Account.vp)
+    res.vpAfter = Account.vp
+    -- 유닛 카드 2종
+    local defs = HeroInv.UNIT_DEFS
+    local i1 = math.random(1, #defs)
+    local i2 = math.random(1, #defs - 1)
+    if i2 >= i1 then i2 = i2 + 1 end
+    for _, idx in ipairs({ i1, i2 }) do
+        local ud = defs[idx]
+        local n = win and math.random(3, 6) or math.random(1, 2)
+        local prog = Account.unitProgress[ud.id]
+        prog.cards = prog.cards + n
+        Account.cardsCollected = (Account.cardsCollected or 0) + n
+        local need = HeroInv.getUnitLevelUpCost(prog)
+        table.insert(res.cards, { id = ud.id, name = ud.name, n = n, cards = prog.cards, need = need, level = prog.level, color = ud.color })
+    end
+    return res
+end
+
+function LobbyUI.openResult(res, oppName)
+    LobbyUI.result = { res = res, t = 0, claimed = false, claimT = 0, opp = oppName or "" }
+end
+
+local function laurel(cx, cy, r, col)
+    love.graphics.setColor(col[1], col[2], col[3])
+    for side = -1, 1, 2 do
+        for k = 0, 6 do
+            local ang = math.pi / 2 + side * (0.35 + k * 0.36)
+            local lx, ly = cx + math.cos(ang) * r, cy + math.sin(ang) * r * 0.92
+            love.graphics.push()
+            love.graphics.translate(lx, ly)
+            love.graphics.rotate(ang + side * 0.9)
+            love.graphics.ellipse("fill", 0, 0, 16, 7)
+            love.graphics.pop()
+        end
+    end
+end
+
+local function drawUnitMini(unitId, cx, cy, color)
+    local set = TeamArt.get(color or "Blue")
+    if not set then return end
+    local kind = TeamArt.unitKind(unitId)
+    local u = set.units[kind]
+    local anim = u and (u.idle or u.run)
+    if anim then
+        love.graphics.setColor(1, 1, 1)
+        TeamArt.drawAnim(anim, cx, cy, 1, TeamArt.kindScale(kind) * 0.9, love.timer.getTime(), 8)
+    end
+end
+
+-- 결과 화면 버튼 위치 (가로 1280x720)
+LobbyUI.RES_CLAIM = { x = 470, y = 560, w = 340, h = 84 }
+LobbyUI.RES_CONT = { x = 520, y = 560, w = 240, h = 70 }
+
+function LobbyUI.drawResult(Account)
+    local R = LobbyUI.result
+    if not R then return end
+    local res = R.res
+    local W, H = 1280, 720
+    local win = res.win
+    local t = R.t
+    -- 배경 (승리: 보라·파랑 / 패배: 빨강)
+    for i = 0, 17 do
+        local k = i / 17
+        if win then love.graphics.setColor(0.30 - k * 0.18, 0.18 + k * 0.05, 0.55 - k * 0.15, 0.97)
+        else love.graphics.setColor(0.55 - k * 0.25, 0.10, 0.12, 0.97) end
+        love.graphics.rectangle("fill", 0, i * 40, W, 41)
+    end
+    -- 빛줄기
+    love.graphics.setColor(1, 1, 1, 0.05)
+    for k = 0, 11 do
+        local a = t * 0.2 + k * math.pi / 6
+        love.graphics.polygon("fill", W / 2, 170, W / 2 + math.cos(a) * 900, 170 + math.sin(a) * 900, W / 2 + math.cos(a + 0.18) * 900, 170 + math.sin(a + 0.18) * 900)
+    end
+    -- 상단 자원 바
+    love.graphics.setColor(0, 0, 0, 0.35)
+    love.graphics.rectangle("fill", 0, 0, W, 56)
+    love.graphics.setColor(1, 1, 1)
+    if UISkin.ready then UISkin.icon("gold", 24, 10, 36) end
+    love.graphics.setColor(1, 0.9, 0.4)
+    love.graphics.print(tostring(Account.gold or 0), 66, 18, 0, 1.1, 1.1)
+    LobbyUI.icon("gem", 220, 12, 32)
+    love.graphics.setColor(0.9, 0.75, 1)
+    love.graphics.print(tostring(Account.gems or 0), 258, 18, 0, 1.1, 1.1)
+    LobbyUI.icon("medal", W - 300, 10, 36)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.print(tostring(Account.vp or 0), W - 258, 18, 0, 1.1, 1.1)
+    LobbyUI.icon("trophy", W - 160, 10, 36)
+    love.graphics.print(tostring(Account.rankScore or 0), W - 118, 18, 0, 1.1, 1.1)
+    -- 큰 제목
+    local pop = math.min(1, t * 3)
+    local sc = 3.4 * (0.6 + 0.4 * pop) + 0.15 * math.max(0, 1 - math.abs(t * 3 - 1))
+    love.graphics.setColor(0, 0, 0, 0.5)
+    love.graphics.printf(win and "승리" or "패배", 0 + 4, 70 + 5, W / sc, "center", 0, sc, sc)
+    love.graphics.setColor(win and 1 or 1, win and 0.88 or 0.55, win and 0.3 or 0.5)
+    love.graphics.printf(win and "승리" or "패배", 0, 70, W / sc, "center", 0, sc, sc)
+    if R.opp ~= "" then
+        love.graphics.setColor(0.9, 0.9, 1, 0.8)
+        love.graphics.printf("VS " .. R.opp, 0, 140, W, "center")
+    end
+    -- 월계관 + 🏅 변화
+    local cx, cy = 330, 300
+    laurel(cx, cy, 70, win and { 0.95, 0.78, 0.25 } or { 0.6, 0.55, 0.5 })
+    LobbyUI.icon("medal", cx - 40, cy - 52, 80)
+    love.graphics.setColor(0, 0, 0, 0.45)
+    love.graphics.rectangle("fill", cx - 70, cy + 72, 140, 46, 14)
+    love.graphics.setColor(res.vpDelta >= 0 and 0.5 or 1, res.vpDelta >= 0 and 1 or 0.45, res.vpDelta >= 0 and 0.6 or 0.45)
+    love.graphics.printf((res.vpDelta >= 0 and "+" or "") .. res.vpDelta, cx - 70, cy + 76, 140 / 1.6, "center", 0, 1.6, 1.6)
+    love.graphics.setColor(1, 1, 1, 0.85)
+    love.graphics.printf("승리 포인트 " .. (res.vpAfter or 0), cx - 120, cy + 126, 240, "center")
+    -- 골드 · 랭크
+    love.graphics.setColor(1, 1, 1)
+    if UISkin.ready then UISkin.icon("gold", cx - 120, cy + 160, 40) end
+    love.graphics.setColor(1, 0.9, 0.4)
+    love.graphics.print("+" .. res.gold, cx - 74, cy + 168, 0, 1.2, 1.2)
+    if win then
+        LobbyUI.icon("trophy", cx + 30, cy + 158, 40)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.print("+" .. res.rankDelta, cx + 76, cy + 168, 0, 1.2, 1.2)
+    end
+    -- 승리 팩 / 패배 팩
+    local px, py, pw, ph = 560, 190, 640, 330
+    UI.drawPanel(px, py, pw, ph, 18, { 0.08, 0.06, 0.14, 0.85 }, win and { 0.85, 0.65, 1.0, 0.9 } or { 1.0, 0.5, 0.5, 0.9 }, 2)
+    love.graphics.setColor(1, 0.92, 0.6)
+    love.graphics.printf(win and "승리 팩" or "패배 팩", px, py + 18, pw / 1.3, "center", 0, 1.3, 1.3)
+    local items = {}
+    for _, c in ipairs(res.cards) do table.insert(items, c) end
+    for i, c in ipairs(items) do
+        local delay = 0.4 + i * 0.25
+        local a = math.max(0, math.min(1, (t - delay) * 3))
+        local ix, iy = px + 30 + (i - 1) * 200, py + 70
+        love.graphics.setColor(c.color[1] * 0.5, c.color[2] * 0.5, c.color[3] * 0.5, 0.95 * a)
+        love.graphics.rectangle("fill", ix, iy + (1 - a) * 30, 180, 230, 14)
+        love.graphics.setColor(c.color[1], c.color[2], c.color[3], a)
+        love.graphics.setLineWidth(3)
+        love.graphics.rectangle("line", ix, iy + (1 - a) * 30, 180, 230, 14)
+        love.graphics.setLineWidth(1)
+        if a > 0.5 then drawUnitMini(c.id, ix + 90, iy + 140, Account.playerColor) end
+        love.graphics.setColor(1, 1, 1, a)
+        love.graphics.printf("Lv." .. c.level, ix + 8, iy + 8, 80, "left")
+        love.graphics.setColor(0.4, 1, 0.5, a)
+        love.graphics.printf("+" .. c.n, ix + 90, iy + 6, 80 / 1.3, "right", 0, 1.3, 1.3)
+        love.graphics.setColor(0.05, 0.05, 0.1, a)
+        love.graphics.rectangle("fill", ix + 10, iy + 196, 160, 22, 8)
+        love.graphics.setColor(0.35, 0.8, 1, a)
+        love.graphics.rectangle("fill", ix + 10, iy + 196, 160 * math.min(1, c.cards / math.max(1, c.need)), 22, 8)
+        love.graphics.setColor(1, 1, 1, a)
+        love.graphics.printf(c.cards .. "/" .. c.need, ix + 10, iy + 199, 160, "center")
+        love.graphics.printf(c.name, ix, iy + 238, 180 / 0.85, "center", 0, 0.85, 0.85)
+    end
+    -- 골드 주머니
+    local ga = math.max(0, math.min(1, (t - 1.0) * 3))
+    local gx, gy = px + 450, py + 100
+    LobbyUI.icon("bag", gx + 10, gy + (1 - ga) * 30, 140, ga)
+    love.graphics.setColor(1, 0.9, 0.4, ga)
+    love.graphics.printf("+" .. res.gold, gx, gy + 150, 160 / 1.3, "center", 0, 1.3, 1.3)
+    if res.chest then
+        love.graphics.setColor(1, 0.85, 0.4, ga)
+        love.graphics.printf("보물 상자 +1", gx - 20, gy + 196, 200, "center")
+    end
+    if res.building then
+        love.graphics.setColor(0.6, 0.9, 1, ga)
+        love.graphics.printf(res.building.name .. " 카드 +" .. res.building.n, gx - 30, gy + 222, 220, "center")
+    end
+    -- 버튼: 받기 → 계속
+    if not R.claimed then
+        local b = LobbyUI.RES_CLAIM
+        local p = 0.5 + 0.5 * math.sin(t * 4)
+        love.graphics.setColor(0.7, 0.4, 1, 0.25 + 0.2 * p)
+        love.graphics.rectangle("fill", b.x - 10, b.y - 10, b.w + 20, b.h + 20, 24)
+        love.graphics.setColor(0.25, 0.1, 0.4)
+        love.graphics.rectangle("fill", b.x, b.y + 6, b.w, b.h, 18)
+        love.graphics.setColor(0.62, 0.32, 0.92)
+        love.graphics.rectangle("fill", b.x, b.y, b.w, b.h, 18)
+        love.graphics.setColor(0.8, 0.6, 1)
+        love.graphics.rectangle("fill", b.x + 8, b.y + 6, b.w - 16, 14, 8)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.printf("받기", b.x, b.y + 22, b.w / 1.8, "center", 0, 1.8, 1.8)
+    else
+        local b = LobbyUI.RES_CONT
+        UI.drawButton(b.x, b.y, b.w, b.h, "계속", { 0.2, 0.45, 0.85 }, { 1, 1, 1 }, UI.isHovered(b.x, b.y, b.w, b.h, false), false, 14, 1.4)
+        -- 받은 보상이 위로 날아가는 연출
+        local k = math.min(1, R.claimT * 2)
+        if k < 1 then
+            for i = 1, 8 do
+                local sx, sy = 960 + math.cos(i) * 60, 380 + math.sin(i * 2) * 40
+                local ex, ey = 66, 28
+                love.graphics.setColor(1, 0.85, 0.3, 1 - k)
+                love.graphics.circle("fill", sx + (ex - sx) * k, sy + (ey - sy) * k, 10)
+            end
+        end
+    end
+end
+
+function LobbyUI.resultClick(x, y)
+    local R = LobbyUI.result
+    if not R then return nil end
+    if R.t < 0.6 then return "wait" end
+    if not R.claimed then
+        local b = LobbyUI.RES_CLAIM
+        if inside(x, y, b.x, b.y, b.w, b.h) then
+            R.claimed = true
+            R.claimT = 0
+            SFX.play("coin")
+        end
+        return "wait"
+    end
+    local b = LobbyUI.RES_CONT
+    if inside(x, y, b.x, b.y, b.w, b.h) then
+        LobbyUI.result = nil
+        return "continue"
+    end
+    return "wait"
+end
+
+function LobbyUI.updateResult(dt)
+    if LobbyUI.result and LobbyUI.result.claimed then LobbyUI.result.claimT = LobbyUI.result.claimT + dt end
+end
+
+return LobbyUI

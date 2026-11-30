@@ -1,0 +1,133 @@
+-- Realm Blitz 절차적 효과음 모듈 (sfx.lua)
+-- 외부 음원 파일 없이 코드로 짧은 효과음을 합성합니다.
+-- 추후 실제 음원(.ogg/.wav)이 준비되면 SFX.FILES 경로에 넣기만 하면 자동으로 대체됩니다.
+
+local SFX = {}
+
+SFX.enabled = true
+SFX.sources = {}
+SFX.cooldowns = {}
+SFX.volume = 0.55
+
+-- 실제 음원 파일이 있으면 우선 사용 (예: sfx/hit.ogg)
+SFX.FILES = {
+    hit = "sfx/hit.ogg", build = "sfx/build.ogg", skill = "sfx/skill.ogg",
+    click = "sfx/click.ogg", win = "sfx/win.ogg", lose = "sfx/lose.ogg",
+    coin = "sfx/coin.ogg", death = "sfx/death.ogg", boom = "sfx/boom.ogg"
+}
+
+-- 최소 재생 간격 (같은 효과음이 프레임마다 겹쳐 시끄러워지는 것 방지)
+SFX.MIN_GAP = { hit = 0.07, coin = 0.12, death = 0.08, boom = 0.12 }
+
+local RATE = 22050
+
+local function synth(duration, fn)
+    local count = math.floor(duration * RATE)
+    local sd = love.sound.newSoundData(count, RATE, 16, 1)
+    for i = 0, count - 1 do
+        local t = i / RATE
+        local p = i / count
+        local v = fn(t, p)
+        if v > 1 then v = 1 elseif v < -1 then v = -1 end
+        sd:setSample(i, v)
+    end
+    return love.audio.newSource(sd, "static")
+end
+
+local function sq(x) return (math.sin(x) >= 0) and 1 or -1 end
+
+local function makeDefaults()
+    local twoPi = math.pi * 2
+    return {
+        hit = function()
+            return synth(0.06, function(t, p)
+                return (math.random() * 2 - 1) * (1 - p) * 0.45 + math.sin(twoPi * 180 * t) * (1 - p) * 0.3
+            end)
+        end,
+        click = function()
+            return synth(0.05, function(t, p) return sq(twoPi * 880 * t) * (1 - p) * 0.25 end)
+        end,
+        coin = function()
+            return synth(0.14, function(t, p)
+                local f = (p < 0.35) and 988 or 1319
+                return sq(twoPi * f * t) * (1 - p) * 0.22
+            end)
+        end,
+        build = function()
+            return synth(0.28, function(t, p)
+                local thud = math.sin(twoPi * (110 - 60 * p) * t) * (1 - p) * 0.7
+                local noise = (math.random() * 2 - 1) * math.max(0, 1 - p * 4) * 0.25
+                return thud + noise
+            end)
+        end,
+        skill = function()
+            return synth(0.55, function(t, p)
+                local f = 240 + 520 * p
+                return (math.sin(twoPi * f * t) * 0.45 + (math.random() * 2 - 1) * 0.25) * (1 - p) ^ 1.4
+            end)
+        end,
+        boom = function()
+            return synth(0.40, function(t, p)
+                return ((math.random() * 2 - 1) * 0.8 + math.sin(twoPi * 55 * t) * 0.5) * (1 - p) ^ 2
+            end)
+        end,
+        death = function()
+            return synth(0.16, function(t, p) return math.sin(twoPi * (420 - 300 * p) * t) * (1 - p) * 0.35 end)
+        end,
+        win = function()
+            local notes = { 523, 659, 784, 1047 }
+            return synth(0.9, function(t, p)
+                local idx = math.min(4, math.floor(p * 4) + 1)
+                local local_p = (p * 4) % 1
+                return sq(twoPi * notes[idx] * t) * (1 - local_p * 0.6) * 0.22
+            end)
+        end,
+        lose = function()
+            local notes = { 392, 330, 262, 196 }
+            return synth(1.0, function(t, p)
+                local idx = math.min(4, math.floor(p * 4) + 1)
+                return math.sin(twoPi * notes[idx] * t) * (1 - p) * 0.4
+            end)
+        end
+    }
+end
+
+function SFX.init()
+    if not love.audio or not love.sound then return end
+    local defaults = makeDefaults()
+    for name, builder in pairs(defaults) do
+        local src
+        local path = SFX.FILES[name]
+        if path and love.filesystem.getInfo(path) then
+            local ok, s = pcall(love.audio.newSource, path, "static")
+            if ok then src = s end
+        end
+        if not src then
+            local ok, s = pcall(builder)
+            if ok then src = s end
+        end
+        if src then SFX.sources[name] = src end
+    end
+end
+
+function SFX.setEnabled(on)
+    SFX.enabled = on and true or false
+end
+
+function SFX.play(name, pitchVar)
+    if not SFX.enabled then return end
+    local src = SFX.sources[name]
+    if not src then return end
+    local now = love.timer.getTime()
+    local gap = SFX.MIN_GAP[name]
+    if gap and SFX.cooldowns[name] and now - SFX.cooldowns[name] < gap then return end
+    SFX.cooldowns[name] = now
+    local inst = src:clone()
+    inst:setVolume(SFX.volume)
+    if pitchVar then
+        inst:setPitch(1 + (math.random() * 2 - 1) * pitchVar)
+    end
+    inst:play()
+end
+
+return SFX

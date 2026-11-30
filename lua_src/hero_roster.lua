@@ -1,0 +1,75 @@
+-- Realm Blitz 영웅 & 유닛 로스터 (hero_roster.lua)
+-- v0.9.0: 인간 진영 하나만 사용 (적도 인간, 팀 색으로만 구분). 에셋 1종 = 유닛 1종.
+--   병영: 전사(→ 전직: 검사 또는 광전사) · 창병(→ 전직: 기마병)
+--   궁술장: 궁수 / 마법사 건물: 마법사(불·물·바람) / 캐슬(본성): 왕(최종 · 1회)
+--   특수 유닛(해금 카드): 성직자(치유) · 공성 투석기
+-- 내부 키: Knight = 전사 라인 기본 유닛 (기존 저장 데이터·성장 시스템 호환을 위해 키 유지)
+
+local HeroRoster = {}
+
+HeroRoster.ORDER = { "human" }
+
+-- 전직: 기본 유닛 → 전직 유닛 (전직 후엔 새로 생산되는 유닛부터 바뀜)
+HeroRoster.CLASS_LINE = { Knight = "warrior", Swordsman = "warrior", Berserker = "warrior", Lancer = "lancer", Horseman = "lancer" }
+HeroRoster.LINE_BASE = { warrior = "Knight", lancer = "Lancer" }   -- 성장(영구 레벨업) 보너스는 라인 기본 유닛 기준
+
+HeroRoster.HEROES = {
+    human = {
+        id = "human",
+        name = "인간 왕국",
+        title = "왕국 기사단",
+        color = { 0.30, 0.72, 1.00 },
+        unlockCurrency = "free",
+        unlockCost = 0,
+        skillName = "성광 폭격",
+        skillType = "smite",
+        skillDesc = "지정 범위에 강력한 성광 광역 마법 피해",
+        units = {
+            -- 병영
+            Knight    = { name = "전사",   mark = "전", hp = 166, atk = 19, def = 2,  range = 34,  area = 1, atkSpeed = 0.95, speed = 76,  color = { 0.84, 0.86, 0.94 } },
+            Lancer    = { name = "창병",   mark = "창", hp = 150, atk = 21, def = 2,  range = 50,  area = 1, atkSpeed = 1.05, speed = 74,  color = { 0.70, 0.80, 0.95 } },
+            -- 전직 유닛 (전사 → 검사/광전사, 창병 → 기마병)
+            Swordsman = { name = "검사",   mark = "검", hp = 262, atk = 25, def = 8,  range = 38,  area = 1, atkSpeed = 0.95, speed = 72,  color = { 0.78, 0.86, 1.00 }, traitDesc = "단단한 방어형 근접" },
+            Berserker = { name = "광전사", mark = "광", hp = 205, atk = 30, def = 3,  range = 36,  area = 1, atkSpeed = 0.80, speed = 84,  color = { 0.95, 0.55, 0.40 }, trait = "berserk", traitDesc = "체력 50% 이하 시 공격력 +45%" },
+            Horseman  = { name = "기마병", mark = "기", hp = 300, atk = 34, def = 9,  range = 44,  area = 2, atkSpeed = 0.90, speed = 100, color = { 1.00, 0.82, 0.30 }, traitDesc = "빠른 정예 기병 · 2명 동시 공격" },
+            -- 궁술장 / 마법사 건물
+            Archer    = { name = "궁수",   mark = "궁", hp = 86,  atk = 16, def = 0,  range = 135, area = 1, atkSpeed = 1.05, speed = 68,  color = { 0.35, 0.90, 0.45 } },
+            Mage      = { name = "마법사", mark = "마", hp = 90,  atk = 26, def = 0,  range = 135, area = 3, atkSpeed = 1.35, speed = 64,  color = { 0.75, 0.40, 1.00 } },
+            -- 캐슬: 최종 유닛 (한 판에 1회 · 주변 아군 공격·방어 오라)
+            King      = { name = "왕",     mark = "왕", hp = 480, atk = 46, def = 15, range = 42,  area = 2, atkSpeed = 0.90, speed = 70,  color = { 1.00, 0.86, 0.30 }, trait = "king", traitDesc = "주변 아군 공격력 +15% · 방어력 +3" },
+            -- 특수 유닛 (해금 카드)
+            Special1  = { name = "성직자",     mark = "성", hp = 104, atk = 12, def = 1, range = 128, area = 2, atkSpeed = 1.30, speed = 66, color = { 1.00, 0.96, 0.70 }, trait = "healer", traitDesc = "주변 아군 체력 주기적 회복" },
+            Special2  = { name = "공성 투석기", mark = "투", hp = 134, atk = 29, def = 2, range = 182, area = 2, atkSpeed = 1.60, speed = 50, color = { 0.76, 0.56, 0.34 }, trait = "siege",  traitDesc = "건물·본성에 1.8배 추가 피해" },
+        }
+    },
+}
+
+function HeroRoster.initAccount(Account)
+    Account.ownedHeroes = { human = true }
+    if not Account.selectedHeroId or not HeroRoster.HEROES[Account.selectedHeroId] then
+        Account.selectedHeroId = "human"
+    end
+end
+
+function HeroRoster.getHero(heroId)
+    return HeroRoster.HEROES[heroId] or HeroRoster.HEROES.human
+end
+
+function HeroRoster.getSelectedHero(Account)
+    HeroRoster.initAccount(Account)
+    return HeroRoster.getHero(Account.selectedHeroId)
+end
+
+function HeroRoster.getUnitSpec(heroId, unitType)
+    local h = HeroRoster.getHero(heroId)
+    return h.units[unitType] or HeroRoster.HEROES.human.units[unitType] or HeroRoster.HEROES.human.units.Knight
+end
+
+function HeroRoster.selectHero(Account, heroId)
+    HeroRoster.initAccount(Account)
+    if not Account.ownedHeroes[heroId] then return false end
+    Account.selectedHeroId = heroId
+    return true
+end
+
+return HeroRoster

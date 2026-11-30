@@ -1,0 +1,31 @@
+-- Realm Blitz 스테이지 맵 08: 좁은 협곡 (hard, highland)
+-- 양쪽 절벽 사이 좁은 협곡 하나뿐. 정면 승부 맵. 적 시작 골드 +100
+-- ground: 64px 타일 칸 좌표(0부터). layers = 밝은 풀밭 길, cliffs = 고원(아래 절벽 한 줄 포함 통행 불가)
+return {
+  id = 8,
+  name = "좁은 협곡",
+  difficulty = "hard",
+  style = "highland",
+  desc = "양쪽 절벽 사이 좁은 협곡 하나뿐. 정면 승부 맵. 적 시작 골드 +100",
+  tileColor = 4,
+  clouds = 4,
+  playerGoldBonus = 0,
+  enemyGoldBonus = 100,
+  enemyBaseHpMult = 1.2,
+  ground = { base = 4, layers = { { color = 2, rects = { { 0, 2, 5, 9 }, { 16, 2, 21, 9 }, { 6, 5, 15, 7 } } } }, cliffs = { { 6, 0, 15, 2, color = 1 }, { 6, 8, 15, 9, color = 1 } } },
+  blueBasePos = { x = 110, y = 400 },
+  redBasePos = { x = 1290, y = 400 },
+  blueMinePos = { x = 120, y = 170 },
+  redMinePos = { x = 1280, y = 170 },
+  blueDefenseSpot = { x = 455, y = 390 },
+  redDefenseSpot = { x = 945, y = 390 },
+  blueSlots = { { x = 235, y = 230 }, { x = 235, y = 390 }, { x = 235, y = 550 }, { x = 335, y = 245 }, { x = 335, y = 535 } },
+  redSlots = { { x = 1165, y = 230 }, { x = 1165, y = 390 }, { x = 1165, y = 550 }, { x = 1065, y = 245 }, { x = 1065, y = 535 } },
+  trees = { { x = -4, y = 35, kind = 4 }, { x = 55, y = 31, kind = 3 }, { x = 115, y = 26, kind = 4 }, { x = 146, y = 31, kind = 4 }, { x = 195, y = 33, kind = 4 }, { x = 262, y = 26, kind = 3 }, { x = 303, y = 39, kind = 4 }, { x = 365, y = 31, kind = 4 }, { x = 1075, y = 40, kind = 3 }, { x = 1144, y = 39, kind = 3 }, { x = 1204, y = 33, kind = 4 }, { x = 1242, y = 31, kind = 3 }, { x = 1307, y = 37, kind = 3 }, { x = 1347, y = 37, kind = 3 }, { x = 1394, y = 35, kind = 4 }, { x = 23, y = 76, kind = 3 }, { x = 61, y = 90, kind = 3 }, { x = 122, y = 81, kind = 3 }, { x = 168, y = 76, kind = 3 }, { x = 225, y = 80, kind = 4 }, { x = 264, y = 79, kind = 4 }, { x = 325, y = 80, kind = 3 }, { x = 1074, y = 77, kind = 3 }, { x = 1119, y = 90, kind = 3 }, { x = 1158, y = 87, kind = 3 }, { x = 1216, y = 76, kind = 3 }, { x = 1272, y = 77, kind = 3 }, { x = 1331, y = 80, kind = 3 }, { x = 1366, y = 80, kind = 4 }, { x = 1410, y = 77, kind = 4 }, { x = -12, y = 657, kind = 3 }, { x = 36, y = 666, kind = 4 }, { x = 70, y = 663, kind = 4 }, { x = 144, y = 663, kind = 4 }, { x = 178, y = 666, kind = 3 }, { x = 253, y = 661, kind = 3 }, { x = 293, y = 666, kind = 3 }, { x = 359, y = 658, kind = 4 }, { x = 1039, y = 660, kind = 3 }, { x = 1092, y = 665, kind = 4 }, { x = 1151, y = 657, kind = 4 }, { x = 1201, y = 657, kind = 4 }, { x = 1258, y = 656, kind = 4 }, { x = 1301, y = 667, kind = 3 }, { x = 1356, y = 667, kind = 4 }, { x = 1403, y = 664, kind = 4 }, { x = 6, y = 710, kind = 4 }, { x = 62, y = 710, kind = 4 }, { x = 115, y = 712, kind = 4 }, { x = 175, y = 713, kind = 3 }, { x = 221, y = 702, kind = 3 }, { x = 272, y = 714, kind = 4 }, { x = 301, y = 713, kind = 4 }, { x = 359, y = 708, kind = 3 }, { x = 1065, y = 705, kind = 4 }, { x = 1117, y = 703, kind = 4 }, { x = 1170, y = 706, kind = 3 }, { x = 1222, y = 711, kind = 3 }, { x = 1271, y = 714, kind = 3 }, { x = 1335, y = 704, kind = 4 }, { x = 1369, y = 704, kind = 3 }, { x = -5, y = 752, kind = 3 }, { x = 51, y = 752, kind = 4 }, { x = 81, y = 748, kind = 3 }, { x = 155, y = 758, kind = 3 }, { x = 206, y = 758, kind = 3 }, { x = 261, y = 748, kind = 3 }, { x = 305, y = 757, kind = 3 }, { x = 341, y = 757, kind = 3 }, { x = 413, y = 754, kind = 3 }, { x = 462, y = 750, kind = 4 }, { x = 498, y = 755, kind = 3 }, { x = 559, y = 749, kind = 3 }, { x = 619, y = 747, kind = 3 }, { x = 660, y = 751, kind = 4 }, { x = 721, y = 748, kind = 3 }, { x = 775, y = 752, kind = 4 }, { x = 826, y = 749, kind = 3 }, { x = 861, y = 751, kind = 4 }, { x = 915, y = 754, kind = 3 }, { x = 958, y = 753, kind = 3 }, { x = 1013, y = 748, kind = 3 }, { x = 1060, y = 748, kind = 3 }, { x = 1119, y = 758, kind = 3 }, { x = 1175, y = 754, kind = 3 }, { x = 1224, y = 753, kind = 4 }, { x = 1279, y = 746, kind = 3 }, { x = 1316, y = 750, kind = 3 }, { x = 1370, y = 755, kind = 4 }, { x = 428, y = 49, kind = 3 }, { x = 523, y = 170, kind = 3 }, { x = 746, y = 127, kind = 4 }, { x = 910, y = 127, kind = 4 }, { x = 676, y = 127, kind = 3 }, { x = 808, y = 94, kind = 4 }, { x = 469, y = 145, kind = 3 }, { x = 965, y = 93, kind = 3 }, { x = 669, y = 48, kind = 3 }, { x = 604, y = 47, kind = 3 }, { x = 727, y = 76, kind = 3 }, { x = 857, y = 149, kind = 4 }, { x = 793, y = 145, kind = 3 }, { x = 505, y = 572, kind = 3 }, { x = 799, y = 620, kind = 4 }, { x = 795, y = 561, kind = 3 }, { x = 908, y = 619, kind = 3 }, { x = 670, y = 600, kind = 3 }, { x = 547, y = 601, kind = 3 }, { x = 581, y = 560, kind = 3 }, { x = 449, y = 591, kind = 3 }, { x = 857, y = 611, kind = 3 }, { x = 845, y = 560, kind = 4 }, { x = 973, y = 591, kind = 4 }, { x = 619, y = 593, kind = 4 }, { x = 913, y = 553, kind = 3 } },
+  rocks = { { x = 640, y = 300 }, { x = 760, y = 500 }, { x = 520, y = 495 }, { x = 880, y = 305 } },
+  bushes = { { x = 751, y = 490 }, { x = 414, y = 306 }, { x = 673, y = 317 }, { x = 823, y = 310 } },
+  rivers = { },
+  ponds = { },
+  sheep = {  },
+  decos = { { x = 991, y = 323, kind = "sign_skull" }, { x = 514, y = 310, kind = "bone_2" }, { x = 509, y = 274, kind = "pebble" }, { x = 605, y = 472, kind = "bone_2" }, { x = 473, y = 485, kind = "bone_1" }, { x = 834, y = 307, kind = "bone_2" }, { x = 460, y = 312, kind = "sign_skull" }, { x = 725, y = 491, kind = "bone_1" } },
+}

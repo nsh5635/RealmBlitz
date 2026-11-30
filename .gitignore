@@ -1,0 +1,16 @@
+# Godot 캐시 · 빌드 결과
+.godot/
+*.import
+build/
+*.apk
+*.aab
+*.idsig
+# 서명 키 · 비밀 정보 (절대 올리지 않음)
+*.keystore
+*.jks
+android_key/
+# 기타
+_shots/
+__pycache__/
+.DS_Store
+autotest_run.txt

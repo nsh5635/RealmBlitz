@@ -1,0 +1,31 @@
+-- Realm Blitz 스테이지 맵 06: 쌍둥이 고원 (normal, highland)
+-- 네 개의 고원 사이 십자 골짜기. 가운데 골짜기로 병력이 몰림
+-- ground: 64px 타일 칸 좌표(0부터). layers = 밝은 풀밭 길, cliffs = 고원(아래 절벽 한 줄 포함 통행 불가)
+return {
+  id = 6,
+  name = "쌍둥이 고원",
+  difficulty = "normal",
+  style = "highland",
+  desc = "네 개의 고원 사이 십자 골짜기. 가운데 골짜기로 병력이 몰림",
+  tileColor = 4,
+  clouds = 4,
+  playerGoldBonus = 0,
+  enemyGoldBonus = 40,
+  enemyBaseHpMult = 1.05,
+  ground = { base = 4, layers = { { color = 2, rects = { { 0, 2, 5, 9 }, { 16, 2, 21, 9 }, { 6, 5, 15, 7 }, { 10, 2, 11, 9 } } } }, cliffs = { { 6, 0, 9, 1, color = 1 }, { 12, 0, 15, 1, color = 1 }, { 6, 8, 9, 8, color = 1 }, { 12, 8, 15, 8, color = 1 } } },
+  blueBasePos = { x = 110, y = 400 },
+  redBasePos = { x = 1290, y = 400 },
+  blueMinePos = { x = 120, y = 170 },
+  redMinePos = { x = 1280, y = 170 },
+  blueDefenseSpot = { x = 455, y = 390 },
+  redDefenseSpot = { x = 945, y = 390 },
+  blueSlots = { { x = 235, y = 230 }, { x = 235, y = 390 }, { x = 235, y = 550 }, { x = 335, y = 245 }, { x = 335, y = 535 } },
+  redSlots = { { x = 1165, y = 230 }, { x = 1165, y = 390 }, { x = 1165, y = 550 }, { x = 1065, y = 245 }, { x = 1065, y = 535 } },
+  trees = { { x = -5, y = 26, kind = 3 }, { x = 43, y = 26, kind = 1 }, { x = 81, y = 36, kind = 4 }, { x = 140, y = 39, kind = 2 }, { x = 191, y = 30, kind = 2 }, { x = 241, y = 31, kind = 3 }, { x = 300, y = 39, kind = 2 }, { x = 360, y = 32, kind = 2 }, { x = 680, y = 35, kind = 1 }, { x = 720, y = 29, kind = 2 }, { x = 1089, y = 40, kind = 2 }, { x = 1125, y = 35, kind = 3 }, { x = 1186, y = 28, kind = 1 }, { x = 1231, y = 27, kind = 2 }, { x = 1278, y = 39, kind = 3 }, { x = 1319, y = 27, kind = 1 }, { x = 1381, y = 27, kind = 4 }, { x = 12, y = 84, kind = 2 }, { x = 67, y = 83, kind = 4 }, { x = 111, y = 87, kind = 2 }, { x = 151, y = 81, kind = 1 }, { x = 218, y = 85, kind = 2 }, { x = 266, y = 88, kind = 4 }, { x = 319, y = 77, kind = 3 }, { x = 683, y = 85, kind = 1 }, { x = 736, y = 85, kind = 2 }, { x = 1037, y = 79, kind = 2 }, { x = 1090, y = 82, kind = 1 }, { x = 1135, y = 80, kind = 3 }, { x = 1184, y = 80, kind = 3 }, { x = 1256, y = 77, kind = 3 }, { x = 1301, y = 83, kind = 1 }, { x = 1345, y = 76, kind = 1 }, { x = 1394, y = 81, kind = 2 }, { x = 658, y = 128, kind = 1 }, { x = 723, y = 130, kind = 3 }, { x = -13, y = 662, kind = 2 }, { x = 33, y = 660, kind = 4 }, { x = 73, y = 659, kind = 4 }, { x = 129, y = 663, kind = 3 }, { x = 186, y = 659, kind = 1 }, { x = 225, y = 665, kind = 1 }, { x = 276, y = 665, kind = 4 }, { x = 327, y = 663, kind = 2 }, { x = 372, y = 657, kind = 3 }, { x = 425, y = 665, kind = 2 }, { x = 483, y = 665, kind = 2 }, { x = 537, y = 662, kind = 1 }, { x = 570, y = 660, kind = 3 }, { x = 628, y = 659, kind = 2 }, { x = 680, y = 666, kind = 1 }, { x = 745, y = 665, kind = 1 }, { x = 790, y = 658, kind = 2 }, { x = 855, y = 667, kind = 4 }, { x = 898, y = 657, kind = 3 }, { x = 946, y = 656, kind = 4 }, { x = 1020, y = 659, kind = 1 }, { x = 1053, y = 668, kind = 2 }, { x = 1116, y = 668, kind = 4 }, { x = 1160, y = 667, kind = 3 }, { x = 1205, y = 666, kind = 2 }, { x = 1257, y = 660, kind = 4 }, { x = 1290, y = 664, kind = 2 }, { x = 1367, y = 657, kind = 4 }, { x = 1392, y = 668, kind = 4 }, { x = 14, y = 706, kind = 3 }, { x = 52, y = 704, kind = 2 }, { x = 100, y = 704, kind = 1 }, { x = 156, y = 708, kind = 4 }, { x = 201, y = 710, kind = 3 }, { x = 270, y = 707, kind = 4 }, { x = 310, y = 712, kind = 4 }, { x = 349, y = 714, kind = 2 }, { x = 415, y = 713, kind = 1 }, { x = 442, y = 704, kind = 1 }, { x = 501, y = 708, kind = 3 }, { x = 552, y = 711, kind = 4 }, { x = 608, y = 702, kind = 1 }, { x = 663, y = 704, kind = 4 }, { x = 714, y = 712, kind = 3 }, { x = 757, y = 702, kind = 1 }, { x = 802, y = 710, kind = 4 }, { x = 854, y = 707, kind = 2 }, { x = 909, y = 707, kind = 2 }, { x = 948, y = 713, kind = 4 }, { x = 1006, y = 703, kind = 4 }, { x = 1063, y = 712, kind = 1 }, { x = 1123, y = 708, kind = 1 }, { x = 1166, y = 712, kind = 1 }, { x = 1226, y = 711, kind = 3 }, { x = 1269, y = 708, kind = 3 }, { x = 1323, y = 708, kind = 4 }, { x = 1366, y = 708, kind = 3 }, { x = 1414, y = 714, kind = 1 }, { x = 5, y = 750, kind = 4 }, { x = 42, y = 754, kind = 2 }, { x = 81, y = 755, kind = 2 }, { x = 140, y = 747, kind = 1 }, { x = 188, y = 755, kind = 1 }, { x = 242, y = 758, kind = 1 }, { x = 287, y = 754, kind = 2 }, { x = 345, y = 757, kind = 1 }, { x = 400, y = 752, kind = 3 }, { x = 441, y = 749, kind = 2 }, { x = 496, y = 756, kind = 3 }, { x = 555, y = 746, kind = 3 }, { x = 592, y = 756, kind = 4 }, { x = 647, y = 747, kind = 3 }, { x = 688, y = 748, kind = 3 }, { x = 740, y = 755, kind = 4 }, { x = 797, y = 748, kind = 3 }, { x = 853, y = 751, kind = 4 }, { x = 900, y = 757, kind = 3 }, { x = 957, y = 753, kind = 1 }, { x = 996, y = 757, kind = 2 }, { x = 1055, y = 746, kind = 1 }, { x = 1109, y = 758, kind = 3 }, { x = 1165, y = 752, kind = 2 }, { x = 1217, y = 757, kind = 1 }, { x = 1262, y = 749, kind = 1 }, { x = 1316, y = 754, kind = 3 }, { x = 1374, y = 750, kind = 4 }, { x = 440, y = 104, kind = 2 }, { x = 509, y = 101, kind = 4 }, { x = 449, y = 45, kind = 4 }, { x = 576, y = 91, kind = 3 }, { x = 849, y = 101, kind = 1 }, { x = 909, y = 99, kind = 4 }, { x = 968, y = 95, kind = 2 }, { x = 828, y = 53, kind = 3 }, { x = 569, y = 554, kind = 2 }, { x = 426, y = 552, kind = 3 }, { x = 502, y = 554, kind = 2 }, { x = 819, y = 555, kind = 3 }, { x = 949, y = 556, kind = 3 }, { x = 874, y = 556, kind = 2 } },
+  rocks = { { x = 700, y = 250 }, { x = 700, y = 560 } },
+  bushes = { { x = 740, y = 491 }, { x = 883, y = 493 }, { x = 846, y = 312 }, { x = 492, y = 308 }, { x = 765, y = 499 }, { x = 666, y = 502 } },
+  rivers = { },
+  ponds = { },
+  sheep = { { x = 470, y = 70 }, { x = 520, y = 90 } },
+  decos = { { x = 887, y = 210, kind = "stump" }, { x = 557, y = 309, kind = "grass_tuft" }, { x = 925, y = 227, kind = "mushroom_m" }, { x = 940, y = 201, kind = "mushroom_m" }, { x = 761, y = 310, kind = "grass_tuft" }, { x = 740, y = 266, kind = "log" }, { x = 682, y = 549, kind = "log" }, { x = 530, y = 257, kind = "log" } },
+}

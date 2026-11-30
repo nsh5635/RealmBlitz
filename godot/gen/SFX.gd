@@ -1,0 +1,133 @@
+extends Node
+## sfx.lua (LÖVE) 에서 lua2gd.py 로 변환. 2026-11-30 이후 이 GDScript 파일이 원본입니다
+
+var enabled
+var sources
+var cooldowns
+var volume
+var FILES
+var MIN_GAP
+var RATE
+
+
+func _ready() -> void:
+	_lua_init()
+
+func _lua_init() -> void:
+	enabled = true
+	sources = {}
+	cooldowns = {}
+	volume = 0.55
+	FILES = {"hit": "sfx/hit.ogg", "build": "sfx/build.ogg", "skill": "sfx/skill.ogg", "click": "sfx/click.ogg", "win": "sfx/win.ogg", "lose": "sfx/lose.ogg", "coin": "sfx/coin.ogg", "death": "sfx/death.ogg", "boom": "sfx/boom.ogg"}
+	MIN_GAP = {"hit": 0.07, "coin": 0.12, "death": 0.08, "boom": 0.12}
+	RATE = 22050
+
+func synth(duration = null, fn = null, _x1 = null, _x2 = null, _x3 = null):
+	var count = L.floor_((duration * RATE))
+	var sd = LOV.sound_newSoundData(count, RATE, 16, 1)
+	for i in range(0, int((count - 1)) + 1):
+		var t = L.div(i, RATE)
+		var p = L.div(i, count)
+		var v = fn.call(t, p)
+		if (v > 1):
+			v = 1
+		elif (v < (-1)):
+			v = (-1)
+		sd.setSample(i, v)
+	return LOV.audio_newSource(sd, "static")
+
+func sq(x = null, _x1 = null, _x2 = null, _x3 = null):
+	return (1 if (sin(x) >= 0) else (-1))
+
+func makeDefaults(_x1 = null, _x2 = null, _x3 = null):
+	var twoPi = (PI * 2)
+	var __lf1 = func(_x1 = null, _x2 = null, _x3 = null):
+		var __lf2 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
+			return (((((L.random() * 2) - 1) * (1 - p)) * 0.45) + ((sin(((twoPi * 180) * t)) * (1 - p)) * 0.3))
+		return synth(0.06, __lf2)
+	var __lf3 = func(_x1 = null, _x2 = null, _x3 = null):
+		var __lf4 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
+			return ((sq(((twoPi * 880) * t)) * (1 - p)) * 0.25)
+		return synth(0.05, __lf4)
+	var __lf5 = func(_x1 = null, _x2 = null, _x3 = null):
+		var __lf6 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
+			var f = (988 if (p < 0.35) else 1319)
+			return ((sq(((twoPi * f) * t)) * (1 - p)) * 0.22)
+		return synth(0.14, __lf6)
+	var __lf7 = func(_x1 = null, _x2 = null, _x3 = null):
+		var __lf8 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
+			var thud = ((sin(((twoPi * (110 - (60 * p))) * t)) * (1 - p)) * 0.7)
+			var noise = ((((L.random() * 2) - 1) * L.lmax(0, (1 - (p * 4)))) * 0.25)
+			return (thud + noise)
+		return synth(0.28, __lf8)
+	var __lf9 = func(_x1 = null, _x2 = null, _x3 = null):
+		var __lf10 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
+			var f = (240 + (520 * p))
+			return (((sin(((twoPi * f) * t)) * 0.45) + (((L.random() * 2) - 1) * 0.25)) * pow((1 - p), 1.4))
+		return synth(0.55, __lf10)
+	var __lf11 = func(_x1 = null, _x2 = null, _x3 = null):
+		var __lf12 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
+			return (((((L.random() * 2) - 1) * 0.8) + (sin(((twoPi * 55) * t)) * 0.5)) * pow((1 - p), 2))
+		return synth(0.4, __lf12)
+	var __lf13 = func(_x1 = null, _x2 = null, _x3 = null):
+		var __lf14 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
+			return ((sin(((twoPi * (420 - (300 * p))) * t)) * (1 - p)) * 0.35)
+		return synth(0.16, __lf14)
+	var __lf15 = func(_x1 = null, _x2 = null, _x3 = null):
+		var notes = {1: 523, 2: 659, 3: 784, 4: 1047}
+		var __lf16 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
+			var idx = L.lmin(4, (L.floor_((p * 4)) + 1))
+			var local_p = L.mod((p * 4), 1)
+			return ((sq(((twoPi * notes.get(L.k(idx))) * t)) * (1 - (local_p * 0.6))) * 0.22)
+		return synth(0.9, __lf16)
+	var __lf17 = func(_x1 = null, _x2 = null, _x3 = null):
+		var notes = {1: 392, 2: 330, 3: 262, 4: 196}
+		var __lf18 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
+			var idx = L.lmin(4, (L.floor_((p * 4)) + 1))
+			return ((sin(((twoPi * notes.get(L.k(idx))) * t)) * (1 - p)) * 0.4)
+		return synth(1.0, __lf18)
+	return {"hit": __lf1, "click": __lf3, "coin": __lf5, "build": __lf7, "skill": __lf9, "boom": __lf11, "death": __lf13, "win": __lf15, "lose": __lf17}
+
+func init_(_x1 = null, _x2 = null, _x3 = null):
+	if ((not L.t(LOV.get("audio"))) or (not L.t(LOV.get("sound")))):
+		return
+	var defaults = makeDefaults()
+	for name in L.pairs(defaults):
+		var builder = defaults[name]
+		var src = null
+		var path = FILES.get(L.k(name))
+		if (L.t(path) and L.t(LOV.filesystem_getInfo(path))):
+			var __m = L.pcall(Callable(LOV, "audio_newSource"), [path, "static"])
+			var ok = __m[0] if __m.size() > 0 else null
+			var s = __m[1] if __m.size() > 1 else null
+			if L.t(ok):
+				src = s
+		if (not L.t(src)):
+			var __m_2 = L.pcall(builder, [])
+			var ok_2 = __m_2[0] if __m_2.size() > 0 else null
+			var s_2 = __m_2[1] if __m_2.size() > 1 else null
+			if L.t(ok_2):
+				src = s_2
+		if L.t(src):
+			sources[L.k(name)] = src
+
+func setEnabled(on = null, _x1 = null, _x2 = null, _x3 = null):
+	enabled = (true if L.t(on) else false)
+
+func play(name = null, pitchVar = null, _x1 = null, _x2 = null, _x3 = null):
+	if (not L.t(enabled)):
+		return
+	var src = sources.get(L.k(name))
+	if (not L.t(src)):
+		return
+	var now = LOV.timer_getTime()
+	var gap = MIN_GAP.get(L.k(name))
+	if ((L.t(gap) and L.t(cooldowns.get(L.k(name)))) and ((now - cooldowns.get(L.k(name))) < gap)):
+		return
+	cooldowns[L.k(name)] = now
+	var inst = src.clone()
+	inst.setVolume(volume)
+	if L.t(pitchVar):
+		inst.setPitch((1 + (((L.random() * 2) - 1) * pitchVar)))
+	inst.play()
+
