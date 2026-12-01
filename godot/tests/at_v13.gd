@@ -20,7 +20,8 @@ func sim(n: int) -> void:
 			break
 func _ready() -> void:
 	seq = [
-		func(): app.Account["vp"] = 130; app.Account["gems"] = 100; app.Account["matchStats"] = {"wins": 6, "losses": 2}; return 40,
+		func(): app.Account["vp"] = 130; app.Account["gems"] = 100; app.Account["matchStats"] = {"wins": 6, "losses": 2}; return 20,
+		func(): shot("splash"); LobbyUI.skipSplash(); return 3,
 		func(): shot("intro"); return 3,
 		func(): vclick(200, 170); return 8,
 		func(): shot("profile"); vclick(110, 360); return 6,
@@ -35,13 +36,13 @@ func _ready() -> void:
 		func(): shot("intro2"); vclick(216, 1235); return 8,
 		func(): shot("army_units"); ArmyUI.scroll = 900; return 4,
 		func(): shot("army_units2"); vclick(372, 125); return 6,
-		func(): shot("army_skills"); vclick(360, 1235); return 8,
+		func(): shot("army_skills"); vclick(216, 1235); return 8,
 		func(): vclick(360, 1095); return 30,
 		func(): shot("matching"); return 3,
-		func(): app.UI["matching"]["t"] = 99.0; return 8,
+		func(): (app.UI["matching"].set("t", 99.0) if app.UI.get("matching") else null); return 8,
 		func(): shot("found0"); return 12,
 		func(): shot("found"); return 5,
-		func(): app.UI["matching"]["foundT"] = 9.0; return 30,
+		func(): (app.UI["matching"].set("foundT", 9.0) if app.UI.get("matching") else null); return 30,
 		func(): shot("battle0"); return 3,
 		func(): app.UI["autoBattle"] = true; sim(1200); return 3,
 		func(): app.World["deckCd"] = {}; vclick(1230, 646); vclick(1184, 106); vclick(1060, 106); return 4,

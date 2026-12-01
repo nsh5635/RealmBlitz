@@ -12,6 +12,9 @@ local LobbyUI = {}
 
 LobbyUI.loaded = false
 LobbyUI.ic = {}
+LobbyUI.ui = { nav = {} }
+LobbyUI.NAV_Y = 1167        -- v0.15: 하단 내비 바 위쪽 (아이콘은 바 위로 튀어나옴)
+LobbyUI.NAV_HIT = 1132      -- 이 y 아래를 누르면 내비
 LobbyUI.avatars = {}
 LobbyUI.popup = nil          -- 프로필 팝업 상태
 LobbyUI.viewTier = 0         -- 보상 게이지에서 보고 있는 단계 (0 = 현재 단계)
@@ -20,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.13.0"
+LobbyUI.version = "v0.15.0"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -44,6 +47,16 @@ LobbyUI.TITLES = {
     { id = "t6", name = "전설의 왕",     need = 100, col = { 0.90, 0.60, 1.00 } }
 }
 LobbyUI.COLOR_ROW = { Blue = 1, Red = 2, Yellow = 3, Purple = 4, Black = 5 }
+-- v0.15: 초상 그림에서 캐릭터(머리)가 차지하는 영역 (x1, y1, x2, y2) — 칸 가운데에 맞춰 확대할 때 사용
+LobbyUI.AV_BOX = { { 22, 31, 219, 213 }, { 52, 58, 201, 187 }, { 64, 29, 204, 189 }, { 57, 44, 201, 199 }, { 56, 47, 212, 191 }, { 22, 31, 219, 213 }, { 52, 58, 201, 187 }, { 64, 29, 204, 189 }, { 57, 44, 201, 199 }, { 56, 47, 212, 191 }, { 22, 31, 219, 213 }, { 52, 58, 201, 187 }, { 64, 29, 204, 189 }, { 57, 44, 201, 199 }, { 56, 47, 212, 191 }, { 22, 31, 219, 213 }, { 52, 58, 201, 187 }, { 64, 29, 204, 189 }, { 57, 44, 201, 199 }, { 56, 47, 212, 191 }, { 22, 31, 219, 213 }, { 52, 58, 201, 187 }, { 64, 29, 204, 189 }, { 57, 44, 201, 199 }, { 56, 47, 212, 191 } }
+LobbyUI.KING_BOX = { { 45, 42, 217, 202 }, { 45, 42, 217, 202 }, { 45, 42, 217, 202 }, { 45, 42, 217, 202 }, { 45, 42, 217, 202 } }
+LobbyUI.AV_BOXMAP = {}
+-- v0.15: AI 상대 얼굴 = Tiny Swords 사람 초상 25종 + 왕 초상 5종 (아무 색이나)
+LobbyUI.AV_IDX = {}
+for i = 1, 25 do LobbyUI.AV_IDX["av" .. i] = i end
+LobbyUI.KING_SKIN = { kingBlue = "Blue", kingRed = "Red", kingYellow = "Yellow", kingPurple = "Purple", kingBlack = "Black" }
+LobbyUI.FACE_IDS = { "kingBlue", "kingRed", "kingYellow", "kingPurple", "kingBlack" }
+for i = 1, 25 do table.insert(LobbyUI.FACE_IDS, "av" .. i) end
 LobbyUI.TRIBE = {
     { id = "Blue",   rgb = { 0.25, 0.55, 0.95 } },
     { id = "Red",    rgb = { 0.90, 0.28, 0.28 } },
@@ -57,12 +70,18 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.15.0",
+    "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면",
+    "· 배경음악 (로비 · 매칭 · 전투)",
+    "· 새 VS 매칭 화면 · 전 세계 상대 아이디",
+    "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명",
+    "· 성 체력 게이지 수정 · 캐릭터 30% 크게",
+    "",
     "v0.13.0",
     "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종",
     "· 승리 포인트 보상 게이지 · 새 결과 화면",
     "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)",
     "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD",
-    "· 공격 속도 조정 (공격 간격 ×1.5)",
     "",
     "v0.12.0",
     "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"
@@ -85,9 +104,51 @@ function LobbyUI.load()
     local names = { "medal", "trophy", "pencil", "check", "clock", "pause", "chat", "lock", "gem", "excl", "card", "bag" }
     for _, n in ipairs(names) do LobbyUI.ic[n] = img("art/ui/ic_" .. n .. ".png") end
     local AV = "Tiny Swords (Free Pack)/Tiny Swords (Free Pack)/UI Elements/UI Elements/Human Avatars/"
-    for i = 1, 25 do LobbyUI.avatars[i] = img(AV .. string.format("Avatars_%02d.png", i)) end
+    for i = 1, 25 do
+        LobbyUI.avatars[i] = img(AV .. string.format("Avatars_%02d.png", i))
+        if LobbyUI.avatars[i] then LobbyUI.AV_BOXMAP[LobbyUI.avatars[i]] = LobbyUI.AV_BOX[i] end
+    end
     LobbyUI.chestImg = img("art/ui/chest_closed.png")
     LobbyUI.chestOpenImg = img("art/ui/chest_open.png")
+    LobbyUI.logoImg = img("art/ui/logo.png")
+    -- v0.15: Higgsfield 인트로 UI 에셋
+    LobbyUI.ui = {
+        barTop = img("art/ui/bar_top.png"), barNav = img("art/ui/bar_nav.png"), pill = img("art/ui/pill_res.png"),
+        btnBattle = img("art/ui/btn_battle.png"), battle = img("art/ui/ic_battle.png"), gold = img("art/ui/ic_gold2.png"),
+        gem = img("art/ui/ic_gem2.png"), gear = img("art/ui/ic_gear.png"), level = img("art/ui/ic_level.png"),
+        plate = img("art/ui/vs_plate.png"),
+        nav = { shop = img("art/ui/nav_shop.png"), army = img("art/ui/nav_army.png"), hero = img("art/ui/nav_hero.png"),
+                quest = img("art/ui/nav_quest.png"), ranking = img("art/ui/nav_rank.png") }
+    }
+end
+
+-- v0.14: 게임 시작 시 로고 스플래시 (약 2.4초, 누르면 바로 닫힘)
+LobbyUI.splashT = 2.4
+LobbyUI.splashEnd = nil
+function LobbyUI.splashActive() return LobbyUI.splashT > 0 end
+function LobbyUI.skipSplash() LobbyUI.splashT = 0 end
+function LobbyUI.drawSplash(W, H)
+    if LobbyUI.splashT <= 0 then return end
+    local now = love.timer.getTime()
+    if not LobbyUI.splashEnd then LobbyUI.splashEnd = now + 2.4 end
+    LobbyUI.splashT = LobbyUI.splashEnd - now
+    if LobbyUI.splashT <= 0 then return end
+    local a = math.min(1, LobbyUI.splashT / 0.5)
+    love.graphics.setColor(0.05, 0.07, 0.13, 0.92 * a)
+    love.graphics.rectangle("fill", 0, 0, W, H)
+    local im = LobbyUI.logoImg
+    if im then
+        local w = W * 0.86
+        local sc = w / im:getWidth()
+        local bob = math.sin(love.timer.getTime() * 2.2) * 6
+        love.graphics.setColor(1, 1, 1, a)
+        love.graphics.draw(im, (W - w) / 2, H * 0.36 - im:getHeight() * sc / 2 + bob, 0, sc, sc)
+    else
+        love.graphics.setColor(1, 0.86, 0.3, a)
+        love.graphics.printf("REALM BLITZ", 0, H * 0.34, W / 3, "center", 0, 3, 3)
+    end
+    love.graphics.setColor(1, 1, 1, 0.75 * a)
+    love.graphics.printf("화면을 눌러 시작", 0, H * 0.62, W / 1.2, "center", 0, 1.2, 1.2)
 end
 
 function LobbyUI.toast(msg)
@@ -152,18 +213,30 @@ function LobbyUI.titleById(id)
     return LobbyUI.TITLES[1]
 end
 
+local function kingAvatar(color)
+    local set = TeamArt.get(color or "Blue")
+    local im = set and set.avatar
+    if im and not LobbyUI.AV_BOXMAP[im] then
+        LobbyUI.AV_BOXMAP[im] = LobbyUI.KING_BOX[LobbyUI.COLOR_ROW[color or "Blue"] or 1]
+    end
+    return im
+end
+
 function LobbyUI.avatarImage(skinId, color)
+    local ai = LobbyUI.AV_IDX[skinId]
+    if ai then return LobbyUI.avatars[ai] end
+    local kc = LobbyUI.KING_SKIN[skinId]
+    if kc then return kingAvatar(kc) end
     local sk = LobbyUI.skinById(skinId)
     if sk.col == 0 then
-        local set = TeamArt.get(color or "Blue")
-        return set and set.avatar
+        return kingAvatar(color or "Blue")
     end
     local row = LobbyUI.COLOR_ROW[color or "Blue"] or 1
     return LobbyUI.avatars[(row - 1) * 5 + sk.col]
 end
 
 -- 아바타 (금테 액자 + 그림). frame = 테두리 색
-function LobbyUI.drawAvatar(skinId, color, x, y, size, frame)
+function LobbyUI.drawAvatar(skinId, color, x, y, size, frame, zoom)
     local fr = frame or { 0.95, 0.78, 0.28 }
     love.graphics.setColor(0, 0, 0, 0.35)
     love.graphics.rectangle("fill", x + 3, y + 4, size, size, 10)
@@ -172,8 +245,21 @@ function LobbyUI.drawAvatar(skinId, color, x, y, size, frame)
     local im = LobbyUI.avatarImage(skinId, color)
     if im then
         love.graphics.setColor(1, 1, 1)
-        local k = (size - 6) / math.max(im:getWidth(), im:getHeight())
-        love.graphics.draw(im, x + size / 2, y + size / 2, 0, k, k, im:getWidth() / 2, im:getHeight() / 2)
+        local iw, ih = im:getWidth(), im:getHeight()
+        local box = LobbyUI.AV_BOXMAP[im]
+        if zoom and box then
+            -- v0.15: 칸 크기는 그대로, 캐릭터 머리 영역을 칸 정가운데에 맞춰 확대
+            local bw, bh = box[3] - box[1], box[4] - box[2]
+            local side = math.max(bw, bh) / zoom
+            local cxm, cym = (box[1] + box[3]) / 2, (box[2] + box[4]) / 2
+            local qx = math.max(0, math.min(iw - side, cxm - side / 2))
+            local qy = math.max(0, math.min(ih - side, cym - side / 2))
+            local k = (size - 6) / side
+            love.graphics.draw(im, love.graphics.newQuad(qx, qy, side, side, iw, ih), x + 3, y + 3, 0, k, k)
+        else
+            local k = (size - 6) / math.max(iw, ih)
+            love.graphics.draw(im, x + size / 2, y + size / 2, 0, k, k, iw / 2, ih / 2)
+        end
     end
     love.graphics.setLineWidth(3)
     love.graphics.setColor(fr[1], fr[2], fr[3])
@@ -219,25 +305,37 @@ end
 
 -- ───────── 인트로: 프로필 카드 ─────────
 function LobbyUI.drawProfileCard(Account, x, y, w, h, hov)
+    local pl = LobbyUI.ui.plate
+    local tt = LobbyUI.titleById(Account.titleId)
+    if pl then
+        -- v0.15: 나무 이름판 + 금색 초상 칸 (VS 화면과 같은 판)
+        local sxp, syp = w / pl:getWidth(), h / pl:getHeight()
+        local s2 = w / 2687
+        local asz = 318 * s2 + 10
+        LobbyUI.drawAvatar(Account.skinId, Account.playerColor, x + 432 * s2 - 5, y + 387 * (h / 1113) - 5, asz, { 0.3, 0.2, 0.1 }, 1.08)
+        love.graphics.setColor(0, 0, 0, 0.3)
+        love.graphics.draw(pl, x + 4, y + 6, 0, sxp, syp)
+        love.graphics.setColor(1, 1, 1)
+        if hov then love.graphics.setColor(1.08, 1.08, 1.0) end
+        love.graphics.draw(pl, x, y, 0, sxp, syp)
+        local tx, tw = x + w * 0.355, w * 0.50
+        love.graphics.setColor(0.28, 0.16, 0.06)
+        love.graphics.printf(Account.nickname, tx, y + h * 0.31, tw / 1.3, "left", 0, 1.3, 1.3)
+        -- 둘째 줄: 칭호 · ★ 레벨 · 메달 점수 (양피지 안에 한 줄로)
+        local ry = y + h * 0.50
+        love.graphics.setColor(tt.col[1] * 0.55, tt.col[2] * 0.55, tt.col[3] * 0.55)
+        love.graphics.printf(tt.name, tx, ry, 80, "left")
+        love.graphics.setColor(0.45, 0.28, 0.04)
+        love.graphics.printf("★Lv." .. (Account.level or 1), tx + 76, ry, 90, "left")
+        LobbyUI.icon("medal", tx + 158, ry - 4, 24)
+        love.graphics.setColor(0.36, 0.22, 0.08)
+        love.graphics.printf(tostring(Account.vp or 0), tx + 184, ry, 70, "left")
+        return
+    end
     UI.drawPanel(x, y, w, h, 16, { 0.08, 0.12, 0.19, 0.96 }, hov and { 1.0, 0.95, 0.55, 1.0 } or { 0.95, 0.78, 0.28, 0.90 }, hov and 2.5 or 2)
     LobbyUI.drawAvatar(Account.skinId, Account.playerColor, x + 14, y + 12, h - 24)
-    local tx = x + h + 2
-    local tt = LobbyUI.titleById(Account.titleId)
     love.graphics.setColor(1, 1, 1)
-    love.graphics.print(Account.nickname, tx, y + 12, 0, 1.25, 1.25)
-    love.graphics.setColor(tt.col[1], tt.col[2], tt.col[3])
-    love.graphics.print(tt.name, tx, y + 42)
-    -- ★ 레벨 · 🏅 승리 포인트
-    love.graphics.setColor(0.12, 0.18, 0.30, 0.95)
-    love.graphics.rectangle("fill", tx, y + h - 40, 92, 28, 8)
-    love.graphics.rectangle("fill", tx + 100, y + h - 40, w - (tx - x) - 112, 28, 8)
-    love.graphics.setColor(1.0, 0.86, 0.25)
-    love.graphics.print("★", tx + 8, y + h - 36)
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.print("Lv." .. (Account.level or 1), tx + 30, y + h - 36)
-    LobbyUI.icon("medal", tx + 104, y + h - 40, 28)
-    love.graphics.setColor(1, 0.94, 0.62)
-    love.graphics.print(tostring(Account.vp or 0), tx + 136, y + h - 36)
+    love.graphics.print(Account.nickname, x + h + 2, y + 12, 0, 1.25, 1.25)
 end
 
 -- ───────── 인트로: 보상 게이지 ─────────
@@ -390,11 +488,12 @@ function LobbyUI.addChestWin(Account)
     return false
 end
 
--- ───────── 하단 아이콘 내비게이션 (상점 · 군대 · 전투 · 퀘스트 · 랭킹) ─────────
+-- ───────── 하단 아이콘 내비게이션 (상점 · 군대 · 영웅 · 퀘스트 · 랭킹) ─────────
+-- v0.14: 가운데 [전투] 칸 제거 → [영웅] (전투는 인트로의 큰 [전투!] 버튼으로)
 LobbyUI.NAV = {
     { id = "shop",    label = "상점" },
     { id = "army",    label = "군대" },
-    { id = "battle",  label = "전투" },
+    { id = "hero",    label = "영웅" },
     { id = "quest",   label = "퀘스트" },
     { id = "ranking", label = "랭킹" }
 }
@@ -415,6 +514,14 @@ local function drawNavGlyph(id, cx, cy, s)
         love.graphics.line(cx - s * 0.42, cy + s * 0.2, cx - s * 0.2, cy + s * 0.42)
         love.graphics.line(cx + s * 0.42, cy + s * 0.2, cx + s * 0.2, cy + s * 0.42)
         love.graphics.setLineWidth(1)
+    elseif id == "hero" then
+        local av = LobbyUI.avatars[1]
+        if av then
+            love.graphics.setColor(1, 1, 1)
+            love.graphics.draw(av, cx - s * 0.55, cy - s * 0.55, 0, s * 1.1 / av:getWidth(), s * 1.1 / av:getHeight())
+        else
+            love.graphics.setColor(0.98, 0.82, 0.3); love.graphics.circle("fill", cx, cy, s * 0.4)
+        end
     elseif id == "quest" then
         love.graphics.setColor(0.95, 0.88, 0.68); love.graphics.rectangle("fill", cx - s * 0.32, cy - s * 0.42, s * 0.64, s * 0.84, 4)
         love.graphics.setColor(0.45, 0.32, 0.2)
@@ -425,36 +532,49 @@ local function drawNavGlyph(id, cx, cy, s)
 end
 
 function LobbyUI.drawNav(active, badges)
-    if UISkin.ready then
-        love.graphics.setColor(1, 1, 1)
-        UISkin.nine(UISkin.sheets.wood, 0, 1196, 720, 84, 0.5)
-    else
-        love.graphics.setColor(0.05, 0.07, 0.12, 0.98)
-        love.graphics.rectangle("fill", 0, 1196, 720, 84)
+    -- v0.15: Higgsfield 나무 바 + 아이콘 2.5배 (바 위로 튀어나옴)
+    local U = LobbyUI.ui
+    local ny = LobbyUI.NAV_Y
+    love.graphics.setColor(1, 1, 1)
+    if U.barNav then
+        love.graphics.draw(U.barNav, 0, ny, 0, 720 / U.barNav:getWidth(), (1280 - ny + 4) / U.barNav:getHeight())
+    elseif UISkin.ready then
+        UISkin.nine(UISkin.sheets.wood, 0, ny, 720, 1280 - ny, 0.5)
     end
+    local t = love.timer.getTime()
     for i, nv in ipairs(LobbyUI.NAV) do
         local nx = (i - 1) * 144
         local on = (nv.id == active)
+        local hov = UI.isHovered(nx, LobbyUI.NAV_HIT, 144, 1280 - LobbyUI.NAV_HIT, true)
+        local s = on and 100 or 90
+        if hov and not on then s = 94 end
+        local cx, cy = nx + 72, ny + 10 + (on and -4 + math.sin(t * 4) * 2 or 0)
         if on then
-            love.graphics.setColor(0.98, 0.78, 0.25, 0.95)
-            love.graphics.rectangle("fill", nx + 8, 1200, 128, 76, 14)
-            love.graphics.setColor(0.35, 0.2, 0.06)
-            love.graphics.rectangle("fill", nx + 12, 1204, 120, 68, 12)
-        elseif UI.isHovered(nx, 1196, 144, 84, true) then
-            love.graphics.setColor(1, 1, 1, 0.08)
-            love.graphics.rectangle("fill", nx + 8, 1200, 128, 76, 14)
+            love.graphics.setColor(1, 0.85, 0.35, 0.35)
+            love.graphics.circle("fill", cx, cy, 56)
+            love.graphics.setColor(1, 0.92, 0.55, 0.5)
+            love.graphics.circle("line", cx, cy, 56)
         end
-        local s = on and 44 or 36
-        drawNavGlyph(nv.id, nx + 72, on and 1228 or 1230, s)
-        love.graphics.setColor(on and 1 or 0.85, on and 0.92 or 0.85, on and 0.55 or 0.85)
-        love.graphics.printf(nv.label, nx, 1252, 144, "center")
+        local im = U.nav and U.nav[nv.id]
+        if im then
+            love.graphics.setColor(0, 0, 0, 0.35)
+            love.graphics.draw(im, cx - s / 2 + 4, cy - s / 2 + 6, 0, s / im:getWidth(), s / im:getHeight())
+            love.graphics.setColor(1, 1, 1)
+            love.graphics.draw(im, cx - s / 2, cy - s / 2, 0, s / im:getWidth(), s / im:getHeight())
+        else
+            drawNavGlyph(nv.id, cx, cy, s * 0.5)
+        end
+        love.graphics.setColor(0, 0, 0, 0.7)
+        love.graphics.printf(nv.label, nx + 2, ny + 66 + 2, 144 / 1.05, "center", 0, 1.05, 1.05)
+        love.graphics.setColor(on and 1 or 0.96, on and 0.88 or 0.92, on and 0.45 or 0.82)
+        love.graphics.printf(nv.label, nx, ny + 66, 144 / 1.05, "center", 0, 1.05, 1.05)
         local b = badges and badges[nv.id]
-        if b and b > 0 then LobbyUI.icon("excl", nx + 100, 1198, 30) end
+        if b and b > 0 then LobbyUI.icon("excl", cx + 26, cy - 50, 34) end
     end
 end
 
 function LobbyUI.navClick(x, y)
-    if y < 1196 then return nil end
+    if y < LobbyUI.NAV_HIT then return nil end
     local i = math.floor(x / 144) + 1
     local nv = LobbyUI.NAV[i]
     if nv then SFX.play("click"); return nv.id end

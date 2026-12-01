@@ -8,6 +8,11 @@ var volume
 var FILES
 var MIN_GAP
 var RATE
+var MUSIC
+var MUSIC_FADE
+var tracks
+var trackNames
+var wantMusic
 
 
 func _ready() -> void:
@@ -21,6 +26,11 @@ func _lua_init() -> void:
 	FILES = {"hit": "sfx/hit.ogg", "build": "sfx/build.ogg", "skill": "sfx/skill.ogg", "click": "sfx/click.ogg", "win": "sfx/win.ogg", "lose": "sfx/lose.ogg", "coin": "sfx/coin.ogg", "death": "sfx/death.ogg", "boom": "sfx/boom.ogg"}
 	MIN_GAP = {"hit": 0.07, "coin": 0.12, "death": 0.08, "boom": 0.12}
 	RATE = 22050
+	MUSIC = {"intro": "music/intro_bgm.mp3", "loading": "music/loading_bgm.mp3", "battle": "music/battle_bgm.mp3"}
+	MUSIC_FADE = 1.0
+	tracks = {}
+	trackNames = {}
+	wantMusic = null
 
 func synth(duration = null, fn = null, _x1 = null, _x2 = null, _x3 = null):
 	var count = L.floor_((duration * RATE))
@@ -130,4 +140,46 @@ func play(name = null, pitchVar = null, _x1 = null, _x2 = null, _x3 = null):
 	if L.t(pitchVar):
 		inst.setPitch((1 + (((L.random() * 2) - 1) * pitchVar)))
 	inst.play()
+
+func setMusic(name = null, _x1 = null, _x2 = null, _x3 = null):
+	wantMusic = name
+
+func updateMusic(dt = null, vol = null, _x1 = null, _x2 = null, _x3 = null):
+	var want = wantMusic
+	if (L.t(want) and (not L.t(tracks.get(L.k(want))))):
+		var path = MUSIC.get(L.k(want))
+		var src = null
+		if (L.t(path) and L.t(LOV.filesystem_getInfo(path))):
+			var __m = L.pcall(Callable(LOV, "audio_newSource"), [path, "stream"])
+			var ok = __m[0] if __m.size() > 0 else null
+			var s = __m[1] if __m.size() > 1 else null
+			if L.t(ok):
+				src = s
+		if L.t(src):
+			src.setLooping(true)
+			src.setVolume(0)
+			src.play()
+			tracks[L.k(want)] = {"src": src, "f": 0}
+			L.tinsert(trackNames, want)
+		else:
+			tracks[L.k(want)] = {"src": null, "f": 0}
+			L.tinsert(trackNames, want)
+	var step_ = L.div(dt, MUSIC_FADE)
+	var keep = {}
+	for _u in L.ipairs(trackNames):
+		var n = trackNames[_u]
+		var t = tracks.get(L.k(n))
+		if (n == want):
+			t["f"] = L.lmin(1, (t.get("f") + step_))
+		else:
+			t["f"] = L.lmax(0, (t.get("f") - step_))
+		if L.t(t.get("src")):
+			t.get("src").setVolume(((t.get("f") * vol) * 0.8))
+		if ((t.get("f") <= 0) and (n != want)):
+			if L.t(t.get("src")):
+				t.get("src").stop()
+			tracks[L.k(n)] = null
+		else:
+			L.tinsert(keep, n)
+	trackNames = keep
 

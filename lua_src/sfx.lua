@@ -130,4 +130,59 @@ function SFX.play(name, pitchVar)
     inst:play()
 end
 
+-- ───────── v0.15 배경음악 (인트로 · 로딩 · 전투, 바뀔 때 1초 겹쳐 넘어감) ─────────
+SFX.MUSIC = {
+    intro = "music/intro_bgm.mp3",
+    loading = "music/loading_bgm.mp3",
+    battle = "music/battle_bgm.mp3"
+}
+SFX.MUSIC_FADE = 1.0
+SFX.tracks = {}
+SFX.trackNames = {}
+SFX.wantMusic = nil
+
+function SFX.setMusic(name)
+    SFX.wantMusic = name
+end
+
+function SFX.updateMusic(dt, vol)
+    local want = SFX.wantMusic
+    if want and not SFX.tracks[want] then
+        local path = SFX.MUSIC[want]
+        local src = nil
+        if path and love.filesystem.getInfo(path) then
+            local ok, s = pcall(love.audio.newSource, path, "stream")
+            if ok then src = s end
+        end
+        if src then
+            src:setLooping(true)
+            src:setVolume(0)
+            src:play()
+            SFX.tracks[want] = { src = src, f = 0 }
+            table.insert(SFX.trackNames, want)
+        else
+            SFX.tracks[want] = { src = nil, f = 0 }
+            table.insert(SFX.trackNames, want)
+        end
+    end
+    local step = dt / SFX.MUSIC_FADE
+    local keep = {}
+    for _, n in ipairs(SFX.trackNames) do
+        local t = SFX.tracks[n]
+        if n == want then
+            t.f = math.min(1, t.f + step)
+        else
+            t.f = math.max(0, t.f - step)
+        end
+        if t.src then t.src:setVolume(t.f * vol * 0.8) end
+        if t.f <= 0 and n ~= want then
+            if t.src then t.src:stop() end
+            SFX.tracks[n] = nil
+        else
+            table.insert(keep, n)
+        end
+    end
+    SFX.trackNames = keep
+end
+
 return SFX

@@ -240,10 +240,17 @@ class LSource extends RefCounted:
 		c.volume = volume
 		c.pitch = pitch
 		return c
-	func setVolume(v): volume = float(v)
+	var loop := false
+	func setVolume(v):
+		volume = float(v)
+		if player and is_instance_valid(player):
+			player.volume_db = linear_to_db(maxf(volume, 0.0001))
 	func getVolume(): return volume
 	func setPitch(p): pitch = float(p)
-	func setLooping(_b): pass
+	func setLooping(b):
+		loop = bool(b)
+		if stream != null and "loop" in stream:
+			stream.loop = loop
 	func play():
 		player = AudioStreamPlayer.new()
 		player.stream = stream
@@ -272,6 +279,11 @@ func audio_newSource(src, _kind = null):
 		var st = load(path)
 		if st is AudioStream:
 			return LSource.new(st, self)
+	# v0.15: 아직 가져오기(import)되지 않은 mp3도 바로 재생
+	if path.get_extension().to_lower() == "mp3" and FileAccess.file_exists(path):
+		var mp3 := AudioStreamMP3.new()
+		mp3.data = FileAccess.get_file_as_bytes(path)
+		return LSource.new(mp3, self)
 	return null
 
 

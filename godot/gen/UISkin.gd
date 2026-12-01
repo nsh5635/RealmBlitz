@@ -153,26 +153,23 @@ func ribbonSmall(x = null, y = null, w = null, h = null, colorIdx = null, rounde
 	return true
 
 func bar(x = null, y = null, w = null, h = null, ratio = null, rgb = null, small = null, _x1 = null, _x2 = null, _x3 = null):
-	var im = (barSmall if L.t(small) else barBig)
-	if (not L.t(im)):
-		return false
-	var __m = im.getDimensions()
-	var W = __m[0] if __m.size() > 0 else null
-	var H = __m[1] if __m.size() > 1 else null
-	var k = L.div(h, 64)
-	var capW = (64 * k)
-	var ix = (x + (capW * 0.45))
-	var iy = (y + (h * 0.36))
-	var iw = (w - (capW * 0.9))
-	var ih = (h * 0.28)
-	LG.setColor(0.1, 0.07, 0.05, 0.9)
-	LG.rectangle("fill", ix, iy, iw, ih)
-	LG.setColor(rgb.get(1), rgb.get(2), rgb.get(3), (rgb.get(4) if L.t(rgb.get(4)) else 1))
-	LG.rectangle("fill", ix, iy, (iw * L.lmax(0, L.lmin(1, ratio))), ih)
+	var bh = L.lmax(10, (h * 0.5))
+	var by = (y + L.div((h - bh), 2))
+	var rad = L.div(bh, 2)
+	var r = L.lmax(0, L.lmin(1, ratio))
+	LG.setColor(0.05, 0.06, 0.1, 0.9)
+	LG.rectangle("fill", (x - 2), (by - 2), (w + 4), (bh + 4), (rad + 2))
+	LG.setColor(0.16, 0.18, 0.26, 1)
+	LG.rectangle("fill", x, by, w, bh, rad)
+	if (r > 0):
+		var fw = L.lmax(bh, (w * r))
+		LG.setColor((rgb.get(1) * 0.72), (rgb.get(2) * 0.72), (rgb.get(3) * 0.72), 1)
+		LG.rectangle("fill", x, by, fw, bh, rad)
+		LG.setColor(rgb.get(1), rgb.get(2), rgb.get(3), 1)
+		LG.rectangle("fill", x, by, fw, (bh * 0.62), rad)
+		LG.setColor(1, 1, 1, 0.35)
+		LG.rectangle("fill", (x + (rad * 0.6)), (by + (bh * 0.14)), L.lmax(0, (fw - (rad * 1.2))), L.lmax(1, (bh * 0.16)), 2)
 	LG.setColor(1, 1, 1, 1)
-	LG.draw(im, LG.newQuad(0, 0, 64, 64, W, H), x, y, 0, k, k)
-	LG.draw(im, LG.newQuad(128, 0, 64, 64, W, H), (x + capW), y, 0, L.div(L.lmax(0, (w - (capW * 2))), 64), k)
-	LG.draw(im, LG.newQuad(256, 0, 64, 64, W, H), ((x + w) - capW), y, 0, k, k)
 	return true
 
 func icon(name = null, x = null, y = null, size = null, _x1 = null, _x2 = null, _x3 = null):

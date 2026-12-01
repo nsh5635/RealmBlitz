@@ -36,9 +36,9 @@ func _lua_init() -> void:
 	icons = {}
 	loaded = false
 	TOP = 172
-	BOTTOM = 1192
+	BOTTOM = 1126
 	BUILDINGS = {1: {"id": "barracks", "name": "병영", "art": "barracks", "units": "전사 · 창병", "hp": 1000, "atk": 19, "hpPct": 10, "atkPct": 5}, 2: {"id": "archery", "name": "궁술장", "art": "archery", "units": "궁수", "hp": 900, "atk": 16, "hpPct": 10, "atkPct": 5}, 3: {"id": "mage_tower", "name": "마법사 건물", "art": "mage_tower", "units": "마법사", "hp": 800, "atk": 26, "hpPct": 10, "atkPct": 5}, 4: {"id": "defense_tower", "name": "방어 타워", "art": "defense_tower", "units": "타워 공격", "hp": 650, "atk": 34, "hpPct": 10, "atkPct": 8}, 5: {"id": "castle", "name": "캐슬", "art": "base", "units": "본성", "hp": 1500, "atk": 0, "hpPct": 8, "atkPct": 0}}
-	SKILLS = {1: {"id": "aoe", "name": "광역 마법", "icon": "skill_aoe", "need": 0, "cd": 0, "desc": "원하는 곳에 광역 피해"}, 2: {"id": "king", "name": "왕의 돌격", "icon": "skill_king", "need": 0, "cd": 0, "desc": "왕이 돌진해 적을 쓸어버림"}, 3: {"id": "meteor", "name": "메테오", "icon": "skill_meteor", "need": 1, "cd": 24, "desc": "적이 가장 많은 곳에 운석 낙하"}, 4: {"id": "heal", "name": "치유의 빛", "icon": "skill_heal", "need": 3, "cd": 26, "desc": "아군 전체 체력 30% 회복"}, 5: {"id": "warcry", "name": "함성", "icon": "skill_warcry", "need": 5, "cd": 28, "desc": "8초 동안 아군 공격력 +35%"}, 6: {"id": "freeze", "name": "빙결", "icon": "skill_freeze", "need": 8, "cd": 26, "desc": "적 무리를 3초 동안 얼림"}, 7: {"id": "lightning", "name": "번개", "icon": "skill_lightning", "need": 12, "cd": 22, "desc": "적 6명에게 연쇄 번개"}, 8: {"id": "trap", "name": "덫", "icon": "skill_trap", "need": 16, "cd": 24, "desc": "전장 가운데 가시 덫 (피해 + 둔화)"}}
+	SKILLS = {1: {"id": "aoe", "name": "광역 마법", "icon": "skill_aoe", "need": 0, "cd": 0, "desc": "영웅의 광역 마법으로 범위 피해"}, 2: {"id": "king", "name": "왕의 돌격", "icon": "skill_king", "need": 0, "cd": 0, "desc": "왕이 돌진해 적을 쓸어버림"}, 3: {"id": "meteor", "name": "메테오", "icon": "skill_meteor", "need": 1, "cd": 28, "desc": "운석을 떨어뜨려 큰 범위 피해"}, 4: {"id": "heal", "name": "치유의 빛", "icon": "skill_heal", "need": 3, "cd": 30, "desc": "아군 전체 체력 22% 회복"}, 5: {"id": "warcry", "name": "함성", "icon": "skill_warcry", "need": 5, "cd": 32, "desc": "6초 동안 아군 공격력 +35%"}, 6: {"id": "freeze", "name": "빙결", "icon": "skill_freeze", "need": 8, "cd": 30, "desc": "범위 안의 적을 2초 동안 얼림"}, 7: {"id": "lightning", "name": "번개", "icon": "skill_lightning", "need": 12, "cd": 26, "desc": "적 5명에게 연쇄 번개"}, 8: {"id": "trap", "name": "덫", "icon": "skill_trap", "need": 16, "cd": 28, "desc": "가시 덫을 깔아 피해 + 이동 둔화"}}
 	SPECIALS = {1: {"id": "Special1", "need": 5}, 2: {"id": "Special2", "need": 10}}
 	BASIC = {"Knight": true, "Archer": true}
 
@@ -475,11 +475,13 @@ func wheel(dy = null, _x1 = null, _x2 = null, _x3 = null):
 	scroll = L.lmax(0, L.lmin(maxScroll, (scroll - (dy * 80))))
 
 func mousepressed(x = null, y = null, Account = null, _x1 = null, _x2 = null, _x3 = null):
-	if (y >= 1196):
+	if (y >= LobbyUI.NAV_HIT):
 		var nav = LobbyUI.navClick(x, y)
 		if (L.t(nav) and (nav != "army")):
 			open = false
 			return nav
+		if (nav == "army"):
+			open = false
 		return null
 	var __it4 = {1: "units", 2: "skills"}
 	for i in L.ipairs(__it4):

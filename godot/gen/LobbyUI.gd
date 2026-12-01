@@ -3,6 +3,9 @@ extends Node
 
 var loaded
 var ic
+var ui
+var NAV_Y
+var NAV_HIT
 var avatars
 var popup
 var viewTier
@@ -19,9 +22,17 @@ var chestOpenImg
 var SKINS
 var TITLES
 var COLOR_ROW
+var AV_BOX
+var KING_BOX
+var AV_BOXMAP
+var AV_IDX
+var KING_SKIN
+var FACE_IDS
 var TRIBE
 var CODES
 var NEWS
+var splashT
+var splashEnd
 var gaugeRect
 var CHEST_WINS
 var NAV
@@ -29,6 +40,7 @@ var PP
 var SET_BTNS
 var RES_CLAIM
 var RES_CONT
+var logoImg
 
 
 func _ready() -> void:
@@ -37,6 +49,9 @@ func _ready() -> void:
 func _lua_init() -> void:
 	loaded = false
 	ic = {}
+	ui = {"nav": {}}
+	NAV_Y = 1167
+	NAV_HIT = 1132
 	avatars = {}
 	popup = null
 	viewTier = 0
@@ -45,7 +60,7 @@ func _lua_init() -> void:
 	toastT = 0
 	promptFor = ""
 	gaugeFx = 0
-	version = "v0.13.0"
+	version = "v0.15.0"
 	colorDirty = false
 	resetDirty = false
 	chestImg = null
@@ -53,12 +68,24 @@ func _lua_init() -> void:
 	SKINS = {1: {"id": "king", "name": "왕", "col": 0, "price": 0}, 2: {"id": "knight", "name": "기사", "col": 1, "price": 0}, 3: {"id": "guard", "name": "경비병", "col": 2, "price": 30}, 4: {"id": "lancer", "name": "창기병", "col": 3, "price": 50}, 5: {"id": "monk", "name": "수도승", "col": 4, "price": 80}}
 	TITLES = {1: {"id": "t1", "name": "신병", "need": 0, "col": {1: 0.8, 2: 0.86, 3: 0.94}}, 2: {"id": "t2", "name": "견습 기사", "need": 3, "col": {1: 0.55, 2: 0.85, 3: 1.0}}, 3: {"id": "t3", "name": "용맹한 전사", "need": 10, "col": {1: 0.45, 2: 1.0, 3: 0.6}}, 4: {"id": "t4", "name": "요새의 수호자", "need": 25, "col": {1: 1.0, 2: 0.8, 3: 0.3}}, 5: {"id": "t5", "name": "전장의 군주", "need": 50, "col": {1: 1.0, 2: 0.5, 3: 0.4}}, 6: {"id": "t6", "name": "전설의 왕", "need": 100, "col": {1: 0.9, 2: 0.6, 3: 1.0}}}
 	COLOR_ROW = {"Blue": 1, "Red": 2, "Yellow": 3, "Purple": 4, "Black": 5}
+	AV_BOX = {1: {1: 22, 2: 31, 3: 219, 4: 213}, 2: {1: 52, 2: 58, 3: 201, 4: 187}, 3: {1: 64, 2: 29, 3: 204, 4: 189}, 4: {1: 57, 2: 44, 3: 201, 4: 199}, 5: {1: 56, 2: 47, 3: 212, 4: 191}, 6: {1: 22, 2: 31, 3: 219, 4: 213}, 7: {1: 52, 2: 58, 3: 201, 4: 187}, 8: {1: 64, 2: 29, 3: 204, 4: 189}, 9: {1: 57, 2: 44, 3: 201, 4: 199}, 10: {1: 56, 2: 47, 3: 212, 4: 191}, 11: {1: 22, 2: 31, 3: 219, 4: 213}, 12: {1: 52, 2: 58, 3: 201, 4: 187}, 13: {1: 64, 2: 29, 3: 204, 4: 189}, 14: {1: 57, 2: 44, 3: 201, 4: 199}, 15: {1: 56, 2: 47, 3: 212, 4: 191}, 16: {1: 22, 2: 31, 3: 219, 4: 213}, 17: {1: 52, 2: 58, 3: 201, 4: 187}, 18: {1: 64, 2: 29, 3: 204, 4: 189}, 19: {1: 57, 2: 44, 3: 201, 4: 199}, 20: {1: 56, 2: 47, 3: 212, 4: 191}, 21: {1: 22, 2: 31, 3: 219, 4: 213}, 22: {1: 52, 2: 58, 3: 201, 4: 187}, 23: {1: 64, 2: 29, 3: 204, 4: 189}, 24: {1: 57, 2: 44, 3: 201, 4: 199}, 25: {1: 56, 2: 47, 3: 212, 4: 191}}
+	KING_BOX = {1: {1: 45, 2: 42, 3: 217, 4: 202}, 2: {1: 45, 2: 42, 3: 217, 4: 202}, 3: {1: 45, 2: 42, 3: 217, 4: 202}, 4: {1: 45, 2: 42, 3: 217, 4: 202}, 5: {1: 45, 2: 42, 3: 217, 4: 202}}
+	AV_BOXMAP = {}
+	AV_IDX = {}
+	for i in range(1, int(25) + 1):
+		AV_IDX[L.k(("av" + L.tostring(i)))] = i
+	KING_SKIN = {"kingBlue": "Blue", "kingRed": "Red", "kingYellow": "Yellow", "kingPurple": "Purple", "kingBlack": "Black"}
+	FACE_IDS = {1: "kingBlue", 2: "kingRed", 3: "kingYellow", 4: "kingPurple", 5: "kingBlack"}
+	for i_2 in range(1, int(25) + 1):
+		L.tinsert(FACE_IDS, ("av" + L.tostring(i_2)))
 	TRIBE = {1: {"id": "Blue", "rgb": {1: 0.25, 2: 0.55, 3: 0.95}}, 2: {"id": "Red", "rgb": {1: 0.9, 2: 0.28, 3: 0.28}}, 3: {"id": "Yellow", "rgb": {1: 0.98, 2: 0.8, 3: 0.22}}, 4: {"id": "Purple", "rgb": {1: 0.66, 2: 0.38, 3: 0.92}}, 5: {"id": "Black", "rgb": {1: 0.3, 2: 0.32, 3: 0.38}}}
 	CODES = {"REALM2026": {"gold": 500, "gems": 10, "label": "500 골드 · 보석 10개"}, "BLITZ": {"gold": 300, "gems": 0, "label": "300 골드"}}
-	NEWS = {1: "v0.13.0", 2: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 3: "· 승리 포인트 보상 게이지 · 새 결과 화면", 4: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 5: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 6: "· 공격 속도 조정 (공격 간격 ×1.5)", 7: "", 8: "v0.12.0", 9: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
+	NEWS = {1: "v0.15.0", 2: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 3: "· 배경음악 (로비 · 매칭 · 전투)", 4: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 5: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 6: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 7: "", 8: "v0.13.0", 9: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 10: "· 승리 포인트 보상 게이지 · 새 결과 화면", 11: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 12: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 13: "", 14: "v0.12.0", 15: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
+	splashT = 2.4
+	splashEnd = null
 	gaugeRect = {"x": 30, "y": 896, "w": 660, "h": 128}
 	CHEST_WINS = 3
-	NAV = {1: {"id": "shop", "label": "상점"}, 2: {"id": "army", "label": "군대"}, 3: {"id": "battle", "label": "전투"}, 4: {"id": "quest", "label": "퀘스트"}, 5: {"id": "ranking", "label": "랭킹"}}
+	NAV = {1: {"id": "shop", "label": "상점"}, 2: {"id": "army", "label": "군대"}, 3: {"id": "hero", "label": "영웅"}, 4: {"id": "quest", "label": "퀘스트"}, 5: {"id": "ranking", "label": "랭킹"}}
 	PP = {"x": 40, "y": 150, "w": 640, "h": 980}
 	SET_BTNS = {1: {"id": "lang", "label": "언어: 한국어"}, 2: {"id": "terms", "label": "이용약관"}, 3: {"id": "privacy", "label": "개인정보 처리방침"}, 4: {"id": "news", "label": "새로운 소식"}, 5: {"id": "code", "label": "코드 교환"}, 6: {"id": "logout", "label": "로그아웃"}}
 	RES_CLAIM = {"x": 470, "y": 560, "w": 340, "h": 84}
@@ -89,8 +116,43 @@ func load_(_x1 = null, _x2 = null, _x3 = null):
 	var AV = "Tiny Swords (Free Pack)/Tiny Swords (Free Pack)/UI Elements/UI Elements/Human Avatars/"
 	for i in range(1, int(25) + 1):
 		avatars[i] = img((L.tostring(AV) + L.tostring(L.format("Avatars_%02d.png", [i]))))
+		if L.t(avatars.get(i)):
+			AV_BOXMAP[L.k(avatars.get(i))] = AV_BOX.get(i)
 	chestImg = img("art/ui/chest_closed.png")
 	chestOpenImg = img("art/ui/chest_open.png")
+	logoImg = img("art/ui/logo.png")
+	ui = {"barTop": img("art/ui/bar_top.png"), "barNav": img("art/ui/bar_nav.png"), "pill": img("art/ui/pill_res.png"), "btnBattle": img("art/ui/btn_battle.png"), "battle": img("art/ui/ic_battle.png"), "gold": img("art/ui/ic_gold2.png"), "gem": img("art/ui/ic_gem2.png"), "gear": img("art/ui/ic_gear.png"), "level": img("art/ui/ic_level.png"), "plate": img("art/ui/vs_plate.png"), "nav": {"shop": img("art/ui/nav_shop.png"), "army": img("art/ui/nav_army.png"), "hero": img("art/ui/nav_hero.png"), "quest": img("art/ui/nav_quest.png"), "ranking": img("art/ui/nav_rank.png")}}
+
+func splashActive(_x1 = null, _x2 = null, _x3 = null):
+	return (splashT > 0)
+
+func skipSplash(_x1 = null, _x2 = null, _x3 = null):
+	splashT = 0
+
+func drawSplash(W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
+	if (splashT <= 0):
+		return
+	var now = LOV.timer_getTime()
+	if (not L.t(splashEnd)):
+		splashEnd = (now + 2.4)
+	splashT = (splashEnd - now)
+	if (splashT <= 0):
+		return
+	var a = L.lmin(1, L.div(splashT, 0.5))
+	LG.setColor(0.05, 0.07, 0.13, (0.92 * a))
+	LG.rectangle("fill", 0, 0, W, H)
+	var im = logoImg
+	if L.t(im):
+		var w = (W * 0.86)
+		var sc = L.div(w, im.getWidth())
+		var bob = (sin((LOV.timer_getTime() * 2.2)) * 6)
+		LG.setColor(1, 1, 1, a)
+		LG.draw(im, L.div((W - w), 2), (((H * 0.36) - L.div((im.getHeight() * sc), 2)) + bob), 0, sc, sc)
+	else:
+		LG.setColor(1, 0.86, 0.3, a)
+		LG.printf("REALM BLITZ", 0, (H * 0.34), L.div(W, 3), "center", 0, 3, 3)
+	LG.setColor(1, 1, 1, (0.75 * a))
+	LG.printf("화면을 눌러 시작", 0, (H * 0.62), L.div(W, 1.2), "center", 0, 1.2, 1.2)
 
 func toast(msg = null, _x1 = null, _x2 = null, _x3 = null):
 	toastMsg = msg
@@ -156,15 +218,27 @@ func titleById(id = null, _x1 = null, _x2 = null, _x3 = null):
 			return t
 	return TITLES.get(1)
 
+func kingAvatar(color = null, _x1 = null, _x2 = null, _x3 = null):
+	var set = TeamArt.get_((color if L.t(color) else "Blue"))
+	var im = (set.get("avatar") if L.t(set) else set)
+	if (L.t(im) and (not L.t(AV_BOXMAP.get(L.k(im))))):
+		AV_BOXMAP[L.k(im)] = KING_BOX.get(L.k((COLOR_ROW.get(L.k((color if L.t(color) else "Blue"))) if L.t(COLOR_ROW.get(L.k((color if L.t(color) else "Blue")))) else 1)))
+	return im
+
 func avatarImage(skinId = null, color = null, _x1 = null, _x2 = null, _x3 = null):
+	var ai = AV_IDX.get(L.k(skinId))
+	if L.t(ai):
+		return avatars.get(L.k(ai))
+	var kc = KING_SKIN.get(L.k(skinId))
+	if L.t(kc):
+		return kingAvatar(kc)
 	var sk = skinById(skinId)
 	if (sk.get("col") == 0):
-		var set = TeamArt.get_((color if L.t(color) else "Blue"))
-		return (set.get("avatar") if L.t(set) else set)
+		return kingAvatar((color if L.t(color) else "Blue"))
 	var row = (COLOR_ROW.get(L.k((color if L.t(color) else "Blue"))) if L.t(COLOR_ROW.get(L.k((color if L.t(color) else "Blue")))) else 1)
 	return avatars.get(L.k((((row - 1) * 5) + sk.get("col"))))
 
-func drawAvatar(skinId = null, color = null, x = null, y = null, size = null, frame = null, _x1 = null, _x2 = null, _x3 = null):
+func drawAvatar(skinId = null, color = null, x = null, y = null, size = null, frame = null, zoom = null, _x1 = null, _x2 = null, _x3 = null):
 	var fr = (frame if L.t(frame) else {1: 0.95, 2: 0.78, 3: 0.28})
 	LG.setColor(0, 0, 0, 0.35)
 	LG.rectangle("fill", (x + 3), (y + 4), size, size, 10)
@@ -173,8 +247,22 @@ func drawAvatar(skinId = null, color = null, x = null, y = null, size = null, fr
 	var im = avatarImage(skinId, color)
 	if L.t(im):
 		LG.setColor(1, 1, 1)
-		var k = L.div((size - 6), L.lmax(im.getWidth(), im.getHeight()))
-		LG.draw(im, (x + L.div(size, 2)), (y + L.div(size, 2)), 0, k, k, L.div(im.getWidth(), 2), L.div(im.getHeight(), 2))
+		var iw = im.getWidth()
+		var ih = im.getHeight()
+		var box = AV_BOXMAP.get(L.k(im))
+		if (L.t(zoom) and L.t(box)):
+			var bw = (box.get(3) - box.get(1))
+			var bh = (box.get(4) - box.get(2))
+			var side = L.div(L.lmax(bw, bh), zoom)
+			var cxm = L.div((box.get(1) + box.get(3)), 2)
+			var cym = L.div((box.get(2) + box.get(4)), 2)
+			var qx = L.lmax(0, L.lmin((iw - side), (cxm - L.div(side, 2))))
+			var qy = L.lmax(0, L.lmin((ih - side), (cym - L.div(side, 2))))
+			var k = L.div((size - 6), side)
+			LG.draw(im, LG.newQuad(qx, qy, side, side, iw, ih), (x + 3), (y + 3), 0, k, k)
+		else:
+			var k_2 = L.div((size - 6), L.lmax(iw, ih))
+			LG.draw(im, (x + L.div(size, 2)), (y + L.div(size, 2)), 0, k_2, k_2, L.div(iw, 2), L.div(ih, 2))
 	LG.setLineWidth(3)
 	LG.setColor(fr.get(1), fr.get(2), fr.get(3))
 	LG.rectangle("line", x, y, size, size, 10)
@@ -215,24 +303,37 @@ func countClaimable(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	return n
 
 func drawProfileCard(Account = null, x = null, y = null, w = null, h = null, hov = null, _x1 = null, _x2 = null, _x3 = null):
+	var pl = ui.get("plate")
+	var tt = titleById(Account.get("titleId"))
+	if L.t(pl):
+		var sxp = L.div(w, pl.getWidth())
+		var syp = L.div(h, pl.getHeight())
+		var s2 = L.div(w, 2687)
+		var asz = ((318 * s2) + 10)
+		drawAvatar(Account.get("skinId"), Account.get("playerColor"), ((x + (432 * s2)) - 5), ((y + (387 * L.div(h, 1113))) - 5), asz, {1: 0.3, 2: 0.2, 3: 0.1}, 1.08)
+		LG.setColor(0, 0, 0, 0.3)
+		LG.draw(pl, (x + 4), (y + 6), 0, sxp, syp)
+		LG.setColor(1, 1, 1)
+		if L.t(hov):
+			LG.setColor(1.08, 1.08, 1.0)
+		LG.draw(pl, x, y, 0, sxp, syp)
+		var tx = (x + (w * 0.355))
+		var tw = (w * 0.5)
+		LG.setColor(0.28, 0.16, 0.06)
+		LG.printf(Account.get("nickname"), tx, (y + (h * 0.31)), L.div(tw, 1.3), "left", 0, 1.3, 1.3)
+		var ry = (y + (h * 0.5))
+		LG.setColor((tt.get("col").get(1) * 0.55), (tt.get("col").get(2) * 0.55), (tt.get("col").get(3) * 0.55))
+		LG.printf(tt.get("name"), tx, ry, 80, "left")
+		LG.setColor(0.45, 0.28, 0.04)
+		LG.printf(("★Lv." + L.tostring((Account.get("level") if L.t(Account.get("level")) else 1))), (tx + 76), ry, 90, "left")
+		icon("medal", (tx + 158), (ry - 4), 24)
+		LG.setColor(0.36, 0.22, 0.08)
+		LG.printf(L.tostring((Account.get("vp") if L.t(Account.get("vp")) else 0)), (tx + 184), ry, 70, "left")
+		return
 	App.UI_drawPanel(x, y, w, h, 16, {1: 0.08, 2: 0.12, 3: 0.19, 4: 0.96}, ({1: 1.0, 2: 0.95, 3: 0.55, 4: 1.0} if L.t(hov) else {1: 0.95, 2: 0.78, 3: 0.28, 4: 0.9}), (2.5 if L.t(hov) else 2))
 	drawAvatar(Account.get("skinId"), Account.get("playerColor"), (x + 14), (y + 12), (h - 24))
-	var tx = ((x + h) + 2)
-	var tt = titleById(Account.get("titleId"))
 	LG.setColor(1, 1, 1)
-	LG.lprint(Account.get("nickname"), tx, (y + 12), 0, 1.25, 1.25)
-	LG.setColor(tt.get("col").get(1), tt.get("col").get(2), tt.get("col").get(3))
-	LG.lprint(tt.get("name"), tx, (y + 42))
-	LG.setColor(0.12, 0.18, 0.3, 0.95)
-	LG.rectangle("fill", tx, ((y + h) - 40), 92, 28, 8)
-	LG.rectangle("fill", (tx + 100), ((y + h) - 40), ((w - (tx - x)) - 112), 28, 8)
-	LG.setColor(1.0, 0.86, 0.25)
-	LG.lprint("★", (tx + 8), ((y + h) - 36))
-	LG.setColor(1, 1, 1)
-	LG.lprint(("Lv." + L.tostring((Account.get("level") if L.t(Account.get("level")) else 1))), (tx + 30), ((y + h) - 36))
-	icon("medal", (tx + 104), ((y + h) - 40), 28)
-	LG.setColor(1, 0.94, 0.62)
-	LG.lprint(L.tostring((Account.get("vp") if L.t(Account.get("vp")) else 0)), (tx + 136), ((y + h) - 36))
+	LG.lprint(Account.get("nickname"), ((x + h) + 2), (y + 12), 0, 1.25, 1.25)
 
 func gaugeNodePos(i = null, _x1 = null, _x2 = null, _x3 = null):
 	var g = gaugeRect
@@ -401,6 +502,14 @@ func drawNavGlyph(id = null, cx = null, cy = null, s = null, _x1 = null, _x2 = n
 		LG.line((cx - (s * 0.42)), (cy + (s * 0.2)), (cx - (s * 0.2)), (cy + (s * 0.42)))
 		LG.line((cx + (s * 0.42)), (cy + (s * 0.2)), (cx + (s * 0.2)), (cy + (s * 0.42)))
 		LG.setLineWidth(1)
+	elif (id == "hero"):
+		var av = avatars.get(1)
+		if L.t(av):
+			LG.setColor(1, 1, 1)
+			LG.draw(av, (cx - (s * 0.55)), (cy - (s * 0.55)), 0, L.div((s * 1.1), av.getWidth()), L.div((s * 1.1), av.getHeight()))
+		else:
+			LG.setColor(0.98, 0.82, 0.3)
+			LG.circle("fill", cx, cy, (s * 0.4))
 	elif (id == "quest"):
 		LG.setColor(0.95, 0.88, 0.68)
 		LG.rectangle("fill", (cx - (s * 0.32)), (cy - (s * 0.42)), (s * 0.64), (s * 0.84), 4)
@@ -411,34 +520,47 @@ func drawNavGlyph(id = null, cx = null, cy = null, s = null, _x1 = null, _x2 = n
 		icon("trophy", (cx - (s * 0.5)), (cy - (s * 0.5)), s)
 
 func drawNav(active = null, badges = null, _x1 = null, _x2 = null, _x3 = null):
-	if L.t(UISkin.ready_):
-		LG.setColor(1, 1, 1)
-		UISkin.nine(UISkin.sheets.get("wood"), 0, 1196, 720, 84, 0.5)
-	else:
-		LG.setColor(0.05, 0.07, 0.12, 0.98)
-		LG.rectangle("fill", 0, 1196, 720, 84)
+	var U = ui
+	var ny = NAV_Y
+	LG.setColor(1, 1, 1)
+	if L.t(U.get("barNav")):
+		LG.draw(U.get("barNav"), 0, ny, 0, L.div(720, U.get("barNav").getWidth()), L.div(((1280 - ny) + 4), U.get("barNav").getHeight()))
+	elif L.t(UISkin.ready_):
+		UISkin.nine(UISkin.sheets.get("wood"), 0, ny, 720, (1280 - ny), 0.5)
+	var t = LOV.timer_getTime()
 	for i in L.ipairs(NAV):
 		var nv = NAV[i]
 		var nx = ((i - 1) * 144)
 		var on = (nv.get("id") == active)
+		var hov = App.UI_isHovered(nx, NAV_HIT, 144, (1280 - NAV_HIT), true)
+		var s = (100 if L.t(on) else 90)
+		if (L.t(hov) and (not L.t(on))):
+			s = 94
+		var cx = (nx + 72)
+		var cy = ((ny + 10) + (((-4) + (sin((t * 4)) * 2)) if L.t(on) else 0))
 		if L.t(on):
-			LG.setColor(0.98, 0.78, 0.25, 0.95)
-			LG.rectangle("fill", (nx + 8), 1200, 128, 76, 14)
-			LG.setColor(0.35, 0.2, 0.06)
-			LG.rectangle("fill", (nx + 12), 1204, 120, 68, 12)
-		elif L.t(App.UI_isHovered(nx, 1196, 144, 84, true)):
-			LG.setColor(1, 1, 1, 0.08)
-			LG.rectangle("fill", (nx + 8), 1200, 128, 76, 14)
-		var s = (44 if L.t(on) else 36)
-		drawNavGlyph(nv.get("id"), (nx + 72), (1228 if L.t(on) else 1230), s)
-		LG.setColor((1 if L.t(on) else 0.85), (0.92 if L.t(on) else 0.85), (0.55 if L.t(on) else 0.85))
-		LG.printf(nv.get("label"), nx, 1252, 144, "center")
+			LG.setColor(1, 0.85, 0.35, 0.35)
+			LG.circle("fill", cx, cy, 56)
+			LG.setColor(1, 0.92, 0.55, 0.5)
+			LG.circle("line", cx, cy, 56)
+		var im = (U.get("nav").get(L.k(nv.get("id"))) if L.t(U.get("nav")) else U.get("nav"))
+		if L.t(im):
+			LG.setColor(0, 0, 0, 0.35)
+			LG.draw(im, ((cx - L.div(s, 2)) + 4), ((cy - L.div(s, 2)) + 6), 0, L.div(s, im.getWidth()), L.div(s, im.getHeight()))
+			LG.setColor(1, 1, 1)
+			LG.draw(im, (cx - L.div(s, 2)), (cy - L.div(s, 2)), 0, L.div(s, im.getWidth()), L.div(s, im.getHeight()))
+		else:
+			drawNavGlyph(nv.get("id"), cx, cy, (s * 0.5))
+		LG.setColor(0, 0, 0, 0.7)
+		LG.printf(nv.get("label"), (nx + 2), ((ny + 66) + 2), L.div(144, 1.05), "center", 0, 1.05, 1.05)
+		LG.setColor((1 if L.t(on) else 0.96), (0.88 if L.t(on) else 0.92), (0.45 if L.t(on) else 0.82))
+		LG.printf(nv.get("label"), nx, (ny + 66), L.div(144, 1.05), "center", 0, 1.05, 1.05)
 		var b = (badges.get(L.k(nv.get("id"))) if L.t(badges) else badges)
 		if (L.t(b) and (b > 0)):
-			icon("excl", (nx + 100), 1198, 30)
+			icon("excl", (cx + 26), (cy - 50), 34)
 
 func navClick(x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
-	if (y < 1196):
+	if (y < NAV_HIT):
 		return null
 	var i = (L.floor_(L.div(x, 144)) + 1)
 	var nv = NAV.get(L.k(i))

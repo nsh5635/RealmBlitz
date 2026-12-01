@@ -23,10 +23,11 @@ local WF = "Warfare/Warfare/"
 -- v0.9.0: 병영(전사·창병) · 궁술장(궁수) · 마법사 건물(수도원 그림) · 방어 타워. 공중 유닛 건물·기사 타워 삭제
 TeamArt.BUILDINGS = {
     base          = { file = "Castle",    width = 176 },
-    barracks      = { file = "Barracks",  width = 80 },
-    archery       = { file = "Archery",   width = 80 },
-    mage_tower    = { file = "Monastery", width = 66 },
-    defense_tower = { file = "Tower",     width = 56 }
+    -- v0.15: 전장 건물 2배 (성은 그대로)
+    barracks      = { file = "Barracks",  width = 160 },
+    archery       = { file = "Archery",   width = 160 },
+    mage_tower    = { file = "Monastery", width = 132 },
+    defense_tower = { file = "Tower",     width = 112 }
 }
 
 -- 유닛 종류 → 스프라이트 (에셋 1종 = 유닛 1종)
@@ -43,7 +44,7 @@ end
 
 -- 종류별 화면 크기 배율 (원본 픽셀 밀도가 같아 공통 배율을 기준으로 사용)
 -- 전체 유닛 크기 배율 (1.5 = 기존의 1.5배)
-TeamArt.SIZE_MULT = 1.5
+TeamArt.SIZE_MULT = 3.0    -- v0.15: 기본(1.5)의 2배
 TeamArt.UNIT_SCALE = 0.48
 TeamArt.KIND_SCALE = { king = 0.62, pawn = 0.42, catapult = 0.42, horseman = 0.46, lancer = 0.46, swordsman = 0.44 }
 

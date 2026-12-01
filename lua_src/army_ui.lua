@@ -25,7 +25,7 @@ ArmyUI.icons = {}
 ArmyUI.loaded = false
 
 ArmyUI.TOP = 172           -- 스크롤 영역 위
-ArmyUI.BOTTOM = 1192       -- 스크롤 영역 아래
+ArmyUI.BOTTOM = 1126       -- 스크롤 영역 아래 (v0.15: 하단 내비가 커짐)
 
 -- 건물 5종: 레벨마다 건물 체력 +10% · 공격 +5% (방어 타워 공격 +8% · 캐슬 체력 +8%)
 ArmyUI.BUILDINGS = {
@@ -38,14 +38,14 @@ ArmyUI.BUILDINGS = {
 
 -- 스킬 8종 (기본 2 + 새 스킬 6). need = 해금에 필요한 누적 승리 수
 ArmyUI.SKILLS = {
-    { id = "aoe",       name = "광역 마법",  icon = "skill_aoe",       need = 0,  cd = 0,  desc = "원하는 곳에 광역 피해" },
+    { id = "aoe",       name = "광역 마법",  icon = "skill_aoe",       need = 0,  cd = 0,  desc = "영웅의 광역 마법으로 범위 피해" },
     { id = "king",      name = "왕의 돌격",  icon = "skill_king",      need = 0,  cd = 0,  desc = "왕이 돌진해 적을 쓸어버림" },
-    { id = "meteor",    name = "메테오",     icon = "skill_meteor",    need = 1,  cd = 24, desc = "적이 가장 많은 곳에 운석 낙하" },
-    { id = "heal",      name = "치유의 빛",  icon = "skill_heal",      need = 3,  cd = 26, desc = "아군 전체 체력 30% 회복" },
-    { id = "warcry",    name = "함성",       icon = "skill_warcry",    need = 5,  cd = 28, desc = "8초 동안 아군 공격력 +35%" },
-    { id = "freeze",    name = "빙결",       icon = "skill_freeze",    need = 8,  cd = 26, desc = "적 무리를 3초 동안 얼림" },
-    { id = "lightning", name = "번개",       icon = "skill_lightning", need = 12, cd = 22, desc = "적 6명에게 연쇄 번개" },
-    { id = "trap",      name = "덫",         icon = "skill_trap",      need = 16, cd = 24, desc = "전장 가운데 가시 덫 (피해 + 둔화)" }
+    { id = "meteor",    name = "메테오",     icon = "skill_meteor",    need = 1,  cd = 28, desc = "운석을 떨어뜨려 큰 범위 피해" },
+    { id = "heal",      name = "치유의 빛",  icon = "skill_heal",      need = 3,  cd = 30, desc = "아군 전체 체력 22% 회복" },
+    { id = "warcry",    name = "함성",       icon = "skill_warcry",    need = 5,  cd = 32, desc = "6초 동안 아군 공격력 +35%" },
+    { id = "freeze",    name = "빙결",       icon = "skill_freeze",    need = 8,  cd = 30, desc = "범위 안의 적을 2초 동안 얼림" },
+    { id = "lightning", name = "번개",       icon = "skill_lightning", need = 12, cd = 26, desc = "적 5명에게 연쇄 번개" },
+    { id = "trap",      name = "덫",         icon = "skill_trap",      need = 16, cd = 28, desc = "가시 덫을 깔아 피해 + 이동 둔화" }
 }
 
 -- 유닛 카드 (기본 5종 + 특수 2종은 승리 수로 해금)
@@ -464,9 +464,10 @@ end
 
 -- 반환: nil | 내비게이션 id ("shop" | "battle" | "quest" | "ranking")
 function ArmyUI.mousepressed(x, y, Account)
-    if y >= 1196 then
+    if y >= LobbyUI.NAV_HIT then
         local nav = LobbyUI.navClick(x, y)
         if nav and nav ~= "army" then ArmyUI.open = false; return nav end
+        if nav == "army" then ArmyUI.open = false end   -- v0.14: 같은 탭을 다시 누르면 로비로
         return nil
     end
     for i, id in ipairs({ "units", "skills" }) do

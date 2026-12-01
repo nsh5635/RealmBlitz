@@ -21,6 +21,35 @@ class LImage extends RefCounted:
 	func setWrap(_a = null, _b = null): pass
 
 
+# v0.15: 반복 재생 영상 (Theora .ogv) — 화면 밖 VideoStreamPlayer 의 텍스처를 이미지처럼 그림
+class LVideo extends LImage:
+	var player: VideoStreamPlayer
+	func _init2(p: VideoStreamPlayer, vw: int, vh: int) -> void:
+		player = p
+		w = vw
+		h = vh
+	func play():
+		if player and not player.is_playing():
+			player.paused = false
+			player.play()
+	func pause():
+		if player and player.is_playing():
+			player.paused = true
+	func isPlaying():
+		return player != null and player.is_playing() and not player.paused
+	func rewind():
+		if player:
+			player.stop()
+	func refresh() -> bool:
+		if player == null:
+			return false
+		var t := player.get_video_texture()
+		if t == null:
+			return false
+		tex = t
+		return true
+
+
 class LImageData extends RefCounted:
 	var img: Image
 	func _init(i: Image) -> void:
@@ -165,6 +194,15 @@ func _load_font_file(path: String) -> Font:
 		f = ThemeDB.fallback_font
 	if f is FontFile:
 		(f as FontFile).antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	# v0.15: 기본 글꼴에 없는 글자는 차례로 대체 — 일본어(Noto JP 일부) → 중국어 간체(Noto SC 일부) → 나눔고딕(기호·번체)
+	if f != null and f is FontFile and not path.ends_with("NanumGothic.ttf") and not path.contains("-names."):
+		var fbs: Array[Font] = []
+		for fp in ["res://NotoSansJP-names.ttf", "res://NotoSansSC-names.ttf", "res://NanumGothic.ttf"]:
+			if ResourceLoader.exists(fp) or FileAccess.file_exists(fp):
+				var fb := _load_font_file(fp)
+				if fb != null:
+					fbs.append(fb)
+		(f as FontFile).fallbacks = fbs
 	_font_cache[path] = f
 	return f
 
@@ -360,6 +398,29 @@ func newImage(src, _flags = null):
 	var li := LImage.new(tex)
 	_img_cache[path] = li
 	return li
+
+
+func newVideo(src, _settings = null):
+	var path := "res://" + str(src)
+	if not (ResourceLoader.exists(path) or FileAccess.file_exists(path)):
+		return null
+	var st := VideoStreamTheora.new()
+	st.file = path
+	var p := VideoStreamPlayer.new()
+	p.stream = st
+	p.loop = true
+	p.volume_db = -80.0
+	p.position = Vector2(-20000, -20000)
+	p.size = Vector2(16, 16)
+	p.modulate = Color(1, 1, 1, 0)
+	var root := Engine.get_main_loop() as SceneTree
+	if root == null:
+		return null
+	root.root.add_child.call_deferred(p)
+	var ph := ImageTexture.create_from_image(Image.create(2, 2, false, Image.FORMAT_RGBA8))
+	var v := LVideo.new(ph)
+	v._init2(p, 720, 1280)
+	return v
 
 
 func newImageData(a, b = null):
@@ -671,6 +732,8 @@ func _d_tex(a: Array) -> void:
 		return
 	if not (obj is LImage):
 		return
+	if obj is LVideo:
+		obj.refresh()
 	RenderingServer.canvas_item_add_set_transform(_cur, t)
 	var tex: Texture2D = obj.tex
 	if quad != null:

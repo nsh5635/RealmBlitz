@@ -120,20 +120,26 @@ function UISkin.ribbonSmall(x, y, w, h, colorIdx, rounded)
 end
 
 -- 막대: 나무 테두리(에셋) + 안쪽 색 채움. ratio 0~1, rgb = 채움 색
+-- v0.15: 게이지 막대 — 나무 틀 없이 깔끔한 둥근 막대 (어두운 바탕 + 팀 색 채움 + 윗부분 밝은 줄)
 function UISkin.bar(x, y, w, h, ratio, rgb, small)
-    local im = small and UISkin.barSmall or UISkin.barBig
-    if not im then return false end
-    local W, H = im:getDimensions()
-    local k = h / 64
-    local capW = 64 * k
-    -- 안쪽 채움 (테두리 안쪽 여백 ≈ 높이의 30%)
-    local ix, iy, iw, ih = x + capW * 0.45, y + h * 0.36, w - capW * 0.9, h * 0.28
-    love.graphics.setColor(0.10, 0.07, 0.05, 0.9); love.graphics.rectangle("fill", ix, iy, iw, ih)
-    love.graphics.setColor(rgb[1], rgb[2], rgb[3], rgb[4] or 1); love.graphics.rectangle("fill", ix, iy, iw * math.max(0, math.min(1, ratio)), ih)
+    local bh = math.max(10, h * 0.5)
+    local by = y + (h - bh) / 2
+    local rad = bh / 2
+    local r = math.max(0, math.min(1, ratio))
+    love.graphics.setColor(0.05, 0.06, 0.10, 0.9)
+    love.graphics.rectangle("fill", x - 2, by - 2, w + 4, bh + 4, rad + 2)
+    love.graphics.setColor(0.16, 0.18, 0.26, 1)
+    love.graphics.rectangle("fill", x, by, w, bh, rad)
+    if r > 0 then
+        local fw = math.max(bh, w * r)
+        love.graphics.setColor(rgb[1] * 0.72, rgb[2] * 0.72, rgb[3] * 0.72, 1)
+        love.graphics.rectangle("fill", x, by, fw, bh, rad)
+        love.graphics.setColor(rgb[1], rgb[2], rgb[3], 1)
+        love.graphics.rectangle("fill", x, by, fw, bh * 0.62, rad)
+        love.graphics.setColor(1, 1, 1, 0.35)
+        love.graphics.rectangle("fill", x + rad * 0.6, by + bh * 0.14, math.max(0, fw - rad * 1.2), math.max(1, bh * 0.16), 2)
+    end
     love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.draw(im, love.graphics.newQuad(0, 0, 64, 64, W, H), x, y, 0, k, k)
-    love.graphics.draw(im, love.graphics.newQuad(128, 0, 64, 64, W, H), x + capW, y, 0, math.max(0, w - capW * 2) / 64, k)
-    love.graphics.draw(im, love.graphics.newQuad(256, 0, 64, 64, W, H), x + w - capW, y, 0, k, k)
     return true
 end
 
