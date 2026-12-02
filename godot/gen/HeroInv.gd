@@ -468,7 +468,7 @@ func openOneChest(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	L.tinsert(Account.get("inventory"), newItem)
 	var rarInfo = RARITY.get(L.k(rarity))
 	var kMeta = KIND_META.get(L.k(kind))
-	lastOpenedRewards = {1: {"tag": "보상 1 · 골드", "title": ("+" + L.tostring(goldReward) + "G"), "desc": "영웅·유닛·부적 강화 재화", "color": {1: 1.0, 2: 0.84, 3: 0.22}}, 2: {"tag": "보상 2 · 영웅 카드", "title": ("영웅 카드 +" + L.tostring(heroCardReward) + "장"), "desc": "영웅 레벨업에 사용", "color": {1: 0.35, 2: 0.82, 3: 1.0}}, 3: {"tag": "보상 3 · 유닛 카드", "title": (L.tostring(ud1.get("name")) + " +" + L.tostring(uCnt1) + "장"), "desc": (L.tostring(ud1.get("role")) + " 레벨업 카드"), "color": ud1.get("color")}, 4: {"tag": "보상 4 · 유닛 카드", "title": (L.tostring(ud2.get("name")) + " +" + L.tostring(uCnt2) + "장"), "desc": (L.tostring(ud2.get("role")) + " 레벨업 카드"), "color": ud2.get("color")}, 5: {"tag": "보상 5 · 부적 획득", "title": ("[" + L.tostring(rarInfo.get("label")) + "] " + L.tostring(newItem.get("name"))), "desc": (L.tostring(kMeta.get("label")) + " · " + L.tostring(kMeta.get("statLabel")) + " +" + L.tostring(getItemStatValue(newItem)) + L.tostring(kMeta.get("unit"))), "color": rarInfo.get("color")}}
+	lastOpenedRewards = {1: {"tag": "보상 1 · 골드", "title": ("+" + L.tostring(goldReward) + "G"), "desc": "영웅·유닛·부적 강화 재화", "color": {1: 1.0, 2: 0.84, 3: 0.22}}, 2: {"tag": "보상 2\n영웅 카드", "title": ("영웅 카드 +" + L.tostring(heroCardReward) + "장"), "desc": "영웅 레벨업에 사용", "color": {1: 0.35, 2: 0.82, 3: 1.0}}, 3: {"tag": "보상 3\n유닛 카드", "title": (L.tostring(ud1.get("name")) + " +" + L.tostring(uCnt1) + "장"), "desc": (L.tostring(ud1.get("role")) + " 레벨업 카드"), "color": ud1.get("color")}, 4: {"tag": "보상 4\n유닛 카드", "title": (L.tostring(ud2.get("name")) + " +" + L.tostring(uCnt2) + "장"), "desc": (L.tostring(ud2.get("role")) + " 레벨업 카드"), "color": ud2.get("color")}, 5: {"tag": "보상 5\n부적 획득", "title": ("[" + L.tostring(rarInfo.get("label")) + "] " + L.tostring(newItem.get("name"))), "desc": (L.tostring(kMeta.get("label")) + " · " + L.tostring(kMeta.get("statLabel")) + " +" + L.tostring(getItemStatValue(newItem)) + L.tostring(kMeta.get("unit"))), "color": rarInfo.get("color")}}
 	chestAnimTimer = 0.65
 	if L.t(Account.get("stats")):
 		Account.get("stats")["chestsOpened"] = ((Account.get("stats").get("chestsOpened") if L.t(Account.get("stats").get("chestsOpened")) else 0) + 1)
@@ -891,27 +891,30 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 		var rar_3 = (RARITY.get(L.k(selItem.get("rarity"))) if L.t(RARITY.get(L.k(selItem.get("rarity")))) else RARITY.get("common"))
 		var meta_3 = KIND_META.get(L.k(selItem.get("kind")))
 		var cur = getItemStatValue(selItem)
-		var nxt = getItemStatValue({"kind": selItem.get("kind"), "rarity": selItem.get("rarity"), "level": (selItem.get("level") + 1)})
-		LobbyUI.text(("[" + L.tostring(rar_3.get("label")) + "] " + L.tostring(selItem.get("name")) + " +" + L.tostring(selItem.get("level"))), 26, 1050, 300, "left", 0.95, rar_3.get("color"))
+		var nxt = getItemStatValue({"kind": selItem.get("kind"), "rarity": selItem.get("rarity"), "level": (selItem.get("level") + 1), "synth": selItem.get("synth")})
+		var nmTxt = ("[" + L.tostring(rar_3.get("label")) + "] " + L.tostring(selItem.get("name")) + " +" + L.tostring(selItem.get("level")) + L.tostring((" (합성)" if L.t(selItem.get("synth")) else "")))
+		var nmS = L.lmax(0.66, L.lmin(0.95, L.div(292, L.lmax(1, LG.getFont().getWidth(nmTxt)))))
+		LG.setColor(0, 0, 0, 0.6)
+		LG.lprint(nmTxt, 27, (1051 + ((0.95 - nmS) * 14)), 0, nmS, nmS)
+		LG.setColor(rar_3.get("color").get(1), rar_3.get("color").get(2), rar_3.get("color").get(3))
+		LG.lprint(nmTxt, 26, (1050 + ((0.95 - nmS) * 14)), 0, nmS, nmS)
 		var eff = (L.tostring(meta_3.get("statLabel")) + " +" + L.tostring(fmtNum(cur)) + L.tostring(meta_3.get("unit")))
 		if (selItem.get("level") < MAX_ITEM_LEVEL):
 			eff = (L.tostring(eff) + " → +" + L.tostring(fmtNum(nxt)) + L.tostring(meta_3.get("unit")))
 		LobbyUI.text(eff, 26, 1082, 300, "left", 0.85, {1: 0.45, 2: 1, 3: 0.5})
 		var upCost = getItemUpgradeCost(selItem)
 		var canUp = ((selItem.get("level") < MAX_ITEM_LEVEL) and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= upCost))
-		LobbyUI.button(324, 1052, 86, 58, ("해제" if L.t(isEquippedSel) else "장착"), ("gray" if L.t(isEquippedSel) else "blue"), true, 0.9)
+		LobbyUI.button(324, 1044, 86, 46, ("해제" if L.t(isEquippedSel) else "장착"), ("gray" if L.t(isEquippedSel) else "blue"), true, 0.9)
 		var bc = breakChance(selItem)
 		var upLabel = ("최대 강화" if (selItem.get("level") >= MAX_ITEM_LEVEL) else ("강화 " + L.tostring(upCost) + "G"))
-		LobbyUI.button(416, 1052, 128, 58, upLabel, ("red" if (bc > 0) else "gold"), canUp, 0.8)
+		LobbyUI.button(416, 1044, 128, 46, upLabel, ("red" if (bc > 0) else "gold"), canUp, 0.8)
 		if (selItem.get("level") < MAX_ITEM_LEVEL):
-			LobbyUI.text((("깨짐 " + L.tostring(bc) + "%") if (bc > 0) else "성공 100%"), 416, 1112, 128, "center", 0.62, ({1: 1, 2: 0.5, 3: 0.45} if (bc > 0) else {1: 0.6, 2: 1, 3: 0.6}))
+			LobbyUI.text((("깨짐 " + L.tostring(bc) + "%") if (bc > 0) else "성공 100%"), 404, 1090, 152, "center", 0.85, ({1: 1, 2: 0.5, 3: 0.45} if (bc > 0) else {1: 0.6, 2: 1, 3: 0.6}))
 		if (not L.t(isEquippedSel)):
 			var can = canSynth(Account, selectedBagIndex)
-			LobbyUI.button(550, 1052, 74, 58, "합성", "green", can, 0.82)
-			LobbyUI.text(((L.tostring(synthCost(selItem)) + "G") if L.t(nextRarity(selItem.get("rarity"))) else "최고"), 550, 1112, 74, "center", 0.62, {1: 1, 2: 0.9, 3: 0.5})
-			LobbyUI.button(630, 1052, 72, 58, "판매", "red", true, 0.85)
-		if L.t(selItem.get("synth")):
-			LobbyUI.text("합성 +10%", 230, 1050, 90, "right", 0.7, {1: 1, 2: 0.85, 3: 0.4})
+			LobbyUI.button(550, 1044, 74, 46, "합성", "green", can, 0.82)
+			LobbyUI.text(((L.tostring(synthCost(selItem)) + "G") if L.t(nextRarity(selItem.get("rarity"))) else "최고"), 546, 1090, 82, "center", 0.85, {1: 1, 2: 0.9, 3: 0.5})
+			LobbyUI.button(630, 1044, 72, 46, "판매", "red", true, 0.85)
 	else:
 		LobbyUI.text("부적을 누르면 장착 · 강화 · 합성(같은 부적 3개) · 판매", 20, 1068, 680, "center", 0.88, {1: 0.85, 2: 0.85, 3: 0.95})
 	var now = LOV.timer_getTime()
@@ -987,17 +990,17 @@ func heroTabClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x
 	var hasSlotItem = ((Account.get("equipped").get(L.k(selectedSlotKey)) != null) if L.t(selectedSlotKey) else selectedSlotKey)
 	var hasBagItem = ((Account.get("inventory").get(L.k(selectedBagIndex)) != null) if L.t(selectedBagIndex) else selectedBagIndex)
 	if (L.t(hasSlotItem) or L.t(hasBagItem)):
-		if L.t(isInside(x, y, 324, 1052, 86, 58)):
+		if L.t(isInside(x, y, 324, 1044, 86, 46)):
 			if L.t(hasSlotItem):
 				unequipSlot(Account, selectedSlotKey)
 			else:
 				equipFromBag(Account, selectedBagIndex)
 			targetSlotKey = null
-		elif L.t(isInside(x, y, 416, 1052, 128, 58)):
+		elif L.t(isInside(x, y, 416, 1044, 128, 46)):
 			upgradeSelectedItem(Account)
-		elif (L.t(hasBagItem) and L.t(isInside(x, y, 550, 1052, 74, 58))):
+		elif (L.t(hasBagItem) and L.t(isInside(x, y, 550, 1044, 74, 46))):
 			synthSelected(Account)
-		elif (L.t(hasBagItem) and L.t(isInside(x, y, 630, 1052, 72, 58))):
+		elif (L.t(hasBagItem) and L.t(isInside(x, y, 630, 1044, 72, 46))):
 			sellSelectedBagItem(Account)
 
 func petImgs(_x1 = null, _x2 = null, _x3 = null):
@@ -1347,7 +1350,7 @@ func drawChestTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null)
 	LG.printf(("보유 승리 보상 상자: " + L.tostring(chests) + "개"), 36, 318, L.div(648, 1.25), "center", 0, 1.25, 1.25)
 	LG.setColor(0.84, 0.92, 0.98)
 	LG.printf("승리하면 상자 1개 · 열면 골드 + 영웅카드 + 유닛카드 2종 + 부적", 36, 356, 648, "center")
-	App.UI_drawButton(200, 396, 320, 62, ("상자 열기 (5가지 보상 획득!)" if (chests > 0) else "보유 상자 없음 (전투 승리 필요)"), {1: 0.94, 2: 0.68, 3: 0.12}, {1: 0.12, 2: 0.07, 3: 0.01}, (App.UI_isHovered(200, 396, 320, 62, true) if (chests > 0) else (chests > 0)), (chests <= 0), 14, 1.15)
+	App.UI_drawButton(200, 396, 320, 62, ("상자 열기 (5가지 보상 획득!)" if (chests > 0) else "상자 없음 (승리하면 획득)"), {1: 0.94, 2: 0.68, 3: 0.12}, {1: 0.12, 2: 0.07, 3: 0.01}, (App.UI_isHovered(200, 396, 320, 62, true) if (chests > 0) else (chests > 0)), (chests <= 0), 14, 1.15)
 	App.UI_drawPanel(18, 496, 684, 700, 18, {1: 0.07, 2: 0.1, 3: 0.16, 4: 0.95}, {1: 0.48, 2: 0.78, 3: 1.0, 4: 0.65}, 1.5)
 	LG.setColor(1.0, 0.92, 0.45)
 	LG.printf("획득 보상 내역 (1상자 · 총 5가지 보상)", 28, 514, L.div(664, 1.15), "center", 0, 1.15, 1.15)
@@ -1360,7 +1363,7 @@ func drawChestTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null)
 			LG.setColor(rw.get("color").get(1), rw.get("color").get(2), rw.get("color").get(3), 0.25)
 			LG.rectangle("fill", 44, (ry + 2), 168, 98, 12)
 			LG.setColor(rw.get("color").get(1), rw.get("color").get(2), rw.get("color").get(3))
-			LG.printf(rw.get("tag"), 50, (ry + 42), 156, "center")
+			LG.printf(rw.get("tag"), 50, (ry + (18 if L.t(L.sfind(rw.get("tag"), "\n", 1, true)[0]) else 34)), 156, "center")
 			LG.setColor(1, 1, 1)
 			LG.lprint(rw.get("title"), 230, (ry + 24), 0, 1.25, 1.25)
 			LG.setColor(0.8, 0.9, 0.98)
@@ -1415,13 +1418,13 @@ func draw_(Account = null, UI = null, Assets = null, PortraitW = null, PortraitH
 	if (toastTimer > 0):
 		var a = L.lmin(1, toastTimer)
 		LG.setColor(0.08, 0.06, 0.12, (0.92 * a))
-		LG.rectangle("fill", 40, 1040, 640, 56, 14)
+		LG.rectangle("fill", 40, 178, 640, 56, 14)
 		LG.setColor(1, 0.82, 0.35, (0.8 * a))
 		LG.setLineWidth(2)
-		LG.rectangle("line", 40, 1040, 640, 56, 14)
+		LG.rectangle("line", 40, 178, 640, 56, 14)
 		LG.setLineWidth(1)
 		var fh = LG.getFont().getHeight()
-		LobbyUI.text(toastMsg, 52, (1068 - L.div(fh, 2)), 616, "center", 1.0, {1: toastColor.get(1), 2: toastColor.get(2), 3: toastColor.get(3), 4: a})
+		LobbyUI.text(toastMsg, 52, (206 - L.div(fh, 2)), 616, "center", 1.0, {1: toastColor.get(1), 2: toastColor.get(2), 3: toastColor.get(3), 4: a})
 	LG.pop()
 
 func mousepressed(x = null, y = null, button = null, Account = null, _x1 = null, _x2 = null, _x3 = null):

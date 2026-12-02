@@ -84,6 +84,9 @@ func setToast(msg = null, col = null, sec = null, _x1 = null, _x2 = null, _x3 = 
 
 func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	if L.t(Account.get("metaSystemsInitialized")):
+		Account["pets"] = (Account.get("pets") if L.t(Account.get("pets")) else {})
+		Account["stats"] = (Account.get("stats") if L.t(Account.get("stats")) else {"wins": 0, "heroSkills": 0, "chestsOpened": 0, "shopBuys": 0, "equipUpgrades": 0, "petUpgrades": 0})
+		Account["claimedQuests"] = (Account.get("claimedQuests") if L.t(Account.get("claimedQuests")) else {})
 		return
 	Account["metaSystemsInitialized"] = true
 	Account["petFood"] = (Account.get("petFood") if L.t(Account.get("petFood")) else 6)

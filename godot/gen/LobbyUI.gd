@@ -69,7 +69,7 @@ func _lua_init() -> void:
 	toastT = 0
 	promptFor = ""
 	gaugeFx = 0
-	version = "v0.21.3"
+	version = "v0.21.4"
 	colorDirty = false
 	resetDirty = false
 	chestImg = null
@@ -89,7 +89,7 @@ func _lua_init() -> void:
 		L.tinsert(FACE_IDS, ("av" + L.tostring(i_2)))
 	TRIBE = {1: {"id": "Blue", "rgb": {1: 0.25, 2: 0.55, 3: 0.95}}, 2: {"id": "Red", "rgb": {1: 0.9, 2: 0.28, 3: 0.28}}, 3: {"id": "Yellow", "rgb": {1: 0.98, 2: 0.8, 3: 0.22}}, 4: {"id": "Purple", "rgb": {1: 0.66, 2: 0.38, 3: 0.92}}, 5: {"id": "Black", "rgb": {1: 0.3, 2: 0.32, 3: 0.38}}}
 	CODES = {"REALM2026": {"gold": 500, "gems": 10, "label": "500 골드 · 보석 10개"}, "BLITZ": {"gold": 300, "gems": 0, "label": "300 골드"}}
-	NEWS = {1: "v0.21.3", 2: "· 상자 · 부적 소환 · 펫 알 · 보석 상자 여는 연출", 3: "· 영웅 출전 버튼을 스킬 줄 오른쪽으로 · 처음 설치하면 튜토리얼", 4: "", 5: "v0.21.2", 6: "· 설정 화면 새 디자인 · 인트로 도움말(?) 버튼", 7: "· 튜토리얼은 처음 한 번만 자동 · 강아지 형제 새 움직임", 8: "· 영웅은 전투 2분 뒤 출전 가능 · 스킬 쓸 때 진동", 9: "", 10: "v0.21.1", 11: "· 부적 가방: 한 화면에 5개 · 큰 부적 그림", 12: "", 13: "v0.21.0", 14: "· 새 펫: 강아지 형제 나홍준·나승준", 15: "· 튜토리얼: 쉬운 첫 판 · 시스템 안내 · 전투 꿀팁 · 다시 보기", 16: "· 글씨 크게 · 추천 카드 강조", 17: "", 18: "v0.20.3", 19: "· 시작 로딩 영상 (8초) · 처음 하는 분을 위한 튜토리얼", 20: "", 21: "v0.20.2", 22: "· 부적 합성 (같은 부적 3개 → 한 등급 위) · +5부터 강화 실패", 23: "· 마법·스킬 속성 효과 (불 · 얼음 · 바람 · 번개)", 24: "· 생산 속도 카드 +30% / +60% · 새 전투 버튼 · 건물 배치", 25: "", 26: "v0.20.1", 27: "· 적군이 더 강해졌어요 (체력 · 공격 · 골드 · 본성)", 28: "", 29: "v0.20.0", 30: "· 펫이 전장에 함께 (역할별 동행 · 10단계 빛기둥 출격)", 31: "· 건물을 모두 지으면 [영웅 등장] 버튼 · 더 똑똑한 유닛", 32: "· 부적 30종 · 5등급 · 유닛 스킬 10개 (최대 Lv20)", 33: "· 새 효과음 · 승리/패배 음악", 34: "", 35: "v0.19.0", 36: "· 새 맵 10개: 산 · 바다 · 묘지 · 유적 · 설산 · 유황 · 신전", 37: "· 어려운 맵 3개 (협곡 · 유황 지옥 · 망자의 신전)", 38: "", 39: "v0.18.0", 40: "· 펫 5종 (10단계에 전투 참여) · 영웅 화면 새 능력치판", 41: "· 장비 → 부적 3칸 · 캐슬 화살 공격 · 유닛별 스킬 카드", 42: "· 유닛 해금 레벨 · 병영이 있어야 다른 건물 생산", 43: "", 44: "v0.17.0", 45: "· 새 글꼴 (메이플스토리) · 선명한 글씨", 46: "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시", 47: "· 상점 · 영웅 · 퀘스트 · 랭킹 화면 새 디자인", 48: "· 생산 표시 건물 안으로 · 유닛·건물 크기 조정", 49: "", 50: "v0.15.0", 51: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 52: "· 배경음악 (로비 · 매칭 · 전투)", 53: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 54: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 55: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 56: "", 57: "v0.13.0", 58: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 59: "· 승리 포인트 보상 게이지 · 새 결과 화면", 60: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 61: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 62: "", 63: "v0.12.0", 64: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
+	NEWS = {1: "v0.21.4", 2: "· 전체 점검: 글씨 겹침 · 정렬 · 버그 수정", 3: "· 항복은 패배 처리 · 뒤로 가기 버튼 지원", 4: "", 5: "v0.21.3", 6: "· 상자 · 부적 소환 · 펫 알 · 보석 상자 여는 연출", 7: "· 영웅 출전 버튼을 스킬 줄 오른쪽으로 · 처음 설치하면 튜토리얼", 8: "", 9: "v0.21.2", 10: "· 설정 화면 새 디자인 · 인트로 도움말(?) 버튼", 11: "· 튜토리얼은 처음 한 번만 자동 · 강아지 형제 새 움직임", 12: "· 영웅은 전투 2분 뒤 출전 가능 · 스킬 쓸 때 진동", 13: "", 14: "v0.21.1", 15: "· 부적 가방: 한 화면에 5개 · 큰 부적 그림", 16: "", 17: "v0.21.0", 18: "· 새 펫: 강아지 형제 나홍준·나승준", 19: "· 튜토리얼: 쉬운 첫 판 · 시스템 안내 · 전투 꿀팁 · 다시 보기", 20: "· 글씨 크게 · 추천 카드 강조", 21: "", 22: "v0.20.3", 23: "· 시작 로딩 영상 (8초) · 처음 하는 분을 위한 튜토리얼", 24: "", 25: "v0.20.2", 26: "· 부적 합성 (같은 부적 3개 → 한 등급 위) · +5부터 강화 실패", 27: "· 마법·스킬 속성 효과 (불 · 얼음 · 바람 · 번개)", 28: "· 생산 속도 카드 +30% / +60% · 새 전투 버튼 · 건물 배치", 29: "", 30: "v0.20.1", 31: "· 적군이 더 강해졌어요 (체력 · 공격 · 골드 · 본성)", 32: "", 33: "v0.20.0", 34: "· 펫이 전장에 함께 (역할별 동행 · 10단계 빛기둥 출격)", 35: "· 건물을 모두 지으면 [영웅 등장] 버튼 · 더 똑똑한 유닛", 36: "· 부적 30종 · 5등급 · 유닛 스킬 10개 (최대 Lv20)", 37: "· 새 효과음 · 승리/패배 음악", 38: "", 39: "v0.19.0", 40: "· 새 맵 10개: 산 · 바다 · 묘지 · 유적 · 설산 · 유황 · 신전", 41: "· 어려운 맵 3개 (협곡 · 유황 지옥 · 망자의 신전)", 42: "", 43: "v0.18.0", 44: "· 펫 5종 (10단계에 전투 참여) · 영웅 화면 새 능력치판", 45: "· 장비 → 부적 3칸 · 캐슬 화살 공격 · 유닛별 스킬 카드", 46: "· 유닛 해금 레벨 · 병영이 있어야 다른 건물 생산", 47: "", 48: "v0.17.0", 49: "· 새 글꼴 (메이플스토리) · 선명한 글씨", 50: "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시", 51: "· 상점 · 영웅 · 퀘스트 · 랭킹 화면 새 디자인", 52: "· 생산 표시 건물 안으로 · 유닛·건물 크기 조정", 53: "", 54: "v0.15.0", 55: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 56: "· 배경음악 (로비 · 매칭 · 전투)", 57: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 58: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 59: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 60: "", 61: "v0.13.0", 62: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 63: "· 승리 포인트 보상 게이지 · 새 결과 화면", 64: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 65: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 66: "", 67: "v0.12.0", 68: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
 	SPLASH_VIDEO_LEN = 8.0
 	splashT = SPLASH_VIDEO_LEN
 	splashEnd = null
@@ -100,7 +100,7 @@ func _lua_init() -> void:
 	NAV = {1: {"id": "shop", "label": "상점"}, 2: {"id": "army", "label": "군대"}, 3: {"id": "hero", "label": "영웅"}, 4: {"id": "quest", "label": "퀘스트"}, 5: {"id": "ranking", "label": "랭킹"}}
 	PP = {"x": 40, "y": 150, "w": 640, "h": 980}
 	SET_TRACK_X = 170
-	SET_TRACK_W = 360
+	SET_TRACK_W = 330
 	SET_BTNS = {1: {"id": "tutorial", "label": "튜토리얼 다시 보기"}, 2: {"id": "terms", "label": "이용약관"}, 3: {"id": "privacy", "label": "개인정보 처리방침"}, 4: {"id": "news", "label": "새로운 소식"}, 5: {"id": "code", "label": "코드 교환"}, 6: {"id": "logout", "label": "로그아웃"}}
 	RES_CLAIM = {"x": 470, "y": 560, "w": 340, "h": 84}
 	RES_CONT = {"x": 520, "y": 560, "w": 240, "h": 70}
@@ -379,15 +379,22 @@ func drawProfileCard(Account = null, x = null, y = null, w = null, h = null, hov
 		var tx = (x + (w * 0.355))
 		var tw = (w * 0.5)
 		LG.setColor(0.28, 0.16, 0.06)
-		LG.printf(Account.get("nickname"), tx, (y + (h * 0.31)), L.div(tw, 1.3), "left", 0, 1.3, 1.3)
+		var pf = LG.getFont()
+		var nks = L.lmin(1.3, L.div(tw, L.lmax(1, pf.getWidth(Account.get("nickname")))))
+		LG.lprint(Account.get("nickname"), tx, ((y + (h * 0.31)) + ((1.3 - nks) * 12)), 0, nks, nks)
 		var ry = (y + (h * 0.5))
 		LG.setColor((tt.get("col").get(1) * 0.55), (tt.get("col").get(2) * 0.55), (tt.get("col").get(3) * 0.55))
-		LG.printf(tt.get("name"), tx, ry, 80, "left")
+		var tts = L.lmin(1, L.div(74, L.lmax(1, pf.getWidth(tt.get("name")))))
+		LG.lprint(tt.get("name"), tx, (ry + ((1 - tts) * 14)), 0, tts, tts)
 		LG.setColor(0.45, 0.28, 0.04)
-		LG.printf(("★Lv." + L.tostring((Account.get("level") if L.t(Account.get("level")) else 1))), (tx + 76), ry, 90, "left")
+		var lvTxt = ("★Lv." + L.tostring((Account.get("level") if L.t(Account.get("level")) else 1)))
+		var lvs = L.lmin(1, L.div(78, L.lmax(1, pf.getWidth(lvTxt))))
+		LG.lprint(lvTxt, (tx + 78), (ry + ((1 - lvs) * 14)), 0, lvs, lvs)
 		icon("medal", (tx + 158), (ry - 4), 24)
 		LG.setColor(0.36, 0.22, 0.08)
-		LG.printf(L.tostring((Account.get("vp") if L.t(Account.get("vp")) else 0)), (tx + 184), ry, 70, "left")
+		var vpTxt = L.tostring((Account.get("vp") if L.t(Account.get("vp")) else 0))
+		var vps = L.lmin(1, L.div(62, L.lmax(1, pf.getWidth(vpTxt))))
+		LG.lprint(vpTxt, (tx + 184), (ry + ((1 - vps) * 14)), 0, vps, vps)
 		return
 	App.UI_drawPanel(x, y, w, h, 16, {1: 0.08, 2: 0.12, 3: 0.19, 4: 0.96}, ({1: 1.0, 2: 0.95, 3: 0.55, 4: 1.0} if L.t(hov) else {1: 0.95, 2: 0.78, 3: 0.28, 4: 0.9}), (2.5 if L.t(hov) else 2))
 	drawAvatar(Account.get("skinId"), Account.get("playerColor"), (x + 14), (y + 12), (h - 24))
@@ -659,7 +666,8 @@ func drawPlayerTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = null)
 	drawAvatar(Account.get("skinId"), Account.get("playerColor"), x, y, 150)
 	editBtn((x + 118), (y + 118))
 	LG.setColor(1, 1, 1)
-	LG.lprint(Account.get("nickname"), (x + 180), (y + 6), 0, 1.6, 1.6)
+	var pns = L.lmin(1.6, L.div(326, L.lmax(1, LG.getFont().getWidth(Account.get("nickname")))))
+	LG.lprint(Account.get("nickname"), (x + 180), ((y + 6) + ((1.6 - pns) * 14)), 0, pns, pns)
 	editBtn((x + 520), (y + 4))
 	LG.setColor(0.7, 0.8, 0.95)
 	LG.lprint(("ID " + L.tostring(L.ssub((Account.get("uuid") if L.t(Account.get("uuid")) else ""), 1, 8))), (x + 182), (y + 50))
@@ -763,27 +771,27 @@ func slider(P = null, y = null, v = null, label = null, _x1 = null, _x2 = null, 
 	LG.circle("fill", kx, (y + 8), 14)
 	LG.setColor(1, 1, 1, 0.55)
 	LG.circle("fill", (kx - 4), (y + 3), 5)
-	text((L.tostring(L.floor_(((v * 100) + 0.5))) + "%"), ((tx + tw) + 14), (y - 6), 70, "left", 0.95, {1: 1, 2: 1, 3: 1})
+	text((L.tostring(L.floor_(((v * 100) + 0.5))) + "%"), ((tx + tw) + 24), (y - 6), 70, "left", 0.95, {1: 1, 2: 1, 3: 1})
 
 func setBtnRect(i = null, _x1 = null, _x2 = null, _x3 = null):
 	var P = PP
-	return [((P.get("x") + 20) + (L.mod((i - 1), 2) * 306)), ((P.get("y") + 476) + (L.floor_(L.div((i - 1), 2)) * 78)), 294, 64]
+	return [((P.get("x") + 20) + (L.mod((i - 1), 2) * 306)), ((P.get("y") + 482) + (L.floor_(L.div((i - 1), 2)) * 76)), 294, 62]
 
 func setTribeRect(P = null, i = null, _x1 = null, _x2 = null, _x3 = null):
-	return [((P.get("x") + SET_TRACK_X) + ((i - 1) * 84)), (P.get("y") + 366), 64, 64]
+	return [((P.get("x") + SET_TRACK_X) + ((i - 1) * 84)), (P.get("y") + 380), 60, 60]
 
 func drawSettingsTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = null):
 	var P = PP
-	panel((P.get("x") + 20), (P.get("y") + 116), (P.get("w") - 40), 210, "dark")
-	text("소리", (P.get("x") + 48), (P.get("y") + 136), 200, "left", 1.1, {1: 1, 2: 0.85, 3: 0.4})
+	panel((P.get("x") + 20), (P.get("y") + 108), (P.get("w") - 40), 240, "dark")
+	text("소리", (P.get("x") + 62), (P.get("y") + 134), 200, "left", 1.1, {1: 1, 2: 0.85, 3: 0.4})
 	slider(P, (P.get("y") + 186), (Account.get("sfxVol") if L.t(Account.get("sfxVol")) else 1), "효과음")
 	slider(P, (P.get("y") + 242), (Account.get("musicVol") if L.t(Account.get("musicVol")) else 0.7), "음악")
-	text("진동", (P.get("x") + 44), (P.get("y") + 284), 120, "left", 1.05, {1: 1, 2: 0.92, 3: 0.7})
+	text("진동", (P.get("x") + 44), (P.get("y") + 286), 120, "left", 1.05, {1: 1, 2: 0.92, 3: 0.7})
 	var vOn = (Account.get("vibrateOn") != false)
-	button((P.get("x") + SET_TRACK_X), (P.get("y") + 270), 170, 50, ("켜짐" if L.t(vOn) else "꺼짐"), ("gold" if L.t(vOn) else "gray"), true, 1.0)
-	text("스킬 쓸 때 휴대폰 진동", ((P.get("x") + SET_TRACK_X) + 186), (P.get("y") + 284), 250, "left", 0.85, {1: 0.9, 2: 0.85, 3: 0.75})
-	panel((P.get("x") + 20), (P.get("y") + 340), (P.get("w") - 40), 120, "dark")
-	text("종족 색", (P.get("x") + 44), (P.get("y") + 382), 120, "left", 1.05, {1: 1, 2: 0.92, 3: 0.7})
+	button((P.get("x") + SET_TRACK_X), (P.get("y") + 276), 170, 46, ("켜짐" if L.t(vOn) else "꺼짐"), ("green" if L.t(vOn) else "gray"), true, 1.0)
+	text("스킬 쓸 때 휴대폰 진동", ((P.get("x") + SET_TRACK_X) + 186), (P.get("y") + 286), 250, "left", 0.85, {1: 0.9, 2: 0.85, 3: 0.75})
+	panel((P.get("x") + 20), (P.get("y") + 354), (P.get("w") - 40), 112, "dark")
+	text("종족 색", (P.get("x") + 44), (P.get("y") + 392), 120, "left", 1.05, {1: 1, 2: 0.92, 3: 0.7})
 	var t = LOV.timer_getTime()
 	for i in L.ipairs(TRIBE):
 		var tr = TRIBE[i]
@@ -805,7 +813,7 @@ func drawSettingsTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = nul
 		LG.setColor(1, 1, 1, 0.35)
 		LG.circle("fill", ((cx + L.div(cw, 2)) - 9), ((cy + L.div(ch, 2)) - 10), 8)
 		if L.t(on):
-			icon("check", (cx + 14), (cy + 12), 38)
+			icon("check", (cx + 12), (cy + 11), 36)
 	for i_2 in L.ipairs(SET_BTNS):
 		var b = SET_BTNS[i_2]
 		var __m_2 = setBtnRect(i_2)
@@ -834,10 +842,15 @@ func drawSettingsTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = nul
 		App.UI_drawPanel((P.get("x") + 40), (P.get("y") + 200), (P.get("w") - 80), 560, 16, {1: 0.06, 2: 0.08, 3: 0.14, 4: 0.99}, {1: 0.95, 2: 0.78, 3: 0.28, 4: 1}, 2)
 		LG.setColor(1, 0.9, 0.55)
 		LG.printf("새로운 소식", (P.get("x") + 40), (P.get("y") + 222), (P.get("w") - 80), "center", 0, 1.0, 1.0)
+		var nf = LG.getFont()
 		for i_3 in L.ipairs(NEWS):
 			var ln = NEWS[i_3]
-			LG.setColor((1 if (i_3 == 1) else 0.88), (0.85 if (i_3 == 1) else 0.92), (0.4 if (i_3 == 1) else 1))
-			LG.lprint(ln, (P.get("x") + 70), ((P.get("y") + 262) + ((i_3 - 1) * 40)))
+			if (i_3 > 12):
+				break
+			var isVer = (L.ssub(ln, 1, 1) == "v")
+			LG.setColor((1 if L.t(isVer) else 0.88), (0.85 if L.t(isVer) else 0.92), (0.4 if L.t(isVer) else 1))
+			var ns = L.lmin(0.9, L.div((P.get("w") - 130), L.lmax(1, nf.getWidth(ln))))
+			LG.lprint(ln, (P.get("x") + 64), ((P.get("y") + 266) + ((i_3 - 1) * 36)), 0, ns, ns)
 		LG.setColor(0.7, 0.75, 0.85)
 		LG.printf("아무 곳이나 눌러 닫기", (P.get("x") + 40), (P.get("y") + 720), (P.get("w") - 80), "center")
 
@@ -866,7 +879,7 @@ func drawProfilePopup(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		LG.setColor(0, 0, 0, 0.5)
 		LG.rectangle("fill", P.get("x"), P.get("y"), P.get("w"), P.get("h"), 20)
 		LG.setColor(1, 1, 1)
-		LG.printf(("닉네임을 입력하세요 (2~12자)" if (promptFor == "nick") else "쿠폰 코드를 입력하세요"), P.get("x"), ((P.get("y") + L.div(P.get("h"), 2)) - 160), P.get("w"), "center")
+		LG.printf(("닉네임을 입력하세요 (2~12자)" if (promptFor == "nick") else "쿠폰 코드를 입력하세요"), P.get("x"), (P.get("y") + 170), P.get("w"), "center")
 
 func applyColor(Account = null, color = null, _x1 = null, _x2 = null, _x3 = null):
 	Account["playerColor"] = color
@@ -992,7 +1005,7 @@ func profileClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x
 				SFX.volume = (0.55 * Account.get("sfxVol"))
 				SFX.play("click")
 			return true
-	if L.t(inside(x, y, (P.get("x") + SET_TRACK_X), (P.get("y") + 270), 170, 50)):
+	if L.t(inside(x, y, (P.get("x") + SET_TRACK_X), (P.get("y") + 276), 170, 46)):
 		Account["vibrateOn"] = (Account.get("vibrateOn") == false)
 		SFX.play("click")
 		if L.t(Account.get("vibrateOn")):
@@ -1063,7 +1076,7 @@ func update_(dt = null, Account = null, _x1 = null, _x2 = null, _x3 = null):
 			if (st == 1):
 				var s = LOV.system_textPromptResult()
 				if (what == "nick"):
-					var n = L.length(s)
+					var n = LOV.system_charLen(s)
 					if ((n < 2) or (n > 12)):
 						toast("닉네임은 2~12자여야 합니다")
 					else:
@@ -1202,7 +1215,7 @@ func drawResult(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.printf(("승리" if L.t(win) else "패배"), 0, 70, L.div(W, sc), "center", 0, sc, sc)
 	if (R.get("opp") != ""):
 		LG.setColor(0.9, 0.9, 1, 0.8)
-		LG.printf(("VS " + L.tostring(R.get("opp"))), 0, ((70 + (LG.getFont().getHeight() * 3.4)) + 2), L.div(W, 1.1), "center", 0, 1.1, 1.1)
+		LG.printf(("VS " + L.tostring(R.get("opp"))), 30, 196, L.div(600, 1.0), "center", 0, 1.0, 1.0)
 	var cx = 330
 	var cy = 300
 	laurel(cx, cy, 70, ({1: 0.95, 2: 0.78, 3: 0.25} if L.t(win) else {1: 0.6, 2: 0.55, 3: 0.5}))

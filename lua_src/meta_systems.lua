@@ -5,6 +5,7 @@
 local HeroRoster = require("hero_roster")
 local LobbyUI = require("lobby_ui")
 local SFX = require("sfx")
+local petThumb   -- v0.21.4 아래(여는 연출)에서 정의 · 구매 처리에서 먼저 씀
 local MetaSys = {}
 
 MetaSys.activeScreen = nil -- nil | "shop" | "ranking" | "quest" | "pet"
@@ -114,7 +115,13 @@ local function setToast(msg, col, sec)
 end
 
 function MetaSys.init(Account)
-    if Account.metaSystemsInitialized then return end
+    -- v0.21.4 빠진 칸 채우기는 항상 (예전 저장에 칸이 없으면 매 프레임 오류가 났음)
+    if Account.metaSystemsInitialized then
+        Account.pets = Account.pets or {}
+        Account.stats = Account.stats or { wins = 0, heroSkills = 0, chestsOpened = 0, shopBuys = 0, equipUpgrades = 0, petUpgrades = 0 }
+        Account.claimedQuests = Account.claimedQuests or {}
+        return
+    end
     Account.metaSystemsInitialized = true
 
     -- 펫 데이터 초기화 (초기 동행 펫 1마리 지급 + 먹이 지급)
@@ -864,7 +871,7 @@ end
 function MetaSys.revealActive() return MetaSys.reveal ~= nil end
 
 local revealPetThumbs = {}
-local function petThumb(id)
+petThumb = function(id)
     if revealPetThumbs[id] == nil then
         revealPetThumbs[id] = revealImg("art/pets/" .. id .. "_thumb.png") or false
     end

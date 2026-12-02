@@ -301,6 +301,11 @@ func system_getOS():
 		_: return "Linux"
 
 
+# v0.21.4 글자 수 (Lua의 #s는 바이트 수라 한글이 3으로 세어짐)
+func system_charLen(s) -> int:
+	return str(s).length()
+
+
 # v0.21.2 휴대폰 진동 (Android · 웹(안드로이드 크롬). 아이폰 사파리는 웹 진동을 지원하지 않음)
 func system_vibrate(sec = 0.05) -> void:
 	var ms := int(max(10.0, float(sec) * 1000.0))

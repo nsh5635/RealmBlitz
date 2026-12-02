@@ -32,7 +32,7 @@ local AI_FLANKER = { Horseman = true, Berserker = true, Griffin = true, SkyKnigh
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.21.3"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.21.4"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -410,7 +410,7 @@ function UI.drawButton(x, y, w, h, label, bg, textCol, hovered, disabled, r, tex
         Skin.nine(sheet, x, y + dy, w, h, math.min(0.5, h / 120))
         local tc = disabled and { 0.85, 0.85, 0.88, 0.9 } or (textCol or { 1, 1, 1, 1 })
         if kind == "paper" then tc = disabled and { 0.35, 0.3, 0.25, 0.9 } or { 0.20, 0.12, 0.04, 1 } end
-        local ty = y + dy + (h - 16 * sc) / 2 - 3
+        local ty = y + dy + (h - love.graphics.getFont():getHeight() * sc) / 2 - 1   -- v0.21.4 실제 글꼴 높이로 가운데
         if kind ~= "paper" then
             love.graphics.setColor(0, 0, 0, 0.45)
             love.graphics.printf(label, x + 5, ty + 1, (w - 8) / sc, "center", 0, sc, sc)
@@ -1286,7 +1286,7 @@ local function resetGame(targetPhase)
     -- 맵 난이도 보정
     -- (맵 난이도 보정은 강한 상대와의 경기에만 적용)
     -- v0.21 튜토리얼을 아직 안 끝냈으면 아주 쉬운 판 (적 약하게 · 쉬운 맵 보정 없음)
-    World.tutorialMatch = not Account.tutDone
+    World.tutorialMatch = not Account.tutMatchDone   -- v0.21.4 쉬운 첫 판은 계정당 한 번만 (다시 보기 · 건너뛰기와 무관)
     if World.tutorialMatch and World.opponent then World.opponent.strong = false end
     local mi = (World.opponent and not World.opponent.strong) and {} or (World.mapInfo or {})
     World.hbCache = nil
@@ -1337,6 +1337,7 @@ local function beginMatchEnd(winningTeam)
     DevMenu.activeSubView = nil
     World.winner = winningTeam
     World.gamePhase = "dying"
+    if World.tutorialMatch then Account.tutMatchDone = true end   -- v0.21.4 쉬운 첫 판은 한 번만
     UI.surrenderConfirmOpen = false
     UI.choiceModalOpen = false
     UI.elementModalOpen = false
@@ -1456,7 +1457,7 @@ local function generateThreeChoices(team, gold)
         if math.random(1, 100) <= 30 then
             pushChoice(card("prod_boost_30", "생산 속도 +30%", "모든 건물 유닛 생산 속도 +30%\n(현재 +" .. st.prodBoost .. "%)", { 0.45, 0.85, 1.0 }, 3, "tower"))
         end
-        if math.random(1, 100) <= 20 then
+        if st.prodBoost + 60 <= PROD_BOOST_MAX and math.random(1, 100) <= 20 then
             pushChoice(card("prod_boost_60", "생산 속도 +60%", "모든 건물 유닛 생산 속도 +60%\n(현재 +" .. st.prodBoost .. "%)", { 1.0, 0.75, 0.25 }, 4, "tower"))
         end
     end
@@ -2753,10 +2754,14 @@ function love.load()
         Account.tutStep = 1
         Account.tutSeen = false
     elseif Account.tutSeen and not Account.tutDone then
-        Account.tutDone = true
+        -- v0.21.4 첫 판을 끝내기 전에 껐으면 처음부터 다시, 첫 판 뒤에 껐으면 끝난 것으로
+        if Account.tutMatchDone then Account.tutDone = true else Account.tutStep = 1 end
     end
     Account.maxStage = math.max(Account.maxStage or 1, Account.stage or 1)
     if Account.nextItemUid then HeroInv.nextItemUid = math.max(HeroInv.nextItemUid, Account.nextItemUid) end
+    for _, it in ipairs(Account.inventory or {}) do   -- v0.21.4 저장된 부적 번호보다 항상 크게 (번호 겹침 방지)
+        if it.uid and it.uid > HeroInv.nextItemUid then HeroInv.nextItemUid = it.uid end
+    end
     HeroInv.init(Account)
     MetaSys.init(Account)
     MetaSys.checkDailyReset(Account)
@@ -2793,6 +2798,36 @@ function love.textinput(t)
 end
 
 function love.keypressed(key)
+    -- v0.21.4 안드로이드 뒤로 가기 버튼: 열린 창 닫기 → 전투 중엔 일시정지 → 로비 첫 화면에서 두 번 누르면 종료
+    if key == "back" then
+        if World.gamePhase == "title" then
+            if MetaSys.reveal then MetaSys.revealClick(Account)
+            elseif LobbyUI.isOpen() then LobbyUI.popup = nil
+            elseif UI.matching then if not UI.matching.found then UI.matching = nil end
+            elseif MetaSys.isOpen() then MetaSys.close()
+            elseif HeroInv.isOpen() then HeroInv.closeScreen()
+            elseif ArmyUI.isOpen() then ArmyUI.open = false
+            else
+                local nowB = love.timer.getTime()
+                if UI.backQuitT and nowB - UI.backQuitT < 2.5 then
+                    SaveSystem.save(Account)
+                    love.event.quit()
+                else
+                    UI.backQuitT = nowB
+                    LobbyUI.toast("한 번 더 누르면 게임을 끝내요")
+                end
+            end
+        elseif World.gamePhase == "gameover" or World.gamePhase == "dying" then
+            -- 결과 화면에서는 화면의 버튼으로만 진행
+        elseif UI.surrenderConfirmOpen then UI.surrenderConfirmOpen = false
+        elseif UI.choiceModalOpen or UI.elementModalOpen or UI.elementSkillModalOpen then
+            UI.choiceModalOpen = false; UI.elementModalOpen = false; UI.elementSkillModalOpen = false
+            UI.currentChoices = {}
+        else
+            World.paused = not World.paused
+        end
+        return
+    end
     if DevEditor.active then
         if DevEditor.saveModalOpen then
             if key == "backspace" then
@@ -2819,6 +2854,10 @@ function love.keypressed(key)
     end
 
     if World.gamePhase == "title" then
+        if MetaSys.reveal then   -- v0.21.4 여는 연출 중 키 입력은 연출만 넘김
+            if key == "escape" or key == "return" or key == "space" then MetaSys.revealClick(Account) end
+            return
+        end
         if MetaSys.isOpen() then
             MetaSys.keypressed(key)
             return
@@ -3154,7 +3193,7 @@ local function isInsideRect(px, py, rx, ry, rw, rh)
 end
 
 local function getSurrenderChoiceRects()
-    local boxW, boxH = 420, 210
+    local boxW, boxH = 420, 250
     local bx = (World.winW - boxW) / 2
     local by = (World.winH - boxH) / 2
     local btnW, btnH, gap = 165, 50, 24
@@ -3497,7 +3536,11 @@ function love.mousepressed(x, y, button)
     if UI.surrenderConfirmOpen then
         local _, _, _, _, yesX, yesY, yesW, yesH, noX, noY, noW, noH = getSurrenderChoiceRects()
         if isInsideRect(x, y, yesX, yesY, yesW, yesH) then
-            resetGame("title")
+            -- v0.21.4 항복은 패배로 처리 (예전엔 기록 없이 로비로 돌아가 점수가 안 깎였음)
+            UI.surrenderConfirmOpen = false
+            UI.pauseOpen = false
+            World.paused = false
+            beginMatchEnd("RED")
             return
         elseif isInsideRect(x, y, noX, noY, noW, noH) then
             UI.surrenderConfirmOpen = false
@@ -4294,10 +4337,10 @@ Tut.STEPS = {
       done = function() return UI.choiceModalOpen end },
     { scene = "battle", kind = "act", text = "카드 1장을 고르세요.\n먼저 [병영]이 있어야 병사가 나와요.", rect = nil, top = true,
       done = function() return (not UI.choiceModalOpen) and countBuildings("blue") >= 1 end },
-    { scene = "battle", kind = "tap", text = "건물이 병사를 만들어 자동으로 싸워요.\n전투 2분이 지나거나 건물 5칸을 모두 지으면\n[영웅 출전] 버튼이 켜져요!" },
+    { scene = "battle", kind = "tap", text = "건물이 병사를 만들어 자동으로 싸워요.\n골드가 모이면 [건설]을 계속 눌러 건물과 병사를 늘리세요!\n전투 2분이 지나면 [영웅 출전] 버튼이 켜져요." },
     { scene = "battle", kind = "tap", text = "아래 스킬 버튼으로 광역 마법 · 영웅의 돌격 · 메테오를 써요.\n누른 뒤 전장을 누르면 그 자리에 떨어져요.",
       rect = tutSkillRect },
-    { scene = "battle", kind = "tap", text = "적의 성을 무너뜨리면 승리!\n행운을 빌어요, 영주님!" },
+    { scene = "battle", kind = "tap", text = "적의 성을 무너뜨리면 승리!\n5분 안에 못 끝내면 병사가 남은 쪽이 이겨요.\n어려우면 왼쪽 위 [자동전투]를 켜 보세요." },
     -- ── 첫 판이 끝난 뒤: 게임 시스템 안내 ──
     { scene = "lobby", kind = "tap", title = "첫 전투 수고했어요!", text = "이제 군대를 키우는 방법을 하나씩 알려 드릴게요.\n(오른쪽 위 [건너뛰기]로 언제든 끝낼 수 있어요)" },
     { scene = "lobby", kind = "tap", title = "군대 · 유닛 강화", rect = function() return tutNavRect(2) end,
@@ -4357,6 +4400,7 @@ function Tut.freeze()
 end
 local TUT_SKIP = { w = 170, h = 56 }
 local function tutSkipRect(W)
+    if W <= 720 then return W - TUT_SKIP.w - 112, 92 end   -- v0.21.4 로비: 설정(톱니) 버튼을 가리지 않게 왼쪽으로
     return W - TUT_SKIP.w - 16, 92
 end
 -- 눌림 처리 (가상 좌표). true면 이 눌림은 튜토리얼이 씀
@@ -4562,7 +4606,7 @@ function love.update(rawDt)
     -- v0.13 스킬 덱 재사용 대기 · 자동 전투 시 자동 시전
     for k, v in pairs(World.deckCd or {}) do World.deckCd[k] = math.max(0, v - dt) end
     if World.skillTip then World.skillTip.t = World.skillTip.t - rawDt; if World.skillTip.t <= 0 then World.skillTip = nil end end
-    if UI.autoBattle and World.gamePhase == "battle" then
+    if UI.autoBattle and (World.gamePhase == "battle" or World.gamePhase == "prep") then   -- v0.21.4 5분 동안도 자동 시전
         World.autoSkillT = (World.autoSkillT or 0) - dt
         if World.autoSkillT <= 0 then
             World.autoSkillT = 1.5
@@ -5644,7 +5688,10 @@ local function drawBuildingHpBar(x, y, hp, maxHp)
     local ratio = math.max(0, hp / maxHp)
     love.graphics.setColor(0, 0, 0, 0.75); love.graphics.rectangle("fill", x - 26, y - 38, 52, 7, 2)
     love.graphics.setColor(0.3, 0.95, 0.45); love.graphics.rectangle("fill", x - 25, y - 37, 50 * ratio, 5, 2)
-    love.graphics.setColor(1, 1, 1); love.graphics.printf(math.ceil(hp), x - 28, y - 52, 56, "center")
+    -- v0.21.4 숫자를 막대 위로 (막대와 겹치지 않게 · 1000 이상도 한 줄)
+    local hs = tostring(math.ceil(hp))
+    love.graphics.setColor(0, 0, 0, 0.8); love.graphics.printf(hs, x - 59, y - 63, 120 / 0.75, "center", 0, 0.75, 0.75)
+    love.graphics.setColor(1, 1, 1); love.graphics.printf(hs, x - 60, y - 64, 120 / 0.75, "center", 0, 0.75, 0.75)
 end
 
 local function drawMiniProdBar(x, y, label, timer, interval, fillCol, textCol)
@@ -6582,7 +6629,7 @@ local function drawSurrenderConfirmModal()
     love.graphics.setColor(1.0, 0.90, 0.50)
     love.graphics.printf("항복하시겠습니까?", bx, by + 22, boxW / 1.2, "center", 0, 1.2, 1.2)
     love.graphics.setColor(0.85, 0.89, 0.96)
-    love.graphics.printf("항복 시 현재 전투를 종료하고 인트로로 돌아갑니다.", bx + 16, by + 78, boxW - 32, "center")
+    love.graphics.printf("항복하면 이 전투는 패배로 기록돼요.", bx + 16, by + 78, boxW - 32, "center")
 
     UI.drawButton(yesX, yesY, yesW, yesH, "항복한다", { 0.78, 0.20, 0.22 }, { 1, 1, 1 }, UI.isHovered(yesX, yesY, yesW, yesH, false), false, 10)
     UI.drawButton(noX, noY, noW, noH, "계속 싸운다", { 0.22, 0.28, 0.38 }, { 0.95, 0.97, 1.0 }, UI.isHovered(noX, noY, noW, noH, false), false, 10)
@@ -7701,7 +7748,9 @@ drawBattleScreen = function()
         love.graphics.print(tostring(World.petVis.lv), px + ps - 14, py + ps - 11, 0, 0.6, 0.6)
     end
     love.graphics.setColor(1, 1, 1)
-    love.graphics.print(Account.nickname or "나", 84, 5)
+    local myNm = Account.nickname or "나"
+    local myNs = math.min(1, 236 / math.max(1, love.graphics.getFont():getWidth(myNm)))   -- v0.21.4 긴 닉네임은 줄여서
+    love.graphics.print(myNm, 84, 5 + (1 - myNs) * 14, 0, myNs, myNs)
     LobbyUI.icon("medal", 330, 3, 22)
     love.graphics.setColor(1, 0.92, 0.6)
     love.graphics.print(tostring(Account.vp or 0), 356, 5)
@@ -7715,7 +7764,10 @@ drawBattleScreen = function()
     LobbyUI.drawAvatar(opp and opp.skin or "king", teamColor("red"), W - 74, 7, 64, hudR)
     local oName = opp and opp.name or ("적군 " .. (TeamArt.NAMES[teamColor("red")] or ""))
     love.graphics.setColor(1, 1, 1)
-    love.graphics.printf(oName, W - 420, 5, 334, "right")
+    local oVpW = love.graphics.getFont():getWidth(tostring(opp and opp.vp or 0))
+    local oMax = 334 - 26 - oVpW - 14
+    local oNs = math.max(0.7, math.min(1, oMax / math.max(1, love.graphics.getFont():getWidth(oName))))
+    love.graphics.printf(oName, W - 420, 5 + (1 - oNs) * 14, 334 / oNs, "right", 0, oNs, oNs)
     LobbyUI.icon("medal", W - 420, 3, 22)
     love.graphics.setColor(1, 0.92, 0.6)
     love.graphics.print(tostring(opp and opp.vp or 0), W - 394, 5)
@@ -7752,12 +7804,12 @@ drawBattleScreen = function()
     UI.drawButton(ab.x, ab.y, ab.w, ab.h, UI.autoBattle and "자동전투 ON" or "자동전투 OFF",
         UI.autoBattle and { 0.14, 0.62, 0.44 } or { 0.18, 0.23, 0.34 }, { 1, 1, 1 },
         canToggleAuto and UI.isHovered(ab.x, ab.y, ab.w, ab.h, false), not canToggleAuto, 9)
-    love.graphics.setColor(0, 0, 0, 0.45)
+    love.graphics.setColor(0, 0, 0, 0.72)
     love.graphics.rectangle("fill", ab.x + ab.w + 8, ab.y + 4, 290, 32, 8)
     love.graphics.setColor(0.85, 0.94, 1)
     local respawnInfo = (#World.blueWorkerRespawnQueue > 0 and World.spawnEnabled) and (" (+" .. string.format("%.0f", World.blueWorkerRespawnQueue[1]) .. "s)") or ""
     love.graphics.print("일꾼 " .. bCurW .. "/" .. bTotW .. respawnInfo .. " · 건물 " .. countBuildings("blue") .. "/" .. getMaxBuildings("blue"), ab.x + ab.w + 16, ab.y + 9)
-    love.graphics.setColor(0, 0, 0, 0.45)
+    love.graphics.setColor(0, 0, 0, 0.72)
     love.graphics.rectangle("fill", W - 470, ab.y + 4, 330, 32, 8)
     love.graphics.setColor(1, 0.82, 0.78)
     love.graphics.printf((opp and ("[" .. opp.country .. "] Lv." .. opp.level .. " · ") or "") .. "일꾼 " .. rCurW .. "/" .. rTotW .. " · 건물 " .. countBuildings("red") .. "/" .. getMaxBuildings("red"), W - 466, ab.y + 9, 322, "right")

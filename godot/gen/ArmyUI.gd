@@ -314,7 +314,7 @@ func countUpgradable(Account = null, _x1 = null, _x2 = null, _x3 = null):
 			var __m_2 = HeroInv.getUnitLevelUpCost(p)
 			var c_2 = __m_2[0] if __m_2.size() > 0 else null
 			var g_2 = __m_2[1] if __m_2.size() > 1 else null
-			if ((p.get("cards") >= c_2) and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= g_2)):
+			if (((p.get("level") < HeroInv.MAX_UNIT_LEVEL) and (p.get("cards") >= c_2)) and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= g_2)):
 				n = (n + 1)
 	return n
 
@@ -452,7 +452,7 @@ func cardState(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
 	var __m = HeroInv.getUnitLevelUpCost(p)
 	var needC = __m[0] if __m.size() > 0 else null
 	var needG = __m[1] if __m.size() > 1 else null
-	var ready = (((Account.get("gold") if L.t(Account.get("gold")) else 0) >= needG) if (L.t(owned) and (p.get("cards") >= needC)) else ((p.get("cards") >= needC) if L.t(owned) else owned))
+	var ready = (((Account.get("gold") if L.t(Account.get("gold")) else 0) >= needG) if ((L.t(owned) and (p.get("level") < HeroInv.MAX_UNIT_LEVEL)) and (p.get("cards") >= needC)) else ((p.get("cards") >= needC) if (L.t(owned) and (p.get("level") < HeroInv.MAX_UNIT_LEVEL)) else ((p.get("level") < HeroInv.MAX_UNIT_LEVEL) if L.t(owned) else owned)))
 	return [owned, deployed, p, needC, needG, ready]
 
 func drawUnitCard(Account = null, id = null, x = null, y = null, w = null, h = null, big = null, _x1 = null, _x2 = null, _x3 = null):

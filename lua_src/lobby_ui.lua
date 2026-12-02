@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.21.3"
+LobbyUI.version = "v0.21.4"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,10 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.21.4",
+    "· 전체 점검: 글씨 겹침 · 정렬 · 버그 수정",
+    "· 항복은 패배 처리 · 뒤로 가기 버튼 지원",
+    "",
     "v0.21.3",
     "· 상자 · 부적 소환 · 펫 알 · 보석 상자 여는 연출",
     "· 영웅 출전 버튼을 스킬 줄 오른쪽으로 · 처음 설치하면 튜토리얼",
@@ -417,16 +421,23 @@ function LobbyUI.drawProfileCard(Account, x, y, w, h, hov)
         love.graphics.draw(pl, x, y, 0, sxp, syp)
         local tx, tw = x + w * 0.355, w * 0.50
         love.graphics.setColor(0.28, 0.16, 0.06)
-        love.graphics.printf(Account.nickname, tx, y + h * 0.31, tw / 1.3, "left", 0, 1.3, 1.3)
+        local pf = love.graphics.getFont()
+        local nks = math.min(1.3, tw / math.max(1, pf:getWidth(Account.nickname)))   -- v0.21.4 긴 닉네임은 한 줄로 줄여서
+        love.graphics.print(Account.nickname, tx, y + h * 0.31 + (1.3 - nks) * 12, 0, nks, nks)
         -- 둘째 줄: 칭호 · ★ 레벨 · 메달 점수 (양피지 안에 한 줄로)
         local ry = y + h * 0.50
         love.graphics.setColor(tt.col[1] * 0.55, tt.col[2] * 0.55, tt.col[3] * 0.55)
-        love.graphics.printf(tt.name, tx, ry, 80, "left")
+        local tts = math.min(1, 74 / math.max(1, pf:getWidth(tt.name)))
+        love.graphics.print(tt.name, tx, ry + (1 - tts) * 14, 0, tts, tts)
         love.graphics.setColor(0.45, 0.28, 0.04)
-        love.graphics.printf("★Lv." .. (Account.level or 1), tx + 76, ry, 90, "left")
+        local lvTxt = "★Lv." .. (Account.level or 1)
+        local lvs = math.min(1, 78 / math.max(1, pf:getWidth(lvTxt)))
+        love.graphics.print(lvTxt, tx + 78, ry + (1 - lvs) * 14, 0, lvs, lvs)
         LobbyUI.icon("medal", tx + 158, ry - 4, 24)
         love.graphics.setColor(0.36, 0.22, 0.08)
-        love.graphics.printf(tostring(Account.vp or 0), tx + 184, ry, 70, "left")
+        local vpTxt = tostring(Account.vp or 0)
+        local vps = math.min(1, 62 / math.max(1, pf:getWidth(vpTxt)))
+        love.graphics.print(vpTxt, tx + 184, ry + (1 - vps) * 14, 0, vps, vps)
         return
     end
     UI.drawPanel(x, y, w, h, 16, { 0.08, 0.12, 0.19, 0.96 }, hov and { 1.0, 0.95, 0.55, 1.0 } or { 0.95, 0.78, 0.28, 0.90 }, hov and 2.5 or 2)
@@ -709,7 +720,8 @@ local function drawPlayerTab(Account, p)
     LobbyUI.drawAvatar(Account.skinId, Account.playerColor, x, y, 150)
     editBtn(x + 118, y + 118)
     love.graphics.setColor(1, 1, 1)
-    love.graphics.print(Account.nickname, x + 180, y + 6, 0, 1.6, 1.6)
+    local pns = math.min(1.6, 326 / math.max(1, love.graphics.getFont():getWidth(Account.nickname)))
+    love.graphics.print(Account.nickname, x + 180, y + 6 + (1.6 - pns) * 14, 0, pns, pns)
     editBtn(x + 520, y + 4)
     love.graphics.setColor(0.7, 0.8, 0.95)
     love.graphics.print("ID " .. string.sub(Account.uuid or "", 1, 8), x + 182, y + 50)
@@ -805,7 +817,7 @@ local function drawPlayerTab(Account, p)
 end
 
 -- v0.21.2 설정 화면 새 디자인: 나무 판 · 금색 손잡이 슬라이더
-local SET_TRACK_X, SET_TRACK_W = 170, 360   -- 판 왼쪽(P.x) 기준
+local SET_TRACK_X, SET_TRACK_W = 170, 330   -- 판 왼쪽(P.x) 기준
 local function slider(P, y, v, label)
     LobbyUI.text(label, P.x + 44, y - 14, 120, "left", 1.05, { 1, 0.92, 0.7 })
     local tx, tw = P.x + SET_TRACK_X, SET_TRACK_W
@@ -822,7 +834,7 @@ local function slider(P, y, v, label)
     love.graphics.setColor(0.55, 0.32, 0.08); love.graphics.circle("fill", kx, y + 8, 18)
     love.graphics.setColor(1.0, 0.85, 0.35); love.graphics.circle("fill", kx, y + 8, 14)
     love.graphics.setColor(1, 1, 1, 0.55); love.graphics.circle("fill", kx - 4, y + 3, 5)
-    LobbyUI.text(math.floor(v * 100 + 0.5) .. "%", tx + tw + 14, y - 6, 70, "left", 0.95, { 1, 1, 1 })
+    LobbyUI.text(math.floor(v * 100 + 0.5) .. "%", tx + tw + 24, y - 6, 70, "left", 0.95, { 1, 1, 1 })
 end
 
 LobbyUI.SET_BTNS = {
@@ -835,27 +847,27 @@ LobbyUI.SET_BTNS = {
 }
 local function setBtnRect(i)
     local P = LobbyUI.PP
-    return P.x + 20 + ((i - 1) % 2) * 306, P.y + 476 + math.floor((i - 1) / 2) * 78, 294, 64
+    return P.x + 20 + ((i - 1) % 2) * 306, P.y + 482 + math.floor((i - 1) / 2) * 76, 294, 62
 end
 local function setTribeRect(P, i)
-    return P.x + SET_TRACK_X + (i - 1) * 84, P.y + 366, 64, 64
+    return P.x + SET_TRACK_X + (i - 1) * 84, P.y + 380, 60, 60
 end
 
 local function drawSettingsTab(Account, p)
     local P = LobbyUI.PP
     -- 소리
-    LobbyUI.panel(P.x + 20, P.y + 116, P.w - 40, 210, "dark")
-    LobbyUI.text("소리", P.x + 48, P.y + 136, 200, "left", 1.1, { 1, 0.85, 0.4 })
+    LobbyUI.panel(P.x + 20, P.y + 108, P.w - 40, 240, "dark")
+    LobbyUI.text("소리", P.x + 62, P.y + 134, 200, "left", 1.1, { 1, 0.85, 0.4 })
     slider(P, P.y + 186, Account.sfxVol or 1, "효과음")
     slider(P, P.y + 242, Account.musicVol or 0.7, "음악")
     -- v0.21.2 진동 켜기/끄기
-    LobbyUI.text("진동", P.x + 44, P.y + 284, 120, "left", 1.05, { 1, 0.92, 0.7 })
+    LobbyUI.text("진동", P.x + 44, P.y + 286, 120, "left", 1.05, { 1, 0.92, 0.7 })
     local vOn = Account.vibrateOn ~= false
-    LobbyUI.button(P.x + SET_TRACK_X, P.y + 270, 170, 50, vOn and "켜짐" or "꺼짐", vOn and "gold" or "gray", true, 1.0)
-    LobbyUI.text("스킬 쓸 때 휴대폰 진동", P.x + SET_TRACK_X + 186, P.y + 284, 250, "left", 0.85, { 0.9, 0.85, 0.75 })
+    LobbyUI.button(P.x + SET_TRACK_X, P.y + 276, 170, 46, vOn and "켜짐" or "꺼짐", vOn and "green" or "gray", true, 1.0)
+    LobbyUI.text("스킬 쓸 때 휴대폰 진동", P.x + SET_TRACK_X + 186, P.y + 286, 250, "left", 0.85, { 0.9, 0.85, 0.75 })
     -- 종족 색
-    LobbyUI.panel(P.x + 20, P.y + 340, P.w - 40, 120, "dark")
-    LobbyUI.text("종족 색", P.x + 44, P.y + 382, 120, "left", 1.05, { 1, 0.92, 0.7 })
+    LobbyUI.panel(P.x + 20, P.y + 354, P.w - 40, 112, "dark")
+    LobbyUI.text("종족 색", P.x + 44, P.y + 392, 120, "left", 1.05, { 1, 0.92, 0.7 })
     local t = love.timer.getTime()
     for i, tr in ipairs(LobbyUI.TRIBE) do
         local cx, cy, cw, ch = setTribeRect(P, i)
@@ -871,7 +883,7 @@ local function drawSettingsTab(Account, p)
         love.graphics.circle("fill", cx + cw / 2, cy + ch / 2, cw / 2 - 6)
         love.graphics.setColor(1, 1, 1, 0.35)
         love.graphics.circle("fill", cx + cw / 2 - 9, cy + ch / 2 - 10, 8)
-        if on then LobbyUI.icon("check", cx + 14, cy + 12, 38) end
+        if on then LobbyUI.icon("check", cx + 12, cy + 11, 36) end
     end
     -- 버튼
     for i, b in ipairs(LobbyUI.SET_BTNS) do
@@ -899,9 +911,14 @@ local function drawSettingsTab(Account, p)
         UI.drawPanel(P.x + 40, P.y + 200, P.w - 80, 560, 16, { 0.06, 0.08, 0.14, 0.99 }, { 0.95, 0.78, 0.28, 1 }, 2)
         love.graphics.setColor(1, 0.9, 0.55)
         love.graphics.printf("새로운 소식", P.x + 40, P.y + 222, P.w - 80, "center", 0, 1.0, 1.0)
+        -- v0.21.4 창에 들어가는 만큼만 (최근 소식 12줄) · 긴 줄은 창 폭에 맞춰 줄임
+        local nf = love.graphics.getFont()
         for i, ln in ipairs(LobbyUI.NEWS) do
-            love.graphics.setColor(i == 1 and 1 or 0.88, i == 1 and 0.85 or 0.92, i == 1 and 0.4 or 1)
-            love.graphics.print(ln, P.x + 70, P.y + 262 + (i - 1) * 40)
+            if i > 12 then break end
+            local isVer = string.sub(ln, 1, 1) == "v"
+            love.graphics.setColor(isVer and 1 or 0.88, isVer and 0.85 or 0.92, isVer and 0.4 or 1)
+            local ns = math.min(0.9, (P.w - 130) / math.max(1, nf:getWidth(ln)))
+            love.graphics.print(ln, P.x + 64, P.y + 266 + (i - 1) * 36, 0, ns, ns)
         end
         love.graphics.setColor(0.7, 0.75, 0.85)
         love.graphics.printf("아무 곳이나 눌러 닫기", P.x + 40, P.y + 720, P.w - 80, "center")
@@ -929,7 +946,7 @@ function LobbyUI.drawProfilePopup(Account)
         love.graphics.setColor(0, 0, 0, 0.5)
         love.graphics.rectangle("fill", P.x, P.y, P.w, P.h, 20)
         love.graphics.setColor(1, 1, 1)
-        love.graphics.printf(LobbyUI.promptFor == "nick" and "닉네임을 입력하세요 (2~12자)" or "쿠폰 코드를 입력하세요", P.x, P.y + P.h / 2 - 160, P.w, "center")
+        love.graphics.printf(LobbyUI.promptFor == "nick" and "닉네임을 입력하세요 (2~12자)" or "쿠폰 코드를 입력하세요", P.x, P.y + 170, P.w, "center")   -- v0.21.4 입력창(화면 30% 높이)에 가려지지 않게 위로
     end
 end
 
@@ -1023,7 +1040,7 @@ function LobbyUI.profileClick(Account, x, y)
             return true
         end
     end
-    if inside(x, y, P.x + SET_TRACK_X, P.y + 270, 170, 50) then
+    if inside(x, y, P.x + SET_TRACK_X, P.y + 276, 170, 46) then
         Account.vibrateOn = (Account.vibrateOn == false)
         SFX.play("click")
         if Account.vibrateOn then love.system.vibrate(0.08) end
@@ -1082,7 +1099,7 @@ function LobbyUI.update(dt, Account)
             if st == 1 then
                 local s = love.system.textPromptResult()
                 if what == "nick" then
-                    local n = #s
+                    local n = love.system.charLen(s)   -- v0.21.4 한글도 글자 수로 (예전엔 바이트 수라 한글 5자부터 거부)
                     if n < 2 or n > 12 then
                         LobbyUI.toast("닉네임은 2~12자여야 합니다")
                     else
@@ -1240,7 +1257,7 @@ function LobbyUI.drawResult(Account)
     love.graphics.printf(win and "승리" or "패배", 0, 70, W / sc, "center", 0, sc, sc)
     if R.opp ~= "" then
         love.graphics.setColor(0.9, 0.9, 1, 0.8)
-        love.graphics.printf("VS " .. R.opp, 0, 70 + love.graphics.getFont():getHeight() * 3.4 + 2, W / 1.1, "center", 0, 1.1, 1.1)
+        love.graphics.printf("VS " .. R.opp, 30, 196, 600 / 1.0, "center", 0, 1.0, 1.0)   -- v0.21.4 보상 칸에 가려지지 않게 왼쪽 칸 위로
     end
     -- 월계관 + 🏅 변화
     local cx, cy = 330, 300

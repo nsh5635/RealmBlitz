@@ -335,7 +335,7 @@ function ArmyUI.countUpgradable(Account)
         local p = Account.unitProgress[u.id]
         if p and ArmyUI.isOwned(Account, u.id) then
             local c, g = HeroInv.getUnitLevelUpCost(p)
-            if p.cards >= c and (Account.gold or 0) >= g then n = n + 1 end
+            if p.level < HeroInv.MAX_UNIT_LEVEL and p.cards >= c and (Account.gold or 0) >= g then n = n + 1 end
         end
     end
     return n
@@ -482,7 +482,7 @@ local function cardState(Account, id)
     local deployed = owned and ArmyUI.isDeployed(Account, id)
     local p = Account.unitProgress[id] or { level = 1, cards = 0 }
     local needC, needG = HeroInv.getUnitLevelUpCost(p)
-    local ready = owned and p.cards >= needC and (Account.gold or 0) >= needG
+    local ready = owned and p.level < HeroInv.MAX_UNIT_LEVEL and p.cards >= needC and (Account.gold or 0) >= needG   -- v0.21.4 최대 레벨은 레벨업 표시 안 함
     return owned, deployed, p, needC, needG, ready
 end
 

@@ -13,7 +13,9 @@ func _ready() -> void:
 	if at == "" and FileAccess.file_exists("res://autotest_run.txt"):
 		at = FileAccess.get_file_as_string("res://autotest_run.txt").strip_edges()
 	if at != "":
-		if OS.get_environment("RB_TUTORIAL") == "": Account["tutDone"] = true   # 자동 테스트는 튜토리얼 끔 (RB_TUTORIAL=1이면 켬)
+		if OS.get_environment("RB_TUTORIAL") == "":
+			Account["tutDone"] = true
+			Account["tutMatchDone"] = true   # 자동 테스트는 튜토리얼 끔 (RB_TUTORIAL=1이면 켬)
 		var drv = load(at).new()
 		drv.app = self
 		add_child(drv)
@@ -65,6 +67,8 @@ func _notification(what: int) -> void:
 		call("love_focus", false)
 	elif what == NOTIFICATION_WM_CLOSE_REQUEST and has_method("love_quit"):
 		call("love_quit")
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:   # v0.21.4 안드로이드 뒤로 가기 → Lua에 "back" 키로 전달
+		love_keypressed("back")
 
 
 func _on_resized() -> void:

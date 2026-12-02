@@ -602,10 +602,10 @@ function HeroInv.openOneChest(Account)
 
     HeroInv.lastOpenedRewards = {
         { tag = "보상 1 · 골드",      title = "+" .. goldReward .. "G",               desc = "영웅·유닛·부적 강화 재화",          color = { 1.00, 0.84, 0.22 } },
-        { tag = "보상 2 · 영웅 카드", title = "영웅 카드 +" .. heroCardReward .. "장", desc = "영웅 레벨업에 사용",                color = { 0.35, 0.82, 1.00 } },
-        { tag = "보상 3 · 유닛 카드", title = ud1.name .. " +" .. uCnt1 .. "장",      desc = ud1.role .. " 레벨업 카드",          color = ud1.color },
-        { tag = "보상 4 · 유닛 카드", title = ud2.name .. " +" .. uCnt2 .. "장",      desc = ud2.role .. " 레벨업 카드",          color = ud2.color },
-        { tag = "보상 5 · 부적 획득", title = "[" .. rarInfo.label .. "] " .. newItem.name, desc = kMeta.label .. " · " .. kMeta.statLabel .. " +" .. HeroInv.getItemStatValue(newItem) .. kMeta.unit, color = rarInfo.color }
+        { tag = "보상 2\n영웅 카드", title = "영웅 카드 +" .. heroCardReward .. "장", desc = "영웅 레벨업에 사용",                color = { 0.35, 0.82, 1.00 } },
+        { tag = "보상 3\n유닛 카드", title = ud1.name .. " +" .. uCnt1 .. "장",      desc = ud1.role .. " 레벨업 카드",          color = ud1.color },
+        { tag = "보상 4\n유닛 카드", title = ud2.name .. " +" .. uCnt2 .. "장",      desc = ud2.role .. " 레벨업 카드",          color = ud2.color },
+        { tag = "보상 5\n부적 획득", title = "[" .. rarInfo.label .. "] " .. newItem.name, desc = kMeta.label .. " · " .. kMeta.statLabel .. " +" .. HeroInv.getItemStatValue(newItem) .. kMeta.unit, color = rarInfo.color }
     }
     HeroInv.chestAnimTimer = 0.65
     if Account.stats then
@@ -1058,27 +1058,30 @@ local function drawHeroGearTab(Account, UI, Assets)
         local rar = HeroInv.RARITY[selItem.rarity] or HeroInv.RARITY.common
         local meta = HeroInv.KIND_META[selItem.kind]
         local cur = HeroInv.getItemStatValue(selItem)
-        local nxt = HeroInv.getItemStatValue({ kind = selItem.kind, rarity = selItem.rarity, level = selItem.level + 1 })
-        LobbyUI.text("[" .. rar.label .. "] " .. selItem.name .. " +" .. selItem.level, 26, 1050, 300, "left", 0.95, rar.color)
+        local nxt = HeroInv.getItemStatValue({ kind = selItem.kind, rarity = selItem.rarity, level = selItem.level + 1, synth = selItem.synth })   -- v0.21.4 합성 보너스 포함 (예전엔 다음 단계가 더 낮게 보였음)
+        -- v0.21.4 이름은 한 줄로 (길면 줄여서) · 합성 표시는 이름 뒤에
+        local nmTxt = "[" .. rar.label .. "] " .. selItem.name .. " +" .. selItem.level .. (selItem.synth and " (합성)" or "")
+        local nmS = math.max(0.66, math.min(0.95, 292 / math.max(1, love.graphics.getFont():getWidth(nmTxt))))
+        love.graphics.setColor(0, 0, 0, 0.6); love.graphics.print(nmTxt, 27, 1051 + (0.95 - nmS) * 14, 0, nmS, nmS)
+        love.graphics.setColor(rar.color[1], rar.color[2], rar.color[3]); love.graphics.print(nmTxt, 26, 1050 + (0.95 - nmS) * 14, 0, nmS, nmS)
         local eff = meta.statLabel .. " +" .. fmtNum(cur) .. meta.unit
         if selItem.level < HeroInv.MAX_ITEM_LEVEL then eff = eff .. " → +" .. fmtNum(nxt) .. meta.unit end
         LobbyUI.text(eff, 26, 1082, 300, "left", 0.85, { 0.45, 1, 0.5 })
         local upCost = HeroInv.getItemUpgradeCost(selItem)
         local canUp = selItem.level < HeroInv.MAX_ITEM_LEVEL and (Account.gold or 0) >= upCost
-        LobbyUI.button(324, 1052, 86, 58, isEquippedSel and "해제" or "장착", isEquippedSel and "gray" or "blue", true, 0.9)
+        LobbyUI.button(324, 1044, 86, 46, isEquippedSel and "해제" or "장착", isEquippedSel and "gray" or "blue", true, 0.9)
         local bc = HeroInv.breakChance(selItem)
         local upLabel = (selItem.level >= HeroInv.MAX_ITEM_LEVEL) and "최대 강화" or ("강화 " .. upCost .. "G")
-        LobbyUI.button(416, 1052, 128, 58, upLabel, (bc > 0) and "red" or "gold", canUp, 0.8)
+        LobbyUI.button(416, 1044, 128, 46, upLabel, (bc > 0) and "red" or "gold", canUp, 0.8)
         if selItem.level < HeroInv.MAX_ITEM_LEVEL then
-            LobbyUI.text((bc > 0) and ("깨짐 " .. bc .. "%") or "성공 100%", 416, 1112, 128, "center", 0.62, (bc > 0) and { 1, 0.5, 0.45 } or { 0.6, 1, 0.6 })
+            LobbyUI.text((bc > 0) and ("깨짐 " .. bc .. "%") or "성공 100%", 404, 1090, 152, "center", 0.85, (bc > 0) and { 1, 0.5, 0.45 } or { 0.6, 1, 0.6 })
         end
         if not isEquippedSel then
             local can = HeroInv.canSynth(Account, HeroInv.selectedBagIndex)
-            LobbyUI.button(550, 1052, 74, 58, "합성", "green", can, 0.82)
-            LobbyUI.text(HeroInv.nextRarity(selItem.rarity) and (HeroInv.synthCost(selItem) .. "G") or "최고", 550, 1112, 74, "center", 0.62, { 1, 0.9, 0.5 })
-            LobbyUI.button(630, 1052, 72, 58, "판매", "red", true, 0.85)
+            LobbyUI.button(550, 1044, 74, 46, "합성", "green", can, 0.82)
+            LobbyUI.text(HeroInv.nextRarity(selItem.rarity) and (HeroInv.synthCost(selItem) .. "G") or "최고", 546, 1090, 82, "center", 0.85, { 1, 0.9, 0.5 })
+            LobbyUI.button(630, 1044, 72, 46, "판매", "red", true, 0.85)
         end
-        if selItem.synth then LobbyUI.text("합성 +10%", 230, 1050, 90, "right", 0.7, { 1, 0.85, 0.4 }) end
     else
         LobbyUI.text("부적을 누르면 장착 · 강화 · 합성(같은 부적 3개) · 판매", 20, 1068, 680, "center", 0.88, { 0.85, 0.85, 0.95 })
     end
@@ -1152,15 +1155,15 @@ local function heroTabClick(Account, x, y)
     local hasSlotItem = HeroInv.selectedSlotKey and Account.equipped[HeroInv.selectedSlotKey] ~= nil
     local hasBagItem = HeroInv.selectedBagIndex and Account.inventory[HeroInv.selectedBagIndex] ~= nil
     if hasSlotItem or hasBagItem then
-        if isInside(x, y, 324, 1052, 86, 58) then
+        if isInside(x, y, 324, 1044, 86, 46) then
             if hasSlotItem then HeroInv.unequipSlot(Account, HeroInv.selectedSlotKey)
             else HeroInv.equipFromBag(Account, HeroInv.selectedBagIndex) end
             HeroInv.targetSlotKey = nil
-        elseif isInside(x, y, 416, 1052, 128, 58) then
+        elseif isInside(x, y, 416, 1044, 128, 46) then
             HeroInv.upgradeSelectedItem(Account)
-        elseif hasBagItem and isInside(x, y, 550, 1052, 74, 58) then
+        elseif hasBagItem and isInside(x, y, 550, 1044, 74, 46) then
             HeroInv.synthSelected(Account)
-        elseif hasBagItem and isInside(x, y, 630, 1052, 72, 58) then
+        elseif hasBagItem and isInside(x, y, 630, 1044, 72, 46) then
             HeroInv.sellSelectedBagItem(Account)
         end
     end
@@ -1570,7 +1573,7 @@ local function drawChestTab(Account, UI)
     love.graphics.printf("승리하면 상자 1개 · 열면 골드 + 영웅카드 + 유닛카드 2종 + 부적", 36, 356, 648, "center")
 
     UI.drawButton(200, 396, 320, 62,
-        chests > 0 and ("상자 열기 (5가지 보상 획득!)") or "보유 상자 없음 (전투 승리 필요)",
+        chests > 0 and ("상자 열기 (5가지 보상 획득!)") or "상자 없음 (승리하면 획득)",
         { 0.94, 0.68, 0.12 }, { 0.12, 0.07, 0.01 },
         chests > 0 and UI.isHovered(200, 396, 320, 62, true),
         chests <= 0, 14, 1.15)
@@ -1590,7 +1593,7 @@ local function drawChestTab(Account, UI)
             love.graphics.setColor(rw.color[1], rw.color[2], rw.color[3], 0.25)
             love.graphics.rectangle("fill", 44, ry + 2, 168, 98, 12)
             love.graphics.setColor(rw.color[1], rw.color[2], rw.color[3])
-            love.graphics.printf(rw.tag, 50, ry + 42, 156, "center")
+            love.graphics.printf(rw.tag, 50, ry + ((string.find(rw.tag, "\n", 1, true)) and 18 or 34), 156, "center")
             love.graphics.setColor(1, 1, 1)
             love.graphics.print(rw.title, 230, ry + 24, 0, 1.25, 1.25)
             love.graphics.setColor(0.80, 0.90, 0.98)
@@ -1659,11 +1662,12 @@ function HeroInv.draw(Account, UI, Assets, PortraitW, PortraitH)
     if HeroInv.toastTimer > 0 then
         local a = math.min(1, HeroInv.toastTimer)
         love.graphics.setColor(0.08, 0.06, 0.12, 0.92 * a)
-        love.graphics.rectangle("fill", 40, 1040, 640, 56, 14)
+        -- v0.21.4 아래 버튼(장착·강화·합성·판매)을 가리지 않게 탭 바로 아래로
+        love.graphics.rectangle("fill", 40, 178, 640, 56, 14)
         love.graphics.setColor(1, 0.82, 0.35, 0.8 * a)
-        love.graphics.setLineWidth(2); love.graphics.rectangle("line", 40, 1040, 640, 56, 14); love.graphics.setLineWidth(1)
+        love.graphics.setLineWidth(2); love.graphics.rectangle("line", 40, 178, 640, 56, 14); love.graphics.setLineWidth(1)
         local fh = love.graphics.getFont():getHeight()
-        LobbyUI.text(HeroInv.toastMsg, 52, 1068 - fh / 2, 616, "center", 1.0, { HeroInv.toastColor[1], HeroInv.toastColor[2], HeroInv.toastColor[3], a })
+        LobbyUI.text(HeroInv.toastMsg, 52, 206 - fh / 2, 616, "center", 1.0, { HeroInv.toastColor[1], HeroInv.toastColor[2], HeroInv.toastColor[3], a })
     end
 
     love.graphics.pop()
