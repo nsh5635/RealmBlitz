@@ -1,6 +1,7 @@
 extends Node2D
 ## main.lua (LÖVE) 에서 lua2gd.py 로 변환. 2026-11-30 이후 이 GDScript 파일이 원본입니다
 
+var HERO_UNLOCK_SEC
 var Tut
 var AI_RALLY_DX
 var AI_AGGRO_MELEE
@@ -58,6 +59,7 @@ var DECK_R
 
 
 func _lua_init() -> void:
+	HERO_UNLOCK_SEC = 120
 	StageMaps.setParser(SaveSystem.parse)
 	Tut = null
 	AI_RALLY_DX = 330
@@ -69,7 +71,7 @@ func _lua_init() -> void:
 	BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 	DEV_MODE = false
 	Assets = {"spriteSheet": null, "frames": {}, "currentFrame": 1, "animTimer": 0, "baseBlue": null, "baseRed": null, "mine": null, "treeImg": null, "treeQuad": null, "rockImg": null, "bushImg": null, "workerBlueImg": null, "workerRedImg": null, "workerQuads": {}, "towerBlueImg": null, "barracksBlueImg": null, "towerRedImg": null, "barracksRedImg": null}
-	Account = {"level": 1, "exp": 0, "maxExp": 100, "gold": 600, "gems": 20, "stage": 1, "maxStage": 1, "playerColor": "Blue", "loggedIn": true, "provider": "게스트 계정", "graphicsQuality": "사각화(블록)", "soundEnabled": true, "aiLevel": 1, "googleStoreLinked": false, "appleStoreLinked": false}
+	Account = {"level": 1, "exp": 0, "maxExp": 100, "gold": 600, "gems": 20, "stage": 1, "maxStage": 1, "playerColor": "Blue", "loggedIn": true, "provider": "게스트 계정", "graphicsQuality": "사각화(블록)", "soundEnabled": true, "vibrateOn": true, "aiLevel": 1, "googleStoreLinked": false, "appleStoreLinked": false}
 	PortraitW = 720
 	PortraitH = 1280
 	PortraitWindowScale = 1.0
@@ -131,7 +133,7 @@ func _lua_init() -> void:
 		return {"x": 4, "y": (LobbyUI.NAV_Y - 70), "w": 712, "h": ((1280 - LobbyUI.NAV_Y) + 66)}
 	var __lf148 = func(_x1 = null, _x2 = null, _x3 = null):
 		return UI.get("settingsBtn")
-	Tut["STEPS"] = {1: {"scene": "lobby", "kind": "act", "text": "환영해요, 영주님!\n[전투]를 눌러 첫 전투를 시작해 볼까요?", "rect": __lf136, "done": __lf137}, 2: {"scene": "battle", "kind": "tap", "text": "일꾼이 금광에서 골드를 캐 와요.\n골드로 건물을 짓고 군대를 키워요.", "rect": __lf138}, 3: {"scene": "battle", "kind": "act", "text": "[건설]을 눌러 보세요!", "rect": __lf139, "done": __lf140}, 4: {"scene": "battle", "kind": "act", "text": "카드 1장을 고르세요.\n먼저 [병영]이 있어야 병사가 나와요.", "rect": null, "top": true, "done": __lf141}, 5: {"scene": "battle", "kind": "tap", "text": "건물이 병사를 만들어 자동으로 싸워요.\n건물 5칸을 모두 지으면 [영웅 등장] 버튼이 생겨요!"}, 6: {"scene": "battle", "kind": "tap", "text": "아래 스킬 버튼으로 광역 마법 · 영웅의 돌격 · 메테오를 써요.\n누른 뒤 전장을 누르면 그 자리에 떨어져요.", "rect": tutSkillRect}, 7: {"scene": "battle", "kind": "tap", "text": "적의 성을 무너뜨리면 승리!\n행운을 빌어요, 영주님!"}, 8: {"scene": "lobby", "kind": "tap", "title": "첫 전투 수고했어요!", "text": "이제 군대를 키우는 방법을 하나씩 알려 드릴게요.\n(오른쪽 위 [건너뛰기]로 언제든 끝낼 수 있어요)"}, 9: {"scene": "lobby", "kind": "tap", "title": "군대 · 유닛 강화", "rect": __lf142, "text": "전투에서 얻은 유닛 카드와 골드로 유닛 레벨을 올려요. (최대 Lv.20)\n· 짝수 레벨마다 스킬이 하나씩 열려요 (유닛마다 10개)\n· 플레이어 레벨이 오르면 검사 · 마법사 · 성직자 · 광전사 · 기마병이 해금돼요\n· 전투에 데려갈 유닛을 [출전]으로 골라요"}, 10: {"scene": "lobby", "kind": "tap", "title": "영웅", "rect": __lf143, "text": "영웅 레벨을 올리면 광역 마법이 세지고 아군 전체 공격 · 체력이 올라가요.\n· 전투에서 건물 5칸을 모두 지으면 [영웅 등장] 버튼으로 영웅이 직접 싸워요\n· 영웅 주변 아군은 공격 +15% · 방어 +3"}, 11: {"scene": "lobby", "kind": "tap", "title": "부적 (영웅 → 영웅·부적)", "rect": __lf144, "text": "부적 3칸에 장착하면 능력치가 올라가요. 종류 30가지 · 등급 5단계.\n· 같은 종류 · 같은 등급 3개를 [합성]하면 한 등급 위 + 효과 10% 더\n· [강화]는 +10까지. +5부터는 실패하면 1단계 내려가요!"}, 12: {"scene": "lobby", "kind": "tap", "title": "펫 (영웅 → 펫)", "rect": __lf145, "text": "펫은 영웅 Lv.10에 열려요. 두더지 · 멧돼지 · 부엉이 · 여우 · 거북 · 강아지 형제(나홍준·나승준) 6종.\n· 일꾼 · 근접 · 원거리 · 마법 · 성을 각각 도와주고 전투에서 함께 다녀요\n· 10단계가 되면 전장에 직접 나가 싸워요 (쓰러지면 20초 뒤 다시)"}, 13: {"scene": "lobby", "kind": "tap", "title": "보물 상자", "rect": __lf146, "text": "승리 3번마다 보물 상자를 받아요.\n부적 · 유닛 카드 · 골드가 들어 있어요. 눌러서 열어요!"}, 14: {"scene": "lobby", "kind": "tap", "title": "상점 · 퀘스트 · 랭킹", "rect": __lf147, "text": "· [상점] 매일 바뀌는 상품 · 부적 상자 · 골드\n· [퀘스트] 매일 · 업적 퀘스트를 깨고 보상 받기\n· [랭킹] 이기면 승리 포인트가 올라 순위가 올라가요"}, 15: {"scene": "lobby", "kind": "tap", "title": "전투 꿀팁 ①", "text": "· 병영부터! 병영이 있어야 다른 건물이 유닛을 만들어요\n· 일꾼 카드는 초반에 챙기세요. 골드가 훨씬 빨리 모여요\n· 생산 속도 +30% / +60% 카드는 빨리 받을수록 이득\n· 건물은 앞줄(병영) · 뒷줄(궁수 · 마법사)로 자동 배치돼요"}, 16: {"scene": "lobby", "kind": "tap", "title": "전투 꿀팁 ②", "text": "· 메테오 · 광역 마법은 적이 몰려 있는 곳에!\n· 마법사 속성: 불 = 지속 피해 · 얼음 = 느리게 · 바람 = 사거리 · 범위 증가\n· 기마병 · 광전사는 적의 궁수 · 마법사를 노려요\n· 성과 방어탑도 화살을 쏴요. 위험하면 성 근처에서 버티세요"}, 17: {"scene": "lobby", "kind": "tap", "title": "준비 끝!", "rect": __lf148, "text": "튜토리얼은 [설정 → 튜토리얼 다시 보기]에서 언제든 다시 볼 수 있어요.\n이제 마음껏 즐겨 보세요, 영주님!"}}
+	Tut["STEPS"] = {1: {"scene": "lobby", "kind": "act", "text": "환영해요, 영주님!\n[전투]를 눌러 첫 전투를 시작해 볼까요?", "rect": __lf136, "done": __lf137}, 2: {"scene": "battle", "kind": "tap", "text": "일꾼이 금광에서 골드를 캐 와요.\n골드로 건물을 짓고 군대를 키워요.", "rect": __lf138}, 3: {"scene": "battle", "kind": "act", "text": "[건설]을 눌러 보세요!", "rect": __lf139, "done": __lf140}, 4: {"scene": "battle", "kind": "act", "text": "카드 1장을 고르세요.\n먼저 [병영]이 있어야 병사가 나와요.", "rect": null, "top": true, "done": __lf141}, 5: {"scene": "battle", "kind": "tap", "text": "건물이 병사를 만들어 자동으로 싸워요.\n전투 2분이 지나거나 건물 5칸을 모두 지으면\n[영웅 출전] 버튼이 켜져요!"}, 6: {"scene": "battle", "kind": "tap", "text": "아래 스킬 버튼으로 광역 마법 · 영웅의 돌격 · 메테오를 써요.\n누른 뒤 전장을 누르면 그 자리에 떨어져요.", "rect": tutSkillRect}, 7: {"scene": "battle", "kind": "tap", "text": "적의 성을 무너뜨리면 승리!\n행운을 빌어요, 영주님!"}, 8: {"scene": "lobby", "kind": "tap", "title": "첫 전투 수고했어요!", "text": "이제 군대를 키우는 방법을 하나씩 알려 드릴게요.\n(오른쪽 위 [건너뛰기]로 언제든 끝낼 수 있어요)"}, 9: {"scene": "lobby", "kind": "tap", "title": "군대 · 유닛 강화", "rect": __lf142, "text": "전투에서 얻은 유닛 카드와 골드로 유닛 레벨을 올려요. (최대 Lv.20)\n· 짝수 레벨마다 스킬이 하나씩 열려요 (유닛마다 10개)\n· 플레이어 레벨이 오르면 검사 · 마법사 · 성직자 · 광전사 · 기마병이 해금돼요\n· 전투에 데려갈 유닛을 [출전]으로 골라요"}, 10: {"scene": "lobby", "kind": "tap", "title": "영웅", "rect": __lf143, "text": "영웅 레벨을 올리면 광역 마법이 세지고 아군 전체 공격 · 체력이 올라가요.\n· 전투 2분 뒤(또는 건물 5칸 완성) [영웅 출전] 버튼으로 영웅이 직접 싸워요\n· 영웅 주변 아군은 공격 +15% · 방어 +3"}, 11: {"scene": "lobby", "kind": "tap", "title": "부적 (영웅 → 영웅·부적)", "rect": __lf144, "text": "부적 3칸에 장착하면 능력치가 올라가요. 종류 30가지 · 등급 5단계.\n· 같은 종류 · 같은 등급 3개를 [합성]하면 한 등급 위 + 효과 10% 더\n· [강화]는 +10까지. +5부터는 실패하면 1단계 내려가요!"}, 12: {"scene": "lobby", "kind": "tap", "title": "펫 (영웅 → 펫)", "rect": __lf145, "text": "펫은 영웅 Lv.10에 열려요. 두더지 · 멧돼지 · 부엉이 · 여우 · 거북 · 강아지 형제(나홍준·나승준) 6종.\n· 일꾼 · 근접 · 원거리 · 마법 · 성을 각각 도와주고 전투에서 함께 다녀요\n· 10단계가 되면 전장에 직접 나가 싸워요 (쓰러지면 20초 뒤 다시)"}, 13: {"scene": "lobby", "kind": "tap", "title": "보물 상자", "rect": __lf146, "text": "승리 3번마다 보물 상자를 받아요.\n부적 · 유닛 카드 · 골드가 들어 있어요. 눌러서 열어요!"}, 14: {"scene": "lobby", "kind": "tap", "title": "상점 · 퀘스트 · 랭킹", "rect": __lf147, "text": "· [상점] 매일 바뀌는 상품 · 부적 상자 · 골드\n· [퀘스트] 매일 · 업적 퀘스트를 깨고 보상 받기\n· [랭킹] 이기면 승리 포인트가 올라 순위가 올라가요"}, 15: {"scene": "lobby", "kind": "tap", "title": "전투 꿀팁 ①", "text": "· 병영부터! 병영이 있어야 다른 건물이 유닛을 만들어요\n· 일꾼 카드는 초반에 챙기세요. 골드가 훨씬 빨리 모여요\n· 생산 속도 +30% / +60% 카드는 빨리 받을수록 이득\n· 건물은 앞줄(병영) · 뒷줄(궁수 · 마법사)로 자동 배치돼요"}, 16: {"scene": "lobby", "kind": "tap", "title": "전투 꿀팁 ②", "text": "· 메테오 · 광역 마법은 적이 몰려 있는 곳에!\n· 마법사 속성: 불 = 지속 피해 · 얼음 = 느리게 · 바람 = 사거리 · 범위 증가\n· 기마병 · 광전사는 적의 궁수 · 마법사를 노려요\n· 성과 방어탑도 화살을 쏴요. 위험하면 성 근처에서 버티세요"}, 17: {"scene": "lobby", "kind": "tap", "title": "준비 끝!", "rect": __lf148, "text": "튜토리얼은 [설정 → 튜토리얼 다시 보기]에서 언제든 다시 볼 수 있어요.\n이제 마음껏 즐겨 보세요, 영주님!"}}
 	TUT_SKIP = {"w": 170, "h": 56}
 	TEST_UNLIMITED = true
 	TEST_UNLIMITED_AMOUNT = 9999999
@@ -147,6 +149,11 @@ func _lua_init() -> void:
 	EMOTES = {1: "좋아!", 2: "하하하", 3: "으악!", 4: "GG"}
 	EMOTE_REPLY = {1: "어림없지!", 2: "하하하", 3: "덤벼라!", 4: "GG", 5: "좋은 승부!", 6: "으악!"}
 	DECK_R = 60
+
+func vibrate(ms = null, _x1 = null, _x2 = null, _x3 = null):
+	if (Account.get("vibrateOn") == false):
+		return
+	LOV.system_vibrate(L.div((ms if L.t(ms) else 40), 1000))
 
 func armyBtnRect(i = null, _x1 = null, _x2 = null, _x3 = null):
 	return [110, (420 + ((i - 1) * 168)), 500, 140]
@@ -1392,6 +1399,8 @@ func applyChoice(team = null, choice = null, _x1 = null, _x2 = null, _x3 = null)
 			spawnSpriteFx("heal", (basePos.get("x") + (fy * 110)), (basePos.get("y") - 70), 1.1, 1.0, 0.15)
 			World["shake"] = L.lmax((World.get("shake") if L.t(World.get("shake")) else 0), 5)
 			SFX.play("hero", 0.9)
+			if (team == "blue"):
+				vibrate(150)
 			banner.call("영웅이 출격했습니다! 주변 아군 공격 +15% · 방어 +3 · [영웅의 돌격] 사용 가능", {1: 1, 2: 0.85, 3: 0.3})
 			spawnPopup((basePos.get("x") + (fy * 110)), (basePos.get("y") - 60), "영웅 출격!", {1: 1, 2: 0.9, 3: 0.3})
 			done = true
@@ -2403,6 +2412,7 @@ func triggerAreaMagicAt(caster = null, team = null, targetX = null, targetY = nu
 	caster["castTimer"] = 0.6
 	caster["facing"] = (1 if (targetX >= caster.get("x")) else (-1))
 	if (team == "blue"):
+		vibrate(60)
 		MetaSys.recordEvent(Account, "heroSkills", 1)
 	var heroId = ((Account.get("selectedHeroId") if L.t(Account.get("selectedHeroId")) else "human") if (team == "blue") else (World.get("redHeroId") if L.t(World.get("redHeroId")) else "human"))
 	var hDef = HeroRoster.getHero(heroId)
@@ -2622,6 +2632,7 @@ func castDeckSkill(team = null, id = null, aimX = null, aimY = null, _x1 = null,
 	World.get("deckCd")[L.k(id)] = sd.get("cd")
 	if (team == "blue"):
 		SFX.play("skill")
+		vibrate(60)
 		UI.get("drawBanner")["text"] = ("[" + L.tostring(sd.get("name")) + "] 발동!")
 		UI.get("drawBanner")["color"] = {1: 1, 2: 0.85, 3: 0.4}
 		UI.get("drawBanner")["timer"] = 1.6
@@ -2970,7 +2981,7 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 					SFX.play("click")
 					return
 			UI["emoteOpen"] = false
-		if (L.t(blueState.get("heroReady")) and (not L.t(blueState.get("kingUsed")))):
+		if ((not L.t(blueState.get("heroReady"))) and (not L.t(blueState.get("kingUsed")))):
 			var __m_3 = heroBtnPos()
 			var hx = __m_3[0] if __m_3.size() > 0 else null
 			var hy = __m_3[1] if __m_3.size() > 1 else null
@@ -2978,14 +2989,25 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 			var hdx = (x - hx)
 			var hdy = (y - hy)
 			if (((hdx * hdx) + (hdy * hdy)) <= ((hr + 6) * (hr + 6))):
+				var left = L.lmax(0, (HERO_UNLOCK_SEC - (300 - World.get("gameTimer"))))
+				showBanner(("영웅은 " + L.tostring(L.ceil_(left)) + "초 뒤에 출전할 수 있어요 (건물을 모두 지으면 바로)"), {1: 1, 2: 0.85, 3: 0.5}, 1.6)
+				return
+		if (L.t(blueState.get("heroReady")) and (not L.t(blueState.get("kingUsed")))):
+			var __m_4 = heroBtnPos()
+			var hx_2 = __m_4[0] if __m_4.size() > 0 else null
+			var hy_2 = __m_4[1] if __m_4.size() > 1 else null
+			var hr_2 = __m_4[2] if __m_4.size() > 2 else null
+			var hdx_2 = (x - hx_2)
+			var hdy_2 = (y - hy_2)
+			if (((hdx_2 * hdx_2) + (hdy_2 * hdy_2)) <= ((hr_2 + 6) * (hr_2 + 6))):
 				applyChoice("blue", {"id": "summon_king"})
 				return
 		var __it102 = (World.get("deck") if L.t(World.get("deck")) else {})
 		for i_2 in L.ipairs(__it102):
 			var sid = __it102[i_2]
-			var __m_4 = deckSlotPos(i_2)
-			var cx = __m_4[0] if __m_4.size() > 0 else null
-			var cy = __m_4[1] if __m_4.size() > 1 else null
+			var __m_5 = deckSlotPos(i_2)
+			var cx = __m_5[0] if __m_5.size() > 0 else null
+			var cy = __m_5[1] if __m_5.size() > 1 else null
 			var dx = (x - cx)
 			var dy = (y - cy)
 			if (((dx * dx) + (dy * dy)) <= ((DECK_R + 2) * (DECK_R + 2))):
@@ -2996,7 +3018,7 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 						showBanner(("[광역 마법] 재사용 대기 중 (" + L.tostring(L.ceil_(hero.get("skillTimer"))) + "초)"), {1: 1, 2: 0.8, 3: 0.5}, 1.2)
 				elif (sid == "king"):
 					if (not L.t(findKing("blue"))):
-						showBanner("영웅이 전장에 없습니다 (건물을 모두 지으면 [영웅 등장])", {1: 1, 2: 0.8, 3: 0.5}, 1.5)
+						showBanner("영웅이 전장에 없습니다 (2분 뒤 또는 건물을 모두 지으면 [영웅 출전])", {1: 1, 2: 0.8, 3: 0.5}, 1.5)
 					elif (not L.t(useKingCharge("blue"))):
 						showBanner(("[영웅의 돌격] 재사용 대기 중 (" + L.tostring(L.ceil_(blueState.get("kingChargeTimer"))) + "초)"), {1: 1, 2: 0.8, 3: 0.5}, 1.5)
 				else:
@@ -3022,11 +3044,11 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 		var cards = getElementDetailCards(blueState, (blueState.get("mageElement") if L.t(blueState.get("mageElement")) else "fire"))
 		for i_3 in L.ipairs(cards):
 			var card = cards[i_3]
-			var __m_5 = getCardRect(i_3)
-			var cx_2 = __m_5[0] if __m_5.size() > 0 else null
-			var cy_2 = __m_5[1] if __m_5.size() > 1 else null
-			var cw = __m_5[2] if __m_5.size() > 2 else null
-			var ch = __m_5[3] if __m_5.size() > 3 else null
+			var __m_6 = getCardRect(i_3)
+			var cx_2 = __m_6[0] if __m_6.size() > 0 else null
+			var cy_2 = __m_6[1] if __m_6.size() > 1 else null
+			var cw = __m_6[2] if __m_6.size() > 2 else null
+			var ch = __m_6[3] if __m_6.size() > 3 else null
 			if L.t(isInsideRect(x, y, cx_2, cy_2, cw, ch)):
 				var cost = getChoiceCost("upgrade_chosen_element_skill", "blue")
 				if (World.get("blueGold") < cost):
@@ -3046,11 +3068,11 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 		var elems = {1: "fire", 2: "ice", 3: "wind"}
 		for i_4 in L.ipairs(elems):
 			var el = elems[i_4]
-			var __m_6 = getCardRect(i_4)
-			var cx_3 = __m_6[0] if __m_6.size() > 0 else null
-			var cy_3 = __m_6[1] if __m_6.size() > 1 else null
-			var cw_2 = __m_6[2] if __m_6.size() > 2 else null
-			var ch_2 = __m_6[3] if __m_6.size() > 3 else null
+			var __m_7 = getCardRect(i_4)
+			var cx_3 = __m_7[0] if __m_7.size() > 0 else null
+			var cy_3 = __m_7[1] if __m_7.size() > 1 else null
+			var cw_2 = __m_7[2] if __m_7.size() > 2 else null
+			var ch_2 = __m_7[3] if __m_7.size() > 3 else null
 			if L.t(isInsideRect(x, y, cx_3, cy_3, cw_2, ch_2)):
 				var cost_2 = getChoiceCost("select_mage_element", "blue")
 				if (World.get("blueGold") < cost_2):
@@ -3070,11 +3092,11 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 		var __it103 = UI.get("currentChoices")
 		for i_5 in L.ipairs(__it103):
 			var choice = __it103[i_5]
-			var __m_7 = getCardRect(i_5)
-			var cx_4 = __m_7[0] if __m_7.size() > 0 else null
-			var cy_4 = __m_7[1] if __m_7.size() > 1 else null
-			var cw_3 = __m_7[2] if __m_7.size() > 2 else null
-			var ch_3 = __m_7[3] if __m_7.size() > 3 else null
+			var __m_8 = getCardRect(i_5)
+			var cx_4 = __m_8[0] if __m_8.size() > 0 else null
+			var cy_4 = __m_8[1] if __m_8.size() > 1 else null
+			var cw_3 = __m_8[2] if __m_8.size() > 2 else null
+			var ch_3 = __m_8[3] if __m_8.size() > 3 else null
 			if L.t(isInsideRect(x, y, cx_4, cy_4, cw_3, ch_3)):
 				var cost_3 = getChoiceCost(choice.get("id"), "blue")
 				if (World.get("blueGold") < cost_3):
@@ -3093,9 +3115,9 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 					UI["choiceModalOpen"] = (L.length(generated) > 0)
 					showBanner("상황이 바뀌어 적용할 수 없는 카드라 새 카드로 교체했습니다.", {1: 1, 2: 0.7, 3: 0.45})
 				return
-		var __m_8 = getChoiceModalButtons(true)
-		var closeBtn_3 = __m_8[0] if __m_8.size() > 0 else null
-		var rerollBtn = __m_8[1] if __m_8.size() > 1 else null
+		var __m_9 = getChoiceModalButtons(true)
+		var closeBtn_3 = __m_9[0] if __m_9.size() > 0 else null
+		var rerollBtn = __m_9[1] if __m_9.size() > 1 else null
 		if L.t(isInsideRect(x, y, closeBtn_3.get("x"), closeBtn_3.get("y"), closeBtn_3.get("w"), closeBtn_3.get("h"))):
 			UI["choiceModalOpen"] = false
 			return
@@ -3211,6 +3233,7 @@ func useKingCharge(team = null, _x1 = null, _x2 = null, _x3 = null):
 	spawnPopup(king.get("x"), (king.get("y") - 50), ("영웅의 돌격! (" + L.tostring(n) + "명 광폭화)"), {1: 1, 2: 0.85, 3: 0.3})
 	if (team == "blue"):
 		SFX.play("skill")
+		vibrate(80)
 	return true
 
 func autoKingCharge(team = null, _x1 = null, _x2 = null, _x3 = null):
@@ -3479,11 +3502,14 @@ func updateBuildings(slots = null, team = null, dt = null, _x1 = null, _x2 = nul
 	var fy = fwdY(team)
 	if ((not L.t(st.get("heroReady"))) and (not L.t(st.get("kingUsed")))):
 		var mx = getMaxBuildings(team)
-		if ((mx > 0) and (countBuildings(team) >= mx)):
+		var allBuilt = ((mx > 0) and (countBuildings(team) >= mx))
+		var timeUp = ((300 - World.get("gameTimer")) >= HERO_UNLOCK_SEC)
+		if (L.t(allBuilt) or L.t(timeUp)):
 			st["heroReady"] = true
 			if (team == "blue"):
-				showBanner("모든 건물 완성! [영웅 등장] 버튼으로 영웅을 불러내세요!", {1: 1, 2: 0.85, 3: 0.3}, 3.0)
+				showBanner(("2분이 지났어요! [영웅 출전] 버튼으로 영웅을 불러내세요!" if L.t(timeUp) else "모든 건물 완성! [영웅 출전] 버튼으로 영웅을 불러내세요!"), {1: 1, 2: 0.85, 3: 0.3}, 3.0)
 				SFX.play("coin")
+				vibrate(120)
 	if (((L.t(st.get("heroReady")) and (not L.t(st.get("kingUsed")))) and (((team == "red") and (not L.t(World.get("tutorialMatch")))) or ((team == "blue") and L.t(UI.get("autoBattle"))))) and L.t(World.get("spawnEnabled"))):
 		st["heroAutoT"] = (st.get("heroAutoT") + dt)
 		if (st.get("heroAutoT") > 1.5):
@@ -5868,25 +5894,50 @@ func deckSkillState(id = null, _x1 = null, _x2 = null, _x3 = null):
 	return [rem, (sd.get("cd") if L.t(sd) else 1), (rem <= 0)]
 
 func drawHeroSummonBtn(_x1 = null, _x2 = null, _x3 = null):
-	if (not (L.t(blueState.get("heroReady")) and (not L.t(blueState.get("kingUsed"))))):
+	if L.t(blueState.get("kingUsed")):
 		return
-	var __m = heroBtnPos()
-	var x = __m[0] if __m.size() > 0 else null
-	var y = __m[1] if __m.size() > 1 else null
-	var r = __m[2] if __m.size() > 2 else null
+	if (not L.t(blueState.get("heroReady"))):
+		var __m = heroBtnPos()
+		var x = __m[0] if __m.size() > 0 else null
+		var y = __m[1] if __m.size() > 1 else null
+		var r = __m[2] if __m.size() > 2 else null
+		var left = L.lmax(0, (HERO_UNLOCK_SEC - (300 - World.get("gameTimer"))))
+		LG.setColor(0, 0, 0, 0.45)
+		LG.circle("fill", (x + 2), (y + 4), (r + 4))
+		LG.setColor(0.45, 0.45, 0.5)
+		LG.circle("fill", x, y, (r + 4))
+		LobbyUI.drawAvatar(Account.get("skinId"), teamColor("blue"), ((x - r) + 6), ((y - r) + 6), ((r * 2) - 12), {1: 0.6, 2: 0.6, 3: 0.65}, 1.05)
+		LG.setColor(0, 0, 0, 0.55)
+		LG.circle("fill", x, y, (r - 6))
+		var ratio = (1 - L.div(left, HERO_UNLOCK_SEC))
+		LG.setColor(1, 0.85, 0.3)
+		LG.setLineWidth(5)
+		LG.arc("line", x, y, (r + 4), L.div((-PI), 2), (L.div((-PI), 2) + ((PI * 2) * ratio)))
+		LG.setLineWidth(1)
+		LG.setColor(1, 1, 1)
+		LG.printf(L.format("%d:%02d", [L.floor_(L.div(left, 60)), L.floor_(L.mod(left, 60))]), (x - 50), (y - 15), L.div(100, 1.3), "center", 0, 1.3, 1.3)
+		LG.setColor(0, 0, 0, 0.7)
+		LG.rectangle("fill", (x - 84), ((y - r) - 40), 168, 26, 8)
+		LG.setColor(0.85, 0.85, 0.9)
+		LG.printf("영웅 출전 대기", (x - 84), ((y - r) - 37), 168, "center")
+		return
+	var __m_2 = heroBtnPos()
+	var x_2 = __m_2[0] if __m_2.size() > 0 else null
+	var y_2 = __m_2[1] if __m_2.size() > 1 else null
+	var r_2 = __m_2[2] if __m_2.size() > 2 else null
 	var t = LOV.timer_getTime()
 	var pulse = (0.5 + (0.5 * sin((t * 5))))
 	LG.setColor(1, 0.85, 0.3, (0.25 + (0.25 * pulse)))
-	LG.circle("fill", x, y, ((r + 14) + (pulse * 6)))
+	LG.circle("fill", x_2, y_2, ((r_2 + 14) + (pulse * 6)))
 	LG.setColor(0.35, 0.2, 0.05)
-	LG.circle("fill", (x + 2), (y + 4), (r + 4))
+	LG.circle("fill", (x_2 + 2), (y_2 + 4), (r_2 + 4))
 	LG.setColor(1, 0.82, 0.3)
-	LG.circle("fill", x, y, (r + 4))
-	LobbyUI.drawAvatar(Account.get("skinId"), teamColor("blue"), ((x - r) + 6), ((y - r) + 6), ((r * 2) - 12), {1: 1, 2: 0.85, 3: 0.3}, 1.05)
+	LG.circle("fill", x_2, y_2, (r_2 + 4))
+	LobbyUI.drawAvatar(Account.get("skinId"), teamColor("blue"), ((x_2 - r_2) + 6), ((y_2 - r_2) + 6), ((r_2 * 2) - 12), {1: 1, 2: 0.85, 3: 0.3}, 1.05)
 	LG.setColor(0, 0, 0, 0.7)
-	LG.rectangle("fill", (x - 64), ((y - r) - 40), 128, 26, 8)
+	LG.rectangle("fill", (x_2 - 64), ((y_2 - r_2) - 40), 128, 26, 8)
 	LG.setColor(1, 0.9, 0.45)
-	LG.printf("영웅 등장!", (x - 64), ((y - r) - 37), 128, "center")
+	LG.printf("영웅 출전!", (x_2 - 64), ((y_2 - r_2) - 37), 128, "center")
 
 func drawDeckSkills(_x1 = null, _x2 = null, _x3 = null):
 	drawHeroSummonBtn()

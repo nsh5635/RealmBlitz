@@ -73,6 +73,7 @@ LobbyUI.NEWS = {
     "v0.21.2",
     "· 설정 화면 새 디자인 · 인트로 도움말(?) 버튼",
     "· 튜토리얼은 처음 한 번만 자동 · 강아지 형제 새 움직임",
+    "· 영웅은 전투 2분 뒤 출전 가능 · 스킬 쓸 때 진동",
     "",
     "v0.21.1",
     "· 부적 가방: 한 화면에 5개 · 큰 부적 그림",
@@ -830,22 +831,27 @@ LobbyUI.SET_BTNS = {
 }
 local function setBtnRect(i)
     local P = LobbyUI.PP
-    return P.x + 20 + ((i - 1) % 2) * 306, P.y + 428 + math.floor((i - 1) / 2) * 78, 294, 64
+    return P.x + 20 + ((i - 1) % 2) * 306, P.y + 476 + math.floor((i - 1) / 2) * 78, 294, 64
 end
 local function setTribeRect(P, i)
-    return P.x + SET_TRACK_X + (i - 1) * 84, P.y + 318, 64, 64
+    return P.x + SET_TRACK_X + (i - 1) * 84, P.y + 366, 64, 64
 end
 
 local function drawSettingsTab(Account, p)
     local P = LobbyUI.PP
     -- 소리
-    LobbyUI.panel(P.x + 20, P.y + 116, P.w - 40, 162, "dark")
+    LobbyUI.panel(P.x + 20, P.y + 116, P.w - 40, 210, "dark")
     LobbyUI.text("소리", P.x + 48, P.y + 136, 200, "left", 1.1, { 1, 0.85, 0.4 })
     slider(P, P.y + 186, Account.sfxVol or 1, "효과음")
     slider(P, P.y + 242, Account.musicVol or 0.7, "음악")
+    -- v0.21.2 진동 켜기/끄기
+    LobbyUI.text("진동", P.x + 44, P.y + 284, 120, "left", 1.05, { 1, 0.92, 0.7 })
+    local vOn = Account.vibrateOn ~= false
+    LobbyUI.button(P.x + SET_TRACK_X, P.y + 270, 170, 50, vOn and "켜짐" or "꺼짐", vOn and "gold" or "gray", true, 1.0)
+    LobbyUI.text("스킬 쓸 때 휴대폰 진동", P.x + SET_TRACK_X + 186, P.y + 284, 250, "left", 0.85, { 0.9, 0.85, 0.75 })
     -- 종족 색
-    LobbyUI.panel(P.x + 20, P.y + 292, P.w - 40, 120, "dark")
-    LobbyUI.text("종족 색", P.x + 44, P.y + 334, 120, "left", 1.05, { 1, 0.92, 0.7 })
+    LobbyUI.panel(P.x + 20, P.y + 340, P.w - 40, 120, "dark")
+    LobbyUI.text("종족 색", P.x + 44, P.y + 382, 120, "left", 1.05, { 1, 0.92, 0.7 })
     local t = love.timer.getTime()
     for i, tr in ipairs(LobbyUI.TRIBE) do
         local cx, cy, cw, ch = setTribeRect(P, i)
@@ -872,7 +878,7 @@ local function drawSettingsTab(Account, p)
         LobbyUI.button(bx, by, bw, bh, label, kind, true, 1.0)
     end
     -- 삭제
-    local dx, dy = P.x + 20, P.y + 670
+    local dx, dy = P.x + 20, P.y + 714
     local dl = (p.delStep == 0) and "계정 삭제" or ((p.delStep == 1) and "정말 삭제할까요? (한 번 더)" or "모든 기록이 지워집니다! 마지막 확인")
     LobbyUI.button(dx, dy, P.w - 40, 62, dl, "red", true, 1.0)
     -- UUID + 복사
@@ -1013,6 +1019,12 @@ function LobbyUI.profileClick(Account, x, y)
             return true
         end
     end
+    if inside(x, y, P.x + SET_TRACK_X, P.y + 270, 170, 50) then
+        Account.vibrateOn = (Account.vibrateOn == false)
+        SFX.play("click")
+        if Account.vibrateOn then love.system.vibrate(0.08) end
+        return true
+    end
     for i, tr in ipairs(LobbyUI.TRIBE) do
         local tx, ty, tw, th = setTribeRect(P, i)
         if inside(x, y, tx, ty, tw, th) then applyColor(Account, tr.id); SFX.play("click"); return true end
@@ -1037,7 +1049,7 @@ function LobbyUI.profileClick(Account, x, y)
             return true
         end
     end
-    local dx, dy = P.x + 20, P.y + 670
+    local dx, dy = P.x + 20, P.y + 714
     if inside(x, y, dx, dy, P.w - 40, 62) then
         p.delStep = p.delStep + 1
         if p.delStep >= 3 then

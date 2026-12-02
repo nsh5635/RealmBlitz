@@ -11,6 +11,9 @@ func vclick(vx: float, vy: float) -> void:
 	LOV.last_mouse = Vector2(vx, vy)
 	app.love_mousepressed(vx, vy, 1)
 	app.love_mousereleased(vx, vy, 1)
+func sclick(vx: float, vy: float) -> void:
+	var sc = app.Screen
+	vclick(vx * sc["scale"] + sc["ox"], vy * sc["scale"] + sc["oy"])
 func _ready() -> void:
 	seq = [
 		func(): LobbyUI.skipSplash(); app.Account["heroLevel"] = 12; app.Account["pets"] = {"puppy": {"owned": true, "level": 10}}; app.Account["equippedPetId"] = "puppy"; app.Account["petsV18"] = true; return 10,
@@ -23,9 +26,10 @@ func _ready() -> void:
 		func(): vclick(360, 990); return 10,
 		func(): (app.UI["matching"].set("t", 99.0) if app.UI.get("matching") else null); return 10,
 		func(): (app.UI["matching"].set("foundT", 9.0) if app.UI.get("matching") else null); return 240,
-		func(): shot("battle1"); return 25,
-		func(): shot("battle2"); return 25,
-		func(): shot("battle3"); get_tree().quit(); return 100,
+		func(): shot("battle1"); sclick(514, 468); return 25,
+		func(): shot("battle2"); print("[AT] heroReady=", app.blueState.get("heroReady")); app.World["gameTimer"] = 181.0; return 30,
+		func(): shot("battle3"); print("[AT] heroReady=", app.blueState.get("heroReady")); sclick(514, 468); return 30,
+		func(): shot("battle4"); print("[AT] kingUsed=", app.blueState.get("kingUsed")); get_tree().quit(); return 100,
 	]
 func _process(_dt: float) -> void:
 	wait -= 1

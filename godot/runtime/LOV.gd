@@ -301,6 +301,16 @@ func system_getOS():
 		_: return "Linux"
 
 
+# v0.21.2 휴대폰 진동 (Android · 웹(안드로이드 크롬). 아이폰 사파리는 웹 진동을 지원하지 않음)
+func system_vibrate(sec = 0.05) -> void:
+	var ms := int(max(10.0, float(sec) * 1000.0))
+	match OS.get_name():
+		"Android", "iOS", "Web":
+			Input.vibrate_handheld(ms)
+		_:
+			pass
+
+
 func event_quit(_c = null) -> void:
 	get_tree().quit()
 

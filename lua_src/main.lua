@@ -4,6 +4,8 @@ local HeroInv = require("hero_inventory")
 local MetaSys = require("meta_systems")
 local SaveSystem = require("save_system")
 local SFX = require("sfx")
+local vibrate              -- v0.21.2 모바일 진동 (Account 아래에서 정의)
+local HERO_UNLOCK_SEC = 120   -- v0.21.2 전투 2분이 지나면 영웅 출전 가능 (건물을 모두 지어도 가능)
 local Nav = require("pathfinding")
 local TeamArt = require("team_art")
 local StageMaps = require("stage_maps")
@@ -58,10 +60,16 @@ local Account = {
     provider = "게스트 계정",
     graphicsQuality = "사각화(블록)",
     soundEnabled = true,
+    vibrateOn = true,       -- v0.21.2 스킬 사용 때 진동
     aiLevel = 1,
     googleStoreLinked = false,
     appleStoreLinked = false
 }
+-- v0.21.2 모바일 진동 (설정에서 끌 수 있음)
+vibrate = function(ms)
+    if Account.vibrateOn == false then return end
+    love.system.vibrate((ms or 40) / 1000)
+end
 
 local PortraitW, PortraitH = 720, 1280
 local PortraitWindowScale = 1.0 -- 9:16 비율 유지(모니터 높이에 맞춰 자동 축소)
@@ -1741,6 +1749,7 @@ local function applyChoice(team, choice)
             spawnSpriteFx("heal", basePos.x + fy * 110, basePos.y - 70, 1.1, 1.0, 0.15)
             World.shake = math.max(World.shake or 0, 5)
             SFX.play("hero", 0.9)
+            if team == "blue" then vibrate(150) end
             banner("영웅이 출격했습니다! 주변 아군 공격 +15% · 방어 +3 · [영웅의 돌격] 사용 가능", { 1, 0.85, 0.3 })
             spawnPopup(basePos.x + fy * 110, basePos.y - 60, "영웅 출격!", { 1, 0.9, 0.3 })
             done = true
@@ -2907,6 +2916,7 @@ local function triggerAreaMagicAt(caster, team, targetX, targetY)
     caster.castTimer = 0.6
     caster.facing = (targetX >= caster.x) and 1 or -1
     if team == "blue" then
+        vibrate(60)
         MetaSys.recordEvent(Account, "heroSkills", 1)
     end
     local heroId = (team == "blue") and (Account.selectedHeroId or "human") or (World.redHeroId or "human")
@@ -3123,6 +3133,7 @@ local function castDeckSkill(team, id, aimX, aimY)
     World.deckCd[id] = sd.cd
     if team == "blue" then
         SFX.play("skill")
+        vibrate(60)
         UI.drawBanner.text = "[" .. sd.name .. "] 발동!"
         UI.drawBanner.color = { 1, 0.85, 0.4 }
         UI.drawBanner.timer = 1.6
@@ -3515,7 +3526,16 @@ function love.mousepressed(x, y, button)
             UI.emoteOpen = false
         end
 
-        -- v0.20 [영웅 등장] 버튼
+        -- v0.20 [영웅 등장] 버튼 (v0.21.2: 대기 중엔 남은 시간 안내)
+        if not blueState.heroReady and not blueState.kingUsed then
+            local hx, hy, hr = heroBtnPos()
+            local hdx, hdy = x - hx, y - hy
+            if hdx * hdx + hdy * hdy <= (hr + 6) * (hr + 6) then
+                local left = math.max(0, HERO_UNLOCK_SEC - (300 - World.gameTimer))
+                showBanner("영웅은 " .. math.ceil(left) .. "초 뒤에 출전할 수 있어요 (건물을 모두 지으면 바로)", { 1, 0.85, 0.5 }, 1.6)
+                return
+            end
+        end
         if blueState.heroReady and not blueState.kingUsed then
             local hx, hy, hr = heroBtnPos()
             local hdx, hdy = x - hx, y - hy
@@ -3534,7 +3554,7 @@ function love.mousepressed(x, y, button)
                     if hero.skillTimer <= 0 then hero.targetingMode = not hero.targetingMode
                     else showBanner("[광역 마법] 재사용 대기 중 (" .. math.ceil(hero.skillTimer) .. "초)", { 1, 0.8, 0.5 }, 1.2) end
                 elseif sid == "king" then
-                    if not findKing("blue") then showBanner("영웅이 전장에 없습니다 (건물을 모두 지으면 [영웅 등장])", { 1, 0.8, 0.5 }, 1.5)
+                    if not findKing("blue") then showBanner("영웅이 전장에 없습니다 (2분 뒤 또는 건물을 모두 지으면 [영웅 출전])", { 1, 0.8, 0.5 }, 1.5)
                     elseif not useKingCharge("blue") then showBanner("[영웅의 돌격] 재사용 대기 중 (" .. math.ceil(blueState.kingChargeTimer) .. "초)", { 1, 0.8, 0.5 }, 1.5) end
                 else
                     local sd = ArmyUI.skillById(sid)
@@ -3763,7 +3783,7 @@ local function useKingCharge(team)
     table.insert(World.areaEffects, { x = king.x, y = king.y, radius = 220, color = { 1.0, 0.78, 0.25 }, timer = 0.6, maxTimer = 0.6 })
     spawnSpriteFx("heal", king.x, king.y - 20, 0.9, 0.8)
     spawnPopup(king.x, king.y - 50, "영웅의 돌격! (" .. n .. "명 광폭화)", { 1, 0.85, 0.3 })
-    if team == "blue" then SFX.play("skill") end
+    if team == "blue" then SFX.play("skill"); vibrate(80) end
     return true
 end
 
@@ -4007,11 +4027,14 @@ local function updateBuildings(slots, team, dt)
     -- v0.20 건물 자리를 모두 채우면 영웅 등장 가능 (한 번 열리면 유지)
     if not st.heroReady and not st.kingUsed then
         local mx = getMaxBuildings(team)
-        if mx > 0 and countBuildings(team) >= mx then
+        local allBuilt = mx > 0 and countBuildings(team) >= mx
+        local timeUp = (300 - World.gameTimer) >= HERO_UNLOCK_SEC
+        if allBuilt or timeUp then
             st.heroReady = true
             if team == "blue" then
-                showBanner("모든 건물 완성! [영웅 등장] 버튼으로 영웅을 불러내세요!", { 1, 0.85, 0.3 }, 3.0)
+                showBanner(timeUp and "2분이 지났어요! [영웅 출전] 버튼으로 영웅을 불러내세요!" or "모든 건물 완성! [영웅 출전] 버튼으로 영웅을 불러내세요!", { 1, 0.85, 0.3 }, 3.0)
                 SFX.play("coin")
+                vibrate(120)
             end
         end
     end
@@ -4258,7 +4281,7 @@ Tut.STEPS = {
       done = function() return UI.choiceModalOpen end },
     { scene = "battle", kind = "act", text = "카드 1장을 고르세요.\n먼저 [병영]이 있어야 병사가 나와요.", rect = nil, top = true,
       done = function() return (not UI.choiceModalOpen) and countBuildings("blue") >= 1 end },
-    { scene = "battle", kind = "tap", text = "건물이 병사를 만들어 자동으로 싸워요.\n건물 5칸을 모두 지으면 [영웅 등장] 버튼이 생겨요!" },
+    { scene = "battle", kind = "tap", text = "건물이 병사를 만들어 자동으로 싸워요.\n전투 2분이 지나거나 건물 5칸을 모두 지으면\n[영웅 출전] 버튼이 켜져요!" },
     { scene = "battle", kind = "tap", text = "아래 스킬 버튼으로 광역 마법 · 영웅의 돌격 · 메테오를 써요.\n누른 뒤 전장을 누르면 그 자리에 떨어져요.",
       rect = tutSkillRect },
     { scene = "battle", kind = "tap", text = "적의 성을 무너뜨리면 승리!\n행운을 빌어요, 영주님!" },
@@ -4267,7 +4290,7 @@ Tut.STEPS = {
     { scene = "lobby", kind = "tap", title = "군대 · 유닛 강화", rect = function() return tutNavRect(2) end,
       text = "전투에서 얻은 유닛 카드와 골드로 유닛 레벨을 올려요. (최대 Lv.20)\n· 짝수 레벨마다 스킬이 하나씩 열려요 (유닛마다 10개)\n· 플레이어 레벨이 오르면 검사 · 마법사 · 성직자 · 광전사 · 기마병이 해금돼요\n· 전투에 데려갈 유닛을 [출전]으로 골라요" },
     { scene = "lobby", kind = "tap", title = "영웅", rect = function() return tutNavRect(3) end,
-      text = "영웅 레벨을 올리면 광역 마법이 세지고 아군 전체 공격 · 체력이 올라가요.\n· 전투에서 건물 5칸을 모두 지으면 [영웅 등장] 버튼으로 영웅이 직접 싸워요\n· 영웅 주변 아군은 공격 +15% · 방어 +3" },
+      text = "영웅 레벨을 올리면 광역 마법이 세지고 아군 전체 공격 · 체력이 올라가요.\n· 전투 2분 뒤(또는 건물 5칸 완성) [영웅 출전] 버튼으로 영웅이 직접 싸워요\n· 영웅 주변 아군은 공격 +15% · 방어 +3" },
     { scene = "lobby", kind = "tap", title = "부적 (영웅 → 영웅·부적)", rect = function() return tutNavRect(3) end,
       text = "부적 3칸에 장착하면 능력치가 올라가요. 종류 30가지 · 등급 5단계.\n· 같은 종류 · 같은 등급 3개를 [합성]하면 한 등급 위 + 효과 10% 더\n· [강화]는 +10까지. +5부터는 실패하면 1단계 내려가요!" },
     { scene = "lobby", kind = "tap", title = "펫 (영웅 → 펫)", rect = function() return tutNavRect(3) end,
@@ -6334,7 +6357,32 @@ local function deckSkillState(id)
     return rem, (sd and sd.cd) or 1, rem <= 0
 end
 local function drawHeroSummonBtn()
-    if not (blueState.heroReady and not blueState.kingUsed) then return end
+    if blueState.kingUsed then return end
+    if not blueState.heroReady then
+        -- v0.21.2 출전 대기: 회색 버튼 + 남은 시간
+        local x, y, r = heroBtnPos()
+        local left = math.max(0, HERO_UNLOCK_SEC - (300 - World.gameTimer))
+        love.graphics.setColor(0, 0, 0, 0.45)
+        love.graphics.circle("fill", x + 2, y + 4, r + 4)
+        love.graphics.setColor(0.45, 0.45, 0.5)
+        love.graphics.circle("fill", x, y, r + 4)
+        LobbyUI.drawAvatar(Account.skinId, teamColor("blue"), x - r + 6, y - r + 6, r * 2 - 12, { 0.6, 0.6, 0.65 }, 1.05)
+        love.graphics.setColor(0, 0, 0, 0.55)
+        love.graphics.circle("fill", x, y, r - 6)
+        -- 남은 시간 원형 게이지
+        local ratio = 1 - left / HERO_UNLOCK_SEC
+        love.graphics.setColor(1, 0.85, 0.3)
+        love.graphics.setLineWidth(5)
+        love.graphics.arc("line", x, y, r + 4, -math.pi / 2, -math.pi / 2 + math.pi * 2 * ratio)
+        love.graphics.setLineWidth(1)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.printf(string.format("%d:%02d", math.floor(left / 60), math.floor(left % 60)), x - 50, y - 15, 100 / 1.3, "center", 0, 1.3, 1.3)
+        love.graphics.setColor(0, 0, 0, 0.7)
+        love.graphics.rectangle("fill", x - 84, y - r - 40, 168, 26, 8)
+        love.graphics.setColor(0.85, 0.85, 0.9)
+        love.graphics.printf("영웅 출전 대기", x - 84, y - r - 37, 168, "center")
+        return
+    end
     local x, y, r = heroBtnPos()
     local t = love.timer.getTime()
     local pulse = 0.5 + 0.5 * math.sin(t * 5)
@@ -6348,7 +6396,7 @@ local function drawHeroSummonBtn()
     love.graphics.setColor(0, 0, 0, 0.7)
     love.graphics.rectangle("fill", x - 64, y - r - 40, 128, 26, 8)
     love.graphics.setColor(1, 0.9, 0.45)
-    love.graphics.printf("영웅 등장!", x - 64, y - r - 37, 128, "center")
+    love.graphics.printf("영웅 출전!", x - 64, y - r - 37, 128, "center")
 end
 local function drawDeckSkills()
     drawHeroSummonBtn()
