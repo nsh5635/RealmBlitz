@@ -153,37 +153,48 @@ local function sceneList(t, color)
     return L
 end
 
-function IntroScene.draw(color, t, tileColor)
-    color = color or "Blue"
-    local water = img(TS .. "Terrain/Tileset/Water Background color.png")
-    local tiles = img(TS .. "Terrain/Tileset/Tilemap_color" .. (tileColor or 1) .. ".png")
-    if not (water and tiles) then return false end
-    -- 바다
-    love.graphics.setColor(1, 1, 1)
-    local ww = water:getWidth()
-    for x = 0, W, ww * S do for y = 0, H, ww * S do love.graphics.draw(water, x, y, 0, S, S) end end
-    if not staticCanvas or staticColor ~= tileColor then staticCanvas = buildStatic(tiles); staticColor = tileColor end
-    -- 해안 거품 (움직임)
-    local foam = strip(TS .. "Terrain/Tileset/Water Foam.png", 192)
-    if foam then
-        local fi = math.floor(t * 10) % #foam.quads + 1
-        for c = 0, COLS - 1 do for r = 0, ROWS - 1 do
-            if isLand(c, r) and (not isLand(c - 1, r) or not isLand(c + 1, r) or not isLand(c, r - 1) or not isLand(c, r + 1)) then
-                love.graphics.draw(foam.img, foam.quads[fi], c * T + T / 2, r * T + T / 2, 0, S, S, 96, 96)
-            end
-        end end
+-- v0.17: 힉스필드 섬 바닥 그림 (해안선·모래·광장·연못·텃밭) 위에 기본 에셋(건물·일꾼·양·나무)을 올림
+local BG_PATH = "art/intro/island_bg.png"
+local function drawExtras(t)
+    -- 바다 반짝임
+    for i = 1, 14 do
+        local x = (i * 137) % 720
+        local y = 880 + ((i * 89) % 380)
+        local a = math.max(0, math.sin(t * 2.2 + i * 1.7))
+        if a > 0.6 then
+            love.graphics.setColor(1, 0.95, 0.75, (a - 0.6) * 2.2)
+            love.graphics.rectangle("fill", x - 1, y - 5, 2, 10)
+            love.graphics.rectangle("fill", x - 5, y - 1, 10, 2)
+        end
     end
-    love.graphics.draw(staticCanvas, 0, 0)
-    -- 물속 바위
-    local wr = strip(TS .. "Terrain/Decorations/Rocks in the Water/Water Rocks_01.png")
-    if wr then
-        for _, q in ipairs({ { 30, 250 }, { 690, 300 }, { 22, 850 }, { 700, 860 } }) do anim(wr, q[1], q[2], 0.7, t + q[1] * 0.01, 8, false) end
+    -- 날아가는 새 3마리
+    for i = 1, 3 do
+        local bx = ((t * (26 + i * 5) + i * 260) % 900) - 90
+        local by = 120 + i * 46 + math.sin(t * 1.3 + i) * 10
+        local f = math.sin(t * 9 + i * 2) * 4
+        love.graphics.setColor(0.15, 0.12, 0.10, 0.75)
+        love.graphics.setLineWidth(2)
+        love.graphics.line(bx - 7, by - f, bx, by, bx + 7, by - f)
+        love.graphics.setLineWidth(1)
     end
-    -- 장면 오브젝트
+end
+
+local function drawChimneySmoke(x, y, t)
+    for k = 0, 3 do
+        local p = (t * 0.35 + k * 0.25) % 1
+        love.graphics.setColor(0.95, 0.95, 0.95, 0.35 * (1 - p))
+        love.graphics.circle("fill", x + math.sin(p * 5 + k) * 6, y - p * 60, 5 + p * 9)
+    end
+end
+
+-- 장면 오브젝트 (건물·성·일꾼·양·나무 …) — 그림 배경일 때는 밭(그림에 있음)을 빼고 아래쪽을 조금 올림
+function IntroScene.drawObjects(color, t, painted)
     local trees = { strip(TS .. "Terrain/Resources/Wood/Trees/Tree1.png", 192), strip(TS .. "Terrain/Resources/Wood/Trees/Tree2.png", 192),
                     strip(TS .. "Terrain/Resources/Wood/Trees/Tree3.png", 192), strip(TS .. "Terrain/Resources/Wood/Trees/Tree4.png", 192) }
     for _, o in ipairs(sceneList(t, color)) do
         love.graphics.setColor(1, 1, 1)
+        if painted and o.y >= 816 then o.y = o.y - 30 end
+        if painted and o.kind == "farm" then o.kind = "skip" end
         if o.kind == "tree" then
             local a = trees[o.k]
             if a then anim(a, o.x, o.y, 0.55 * o.s, t + o.x * 0.013, 6, false, (a.fh == 256) and 205 or 165) end
@@ -230,6 +241,44 @@ function IntroScene.draw(color, t, tileColor)
             end
         end
     end
+end
+
+function IntroScene.draw(color, t, tileColor)
+    color = color or "Blue"
+    local bg = img(BG_PATH)
+    if bg then
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(bg, 0, 0, 0, W / bg:getWidth(), H / bg:getHeight())
+        drawExtras(t)
+        IntroScene.drawObjects(color, t, true)
+        drawChimneySmoke(175, 360, t); drawChimneySmoke(545, 360, t + 1.3)
+        return true
+    end
+    local water = img(TS .. "Terrain/Tileset/Water Background color.png")
+    local tiles = img(TS .. "Terrain/Tileset/Tilemap_color" .. (tileColor or 1) .. ".png")
+    if not (water and tiles) then return false end
+    -- 바다
+    love.graphics.setColor(1, 1, 1)
+    local ww = water:getWidth()
+    for x = 0, W, ww * S do for y = 0, H, ww * S do love.graphics.draw(water, x, y, 0, S, S) end end
+    if not staticCanvas or staticColor ~= tileColor then staticCanvas = buildStatic(tiles); staticColor = tileColor end
+    -- 해안 거품 (움직임)
+    local foam = strip(TS .. "Terrain/Tileset/Water Foam.png", 192)
+    if foam then
+        local fi = math.floor(t * 10) % #foam.quads + 1
+        for c = 0, COLS - 1 do for r = 0, ROWS - 1 do
+            if isLand(c, r) and (not isLand(c - 1, r) or not isLand(c + 1, r) or not isLand(c, r - 1) or not isLand(c, r + 1)) then
+                love.graphics.draw(foam.img, foam.quads[fi], c * T + T / 2, r * T + T / 2, 0, S, S, 96, 96)
+            end
+        end end
+    end
+    love.graphics.draw(staticCanvas, 0, 0)
+    -- 물속 바위
+    local wr = strip(TS .. "Terrain/Decorations/Rocks in the Water/Water Rocks_01.png")
+    if wr then
+        for _, q in ipairs({ { 30, 250 }, { 690, 300 }, { 22, 850 }, { 700, 860 } }) do anim(wr, q[1], q[2], 0.7, t + q[1] * 0.01, 8, false) end
+    end
+    IntroScene.drawObjects(color, t, false)
     -- v0.13 바다: 나무 부두 · 고무 오리 · 물 위 바위 · 뛰어오르는 물고기 (아래쪽 빈 바다)
     local dx, dy = 556, 1070
     love.graphics.setColor(0, 0, 0, 0.18); love.graphics.rectangle("fill", dx + 6, dy + 8, 164, 46)

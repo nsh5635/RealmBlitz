@@ -694,8 +694,13 @@ func _d_text(a: Array) -> void:
 	var ox: float = a[8]
 	var oy: float = a[9]
 	var f: Font = font.font
-	var size: int = font.size
+	var base_size: int = font.size
 	var t := xform * Transform2D(r, Vector2(sx, sy), 0.0, Vector2(x, y)) * Transform2D(0.0, Vector2(-ox, -oy))
+	# v0.17: 확대된 글씨를 그대로 늘리지 않고, 화면 크기에 맞는 글자 크기로 다시 그려 선명하게
+	var eff := (absf(t.get_scale().x) + absf(t.get_scale().y)) * 0.5
+	var size: int = maxi(1, int(round(base_size * eff)))
+	var k := float(size) / float(base_size)
+	t = t * Transform2D(0.0, Vector2(1.0 / k, 1.0 / k), 0.0, Vector2.ZERO)
 	RenderingServer.canvas_item_add_set_transform(_cur, t)
 	var asc := f.get_ascent(size)
 	if limit < 0:
@@ -709,7 +714,7 @@ func _d_text(a: Array) -> void:
 			"center": al = HORIZONTAL_ALIGNMENT_CENTER
 			"right": al = HORIZONTAL_ALIGNMENT_RIGHT
 			"justify": al = HORIZONTAL_ALIGNMENT_FILL
-		f.draw_multiline_string(_cur, Vector2(0, asc), text, al, limit, size, -1, color, TEXT_BREAK)
+		f.draw_multiline_string(_cur, Vector2(0, asc), text, al, limit * k, size, -1, color, TEXT_BREAK)
 	RenderingServer.canvas_item_add_set_transform(_cur, xform)
 
 

@@ -14,6 +14,7 @@ var land
 var high
 var staticCanvas
 var staticColor
+var BG_PATH
 
 
 func _ready() -> void:
@@ -33,6 +34,7 @@ func _lua_init() -> void:
 	high = {}
 	staticCanvas = null
 	staticColor = null
+	BG_PATH = "art/intro/island_bg.png"
 
 func img(path = null, _x1 = null, _x2 = null, _x3 = null):
 	if (cache.get(L.k(path)) != null):
@@ -216,39 +218,40 @@ func sceneList(t = null, color = null, _x1 = null, _x2 = null, _x3 = null):
 	L.tsort(L_, __lf10)
 	return L_
 
-func draw_(color = null, t = null, tileColor = null, _x1 = null, _x2 = null, _x3 = null):
-	color = (color if L.t(color) else "Blue")
-	var water = img((L.tostring(TS) + "Terrain/Tileset/Water Background color.png"))
-	var tiles = img((L.tostring(TS) + "Terrain/Tileset/Tilemap_color" + L.tostring((tileColor if L.t(tileColor) else 1)) + ".png"))
-	if (not (L.t(water) and L.t(tiles))):
-		return false
-	LG.setColor(1, 1, 1)
-	var ww = water.getWidth()
-	for x in L.irange(0, W, (ww * S)):
-		for y in L.irange(0, H, (ww * S)):
-			LG.draw(water, x, y, 0, S, S)
-	if ((not L.t(staticCanvas)) or (staticColor != tileColor)):
-		staticCanvas = buildStatic(tiles)
-		staticColor = tileColor
-	var foam = strip((L.tostring(TS) + "Terrain/Tileset/Water Foam.png"), 192)
-	if L.t(foam):
-		var fi = (L.mod(L.floor_((t * 10)), L.length(foam.get("quads"))) + 1)
-		for c in range(0, int((COLS - 1)) + 1):
-			for r in range(0, int((ROWS - 1)) + 1):
-				if (L.t(isLand(c, r)) and ((((not L.t(isLand((c - 1), r))) or (not L.t(isLand((c + 1), r)))) or (not L.t(isLand(c, (r - 1))))) or (not L.t(isLand(c, (r + 1)))))):
-					LG.draw(foam.get("img"), foam.get("quads").get(L.k(fi)), ((c * T) + L.div(T, 2)), ((r * T) + L.div(T, 2)), 0, S, S, 96, 96)
-	LG.draw(staticCanvas, 0, 0)
-	var wr = strip((L.tostring(TS) + "Terrain/Decorations/Rocks in the Water/Water Rocks_01.png"))
-	if L.t(wr):
-		var __it11 = {1: {1: 30, 2: 250}, 2: {1: 690, 2: 300}, 3: {1: 22, 2: 850}, 4: {1: 700, 2: 860}}
-		for _u in L.ipairs(__it11):
-			var q = __it11[_u]
-			anim(wr, q.get(1), q.get(2), 0.7, (t + (q.get(1) * 0.01)), 8, false)
+func drawExtras(t = null, _x1 = null, _x2 = null, _x3 = null):
+	for i in range(1, int(14) + 1):
+		var x = L.mod((i * 137), 720)
+		var y = (880 + L.mod((i * 89), 380))
+		var a = L.lmax(0, sin(((t * 2.2) + (i * 1.7))))
+		if (a > 0.6):
+			LG.setColor(1, 0.95, 0.75, ((a - 0.6) * 2.2))
+			LG.rectangle("fill", (x - 1), (y - 5), 2, 10)
+			LG.rectangle("fill", (x - 5), (y - 1), 10, 2)
+	for i_2 in range(1, int(3) + 1):
+		var bx = (L.mod(((t * (26 + (i_2 * 5))) + (i_2 * 260)), 900) - 90)
+		var by = ((120 + (i_2 * 46)) + (sin(((t * 1.3) + i_2)) * 10))
+		var f = (sin(((t * 9) + (i_2 * 2))) * 4)
+		LG.setColor(0.15, 0.12, 0.1, 0.75)
+		LG.setLineWidth(2)
+		LG.line((bx - 7), (by - f), bx, by, (bx + 7), (by - f))
+		LG.setLineWidth(1)
+
+func drawChimneySmoke(x = null, y = null, t = null, _x1 = null, _x2 = null, _x3 = null):
+	for k in range(0, int(3) + 1):
+		var p = L.mod(((t * 0.35) + (k * 0.25)), 1)
+		LG.setColor(0.95, 0.95, 0.95, (0.35 * (1 - p)))
+		LG.circle("fill", (x + (sin(((p * 5) + k)) * 6)), (y - (p * 60)), (5 + (p * 9)))
+
+func drawObjects(color = null, t = null, painted = null, _x1 = null, _x2 = null, _x3 = null):
 	var trees = {1: strip((L.tostring(TS) + "Terrain/Resources/Wood/Trees/Tree1.png"), 192), 2: strip((L.tostring(TS) + "Terrain/Resources/Wood/Trees/Tree2.png"), 192), 3: strip((L.tostring(TS) + "Terrain/Resources/Wood/Trees/Tree3.png"), 192), 4: strip((L.tostring(TS) + "Terrain/Resources/Wood/Trees/Tree4.png"), 192)}
-	var __it12 = sceneList(t, color)
-	for _u_2 in L.ipairs(__it12):
-		var o = __it12[_u_2]
+	var __it11 = sceneList(t, color)
+	for _u in L.ipairs(__it11):
+		var o = __it11[_u]
 		LG.setColor(1, 1, 1)
+		if (L.t(painted) and (o.get("y") >= 816)):
+			o["y"] = (o.get("y") - 30)
+		if (L.t(painted) and (o.get("kind") == "farm")):
+			o["kind"] = "skip"
 		if (o.get("kind") == "tree"):
 			var a = trees.get(L.k(o.get("k")))
 			if L.t(a):
@@ -270,15 +273,15 @@ func draw_(color = null, t = null, tileColor = null, _x1 = null, _x2 = null, _x3
 		elif (o.get("kind") == "farm"):
 			LG.setColor(0.45, 0.3, 0.16)
 			LG.rectangle("fill", (o.get("x") - 64), (o.get("y") - 18), 128, 44, 6)
-			for r_2 in range(0, int(3) + 1):
+			for r in range(0, int(3) + 1):
 				LG.setColor(0.36, 0.22, 0.11)
-				LG.rectangle("fill", (o.get("x") - 60), ((o.get("y") - 14) + (r_2 * 11)), 120, 4, 2)
+				LG.rectangle("fill", (o.get("x") - 60), ((o.get("y") - 14) + (r * 11)), 120, 4, 2)
 				for k in range(0, int(6) + 1):
-					var sway = (sin((((t * 2) + k) + r_2)) * 1.5)
+					var sway = (sin((((t * 2) + k) + r)) * 1.5)
 					LG.setColor(0.35, 0.75, 0.25)
-					LG.rectangle("fill", (((o.get("x") - 54) + (k * 17)) + sway), ((o.get("y") - 20) + (r_2 * 11)), 4, 7, 2)
+					LG.rectangle("fill", (((o.get("x") - 54) + (k * 17)) + sway), ((o.get("y") - 20) + (r * 11)), 4, 7, 2)
 					LG.setColor(0.55, 0.9, 0.35)
-					LG.rectangle("fill", (((o.get("x") - 56) + (k * 17)) + sway), ((o.get("y") - 19) + (r_2 * 11)), 3, 3, 1)
+					LG.rectangle("fill", (((o.get("x") - 56) + (k * 17)) + sway), ((o.get("y") - 19) + (r * 11)), 3, 3, 1)
 		elif (o.get("kind") == "pen"):
 			var x0 = (o.get("x") - 92)
 			var x1 = (o.get("x") + 92)
@@ -306,16 +309,55 @@ func draw_(color = null, t = null, tileColor = null, _x1 = null, _x2 = null, _x3
 				LG.ellipse("fill", o.get("x"), (o.get("y") - 2), 14, 4)
 				LG.setColor(1, 1, 1)
 				anim(a_2, o.get("x"), o.get("y"), o.get("s"), t, o.get("fps"), o.get("flip"), (o.get("foot") if L.t(o.get("foot")) else 132))
+
+func draw_(color = null, t = null, tileColor = null, _x1 = null, _x2 = null, _x3 = null):
+	color = (color if L.t(color) else "Blue")
+	var bg = img(BG_PATH)
+	if L.t(bg):
+		LG.setColor(1, 1, 1)
+		LG.draw(bg, 0, 0, 0, L.div(W, bg.getWidth()), L.div(H, bg.getHeight()))
+		drawExtras(t)
+		drawObjects(color, t, true)
+		drawChimneySmoke(175, 360, t)
+		drawChimneySmoke(545, 360, (t + 1.3))
+		return true
+	var water = img((L.tostring(TS) + "Terrain/Tileset/Water Background color.png"))
+	var tiles = img((L.tostring(TS) + "Terrain/Tileset/Tilemap_color" + L.tostring((tileColor if L.t(tileColor) else 1)) + ".png"))
+	if (not (L.t(water) and L.t(tiles))):
+		return false
+	LG.setColor(1, 1, 1)
+	var ww = water.getWidth()
+	for x in L.irange(0, W, (ww * S)):
+		for y in L.irange(0, H, (ww * S)):
+			LG.draw(water, x, y, 0, S, S)
+	if ((not L.t(staticCanvas)) or (staticColor != tileColor)):
+		staticCanvas = buildStatic(tiles)
+		staticColor = tileColor
+	var foam = strip((L.tostring(TS) + "Terrain/Tileset/Water Foam.png"), 192)
+	if L.t(foam):
+		var fi = (L.mod(L.floor_((t * 10)), L.length(foam.get("quads"))) + 1)
+		for c in range(0, int((COLS - 1)) + 1):
+			for r in range(0, int((ROWS - 1)) + 1):
+				if (L.t(isLand(c, r)) and ((((not L.t(isLand((c - 1), r))) or (not L.t(isLand((c + 1), r)))) or (not L.t(isLand(c, (r - 1))))) or (not L.t(isLand(c, (r + 1)))))):
+					LG.draw(foam.get("img"), foam.get("quads").get(L.k(fi)), ((c * T) + L.div(T, 2)), ((r * T) + L.div(T, 2)), 0, S, S, 96, 96)
+	LG.draw(staticCanvas, 0, 0)
+	var wr = strip((L.tostring(TS) + "Terrain/Decorations/Rocks in the Water/Water Rocks_01.png"))
+	if L.t(wr):
+		var __it12 = {1: {1: 30, 2: 250}, 2: {1: 690, 2: 300}, 3: {1: 22, 2: 850}, 4: {1: 700, 2: 860}}
+		for _u in L.ipairs(__it12):
+			var q = __it12[_u]
+			anim(wr, q.get(1), q.get(2), 0.7, (t + (q.get(1) * 0.01)), 8, false)
+	drawObjects(color, t, false)
 	var dx = 556
 	var dy = 1070
 	LG.setColor(0, 0, 0, 0.18)
 	LG.rectangle("fill", (dx + 6), (dy + 8), 164, 46)
-	for k_3 in range(0, int(2) + 1):
+	for k in range(0, int(2) + 1):
 		LG.setColor(0.36, 0.22, 0.1)
-		LG.rectangle("fill", ((dx + 8) + (k_3 * 70)), (dy + 28), 8, 40)
-	for k_4 in range(0, int(9) + 1):
-		LG.setColor((0.66 if (L.mod(k_4, 2) == 0) else 0.58), (0.45 if (L.mod(k_4, 2) == 0) else 0.39), (0.24 if (L.mod(k_4, 2) == 0) else 0.2))
-		LG.rectangle("fill", (dx + (k_4 * 16)), dy, 15, 36)
+		LG.rectangle("fill", ((dx + 8) + (k * 70)), (dy + 28), 8, 40)
+	for k_2 in range(0, int(9) + 1):
+		LG.setColor((0.66 if (L.mod(k_2, 2) == 0) else 0.58), (0.45 if (L.mod(k_2, 2) == 0) else 0.39), (0.24 if (L.mod(k_2, 2) == 0) else 0.2))
+		LG.rectangle("fill", (dx + (k_2 * 16)), dy, 15, 36)
 	LG.setColor(0.36, 0.22, 0.1)
 	LG.rectangle("fill", dx, (dy - 2), 162, 4)
 	var fp = strip((L.tostring(TS) + "Units/" + L.tostring(color) + " Units/Pawn/Pawn_Idle.png"))
@@ -338,11 +380,11 @@ func draw_(color = null, t = null, tileColor = null, _x1 = null, _x2 = null, _x3
 	if L.t(wr3):
 		anim(wr3, 700, 1040, 0.55, (t + 1), 8, false)
 		anim(wr3, 18, 1180, 0.5, (t + 2), 8, true)
-	for i_2 in range(1, int(2) + 1):
-		var period = (3.2 + (i_2 * 0.9))
-		var ph = L.div(L.mod((t + (i_2 * 1.7)), period), 1.1)
-		var fx0 = (520 if (i_2 == 1) else 0)
-		var fy0 = (1186 if (i_2 == 1) else 886)
+	for i in range(1, int(2) + 1):
+		var period = (3.2 + (i * 0.9))
+		var ph = L.div(L.mod((t + (i * 1.7)), period), 1.1)
+		var fx0 = (520 if (i == 1) else 0)
+		var fy0 = (1186 if (i == 1) else 886)
 		if (ph < 1):
 			var fx = (fx0 + (ph * 60))
 			var fy = (fy0 - (sin((ph * PI)) * 46))
@@ -357,16 +399,16 @@ func draw_(color = null, t = null, tileColor = null, _x1 = null, _x2 = null, _x3
 			LG.circle("fill", 6, (-1), 1.6)
 			LG.pop()
 		elif (ph < 1.35):
-			var k_5 = L.div((ph - 1), 0.35)
-			LG.setColor(1, 1, 1, (0.8 * (1 - k_5)))
-			LG.ellipse("line", (fx0 + 60), fy0, (6 + (k_5 * 16)), (2 + (k_5 * 5)))
-			LG.ellipse("line", fx0, fy0, (4 + (k_5 * 10)), (1 + (k_5 * 3)))
-	for i_3 in range(1, int(3) + 1):
-		var cl = img((L.tostring(TS) + "Terrain/Decorations/Clouds/Clouds_0" + L.tostring((i_3 + 2)) + ".png"))
+			var k_3 = L.div((ph - 1), 0.35)
+			LG.setColor(1, 1, 1, (0.8 * (1 - k_3)))
+			LG.ellipse("line", (fx0 + 60), fy0, (6 + (k_3 * 16)), (2 + (k_3 * 5)))
+			LG.ellipse("line", fx0, fy0, (4 + (k_3 * 10)), (1 + (k_3 * 3)))
+	for i_2 in range(1, int(3) + 1):
+		var cl = img((L.tostring(TS) + "Terrain/Decorations/Clouds/Clouds_0" + L.tostring((i_2 + 2)) + ".png"))
 		if L.t(cl):
-			var x_2 = (L.mod(((t * (8 + (i_3 * 3))) + (i_3 * 300)), (W + 500)) - 300)
+			var x_2 = (L.mod(((t * (8 + (i_2 * 3))) + (i_2 * 300)), (W + 500)) - 300)
 			LG.setColor(1, 1, 1, 0.55)
-			LG.draw(cl, x_2, (250 + (i_3 * 150)), 0, 0.6, 0.6, L.div(cl.getWidth(), 2), L.div(cl.getHeight(), 2))
+			LG.draw(cl, x_2, (250 + (i_2 * 150)), 0, 0.6, 0.6, L.div(cl.getWidth(), 2), L.div(cl.getHeight(), 2))
 	LG.setColor(1, 1, 1)
 	return true
 

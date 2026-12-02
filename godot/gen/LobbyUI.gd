@@ -40,6 +40,10 @@ var PP
 var SET_BTNS
 var RES_CLAIM
 var RES_CONT
+var SCREEN_TOP
+var kitImg
+var frameQuads
+var BTN
 var logoImg
 
 
@@ -60,7 +64,7 @@ func _lua_init() -> void:
 	toastT = 0
 	promptFor = ""
 	gaugeFx = 0
-	version = "v0.15.0"
+	version = "v0.17.0"
 	colorDirty = false
 	resetDirty = false
 	chestImg = null
@@ -80,7 +84,7 @@ func _lua_init() -> void:
 		L.tinsert(FACE_IDS, ("av" + L.tostring(i_2)))
 	TRIBE = {1: {"id": "Blue", "rgb": {1: 0.25, 2: 0.55, 3: 0.95}}, 2: {"id": "Red", "rgb": {1: 0.9, 2: 0.28, 3: 0.28}}, 3: {"id": "Yellow", "rgb": {1: 0.98, 2: 0.8, 3: 0.22}}, 4: {"id": "Purple", "rgb": {1: 0.66, 2: 0.38, 3: 0.92}}, 5: {"id": "Black", "rgb": {1: 0.3, 2: 0.32, 3: 0.38}}}
 	CODES = {"REALM2026": {"gold": 500, "gems": 10, "label": "500 골드 · 보석 10개"}, "BLITZ": {"gold": 300, "gems": 0, "label": "300 골드"}}
-	NEWS = {1: "v0.15.0", 2: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 3: "· 배경음악 (로비 · 매칭 · 전투)", 4: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 5: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 6: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 7: "", 8: "v0.13.0", 9: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 10: "· 승리 포인트 보상 게이지 · 새 결과 화면", 11: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 12: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 13: "", 14: "v0.12.0", 15: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
+	NEWS = {1: "v0.17.0", 2: "· 새 글꼴 (메이플스토리) · 선명한 글씨", 3: "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시", 4: "· 상점 · 영웅 · 퀘스트 · 랭킹 화면 새 디자인", 5: "· 생산 표시 건물 안으로 · 유닛·건물 크기 조정", 6: "", 7: "v0.15.0", 8: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 9: "· 배경음악 (로비 · 매칭 · 전투)", 10: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 11: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 12: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 13: "", 14: "v0.13.0", 15: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 16: "· 승리 포인트 보상 게이지 · 새 결과 화면", 17: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 18: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 19: "", 20: "v0.12.0", 21: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
 	splashT = 2.4
 	splashEnd = null
 	gaugeRect = {"x": 30, "y": 896, "w": 660, "h": 128}
@@ -90,6 +94,10 @@ func _lua_init() -> void:
 	SET_BTNS = {1: {"id": "lang", "label": "언어: 한국어"}, 2: {"id": "terms", "label": "이용약관"}, 3: {"id": "privacy", "label": "개인정보 처리방침"}, 4: {"id": "news", "label": "새로운 소식"}, 5: {"id": "code", "label": "코드 교환"}, 6: {"id": "logout", "label": "로그아웃"}}
 	RES_CLAIM = {"x": 470, "y": 560, "w": 340, "h": 84}
 	RES_CONT = {"x": 520, "y": 560, "w": 240, "h": 70}
+	SCREEN_TOP = 176
+	kitImg = null
+	frameQuads = {}
+	BTN = {"gold": {1: 1.0, 2: 0.76, 3: 0.2}, "green": {1: 0.3, 2: 0.78, 3: 0.32}, "gray": {1: 0.55, 2: 0.57, 3: 0.62}, "blue": {1: 0.28, 2: 0.58, 3: 0.95}, "purple": {1: 0.72, 2: 0.42, 3: 0.95}, "red": {1: 0.9, 2: 0.3, 3: 0.26}}
 
 func img(path = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(LOV.filesystem_getInfo(path))):
@@ -238,8 +246,8 @@ func avatarImage(skinId = null, color = null, _x1 = null, _x2 = null, _x3 = null
 	var row = (COLOR_ROW.get(L.k((color if L.t(color) else "Blue"))) if L.t(COLOR_ROW.get(L.k((color if L.t(color) else "Blue")))) else 1)
 	return avatars.get(L.k((((row - 1) * 5) + sk.get("col"))))
 
-func drawAvatar(skinId = null, color = null, x = null, y = null, size = null, frame = null, zoom = null, _x1 = null, _x2 = null, _x3 = null):
-	var fr = (frame if L.t(frame) else {1: 0.95, 2: 0.78, 3: 0.28})
+func drawAvatar(skinId = null, color = null, x = null, y = null, size = null, frame_2 = null, zoom = null, _x1 = null, _x2 = null, _x3 = null):
+	var fr = (frame_2 if L.t(frame_2) else {1: 0.95, 2: 0.78, 3: 0.28})
 	LG.setColor(0, 0, 0, 0.35)
 	LG.rectangle("fill", (x + 3), (y + 4), size, size, 10)
 	LG.setColor(0.16, 0.24, 0.38)
@@ -1219,4 +1227,200 @@ func resultClick(x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
 func updateResult(dt = null, _x1 = null, _x2 = null, _x3 = null):
 	if (L.t(result) and L.t(result.get("claimed"))):
 		result["claimT"] = (result.get("claimT") + dt)
+
+func kit(_x1 = null, _x2 = null, _x3 = null):
+	if (not L.t(kitImg)):
+		kitImg = {"panel": img("art/ui/army_panel.png"), "card": img("art/ui/army_card.png"), "icons": {}}
+		var __it19 = {1: "gold_pack", 2: "hero_cards", 3: "unit_kit", 4: "pet_food", 5: "chest", 6: "epic_gear", 7: "pet_egg", 8: "gems", 9: "medal1", 10: "medal2", 11: "medal3", 12: "trophy"}
+		for _u in L.ipairs(__it19):
+			var n = __it19[_u]
+			kitImg.get("icons")[L.k(n)] = img(("art/ui/shop_" + L.tostring(n) + ".png"))
+		if L.t(kitImg.get("panel")):
+			kitImg.get("panel").setFilter("linear", "linear")
+		if L.t(kitImg.get("card")):
+			kitImg.get("card").setFilter("linear", "linear")
+		var __it20 = kitImg.get("icons")
+		for _u_2 in L.pairs(__it20):
+			var im = __it20[_u_2]
+			im.setFilter("linear", "linear")
+	return kitImg
+
+func frame(im = null, x = null, y = null, w = null, h = null, cs = null, d = null, _x1 = null, _x2 = null, _x3 = null):
+	if (not L.t(im)):
+		return false
+	var __m = im.getDimensions()
+	var iw = __m[0] if __m.size() > 0 else null
+	var ih = __m[1] if __m.size() > 1 else null
+	var c = L.floor_((L.lmin(iw, ih) * cs))
+	d = L.lmin(d, L.div(w, 2), L.div(h, 2))
+	var k = L.div(d, c)
+	var mw = (iw - (c * 2))
+	var mh = (ih - (c * 2))
+	var sxm = L.div((w - (d * 2)), mw)
+	var sym = L.div((h - (d * 2)), mh)
+	var key = (L.tostring(L.tostring(iw)) + "x" + L.tostring(L.tostring(ih)) + ":" + L.tostring(c))
+	if (not L.t(frameQuads.get(L.k(key)))):
+		var t = {}
+		var xs = {1: {1: 0, 2: c}, 2: {1: c, 2: mw}, 3: {1: (iw - c), 2: c}}
+		var ys = {1: {1: 0, 2: c}, 2: {1: c, 2: mh}, 3: {1: (ih - c), 2: c}}
+		for r in range(1, int(3) + 1):
+			t[r] = {}
+			for cc in range(1, int(3) + 1):
+				t.get(r)[cc] = LG.newQuad(xs.get(cc).get(1), ys.get(r).get(1), xs.get(cc).get(2), ys.get(r).get(2), iw, ih)
+		frameQuads[L.k(key)] = t
+	var t_2 = frameQuads.get(L.k(key))
+	var dx = {1: x, 2: (x + d), 3: ((x + w) - d)}
+	var dy = {1: y, 2: (y + d), 3: ((y + h) - d)}
+	var scx = {1: k, 2: sxm, 3: k}
+	var scy = {1: k, 2: sym, 3: k}
+	for r_2 in range(1, int(3) + 1):
+		for cc_2 in range(1, int(3) + 1):
+			LG.draw(im, t_2.get(r_2).get(cc_2), dx.get(cc_2), dy.get(r_2), 0, scx.get(cc_2), scy.get(r_2))
+	return true
+
+func text(txt = null, x = null, y = null, w = null, align = null, sc = null, col = null, _x1 = null, _x2 = null, _x3 = null):
+	sc = (sc if L.t(sc) else 1)
+	LG.setColor(0, 0, 0, 0.75)
+	LG.printf(txt, (x + 2), (y + 2), L.div(w, sc), (align if L.t(align) else "left"), 0, sc, sc)
+	LG.setColor((col.get(1) if L.t(col) else 1), (col.get(2) if L.t(col) else 1), (col.get(3) if L.t(col) else 1), (col.get(4) if L.t(col) else 1))
+	LG.printf(txt, x, y, L.div(w, sc), (align if L.t(align) else "left"), 0, sc, sc)
+
+func panel(x = null, y = null, w = null, h = null, tone = null, _x1 = null, _x2 = null, _x3 = null):
+	var K = kit()
+	LG.setColor(0, 0, 0, 0.4)
+	LG.rectangle("fill", (x + 3), (y + 7), w, h, 18)
+	if (tone == "dark"):
+		LG.setColor(0.72, 0.68, 0.8)
+	elif (tone == "hi"):
+		LG.setColor(1.0, 1.0, 0.92)
+	else:
+		LG.setColor(1, 1, 1)
+	var d = L.lmin(46, (h * 0.32))
+	if ((w < 420) or (h < 200)):
+		d = L.lmin(d, 26)
+	if (not L.t(frame(K.get("panel"), x, y, w, h, 0.22, d))):
+		LG.setColor(0.3, 0.19, 0.1)
+		LG.rectangle("fill", x, y, w, h, 14)
+		LG.setColor(0.95, 0.78, 0.3)
+		LG.setLineWidth(3)
+		LG.rectangle("line", x, y, w, h, 14)
+		LG.setLineWidth(1)
+
+func button(x = null, y = null, w = null, h = null, label = null, kind = null, enabled = null, sc = null, _x1 = null, _x2 = null, _x3 = null):
+	var c = (BTN.get(L.k(kind)) if L.t(BTN.get(L.k(kind))) else BTN.get("gold"))
+	if (enabled == false):
+		c = {1: (c.get(1) * 0.55), 2: (c.get(2) * 0.55), 3: (c.get(3) * 0.55)}
+	var hov = (App.UI_isHovered(x, y, w, h, true) if (enabled != false) else (enabled != false))
+	var oy = (3 if (L.t(hov) and L.t(LOV.mouse_isDown(1))) else 0)
+	LG.setColor(0, 0, 0, 0.45)
+	LG.rectangle("fill", (x + 2), (y + 6), w, h, 14)
+	LG.setColor((c.get(1) * 0.6), (c.get(2) * 0.6), (c.get(3) * 0.6))
+	LG.rectangle("fill", x, (y + oy), w, h, 14)
+	LG.setColor(c.get(1), c.get(2), c.get(3))
+	LG.rectangle("fill", (x + 3), ((y + 3) + oy), (w - 6), (h - 9), 12)
+	LG.setColor(1, 1, 1, (0.38 if L.t(hov) else 0.28))
+	LG.rectangle("fill", (x + 8), ((y + 6) + oy), (w - 16), ((h - 12) * 0.38), 8)
+	LG.setColor(0.25, 0.15, 0.05, 0.9)
+	LG.setLineWidth(2)
+	LG.rectangle("line", x, (y + oy), w, h, 14)
+	LG.setLineWidth(1)
+	var fh = LG.getFont().getHeight()
+	sc = (sc if L.t(sc) else 1.2)
+	var lines = 1
+	var nl = L.sfind(label, "\n", 1, true)[0]
+	if L.t(nl):
+		lines = 2
+	text(label, x, ((((y + oy) + L.div(h, 2)) - L.div(((fh * sc) * lines), 2)) - 2), w, "center", sc, ({1: 0.85, 2: 0.85, 3: 0.85} if (enabled == false) else {1: 1, 2: 1, 3: 1}))
+
+func bar(x = null, y = null, w = null, h = null, ratio = null, col = null, _x1 = null, _x2 = null, _x3 = null):
+	LG.setColor(0.05, 0.05, 0.1, 0.95)
+	LG.rectangle("fill", x, y, w, h, L.div(h, 2))
+	var r = L.lmax(0, L.lmin(1, ratio))
+	if (r > 0):
+		LG.setColor(col.get(1), col.get(2), col.get(3))
+		LG.rectangle("fill", (x + 2), (y + 2), L.lmax((h - 4), ((w - 4) * r)), (h - 4), L.div((h - 4), 2))
+		LG.setColor(1, 1, 1, 0.25)
+		LG.rectangle("fill", (x + 4), (y + 3), L.lmax(0, ((w - 8) * r)), ((h - 4) * 0.35), 3)
+
+func drawScreenBg(_x1 = null, _x2 = null, _x3 = null):
+	LG.clear(0.14, 0.11, 0.2)
+	for i in range(0, int(15) + 1):
+		LG.setColor((0.16 + (i * 0.003)), (0.13 + (i * 0.003)), (0.24 + (i * 0.002)), 1)
+		LG.rectangle("fill", 0, (i * 80), 720, 81)
+	LG.setColor(1, 1, 1, 0.035)
+	for i_2 in L.irange((-6), 18, 1):
+		LG.polygon("fill", (i_2 * 90), 0, ((i_2 * 90) + 40), 0, ((i_2 * 90) - 600), 1280, ((i_2 * 90) - 640), 1280)
+
+func shortNum(n = null, _x1 = null, _x2 = null, _x3 = null):
+	n = (n if L.t(n) else 0)
+	if (n >= 10000):
+		return L.format("%.1fk", [L.div(n, 1000)])
+	if (n >= 1000):
+		return L.format("%.2fk", [L.div(n, 1000)])
+	return L.tostring(L.floor_(n))
+
+func drawTopBar(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	var U = (ui if L.t(ui) else {})
+	LG.setColor(0.1, 0.07, 0.14, 0.96)
+	LG.rectangle("fill", 0, 96, 720, (SCREEN_TOP - 96))
+	LG.setColor(1, 0.8, 0.35, 0.5)
+	LG.rectangle("fill", 0, (SCREEN_TOP - 4), 720, 4)
+	LG.setColor(1, 1, 1)
+	if L.t(U.get("barTop")):
+		LG.draw(U.get("barTop"), 0, (-4), 0, L.div(720, U.get("barTop").getWidth()), L.div(104, U.get("barTop").getHeight()))
+	var fh = LG.getFont().getHeight()
+	if L.t(U.get("level")):
+		LG.setColor(1, 1, 1)
+		LG.draw(U.get("level"), 12, 14, 0, L.div(66, U.get("level").getWidth()), L.div(66, U.get("level").getHeight()))
+	text(L.tostring((Account.get("level") if L.t(Account.get("level")) else 1)), 12, ((14 + 33) - L.div((fh * 1.2), 2)), 66, "center", 1.2)
+	var pill = func(px = null, icon_2 = null, txt = null, col = null, _x1 = null, _x2 = null, _x3 = null):
+		var w = 228
+		var h = 62
+		LG.setColor(1, 1, 1)
+		if L.t(U.get("pill")):
+			LG.draw(U.get("pill"), px, 16, 0, L.div(w, U.get("pill").getWidth()), L.div(h, U.get("pill").getHeight()))
+		if L.t(icon_2):
+			LG.draw(icon_2, (px - 2), 12, 0, L.div(70, icon_2.getWidth()), L.div(70, icon_2.getHeight()))
+		text(txt, (px + (w * 0.22)), ((16 + L.div(h, 2)) - L.div((fh * 1.15), 2)), (w * 0.58), "center", 1.15, col)
+	pill.call(150, U.get("gold"), shortNum((Account.get("gold") if L.t(Account.get("gold")) else 0)), {1: 1.0, 2: 0.9, 3: 0.4})
+	pill.call(440, U.get("gem"), L.tostring((Account.get("gems") if L.t(Account.get("gems")) else 0)), {1: 0.92, 2: 0.78, 3: 1.0})
+
+func tabRect(n = null, i = null, _x1 = null, _x2 = null, _x3 = null):
+	var gap = 12
+	var w = L.lmin(290, L.div((680 - ((n - 1) * gap)), n))
+	var x0 = (360 - L.div(((n * w) + ((n - 1) * gap)), 2))
+	return [(x0 + ((i - 1) * (w + gap))), 104, w, 62]
+
+func drawTabs(tabs = null, active = null, _x1 = null, _x2 = null, _x3 = null):
+	for i in L.ipairs(tabs):
+		var tb = tabs[i]
+		var __m = tabRect(L.length(tabs), i)
+		var x = __m[0] if __m.size() > 0 else null
+		var y = __m[1] if __m.size() > 1 else null
+		var w = __m[2] if __m.size() > 2 else null
+		var h = __m[3] if __m.size() > 3 else null
+		var on = (tb.get("id") == active)
+		button(x, y, w, h, tb.get("label"), ("gold" if L.t(on) else "blue"), true, (1.15 if (L.length(tabs) >= 3) else 1.35))
+		if (not L.t(on)):
+			LG.setColor(0, 0, 0, 0.25)
+			LG.rectangle("fill", x, y, w, h, 14)
+
+func tabHit(tabs = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
+	for i in L.ipairs(tabs):
+		var tb = tabs[i]
+		var __m = tabRect(L.length(tabs), i)
+		var tx = __m[0] if __m.size() > 0 else null
+		var ty = __m[1] if __m.size() > 1 else null
+		var tw = __m[2] if __m.size() > 2 else null
+		var th = __m[3] if __m.size() > 3 else null
+		if ((((x >= tx) and (x <= (tx + tw))) and (y >= ty)) and (y <= (ty + th))):
+			return tb.get("id")
+	return null
+
+func drawTitle(txt = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(UISkin.ready_):
+		LG.setColor(1, 1, 1)
+		UISkin.ribbon(160, 100, 400, 70, 3)
+	var fh = LG.getFont().getHeight()
+	text(txt, 160, ((135 - L.div((fh * 1.45), 2)) - 4), 400, "center", 1.45)
 

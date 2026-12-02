@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.15.0"
+LobbyUI.version = "v0.17.0"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,12 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.17.0",
+    "· 새 글꼴 (메이플스토리) · 선명한 글씨",
+    "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시",
+    "· 상점 · 영웅 · 퀘스트 · 랭킹 화면 새 디자인",
+    "· 생산 표시 건물 안으로 · 유닛·건물 크기 조정",
+    "",
     "v0.15.0",
     "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면",
     "· 배경음악 (로비 · 매칭 · 전투)",
@@ -1228,6 +1234,202 @@ end
 
 function LobbyUI.updateResult(dt)
     if LobbyUI.result and LobbyUI.result.claimed then LobbyUI.result.claimT = LobbyUI.result.claimT + dt end
+end
+
+-- ───────── v0.17 로비 공통 UI (군대 화면과 같은 나무·금테 스타일) ─────────
+-- 상점·영웅·퀘스트·랭킹 화면이 함께 씀
+LobbyUI.SCREEN_TOP = 176
+LobbyUI.kitImg = nil
+function LobbyUI.kit()
+    if not LobbyUI.kitImg then
+        LobbyUI.kitImg = { panel = img("art/ui/army_panel.png"), card = img("art/ui/army_card.png"), icons = {} }
+        for _, n in ipairs({ "gold_pack", "hero_cards", "unit_kit", "pet_food", "chest", "epic_gear", "pet_egg", "gems",
+                             "medal1", "medal2", "medal3", "trophy" }) do
+            LobbyUI.kitImg.icons[n] = img("art/ui/shop_" .. n .. ".png")
+        end
+        if LobbyUI.kitImg.panel then LobbyUI.kitImg.panel:setFilter("linear", "linear") end
+        if LobbyUI.kitImg.card then LobbyUI.kitImg.card:setFilter("linear", "linear") end
+        for _, im in pairs(LobbyUI.kitImg.icons) do im:setFilter("linear", "linear") end
+    end
+    return LobbyUI.kitImg
+end
+
+local frameQuads = {}
+function LobbyUI.frame(im, x, y, w, h, cs, d)
+    if not im then return false end
+    local iw, ih = im:getDimensions()
+    local c = math.floor(math.min(iw, ih) * cs)
+    d = math.min(d, w / 2, h / 2)
+    local k = d / c
+    local mw, mh = iw - c * 2, ih - c * 2
+    local sxm, sym = (w - d * 2) / mw, (h - d * 2) / mh
+    local key = tostring(iw) .. "x" .. tostring(ih) .. ":" .. c
+    if not frameQuads[key] then
+        local t = {}
+        local xs = { { 0, c }, { c, mw }, { iw - c, c } }
+        local ys = { { 0, c }, { c, mh }, { ih - c, c } }
+        for r = 1, 3 do
+            t[r] = {}
+            for cc = 1, 3 do t[r][cc] = love.graphics.newQuad(xs[cc][1], ys[r][1], xs[cc][2], ys[r][2], iw, ih) end
+        end
+        frameQuads[key] = t
+    end
+    local t = frameQuads[key]
+    local dx = { x, x + d, x + w - d }
+    local dy = { y, y + d, y + h - d }
+    local scx = { k, sxm, k }
+    local scy = { k, sym, k }
+    for r = 1, 3 do
+        for cc = 1, 3 do love.graphics.draw(im, t[r][cc], dx[cc], dy[r], 0, scx[cc], scy[r]) end
+    end
+    return true
+end
+
+function LobbyUI.text(txt, x, y, w, align, sc, col)
+    sc = sc or 1
+    love.graphics.setColor(0, 0, 0, 0.75)
+    love.graphics.printf(txt, x + 2, y + 2, w / sc, align or "left", 0, sc, sc)
+    love.graphics.setColor(col and col[1] or 1, col and col[2] or 1, col and col[3] or 1, col and col[4] or 1)
+    love.graphics.printf(txt, x, y, w / sc, align or "left", 0, sc, sc)
+end
+
+-- 나무 패널 (tone: "wood" 기본 · "dark" 어둡게 · "hi" 강조)
+function LobbyUI.panel(x, y, w, h, tone)
+    local K = LobbyUI.kit()
+    love.graphics.setColor(0, 0, 0, 0.4)
+    love.graphics.rectangle("fill", x + 3, y + 7, w, h, 18)
+    if tone == "dark" then love.graphics.setColor(0.72, 0.68, 0.80)
+    elseif tone == "hi" then love.graphics.setColor(1.0, 1.0, 0.92)
+    else love.graphics.setColor(1, 1, 1) end
+    local d = math.min(46, h * 0.32)
+    if w < 420 or h < 200 then d = math.min(d, 26) end   -- 작은 패널은 테두리를 얇게 (안쪽 글씨가 가리지 않게)
+    if not LobbyUI.frame(K.panel, x, y, w, h, 0.22, d) then
+        love.graphics.setColor(0.30, 0.19, 0.10); love.graphics.rectangle("fill", x, y, w, h, 14)
+        love.graphics.setColor(0.95, 0.78, 0.3); love.graphics.setLineWidth(3); love.graphics.rectangle("line", x, y, w, h, 14); love.graphics.setLineWidth(1)
+    end
+end
+
+-- 입체 버튼 (kind: gold · green · blue · purple · gray · red)
+LobbyUI.BTN = { gold = { 1.0, 0.76, 0.20 }, green = { 0.30, 0.78, 0.32 }, gray = { 0.55, 0.57, 0.62 },
+                blue = { 0.28, 0.58, 0.95 }, purple = { 0.72, 0.42, 0.95 }, red = { 0.90, 0.30, 0.26 } }
+function LobbyUI.button(x, y, w, h, label, kind, enabled, sc)
+    local c = LobbyUI.BTN[kind] or LobbyUI.BTN.gold
+    if enabled == false then c = { c[1] * 0.55, c[2] * 0.55, c[3] * 0.55 } end
+    local hov = enabled ~= false and UI.isHovered(x, y, w, h, true)
+    local oy = (hov and love.mouse.isDown(1)) and 3 or 0
+    love.graphics.setColor(0, 0, 0, 0.45)
+    love.graphics.rectangle("fill", x + 2, y + 6, w, h, 14)
+    love.graphics.setColor(c[1] * 0.6, c[2] * 0.6, c[3] * 0.6)
+    love.graphics.rectangle("fill", x, y + oy, w, h, 14)
+    love.graphics.setColor(c[1], c[2], c[3])
+    love.graphics.rectangle("fill", x + 3, y + 3 + oy, w - 6, h - 9, 12)
+    love.graphics.setColor(1, 1, 1, hov and 0.38 or 0.28)
+    love.graphics.rectangle("fill", x + 8, y + 6 + oy, w - 16, (h - 12) * 0.38, 8)
+    love.graphics.setColor(0.25, 0.15, 0.05, 0.9)
+    love.graphics.setLineWidth(2)
+    love.graphics.rectangle("line", x, y + oy, w, h, 14)
+    love.graphics.setLineWidth(1)
+    local fh = love.graphics.getFont():getHeight()
+    sc = sc or 1.2
+    local lines = 1
+    local nl = string.find(label, "\n", 1, true)
+    if nl then lines = 2 end
+    LobbyUI.text(label, x, y + oy + h / 2 - fh * sc * lines / 2 - 2, w, "center", sc, (enabled == false) and { 0.85, 0.85, 0.85 } or { 1, 1, 1 })
+end
+
+function LobbyUI.bar(x, y, w, h, ratio, col)
+    love.graphics.setColor(0.05, 0.05, 0.10, 0.95)
+    love.graphics.rectangle("fill", x, y, w, h, h / 2)
+    local r = math.max(0, math.min(1, ratio))
+    if r > 0 then
+        love.graphics.setColor(col[1], col[2], col[3])
+        love.graphics.rectangle("fill", x + 2, y + 2, math.max(h - 4, (w - 4) * r), h - 4, (h - 4) / 2)
+        love.graphics.setColor(1, 1, 1, 0.25)
+        love.graphics.rectangle("fill", x + 4, y + 3, math.max(0, (w - 8) * r), (h - 4) * 0.35, 3)
+    end
+end
+
+-- 화면 바탕 (어두운 보랏빛 + 비스듬한 무늬)
+function LobbyUI.drawScreenBg()
+    love.graphics.clear(0.14, 0.11, 0.20)
+    for i = 0, 15 do
+        love.graphics.setColor(0.16 + i * 0.003, 0.13 + i * 0.003, 0.24 + i * 0.002, 1)
+        love.graphics.rectangle("fill", 0, i * 80, 720, 81)
+    end
+    love.graphics.setColor(1, 1, 1, 0.035)
+    for i = -6, 18 do
+        love.graphics.polygon("fill", i * 90, 0, i * 90 + 40, 0, i * 90 - 600, 1280, i * 90 - 640, 1280)
+    end
+end
+
+local function shortNum(n)
+    n = n or 0
+    if n >= 10000 then return string.format("%.1fk", n / 1000) end
+    if n >= 1000 then return string.format("%.2fk", n / 1000) end
+    return tostring(math.floor(n))
+end
+
+-- 위: 나무 바 + 레벨 배지 + 골드·보석 캡슐, 그 아래 탭/제목 띠
+function LobbyUI.drawTopBar(Account)
+    local U = LobbyUI.ui or {}
+    love.graphics.setColor(0.10, 0.07, 0.14, 0.96)
+    love.graphics.rectangle("fill", 0, 96, 720, LobbyUI.SCREEN_TOP - 96)
+    love.graphics.setColor(1, 0.8, 0.35, 0.5)
+    love.graphics.rectangle("fill", 0, LobbyUI.SCREEN_TOP - 4, 720, 4)
+    love.graphics.setColor(1, 1, 1)
+    if U.barTop then
+        love.graphics.draw(U.barTop, 0, -4, 0, 720 / U.barTop:getWidth(), 104 / U.barTop:getHeight())
+    end
+    local fh = love.graphics.getFont():getHeight()
+    if U.level then
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(U.level, 12, 14, 0, 66 / U.level:getWidth(), 66 / U.level:getHeight())
+    end
+    LobbyUI.text(tostring(Account.level or 1), 12, 14 + 33 - fh * 1.2 / 2, 66, "center", 1.2)
+    local function pill(px, icon, txt, col)
+        local w, h = 228, 62
+        love.graphics.setColor(1, 1, 1)
+        if U.pill then love.graphics.draw(U.pill, px, 16, 0, w / U.pill:getWidth(), h / U.pill:getHeight()) end
+        if icon then love.graphics.draw(icon, px - 2, 12, 0, 70 / icon:getWidth(), 70 / icon:getHeight()) end
+        LobbyUI.text(txt, px + w * 0.22, 16 + h / 2 - fh * 1.15 / 2, w * 0.58, "center", 1.15, col)
+    end
+    pill(150, U.gold, shortNum(Account.gold or 0), { 1.0, 0.90, 0.40 })
+    pill(440, U.gem, tostring(Account.gems or 0), { 0.92, 0.78, 1.0 })
+end
+
+-- 탭 줄 (y 104~166). tabs = { {id, label}, ... } → 눌린 탭 id
+local function tabRect(n, i)
+    local gap = 12
+    local w = math.min(290, (680 - (n - 1) * gap) / n)
+    local x0 = 360 - (n * w + (n - 1) * gap) / 2
+    return x0 + (i - 1) * (w + gap), 104, w, 62
+end
+function LobbyUI.drawTabs(tabs, active)
+    for i, tb in ipairs(tabs) do
+        local x, y, w, h = tabRect(#tabs, i)
+        local on = (tb.id == active)
+        LobbyUI.button(x, y, w, h, tb.label, on and "gold" or "blue", true, (#tabs >= 3) and 1.15 or 1.35)
+        if not on then
+            love.graphics.setColor(0, 0, 0, 0.25)
+            love.graphics.rectangle("fill", x, y, w, h, 14)
+        end
+    end
+end
+function LobbyUI.tabHit(tabs, x, y)
+    for i, tb in ipairs(tabs) do
+        local tx, ty, tw, th = tabRect(#tabs, i)
+        if x >= tx and x <= tx + tw and y >= ty and y <= ty + th then return tb.id end
+    end
+    return nil
+end
+-- 탭 없는 화면의 제목 리본
+function LobbyUI.drawTitle(txt)
+    if UISkin.ready then
+        love.graphics.setColor(1, 1, 1)
+        UISkin.ribbon(160, 100, 400, 70, 3)
+    end
+    local fh = love.graphics.getFont():getHeight()
+    LobbyUI.text(txt, 160, 135 - fh * 1.45 / 2 - 4, 400, "center", 1.45)
 end
 
 return LobbyUI

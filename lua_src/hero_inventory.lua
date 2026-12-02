@@ -2,6 +2,7 @@
 -- 720x1280 세로(9:16) 모바일 RPG 레이아웃 기준
 
 local HeroRoster = require("hero_roster")
+local LobbyUI = require("lobby_ui")
 local HeroInv = {}
 
 HeroInv.open = false
@@ -921,6 +922,14 @@ local function drawChestTab(Account, UI)
     end
 end
 
+-- v0.17: 내용 영역 변환 (예전 y 130~1200 → 화면 y 186~1120)
+HeroInv.CS = 0.873
+HeroInv.CX = (720 - 720 * 0.873) / 2
+HeroInv.CY = 186
+function HeroInv.tabList(Account)
+    return { { id = "hero", label = "영웅 · 장비" }, { id = "chest", label = "보상 상자 (" .. (Account.pendingChests or 0) .. ")" } }
+end
+
 function HeroInv.draw(Account, UI, Assets, PortraitW, PortraitH)
     HeroInv._assets = Assets
     HeroInv.init(Account)
@@ -929,44 +938,13 @@ function HeroInv.draw(Account, UI, Assets, PortraitW, PortraitH)
     love.graphics.push()
     love.graphics.scale(sx, sy)
 
-    love.graphics.clear(0.06, 0.08, 0.13)
-
-    -- 상단 헤더 바
-    love.graphics.setColor(0.05, 0.07, 0.12, 0.98)
-    love.graphics.rectangle("fill", 0, 0, PortraitW, 70)
-    love.graphics.setColor(0.95, 0.78, 0.28, 0.50)
-    love.graphics.rectangle("fill", 0, 68, PortraitW, 2)
-
-    UI.drawButton(16, 15, 108, 40, "← 마을", { 0.20, 0.26, 0.38 }, { 1, 1, 1 }, UI.isHovered(16, 15, 108, 40, true), false, 10)
-
-    love.graphics.setColor(1.0, 0.92, 0.42)
-    love.graphics.print("군대", 138, 22, 0, 1.25, 1.25)
-
-    -- 우상단 재화 요약 (골드 / 영웅카드)
-    UI.drawPanel(370, 14, 168, 42, 10, { 0.20, 0.15, 0.06, 0.96 }, { 0.96, 0.78, 0.22, 0.85 }, 1.2)
-    love.graphics.setColor(1.0, 0.90, 0.35)
-    love.graphics.printf("골드 " .. (Account.gold or 0) .. "G", 374, 26, 160, "center")
-
-    UI.drawPanel(548, 14, 156, 42, 10, { 0.10, 0.20, 0.34, 0.96 }, { 0.40, 0.80, 1.0, 0.85 }, 1.2)
-    love.graphics.setColor(0.75, 0.94, 1.0)
-    love.graphics.printf("영웅카드 " .. (Account.heroCards or 0) .. "장", 552, 26, 148, "center")
-
-    -- 메인 4탭 바 (영웅 선택 / 장비 & 성장 / 유닛 강화 / 보상 상자)
-    local chests = Account.pendingChests or 0
-    local tabs = {
-        { id = "hero",   label = "영웅" },
-        { id = "units",  label = "병사" },
-        { id = "skill",  label = "스킬" },
-        { id = "chest",  label = "보상 상자 (" .. chests .. ")" }
-    }
-    for i, tb in ipairs(tabs) do
-        local tx = 16 + (i - 1) * 174
-        local active = (HeroInv.activeTab == tb.id)
-        UI.drawButton(tx, 80, 166, 42, tb.label,
-            active and { 0.22, 0.54, 0.88 } or { 0.13, 0.17, 0.26 },
-            { 1, 1, 1 }, UI.isHovered(tx, 80, 166, 42, true), false, 10, 1.0)
-    end
-
+    -- v0.17: 군대 화면과 같은 바탕 · 위 바 · 탭 + 내용은 위 바와 하단 메뉴 사이에 맞춰 축소
+    LobbyUI.drawScreenBg()
+    UI.lobbyStyle = true
+    love.graphics.push()
+    love.graphics.translate(HeroInv.CX, HeroInv.CY)
+    love.graphics.scale(HeroInv.CS, HeroInv.CS)
+    love.graphics.translate(0, -130)
     if HeroInv.activeTab == "select" then
         drawHeroSelectTab(Account, UI)
     elseif HeroInv.activeTab == "hero" then
@@ -978,13 +956,20 @@ function HeroInv.draw(Account, UI, Assets, PortraitW, PortraitH)
     else
         drawChestTab(Account, UI)
     end
+    love.graphics.pop()
+    UI.lobbyStyle = false
+    LobbyUI.drawTopBar(Account)
+    LobbyUI.drawTabs(HeroInv.tabList(Account), (HeroInv.activeTab == "chest") and "chest" or "hero")
 
     -- 하단 안내 토스트 바
     if HeroInv.toastTimer > 0 then
         local a = math.min(1, HeroInv.toastTimer)
-        UI.drawPanel(24, PortraitH - 64, PortraitW - 48, 44, 12, { 0.05, 0.08, 0.14, 0.94 * a }, { HeroInv.toastColor[1], HeroInv.toastColor[2], HeroInv.toastColor[3], 0.85 * a }, 1.5)
-        love.graphics.setColor(HeroInv.toastColor[1], HeroInv.toastColor[2], HeroInv.toastColor[3], a)
-        love.graphics.printf(HeroInv.toastMsg, 34, PortraitH - 50, PortraitW - 68, "center")
+        love.graphics.setColor(0.08, 0.06, 0.12, 0.92 * a)
+        love.graphics.rectangle("fill", 40, 1040, 640, 56, 14)
+        love.graphics.setColor(1, 0.82, 0.35, 0.8 * a)
+        love.graphics.setLineWidth(2); love.graphics.rectangle("line", 40, 1040, 640, 56, 14); love.graphics.setLineWidth(1)
+        local fh = love.graphics.getFont():getHeight()
+        LobbyUI.text(HeroInv.toastMsg, 52, 1068 - fh / 2, 616, "center", 1.0, { HeroInv.toastColor[1], HeroInv.toastColor[2], HeroInv.toastColor[3], a })
     end
 
     love.graphics.pop()
@@ -996,21 +981,12 @@ function HeroInv.mousepressed(x, y, button, Account)
     if button ~= 1 then return end
     HeroInv.init(Account)
 
-    -- 뒤로가기 버튼
-    if isInside(x, y, 16, 15, 108, 40) then
-        HeroInv.closeScreen()
-        return
-    end
-
-    -- 상단 메인 4탭 전환
-    local tabIds = { "hero", "units", "skill", "chest" }
-    for i, tid in ipairs(tabIds) do
-        local tx = 16 + (i - 1) * 174
-        if isInside(x, y, tx, 80, 166, 42) then
-            HeroInv.activeTab = tid
-            return
-        end
-    end
+    -- v0.17: 위 탭 → 그 아래 내용은 축소 좌표를 예전 좌표로 되돌려 처리
+    local t = LobbyUI.tabHit(HeroInv.tabList(Account), x, y)
+    if t then HeroInv.activeTab = t; return end
+    if y < LobbyUI.SCREEN_TOP then return end
+    x = (x - HeroInv.CX) / HeroInv.CS
+    y = (y - HeroInv.CY) / HeroInv.CS + 130
 
     if HeroInv.activeTab == "select" then
         for i, hid in ipairs(HeroRoster.ORDER) do

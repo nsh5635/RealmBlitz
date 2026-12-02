@@ -24,6 +24,9 @@ var UNIT_DEFS
 var EXTRA_UNITS
 var UNIT_BY_ID
 var PERKS
+var CS
+var CX
+var CY
 var _assets
 var skillIcons
 
@@ -64,6 +67,9 @@ func _lua_init() -> void:
 		var ud_2 = EXTRA_UNITS[_u_3]
 		UNIT_BY_ID[L.k(ud_2.get("id"))] = ud_2
 	PERKS = {1: {"lv": 3, "key": "prod", "pct": 15, "label": "생산", "desc": "생산 속도"}, 2: {"lv": 6, "key": "atk", "pct": 15, "label": "힘", "desc": "공격 피해"}, 3: {"lv": 9, "key": "hp", "pct": 20, "label": "체력", "desc": "HP"}}
+	CS = 0.873
+	CX = L.div((720 - (720 * 0.873)), 2)
+	CY = 186
 
 func isInside(px = null, py = null, rx = null, ry = null, rw = null, rh = null, _x1 = null, _x2 = null, _x3 = null):
 	return ((((px >= rx) and (px <= (rx + rw))) and (py >= ry)) and (py <= (ry + rh)))
@@ -704,6 +710,9 @@ func drawChestTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null)
 		LG.setColor(0.68, 0.78, 0.9)
 		LG.printf("위의 [상자 열기] 버튼을 누르면\n골드 · 영웅 카드 · 유닛 카드 2종 · 장비 1개 등\n총 5가지 보상이 이곳에 공개됩니다!", 48, 780, 624, "center", 0, 1.1, 1.1)
 
+func tabList(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	return {1: {"id": "hero", "label": "영웅 · 장비"}, 2: {"id": "chest", "label": ("보상 상자 (" + L.tostring((Account.get("pendingChests") if L.t(Account.get("pendingChests")) else 0)) + ")")}}
+
 func draw_(Account = null, UI = null, Assets = null, PortraitW = null, PortraitH = null, _x1 = null, _x2 = null, _x3 = null):
 	_assets = Assets
 	init_(Account)
@@ -711,27 +720,12 @@ func draw_(Account = null, UI = null, Assets = null, PortraitW = null, PortraitH
 	var sy = L.div(LG.getHeight(), PortraitH)
 	LG.push()
 	LG.scale(sx, sy)
-	LG.clear(0.06, 0.08, 0.13)
-	LG.setColor(0.05, 0.07, 0.12, 0.98)
-	LG.rectangle("fill", 0, 0, PortraitW, 70)
-	LG.setColor(0.95, 0.78, 0.28, 0.5)
-	LG.rectangle("fill", 0, 68, PortraitW, 2)
-	App.UI_drawButton(16, 15, 108, 40, "← 마을", {1: 0.2, 2: 0.26, 3: 0.38}, {1: 1, 2: 1, 3: 1}, App.UI_isHovered(16, 15, 108, 40, true), false, 10)
-	LG.setColor(1.0, 0.92, 0.42)
-	LG.lprint("군대", 138, 22, 0, 1.25, 1.25)
-	App.UI_drawPanel(370, 14, 168, 42, 10, {1: 0.2, 2: 0.15, 3: 0.06, 4: 0.96}, {1: 0.96, 2: 0.78, 3: 0.22, 4: 0.85}, 1.2)
-	LG.setColor(1.0, 0.9, 0.35)
-	LG.printf(("골드 " + L.tostring((Account.get("gold") if L.t(Account.get("gold")) else 0)) + "G"), 374, 26, 160, "center")
-	App.UI_drawPanel(548, 14, 156, 42, 10, {1: 0.1, 2: 0.2, 3: 0.34, 4: 0.96}, {1: 0.4, 2: 0.8, 3: 1.0, 4: 0.85}, 1.2)
-	LG.setColor(0.75, 0.94, 1.0)
-	LG.printf(("영웅카드 " + L.tostring((Account.get("heroCards") if L.t(Account.get("heroCards")) else 0)) + "장"), 552, 26, 148, "center")
-	var chests = (Account.get("pendingChests") if L.t(Account.get("pendingChests")) else 0)
-	var tabs = {1: {"id": "hero", "label": "영웅"}, 2: {"id": "units", "label": "병사"}, 3: {"id": "skill", "label": "스킬"}, 4: {"id": "chest", "label": ("보상 상자 (" + L.tostring(chests) + ")")}}
-	for i in L.ipairs(tabs):
-		var tb = tabs[i]
-		var tx = (16 + ((i - 1) * 174))
-		var active = (activeTab == tb.get("id"))
-		App.UI_drawButton(tx, 80, 166, 42, tb.get("label"), ({1: 0.22, 2: 0.54, 3: 0.88} if L.t(active) else {1: 0.13, 2: 0.17, 3: 0.26}), {1: 1, 2: 1, 3: 1}, App.UI_isHovered(tx, 80, 166, 42, true), false, 10, 1.0)
+	LobbyUI.drawScreenBg()
+	UI["lobbyStyle"] = true
+	LG.push()
+	LG.translate(CX, CY)
+	LG.scale(CS, CS)
+	LG.translate(0, (-130))
 	if (activeTab == "select"):
 		drawHeroSelectTab(Account, UI)
 	elif (activeTab == "hero"):
@@ -742,32 +736,39 @@ func draw_(Account = null, UI = null, Assets = null, PortraitW = null, PortraitH
 		drawSkillTab(Account, UI)
 	else:
 		drawChestTab(Account, UI)
+	LG.pop()
+	UI["lobbyStyle"] = false
+	LobbyUI.drawTopBar(Account)
+	LobbyUI.drawTabs(tabList(Account), ("chest" if (activeTab == "chest") else "hero"))
 	if (toastTimer > 0):
 		var a = L.lmin(1, toastTimer)
-		App.UI_drawPanel(24, (PortraitH - 64), (PortraitW - 48), 44, 12, {1: 0.05, 2: 0.08, 3: 0.14, 4: (0.94 * a)}, {1: toastColor.get(1), 2: toastColor.get(2), 3: toastColor.get(3), 4: (0.85 * a)}, 1.5)
-		LG.setColor(toastColor.get(1), toastColor.get(2), toastColor.get(3), a)
-		LG.printf(toastMsg, 34, (PortraitH - 50), (PortraitW - 68), "center")
+		LG.setColor(0.08, 0.06, 0.12, (0.92 * a))
+		LG.rectangle("fill", 40, 1040, 640, 56, 14)
+		LG.setColor(1, 0.82, 0.35, (0.8 * a))
+		LG.setLineWidth(2)
+		LG.rectangle("line", 40, 1040, 640, 56, 14)
+		LG.setLineWidth(1)
+		var fh = LG.getFont().getHeight()
+		LobbyUI.text(toastMsg, 52, (1068 - L.div(fh, 2)), 616, "center", 1.0, {1: toastColor.get(1), 2: toastColor.get(2), 3: toastColor.get(3), 4: a})
 	LG.pop()
 
 func mousepressed(x = null, y = null, button = null, Account = null, _x1 = null, _x2 = null, _x3 = null):
 	if (button != 1):
 		return
 	init_(Account)
-	if L.t(isInside(x, y, 16, 15, 108, 40)):
-		closeScreen()
+	var t = LobbyUI.tabHit(tabList(Account), x, y)
+	if L.t(t):
+		activeTab = t
 		return
-	var tabIds = {1: "hero", 2: "units", 3: "skill", 4: "chest"}
-	for i in L.ipairs(tabIds):
-		var tid = tabIds[i]
-		var tx = (16 + ((i - 1) * 174))
-		if L.t(isInside(x, y, tx, 80, 166, 42)):
-			activeTab = tid
-			return
+	if (y < LobbyUI.SCREEN_TOP):
+		return
+	x = L.div((x - CX), CS)
+	y = (L.div((y - CY), CS) + 130)
 	if (activeTab == "select"):
 		var __it5 = HeroRoster.ORDER
-		for i_2 in L.ipairs(__it5):
-			var hid = __it5[i_2]
-			var yRow = (222 + ((i_2 - 1) * 194))
+		for i in L.ipairs(__it5):
+			var hid = __it5[i]
+			var yRow = (222 + ((i - 1) * 194))
 			if L.t(isInside(x, y, 516, (yRow + 54), 168, 72)):
 				if (L.t(Account.get("ownedHeroes")) and L.t(Account.get("ownedHeroes").get(L.k(hid)))):
 					HeroRoster.selectHero(Account, hid)
@@ -787,9 +788,9 @@ func mousepressed(x = null, y = null, button = null, Account = null, _x1 = null,
 				selectedBagIndex = null
 				return
 		var filterIds = {1: "all", 2: "gear", 3: "accessory", 4: "talisman"}
-		for i_3 in L.ipairs(filterIds):
-			var fid = filterIds[i_3]
-			var fx = (30 + ((i_3 - 1) * 118))
+		for i_2 in L.ipairs(filterIds):
+			var fid = filterIds[i_2]
+			var fx = (30 + ((i_2 - 1) * 118))
 			if L.t(isInside(x, y, fx, 594, 110, 30)):
 				bagFilter = fid
 				bagPage = 1
@@ -830,9 +831,9 @@ func mousepressed(x = null, y = null, button = null, Account = null, _x1 = null,
 				sellSelectedBagItem(Account)
 				return
 	elif (activeTab == "units"):
-		for i_4 in L.ipairs(UNIT_DEFS):
-			var ud = UNIT_DEFS[i_4]
-			var yRow_2 = (216 + ((i_4 - 1) * 192))
+		for i_3 in L.ipairs(UNIT_DEFS):
+			var ud = UNIT_DEFS[i_3]
+			var yRow_2 = (216 + ((i_3 - 1) * 192))
 			if L.t(isInside(x, y, 470, (yRow_2 + 56), 212, 86)):
 				levelUpUnit(Account, ud.get("id"))
 				return

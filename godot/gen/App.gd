@@ -34,6 +34,7 @@ var recentOppNames
 var recentOppFaces
 var groundBatch
 var groundBatchColor
+var bgImageCache
 var unitFaces
 var EMOTES
 var EMOTE_REPLY
@@ -42,7 +43,7 @@ var DECK_R
 
 func _lua_init() -> void:
 	StageMaps.setParser(SaveSystem.parse)
-	GAME_VERSION = "v0.16.1"
+	GAME_VERSION = "v0.17.0"
 	BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 	DEV_MODE = false
 	Assets = {"spriteSheet": null, "frames": {}, "currentFrame": 1, "animTimer": 0, "baseBlue": null, "baseRed": null, "mine": null, "treeImg": null, "treeQuad": null, "rockImg": null, "bushImg": null, "workerBlueImg": null, "workerRedImg": null, "workerQuads": {}, "towerBlueImg": null, "barracksBlueImg": null, "towerRedImg": null, "barracksRedImg": null}
@@ -78,6 +79,7 @@ func _lua_init() -> void:
 	recentOppFaces = {}
 	groundBatch = null
 	groundBatchColor = null
+	bgImageCache = {}
 	unitFaces = {}
 	EMOTES = {1: "좋아!", 2: "하하하", 3: "으악!", 4: "GG"}
 	EMOTE_REPLY = {1: "어림없지!", 2: "하하하", 3: "덤벼라!", 4: "GG", 5: "좋은 승부!", 6: "으악!"}
@@ -154,6 +156,22 @@ func UI_isHovered(x = null, y = null, w = null, h = null, isPortrait = null, _x1
 	return ((((mx >= x) and (mx <= (x + w))) and (my >= y)) and (my <= (y + h)))
 
 func UI_drawPanel(x = null, y = null, w = null, h = null, r = null, bg = null, border = null, borderW = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(UI.get("lobbyStyle")):
+		if ((w >= 150) and (h >= 110)):
+			LobbyUI.panel(x, y, w, h, "wood")
+		else:
+			LG.setColor(0, 0, 0, 0.35)
+			LG.rectangle("fill", (x + 2), (y + 4), w, h, 10)
+			LG.setColor(0.24, 0.17, 0.3, 0.96)
+			LG.rectangle("fill", x, y, w, h, 10)
+			LG.setColor(1, 0.8, 0.35, 0.85)
+			LG.setLineWidth(2)
+			LG.rectangle("line", x, y, w, h, 10)
+			if L.t(border):
+				LG.setColor(border.get(1), border.get(2), border.get(3), ((border.get(4) if L.t(border.get(4)) else 0.9) * 0.6))
+				LG.rectangle("line", (x + 4), (y + 4), (w - 8), (h - 8), 7)
+			LG.setLineWidth(1)
+		return
 	if ((L.t(UISkin.ready_) and (w >= 48)) and (h >= 34)):
 		LG.setColor(1, 1, 1, L.lmin(1, ((bg.get(4) if L.t(bg.get(4)) else 0.96) + 0.1)))
 		UISkin.nine(UISkin.sheets.get("dark"), x, y, w, h, L.lmin(0.5, L.div(h, 140)))
@@ -177,15 +195,29 @@ func UI_drawPanel(x = null, y = null, w = null, h = null, r = null, bg = null, b
 		LG.setLineWidth(1)
 
 func UI_drawButton(x = null, y = null, w = null, h = null, label = null, bg = null, textCol = null, hovered = null, disabled = null, r = null, textScale = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(UI.get("lobbyStyle")):
+		var kind = "blue"
+		if (((bg.get(1) > 0.75) and (bg.get(2) > 0.45)) and (bg.get(3) < 0.35)):
+			kind = "gold"
+		elif ((bg.get(2) > (bg.get(1) + 0.15)) and (bg.get(2) > bg.get(3))):
+			kind = "green"
+		elif (((bg.get(1) > 0.5) and (bg.get(3) > 0.6)) and (bg.get(2) < 0.5)):
+			kind = "purple"
+		elif ((bg.get(1) > 0.7) and (bg.get(2) < 0.4)):
+			kind = "red"
+		elif (((bg.get(1) < 0.3) and (bg.get(2) < 0.3)) and (bg.get(3) < 0.4)):
+			kind = "gray"
+		LobbyUI.button(x, y, w, h, label, kind, (not L.t(disabled)), (textScale if L.t(textScale) else 1.0))
+		return
 	var rad = (r if L.t(r) else 10)
 	var sc = (textScale if L.t(textScale) else 1.0)
 	if ((L.t(UISkin.ready_) and (w >= 40)) and (h >= 28)):
-		var kind = UISkin.buttonKind(bg)
+		var kind_2 = UISkin.buttonKind(bg)
 		var pressed = (LOV.mouse_isDown(1) if (L.t(hovered) and (not L.t(disabled))) else ((not L.t(disabled)) if L.t(hovered) else hovered))
 		var sheet = null
-		if (kind == "red"):
+		if (kind_2 == "red"):
 			sheet = (UISkin.sheets.get("btnRedPress") if L.t(pressed) else UISkin.sheets.get("btnRed"))
-		elif (kind == "paper"):
+		elif (kind_2 == "paper"):
 			sheet = UISkin.sheets.get("paper")
 		else:
 			sheet = (UISkin.sheets.get("btnBluePress") if L.t(pressed) else UISkin.sheets.get("btnBlue"))
@@ -198,10 +230,10 @@ func UI_drawButton(x = null, y = null, w = null, h = null, label = null, bg = nu
 		var dy = (3 if L.t(pressed) else 0)
 		UISkin.nine(sheet, x, (y + dy), w, h, L.lmin(0.5, L.div(h, 120)))
 		var tc = ({1: 0.85, 2: 0.85, 3: 0.88, 4: 0.9} if L.t(disabled) else (textCol if L.t(textCol) else {1: 1, 2: 1, 3: 1, 4: 1}))
-		if (kind == "paper"):
+		if (kind_2 == "paper"):
 			tc = ({1: 0.35, 2: 0.3, 3: 0.25, 4: 0.9} if L.t(disabled) else {1: 0.2, 2: 0.12, 3: 0.04, 4: 1})
 		var ty = (((y + dy) + L.div((h - (16 * sc)), 2)) - 3)
-		if (kind != "paper"):
+		if (kind_2 != "paper"):
 			LG.setColor(0, 0, 0, 0.45)
 			LG.printf(label, (x + 5), (ty + 1), L.div((w - 8), sc), "center", 0, sc, sc)
 		LG.setColor(tc.get(1), tc.get(2), tc.get(3), (tc.get(4) if L.t(tc.get(4)) else 1))
@@ -276,7 +308,9 @@ func newTeamState(_x1 = null, _x2 = null, _x3 = null):
 	return {"hasBarracks": false, "hasMageTower": false, "hasGrandMasterTower": false, "hasDefenseTower": false, "hasRoyalGuardPost": false, "hasGriffinNest": false, "griffinClass": "Griffin", "griffinTimer": 0, "allow": {"lancer": true, "mage": true, "special1": true, "special2": true, "griffin": true}, "prodMult": {}, "hasArchery": false, "lancerUnlocked": false, "lancerCap": 2, "warriorClass": "Knight", "lancerClass": "Lancer", "kingUsed": false, "kingChargeTimer": 18, "archerUnlocked": false, "special1Unlocked": false, "special2Unlocked": false, "special3Unlocked": false, "special1Cap": 2, "special2Cap": 2, "special3Cap": 1, "special1Timer": 0, "special2Timer": 0, "special3Timer": 0, "knightCap": 2, "archerCap": 2, "mageCap": 1, "grandMasterCap": 1, "griffinCap": 2, "knightSkillCount": 0, "archerSkillCount": 0, "gmSkillCount": 0, "griffinSkillCount": 0, "mageSkillCount": 0, "heroSkillUpCount": 0, "learnedElementSkills": {}, "knightBonusAtk": 0, "knightBonusDef": 0, "archerBonusAtk": 0, "archerRangeMult": 1.0, "archerAreaMult": 1.0, "gmBonusAtk": 0, "gmBonusDef": 0, "griffinBonusAtk": 0, "griffinBonusRange": 0, "griffinAreaTargets": 2, "mageElement": null, "mageBonusAtk": 0, "mageBonusRange": 0, "mageBonusArea": 0, "fireDotBonus": 0, "iceSlowBonus": 0, "windPowerBonus": 0, "heroBonusPower": 0, "heroBonusRadius": 0}
 
 func loadKoreanFont(_x1 = null, _x2 = null, _x3 = null):
-	var fontPath = "Galmuri11-Bold.ttf"
+	var fontPath = "MaplestoryBold.otf"
+	if (not L.t(LOV.filesystem_getInfo(fontPath))):
+		fontPath = "Galmuri11-Bold.ttf"
 	if (not L.t(LOV.filesystem_getInfo(fontPath))):
 		fontPath = "NanumGothic.ttf"
 	if L.t(LOV.filesystem_getInfo(fontPath)):
@@ -2561,13 +2595,23 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 				UI["matching"] = null
 				SFX.play("click")
 			return
+		if (((button == 1) and (L.t(MetaSys.isOpen()) or L.t(HeroInv.isOpen()))) and (L.div(y, sy) >= LobbyUI.NAV_HIT)):
+			var nav = LobbyUI.navClick(L.div(x, sx), L.div(y, sy))
+			var cur = (MetaSys.activeScreen if L.t(MetaSys.isOpen()) else "hero")
+			if L.t(nav):
+				MetaSys.close()
+				HeroInv.closeScreen()
+				if ((nav != cur) and (nav != "battle")):
+					openLobbyNav(nav)
+				SFX.play("click")
+			return
 		if L.t(MetaSys.isOpen()):
 			MetaSys.mousepressed(L.div(x, sx), L.div(y, sy), button, Account, HeroInv)
 		elif L.t(ArmyUI.isOpen()):
 			if (button == 1):
-				var nav = ArmyUI.mousepressed(L.div(x, sx), L.div(y, sy), Account)
-				if (L.t(nav) and (nav != "battle")):
-					openLobbyNav(nav)
+				var nav_2 = ArmyUI.mousepressed(L.div(x, sx), L.div(y, sy), Account)
+				if (L.t(nav_2) and (nav_2 != "battle")):
+					openLobbyNav(nav_2)
 		elif L.t(HeroInv.isOpen()):
 			HeroInv.mousepressed(L.div(x, sx), L.div(y, sy), button, Account)
 		else:
@@ -4092,6 +4136,8 @@ func pickOpponent(strong = null, _x1 = null, _x2 = null, _x3 = null):
 	var tier = (((p + 2) + L.random(0, 1)) if L.t(strong) else L.lmax(0, (p - L.random(0, 1))))
 	var lvl = L.lmax(1, ((Account.get("level") if L.t(Account.get("level")) else 1) + (L.random(1, 4) if L.t(strong) else L.random((-2), 1))))
 	var mapIndex = (L.random(5, 10) if L.t(strong) else L.random(1, 7))
+	if L.t(StageMaps.TEST_ONLY):
+		mapIndex = StageMaps.TEST_MAPS.get(L.k(L.random(1, L.length(StageMaps.TEST_MAPS))))
 	var skins = LobbyUI.SKINS
 	return {"name": oname, "country": pick.get(3), "level": lvl, "tier": tier, "strong": strong, "mapIndex": mapIndex, "wins": ((lvl * 3) + L.random(2, 40)), "color": null, "skin": face, "vp": L.lmax(0, ((Account.get("vp") if L.t(Account.get("vp")) else 0) + L.random((-40), (90 if L.t(strong) else 40))))}
 
@@ -4140,6 +4186,22 @@ func drawClouds(_x1 = null, _x2 = null, _x3 = null):
 		LG.draw(img, c.get("x"), c.get("y"), 0, c.get("s"), c.get("s"), L.div(img.getWidth(), 2), L.div(img.getHeight(), 2))
 
 func drawGround(_x1 = null, _x2 = null, _x3 = null):
+	if L.t(World.get("bgPath")):
+		if (bgImageCache.get(L.k(World.get("bgPath"))) == null):
+			var im = false
+			if L.t(LOV.filesystem_getInfo(World.get("bgPath"))):
+				var __m = L.pcall(Callable(LG, "newImage"), [World.get("bgPath")])
+				var ok = __m[0] if __m.size() > 0 else null
+				var i = __m[1] if __m.size() > 1 else null
+				if L.t(ok):
+					i.setFilter("linear", "linear")
+					im = i
+			bgImageCache[L.k(World.get("bgPath"))] = im
+		var bim = bgImageCache.get(L.k(World.get("bgPath")))
+		if L.t(bim):
+			LG.setColor(1, 1, 1)
+			LG.draw(bim, 0, 0, 0, L.div(World.get("mapW"), bim.getWidth()), L.div(World.get("mapH"), bim.getHeight()))
+			return true
 	var sh = TeamArt.shared()
 	if (not (L.t(sh) and L.t(sh.get("groundImg")))):
 		return false
@@ -4320,11 +4382,11 @@ func drawProdBadges(slot = null, team = null, st = null, topY = null, _x1 = null
 	var L_ = prodLines(slot, st)
 	if (L.length(L_) == 0):
 		return false
-	var R = 25
-	var gap = 8
+	var R = 17
+	var gap = 6
 	var total = (((L.length(L_) * R) * 2) + ((L.length(L_) - 1) * gap))
 	var x0 = ((slot.get("x") - L.div(total, 2)) + R)
-	var cy = (topY - 6)
+	var cy = topY
 	var tc = teamRGB(team)
 	var fh = LG.getFont().getHeight()
 	for i in L.ipairs(L_):
@@ -4345,7 +4407,7 @@ func drawProdBadges(slot = null, team = null, st = null, topY = null, _x1 = null
 				LG.setColor(0.78, 0.78, 0.82)
 			var k = L.div(((R * 2) - 6), face.getWidth())
 			LG.draw(face, cx, cy, 0, k, k, L.div(face.getWidth(), 2), L.div(face.getHeight(), 2))
-		LG.setLineWidth(5)
+		LG.setLineWidth(4)
 		LG.setColor(0, 0, 0, 0.55)
 		LG.circle("line", cx, cy, (R + 1))
 		if L.t(full):
@@ -4360,7 +4422,7 @@ func drawProdBadges(slot = null, team = null, st = null, topY = null, _x1 = null
 				LG.arc("line", cx, cy, (R + 1), L.div((-PI), 2), (L.div((-PI), 2) + ((ratio * PI) * 2)))
 		LG.setLineWidth(1)
 		var txt = (L.tostring(ln.get("alive")) + "/" + L.tostring(ln.get("cap")))
-		var sc = 1.05
+		var sc = 0.85
 		LG.setColor(0, 0, 0, 0.85)
 		for ox in L.irange((-2), 2, 2):
 			for oy in L.irange((-2), 2, 2):
@@ -4435,7 +4497,7 @@ func drawBuilding(slot = null, team = null, _x1 = null, _x2 = null, _x3 = null):
 			LG.setColor(1, 1, 1)
 		var top = (bottom - ((ih - 8) * b.get("scale")))
 		drawBuildingHpBar(slot.get("x"), (top + 30), slot.get("hp"), slot.get("maxHp"))
-		if (not L.t(drawProdBadges(slot, team, st, (top + 8)))):
+		if (not L.t(drawProdBadges(slot, team, st, (top + ((bottom - top) * 0.42))))):
 			drawBuildingLabels(slot, team, st)
 			if (slot.get("building") != "defense_tower"):
 				var saveY = slot.get("y")
@@ -4626,12 +4688,19 @@ func drawBaseHpBar(x = null, y = null, hp = null, isBlue = null, _x1 = null, _x2
 	var maxHp = baseMax(team)
 	var ratio = L.lmax(0, L.lmin(1, L.div(hp, maxHp)))
 	var c = teamRGB(team)
-	var by = (y - 142)
-	if (not (L.t(UISkin.ready_) and L.t(UISkin.bar((x - 84), by, 168, 40, ratio, c)))):
-		LG.setColor(0, 0, 0, 0.75)
-		LG.rectangle("fill", (x - 70), (by + 12), 140, 14, 4)
-		LG.setColor(c.get(1), c.get(2), c.get(3))
-		LG.rectangle("fill", (x - 68), (by + 14), (136 * ratio), 10, 3)
+	var bw = 128
+	var bh = 11
+	var bx = (x - L.div(bw, 2))
+	var by = (y + 50)
+	LG.setColor(0, 0, 0, 0.35)
+	LG.rectangle("fill", (bx - 1), (by + 2), (bw + 2), (bh + 1), 5)
+	LG.setColor(0.1, 0.08, 0.1, 0.85)
+	LG.rectangle("fill", (bx - 2), (by - 2), (bw + 4), (bh + 4), 6)
+	if (ratio > 0):
+		LG.setColor((c.get(1) * 0.85), (c.get(2) * 0.85), (c.get(3) * 0.85))
+		LG.rectangle("fill", bx, by, L.lmax(bh, (bw * ratio)), bh, 4)
+		LG.setColor(1, 1, 1, 0.25)
+		LG.rectangle("fill", (bx + 2), (by + 1), L.lmax(0, ((bw * ratio) - 4)), 3, 2)
 
 func drawBase(team = null, _x1 = null, _x2 = null, _x3 = null):
 	var pos = (World.get("blueBasePos") if (team == "blue") else World.get("redBasePos"))
@@ -5800,6 +5869,10 @@ func love_draw(_x1 = null, _x2 = null, _x3 = null):
 			MetaSys.draw_(Account, UI, HeroInv, PortraitW, PortraitH)
 		elif L.t(HeroInv.isOpen()):
 			HeroInv.draw_(Account, UI, Assets, PortraitW, PortraitH)
+			LG.push()
+			LG.scale(L.div(LG.getWidth(), PortraitW), L.div(LG.getHeight(), PortraitH))
+			LobbyUI.drawNav("hero", {"quest": MetaSys.countClaimableQuests(Account), "army": ArmyUI.countUpgradable(Account)})
+			LG.pop()
 		elif L.t(ArmyUI.isOpen()):
 			ArmyUI.draw_(Account, PortraitW, PortraitH)
 		else:

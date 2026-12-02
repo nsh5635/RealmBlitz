@@ -4,10 +4,13 @@
 
 local StageMaps = {}
 
-StageMaps.COUNT = 10
+StageMaps.COUNT = 12
+-- v0.17 테스트: 힉스필드 배경 그림 맵 11(화산)·12(설원)만 매칭에 나오게 (false면 1~10 기본 맵)
+StageMaps.TEST_ONLY = true
+StageMaps.TEST_MAPS = { 11, 12 }
 StageMaps.PATH = "maps/stage_%02d.lua"
 -- 맵별 날씨: clear 맑음 · leaves 낙엽 바람 · rain 비 · lightning 번개 · snow 눈 · blizzard 눈보라 · thunderrain 비+번개
-StageMaps.WEATHER = { "clear", "clear", "rain", "leaves", "lightning", "snow", "rain", "thunderrain", "blizzard", "thunderrain" }
+StageMaps.WEATHER = { "clear", "clear", "rain", "leaves", "lightning", "snow", "rain", "thunderrain", "blizzard", "thunderrain", "clear", "snow" }
 StageMaps.WEATHER_LABEL = { clear = "맑음", leaves = "낙엽 바람", rain = "비", lightning = "번개", snow = "눈", blizzard = "눈보라", thunderrain = "비 + 번개" }
 function StageMaps.weatherFor(index) return StageMaps.WEATHER[index] or "clear" end
 StageMaps.DIFF_LABEL = { easy = "쉬움", normal = "보통", hard = "어려움" }
@@ -30,7 +33,8 @@ end
 
 function StageMaps.indexForStage(stage)
     stage = math.max(1, stage or 1)
-    return ((stage - 1) % StageMaps.COUNT) + 1
+    if StageMaps.TEST_ONLY then return StageMaps.TEST_MAPS[((stage - 1) % #StageMaps.TEST_MAPS) + 1] end
+    return ((stage - 1) % 10) + 1
 end
 
 function StageMaps.load(index)
@@ -66,6 +70,7 @@ function StageMaps.obstacles(m)
     for _, t in ipairs(m.trees or {}) do table.insert(list, { x = t.x, y = t.y, r = TREE_R, kind = "나무" }) end
     for _, r in ipairs(m.rocks or {}) do table.insert(list, { x = r.x, y = r.y, r = ROCK_R, kind = "바위" }) end
     for _, p in ipairs(m.ponds or {}) do table.insert(list, { x = p.x, y = p.y, w = p.w, h = p.h, rect = true, kind = "연못" }) end
+    for _, p in ipairs(m.blocks or {}) do table.insert(list, { x = p.x, y = p.y, w = p.w, h = p.h, rect = true, kind = "용암·얼음" }) end
     for _, cl in ipairs((m.ground and m.ground.cliffs) or {}) do
         table.insert(list, { x = cl[1] * 64, y = cl[2] * 64, w = (cl[3] - cl[1] + 1) * 64, h = (cl[4] - cl[2] + 2) * 64, rect = true, kind = "고원" })
     end

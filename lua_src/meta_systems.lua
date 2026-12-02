@@ -3,6 +3,7 @@
 -- 720x1280 세로(9:16) 모바일 RPG 레이아웃 기준
 
 local HeroRoster = require("hero_roster")
+local LobbyUI = require("lobby_ui")
 local MetaSys = {}
 
 MetaSys.activeScreen = nil -- nil | "shop" | "ranking" | "quest" | "pet"
@@ -484,118 +485,6 @@ end
 
 -- === UI 렌더링 ===
 
-local function drawCommonHeader(title, Account, UI, PortraitW)
-    love.graphics.setColor(0.05, 0.07, 0.12, 0.98)
-    love.graphics.rectangle("fill", 0, 0, PortraitW, 70)
-    love.graphics.setColor(0.95, 0.78, 0.28, 0.50)
-    love.graphics.rectangle("fill", 0, 68, PortraitW, 2)
-
-    UI.drawButton(16, 15, 108, 40, "← 인트로", { 0.20, 0.26, 0.38 }, { 1, 1, 1 }, UI.isHovered(16, 15, 108, 40, true), false, 10)
-    love.graphics.setColor(1.0, 0.92, 0.42)
-    love.graphics.print(title, 138, 22, 0, 1.25, 1.25)
-
-    UI.drawPanel(378, 14, 160, 42, 10, { 0.20, 0.15, 0.06, 0.96 }, { 0.96, 0.78, 0.22, 0.85 }, 1.2)
-    love.graphics.setColor(1.0, 0.90, 0.35)
-    love.graphics.printf("골드 " .. (Account.gold or 0) .. "G", 382, 26, 152, "center")
-
-    UI.drawPanel(548, 14, 156, 42, 10, { 0.22, 0.10, 0.30, 0.96 }, { 0.82, 0.48, 1.0, 0.85 }, 1.2)
-    love.graphics.setColor(0.95, 0.76, 1.0)
-    love.graphics.printf("보석 " .. (Account.gems or 0) .. "개", 552, 26, 148, "center")
-end
-
-local function drawShopScreen(Account, UI)
-    local tabs = {
-        { id = "daily",     label = "일일 상점" },
-        { id = "chest",     label = "소환 · 상자" },
-        { id = "hero_shop", label = "영웅 상점" }
-    }
-    for i, tb in ipairs(tabs) do
-        local tx = 18 + (i - 1) * 232
-        local active = (MetaSys.shopTab == tb.id)
-        UI.drawButton(tx, 82, 220, 42, tb.label,
-            active and { 0.22, 0.54, 0.88 } or { 0.13, 0.17, 0.26 },
-            { 1, 1, 1 }, UI.isHovered(tx, 82, 220, 42, true), false, 10, 1.05)
-    end
-
-    if MetaSys.shopTab == "hero_shop" then
-        HeroRoster.initAccount(Account)
-        UI.drawPanel(18, 140, 684, 70, 14, { 0.08, 0.12, 0.20, 0.95 }, { 1.0, 0.80, 0.28, 0.8 }, 1.5)
-        love.graphics.setColor(1.0, 0.92, 0.45)
-        love.graphics.printf("영웅 — 인간 왕국 (적도 같은 인간 진영, 팀 색으로 구분)", 28, 152, 664, "center", 0, 1.08, 1.08)
-        love.graphics.setColor(0.78, 0.88, 0.98)
-        love.graphics.printf("보유한 영웅은 이곳 또는 [영웅 인벤토리 → 영웅 선택]에서 언제든 교체할 수 있습니다.", 28, 182, 664, "center")
-
-        for i, hid in ipairs(HeroRoster.ORDER) do
-            local h = HeroRoster.HEROES[hid]
-            local y = 226 + (i - 1) * 188
-            local owned = Account.ownedHeroes[hid] == true
-            local selected = (Account.selectedHeroId == hid)
-            local canBuy = (h.unlockCurrency == "gold" and (Account.gold or 0) >= h.unlockCost)
-                or (h.unlockCurrency == "gems" and (Account.gems or 0) >= h.unlockCost)
-            local u = h.units
-
-            UI.drawPanel(18, y, 684, 172, 16, { 0.08, 0.11, 0.18, 0.96 },
-                selected and { 1.0, 0.92, 0.35, 1.0 } or { h.color[1], h.color[2], h.color[3], owned and 0.95 or 0.65 },
-                selected and 2.5 or 1.8)
-            love.graphics.setColor(h.color[1], h.color[2], h.color[3], 0.24)
-            love.graphics.rectangle("fill", 32, y + 18, 104, 136, 12)
-            love.graphics.setColor(h.color[1], h.color[2], h.color[3])
-            love.graphics.printf(selected and "출전" or (owned and "보유" or "해금"), 32, y + 72, 104, "center", 0, 1.2, 1.2)
-            love.graphics.print(h.name .. "  (" .. h.skillName .. ")", 152, y + 20, 0, 1.15, 1.15)
-            love.graphics.setColor(0.84, 0.92, 0.98)
-            love.graphics.printf(h.skillDesc, 152, y + 54, 346, "left")
-            love.graphics.setColor(0.60, 1.0, 0.80)
-            love.graphics.printf("특수 유닛: " .. u.Special1.name .. " · " .. u.Special2.name, 152, y + 114, 346, "left")
-
-            if selected then
-                UI.drawButton(512, y + 54, 170, 64, "출전 중 ★", { 0.18, 0.56, 0.36 }, { 1, 1, 1 }, false, true, 12)
-            elseif owned then
-                UI.drawButton(512, y + 54, 170, 64, "출전 선택", { 0.20, 0.52, 0.86 }, { 1, 1, 1 }, UI.isHovered(512, y + 54, 170, 64, true), false, 12)
-            else
-                local label = (h.unlockCurrency == "gems") and ("보석 " .. h.unlockCost .. " 해금") or (h.unlockCost .. "G 해금")
-                UI.drawButton(512, y + 54, 170, 64, label,
-                    h.unlockCurrency == "gems" and { 0.62, 0.30, 0.86 } or { 0.92, 0.66, 0.14 },
-                    h.unlockCurrency == "gems" and { 1, 1, 1 } or { 0.12, 0.07, 0.01 },
-                    canBuy and UI.isHovered(512, y + 54, 170, 64, true), not canBuy, 12)
-            end
-        end
-        return
-    end
-
-    local items = (MetaSys.shopTab == "daily") and MetaSys.SHOP_DAILY_ITEMS or MetaSys.SHOP_CHEST_ITEMS
-    UI.drawPanel(18, 140, 684, 58, 12, { 0.08, 0.12, 0.20, 0.94 }, { 0.45, 0.78, 1.0, 0.65 }, 1.5)
-    love.graphics.setColor(0.86, 0.94, 1.0)
-    love.graphics.printf(
-        MetaSys.shopTab == "daily" and "보유 골드·보석으로 영웅 카드, 5종 유닛 카드, 펫 먹이를 바로 구매할 수 있습니다."
-            or "승리 보상 상자, 영웅~전설 장비 소환, 신비한 펫 알 부화를 이용할 수 있습니다.",
-        26, 160, 668, "center"
-    )
-
-    for i, it in ipairs(items) do
-        local y = 216 + (i - 1) * 234
-        local canAfford = (it.currency == "gold") and ((Account.gold or 0) >= it.cost) or ((Account.gems or 0) >= it.cost)
-        local costText = (it.currency == "gold") and (it.cost .. "G 구매") or ("보석 " .. it.cost .. "개 구매")
-
-        UI.drawPanel(18, y, 684, 214, 18, { 0.08, 0.11, 0.18, 0.97 }, { it.color[1], it.color[2], it.color[3], 0.88 }, 2)
-        love.graphics.setColor(it.color[1], it.color[2], it.color[3], 0.22)
-        love.graphics.rectangle("fill", 34, y + 22, 130, 170, 14)
-        love.graphics.setColor(it.color[1], it.color[2], it.color[3])
-        love.graphics.rectangle("line", 34, y + 22, 130, 170, 14)
-        love.graphics.printf(it.currency == "gold" and "GOLD" or "GEM", 34, y + 88, 130, "center", 0, 1.3, 1.3)
-
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.print(it.title, 184, y + 34, 0, 1.25, 1.25)
-        love.graphics.setColor(0.82, 0.90, 0.98)
-        love.graphics.printf(it.desc, 184, y + 82, 490, "left")
-
-        UI.drawButton(184, y + 132, 488, 56, costText,
-            it.currency == "gold" and { 0.92, 0.66, 0.14 } or { 0.62, 0.30, 0.86 },
-            it.currency == "gold" and { 0.12, 0.07, 0.01 } or { 1, 1, 1 },
-            canAfford and UI.isHovered(184, y + 132, 488, 56, true),
-            not canAfford, 12, 1.1)
-    end
-end
-
 local function drawPetScreen(Account, UI)
     local activeDef, activeProg = MetaSys.getActivePetInfo(Account)
     local pb = MetaSys.getPetBonuses(Account)
@@ -673,142 +562,163 @@ local function drawPetScreen(Account, UI)
     end
 end
 
-local function drawQuestScreen(Account, UI)
-    local tabs = {
-        { id = "daily",   label = "일일 퀘스트" },
-        { id = "achieve", label = "업적 퀘스트" }
-    }
-    for i, tb in ipairs(tabs) do
-        local tx = 18 + (i - 1) * 348
-        local active = (MetaSys.questTab == tb.id)
-        UI.drawButton(tx, 82, 336, 44, tb.label,
-            active and { 0.22, 0.54, 0.88 } or { 0.13, 0.17, 0.26 },
-            { 1, 1, 1 }, UI.isHovered(tx, 82, 336, 44, true), false, 10, 1.1)
-    end
+-- ───────── v0.17 화면 (군대 화면과 같은 나무·금테 스타일 · 하단 메뉴 고정) ─────────
+local SHOP_ICON = { buy_gold_pack = "gold_pack", buy_hero_cards = "hero_cards", buy_unit_bundle = "unit_kit", buy_pet_food = "pet_food",
+                    buy_victory_chest = "chest", buy_epic_gear = "epic_gear", buy_pet_egg = "pet_egg", buy_gem_pack = "gems" }
+local REWARD_ICON = { gold = "gold_pack", gems = "gems", heroCards = "hero_cards", petFood = "pet_food", chest = "chest" }
+MetaSys.SHOP_TABS = { { id = "daily", label = "일일 상점" }, { id = "chest", label = "소환·상자" }, { id = "hero_shop", label = "영웅" } }
+MetaSys.QUEST_TABS = { { id = "daily", label = "일일 퀘스트" }, { id = "achieve", label = "업적" } }
+MetaSys.RANK_TABS = { { id = "power", label = "전투력" }, { id = "rank", label = "랭크 점수" }, { id = "wins", label = "승수" } }
 
-    local rowIdx = 0
-    for _, q in ipairs(MetaSys.QUEST_DEFS) do
-        if q.tab == MetaSys.questTab then
-            rowIdx = rowIdx + 1
-            local y = 148 + (rowIdx - 1) * 246
-            local cur = math.min(q.target, MetaSys.getQuestProgress(Account, q))
-            local done = (cur >= q.target)
-            local claimed = Account.claimedQuests[q.id] == true
+local function icon(name, x, y, size, dim)
+    local K = LobbyUI.kit()
+    local im = K.icons[name]
+    if not im then return end
+    if dim then love.graphics.setColor(0.45, 0.45, 0.5) else love.graphics.setColor(1, 1, 1) end
+    local k = size / math.max(im:getWidth(), im:getHeight())
+    love.graphics.draw(im, x + size / 2, y + size / 2, 0, k, k, im:getWidth() / 2, im:getHeight() / 2)
+end
 
-            UI.drawPanel(18, y, 684, 224, 18, { 0.08, 0.11, 0.18, 0.96 },
-                claimed and { 0.38, 0.45, 0.55, 0.55 } or (done and { 0.38, 0.95, 0.62, 0.95 } or { 0.42, 0.68, 0.95, 0.65 }), 2)
+-- 상점 카드 칸 (2열)
+local function shopCardRect(i)
+    local c = (i - 1) % 2
+    local r = math.floor((i - 1) / 2)
+    return 18 + c * 346, 196 + r * 452, 338, 438
+end
+local function shopBuyRect(i)
+    local x, y, w, h = shopCardRect(i)
+    return x + 26, y + h - 96, w - 52, 70
+end
+local HERO_BTN = { x = 450, y = 380, w = 230, h = 78 }
 
-            love.graphics.setColor(1.0, 0.92, 0.45)
-            love.graphics.print(q.title, 38, y + 26, 0, 1.25, 1.25)
-            love.graphics.setColor(0.84, 0.92, 0.98)
-            love.graphics.print(q.desc, 38, y + 66)
-
-            -- 보상 배지
-            UI.drawPanel(484, y + 22, 196, 44, 10, { 0.22, 0.16, 0.06, 0.95 }, { 1.0, 0.82, 0.25, 0.85 }, 1.2)
-            love.graphics.setColor(1.0, 0.92, 0.42)
-            love.graphics.printf("보상: " .. q.rewardLabel, 488, y + 34, 188, "center")
-
-            -- 진행도 바
-            local ratio = math.max(0, math.min(1, cur / math.max(1, q.target)))
-            love.graphics.setColor(0.05, 0.08, 0.14)
-            love.graphics.rectangle("fill", 38, y + 114, 420, 26, 10)
-            love.graphics.setColor(done and 0.32 or 0.28, done and 0.92 or 0.68, done and 0.56 or 0.98)
-            love.graphics.rectangle("fill", 38, y + 114, 420 * ratio, 26, 10)
-            love.graphics.setColor(1, 1, 1)
-            love.graphics.printf("진행도  " .. cur .. " / " .. q.target, 38, y + 119, 420, "center")
-
-            -- 수령 버튼
-            local canClaim = done and (not claimed)
-            UI.drawButton(484, y + 104, 196, 56,
-                claimed and "수령 완료" or (done and "보상 받기!" or "진행 중"),
-                claimed and { 0.22, 0.26, 0.34 } or { 0.18, 0.68, 0.42 },
-                { 1, 1, 1 },
-                canClaim and UI.isHovered(484, y + 104, 196, 56, true),
-                not canClaim, 12, 1.1)
+local function drawShopScreen(Account, UI)
+    local LB = LobbyUI
+    if MetaSys.shopTab == "hero_shop" then
+        HeroRoster.initAccount(Account)
+        for i, hid in ipairs(HeroRoster.ORDER) do
+            local h = HeroRoster.HEROES[hid]
+            local y = 196 + (i - 1) * 330
+            local selected = (Account.selectedHeroId == hid)
+            LB.panel(18, y, 684, 300, selected and "hi" or "wood")
+            local art = MetaSys.heroArt
+            if art == nil then
+                art = false
+                if love.filesystem.getInfo("art/hero_human/hero_human_full.png") then
+                    local ok, im = pcall(love.graphics.newImage, "art/hero_human/hero_human_full.png")
+                    if ok then art = im end
+                end
+                MetaSys.heroArt = art
+            end
+            if art then
+                love.graphics.setColor(0, 0, 0, 0.35); love.graphics.rectangle("fill", 44, y + 28, 196, 244, 14)
+                love.graphics.setColor(1, 1, 1)
+                local k = math.min(188 / art:getWidth(), 236 / art:getHeight())
+                love.graphics.draw(art, 142, y + 150, 0, k, k, art:getWidth() / 2, art:getHeight() / 2)
+            end
+            LB.text(h.name, 262, y + 34, 420, "left", 1.5, { 1, 0.95, 0.75 })
+            LB.text("스킬: " .. h.skillName, 262, y + 84, 420, "left", 1.1, { 1, 0.85, 0.45 })
+            LB.text(h.skillDesc, 262, y + 118, 400, "left", 0.95, { 0.95, 0.92, 0.85 })
+            LB.text("특수 유닛: " .. h.units.Special1.name .. " · " .. h.units.Special2.name, 262, y + 170, 420, "left", 0.95, { 0.6, 1, 0.75 })
+            if selected then LB.button(HERO_BTN.x, y + 204, HERO_BTN.w, HERO_BTN.h - 10, "출전 중 ★", "green", false, 1.2)
+            else LB.button(HERO_BTN.x, y + 204, HERO_BTN.w, HERO_BTN.h - 10, "출전 선택", "blue", true, 1.2) end
         end
+        return
+    end
+    local items = (MetaSys.shopTab == "daily") and MetaSys.SHOP_DAILY_ITEMS or MetaSys.SHOP_CHEST_ITEMS
+    for i, it in ipairs(items) do
+        local x, y, w, h = shopCardRect(i)
+        local canAfford = (it.currency == "gold") and ((Account.gold or 0) >= it.cost) or ((Account.gems or 0) >= it.cost)
+        LB.panel(x, y, w, h, "wood")
+        -- 상품 그림 + 빛
+        love.graphics.setColor(it.color[1], it.color[2], it.color[3], 0.22)
+        love.graphics.circle("fill", x + w / 2, y + 128, 92)
+        icon(SHOP_ICON[it.id] or "chest", x + w / 2 - 88, y + 40, 176)
+        LB.text(it.title, x + 14, y + 232, w - 28, "center", 1.15, { 1, 0.95, 0.75 })
+        LB.text(it.desc, x + 24, y + 270, w - 48, "center", 0.9, { 0.95, 0.9, 0.82 })
+        local bx, by, bw, bh = shopBuyRect(i)
+        local costText = (it.currency == "gold") and (it.cost .. " 골드") or ("보석 " .. it.cost)
+        LB.button(bx, by, bw, bh, costText, (it.currency == "gold") and "gold" or "purple", canAfford, 1.2)
     end
 end
 
-local function drawRankingScreen(Account, UI, HeroInv)
-    local tabs = {
-        { id = "power", label = "전투력 랭킹" },
-        { id = "rank",  label = "랭크 점수" },
-        { id = "wins",  label = "승수 랭킹" }
-    }
-    for i, tb in ipairs(tabs) do
-        local tx = 18 + (i - 1) * 232
-        local active = (MetaSys.rankTab == tb.id)
-        UI.drawButton(tx, 82, 220, 42, tb.label,
-            active and { 0.22, 0.54, 0.88 } or { 0.13, 0.17, 0.26 },
-            { 1, 1, 1 }, UI.isHovered(tx, 82, 220, 42, true), false, 10, 1.05)
+-- 퀘스트 줄
+local function questRows(Account)
+    local rows = {}
+    for _, q in ipairs(MetaSys.QUEST_DEFS) do
+        if q.tab == MetaSys.questTab then table.insert(rows, q) end
     end
+    return rows
+end
+local function questRect(i) return 18, 196 + (i - 1) * 222, 684, 206 end
+local function questBtnRect(i)
+    local x, y, w, h = questRect(i)
+    return x + w - 206, y + h - 92, 182, 70
+end
 
+local function drawQuestScreen(Account, UI)
+    local LB = LobbyUI
+    for i, q in ipairs(questRows(Account)) do
+        local x, y, w, h = questRect(i)
+        local cur = math.min(q.target, MetaSys.getQuestProgress(Account, q))
+        local done = (cur >= q.target)
+        local claimed = Account.claimedQuests[q.id] == true
+        LB.panel(x, y, w, h, claimed and "dark" or (done and "hi" or "wood"))
+        -- 보상 그림
+        love.graphics.setColor(0, 0, 0, 0.3)
+        love.graphics.circle("fill", x + 92, y + h / 2, 66)
+        icon(REWARD_ICON[q.rewardType] or "chest", x + 32, y + h / 2 - 60, 120, claimed)
+        LB.text(q.title, x + 176, y + 34, w - 200, "left", 1.3, claimed and { 0.7, 0.7, 0.72 } or { 1, 0.95, 0.75 })
+        LB.text(q.desc, x + 176, y + 78, w - 200, "left", 0.95, { 0.95, 0.9, 0.82 })
+        local ratio = math.max(0, math.min(1, cur / math.max(1, q.target)))
+        LB.bar(x + 176, y + h - 78, 270, 34, ratio, done and { 0.35, 0.95, 0.45 } or { 0.3, 0.7, 1.0 })
+        local fh = love.graphics.getFont():getHeight()
+        LB.text(cur .. " / " .. q.target, x + 176, y + h - 61 - fh / 2, 270, "center", 1.0)
+        LB.text("보상 " .. q.rewardLabel, x + w - 210, y + 34, 190, "center", 0.95, { 1, 0.88, 0.45 })
+        local bx, by, bw, bh = questBtnRect(i)
+        LB.button(bx, by, bw, bh, claimed and "완료" or (done and "받기!" or "진행 중"), claimed and "gray" or (done and "green" or "blue"), done and not claimed, 1.2)
+    end
+end
+
+-- 랭킹
+local SEASON_BTN = { x = 476, y = 222, w = 206, h = 80 }
+local function drawRankingScreen(Account, UI, HeroInv)
+    local LB = LobbyUI
     local list, myRank, myEntry = MetaSys.buildRankingList(Account, HeroInv)
-
-    -- 상단 내 순위 요약 카드 & 시즌 보상 버튼
-    UI.drawPanel(18, 138, 684, 128, 16, { 0.10, 0.15, 0.25, 0.97 }, { 1.0, 0.84, 0.28, 0.95 }, 2)
-    love.graphics.setColor(1.0, 0.92, 0.42)
-    love.graphics.print("내 현재 순위:  " .. myRank .. "위", 38, 156, 0, 1.35, 1.35)
-    love.graphics.setColor(0.86, 0.94, 1.0)
-    love.graphics.print(
-        string.format("전투력 %d   ·   랭크 점수 %d   ·   누적 %d승", myEntry.power, myEntry.rank, myEntry.wins),
-        38, 206
-    )
-
+    LB.panel(18, 196, 684, 132, "hi")
+    icon("trophy", 34, 208, 108)
+    LB.text("내 순위  " .. myRank .. "위", 152, 216, 320, "left", 1.45, { 1, 0.92, 0.5 })
+    LB.text(string.format("전투력 %d · 랭크 %d · %d승", myEntry.power, myEntry.rank, myEntry.wins), 152, 272, 320, "left", 0.95, { 0.95, 0.92, 0.85 })
     local canSeasonClaim = not Account.rankRewardClaimed
-    UI.drawButton(470, 164, 212, 74,
-        canSeasonClaim and "시즌 랭킹 보상\n(보석 +20 / +300G)" or "시즌 보상 수령 완료",
-        { 0.92, 0.66, 0.14 }, { 0.12, 0.07, 0.01 },
-        canSeasonClaim and UI.isHovered(470, 164, 212, 74, true),
-        not canSeasonClaim, 12)
-
-    -- 랭킹 리더보드 리스트
+    LB.button(SEASON_BTN.x, SEASON_BTN.y, SEASON_BTN.w, SEASON_BTN.h, canSeasonClaim and "시즌 보상\n보석 20 · 300G" or "보상 받음", canSeasonClaim and "gold" or "gray", canSeasonClaim, 1.0)
+    local fh = love.graphics.getFont():getHeight()
     for i, entry in ipairs(list) do
-        local y = 282 + (i - 1) * 100
-        if y + 88 <= 1208 then
-            local medalCol = (i == 1) and { 1.0, 0.84, 0.20 }
-                or (i == 2) and { 0.80, 0.86, 0.94 }
-                or (i == 3) and { 0.88, 0.56, 0.28 }
-                or { 0.50, 0.60, 0.74 }
-            UI.drawPanel(18, y, 684, 88, 14,
-                entry.isPlayer and { 0.12, 0.22, 0.36, 0.98 } or { 0.08, 0.11, 0.18, 0.95 },
-                entry.isPlayer and { 0.40, 0.88, 1.0, 1.0 } or { medalCol[1], medalCol[2], medalCol[3], 0.55 },
-                entry.isPlayer and 2.5 or 1.4)
-
-            love.graphics.setColor(medalCol[1], medalCol[2], medalCol[3])
-            love.graphics.printf(i .. "위", 28, y + 30, 68, "center", 0, 1.25, 1.25)
-
-            love.graphics.setColor(entry.isPlayer and 1.0 or 0.95, entry.isPlayer and 0.95 or 0.96, entry.isPlayer and 0.45 or 1.0)
-            love.graphics.print(entry.name, 114, y + 18, 0, 1.15, 1.15)
-            love.graphics.setColor(0.74, 0.84, 0.96)
-            love.graphics.print(entry.hero, 114, y + 52)
-
+        local y = 346 + (i - 1) * 86
+        if y + 78 <= 1120 then
+            love.graphics.setColor(0, 0, 0, 0.35)
+            love.graphics.rectangle("fill", 21, y + 5, 684, 76, 14)
+            if entry.isPlayer then love.graphics.setColor(0.22, 0.38, 0.62) else love.graphics.setColor(0.24, 0.17, 0.30) end
+            love.graphics.rectangle("fill", 18, y, 684, 76, 14)
+            love.graphics.setColor(1, 0.8, 0.35, entry.isPlayer and 0.95 or 0.45)
+            love.graphics.setLineWidth(2); love.graphics.rectangle("line", 18, y, 684, 76, 14); love.graphics.setLineWidth(1)
+            if i <= 3 then icon("medal" .. i, 30, y + 4, 68)
+            else LB.text(i .. "", 30, y + 38 - fh * 1.3 / 2, 68, "center", 1.3, { 0.85, 0.85, 0.95 }) end
+            LB.text(entry.name, 112, y + 12, 330, "left", 1.1, entry.isPlayer and { 1, 0.95, 0.5 } or { 1, 1, 1 })
+            LB.text(entry.hero, 112, y + 44, 330, "left", 0.85, { 0.8, 0.82, 0.92 })
             local metricTxt = (MetaSys.rankTab == "power") and ("전투력 " .. entry.power)
-                or (MetaSys.rankTab == "rank") and ("랭크 점수 " .. entry.rank)
-                or ("누적 " .. entry.wins .. "승")
-            love.graphics.setColor(1.0, 0.92, 0.45)
-            love.graphics.printf(metricTxt, 450, y + 30, 232, "right", 0, 1.15, 1.15)
+                or (MetaSys.rankTab == "rank") and ("랭크 " .. entry.rank) or (entry.wins .. "승")
+            LB.text(metricTxt, 440, y + 38 - fh * 1.15 / 2, 246, "right", 1.15, { 1, 0.9, 0.45 })
         end
     end
 end
 
 function MetaSys.draw(Account, UI, HeroInv, PortraitW, PortraitH)
     MetaSys.init(Account)
+    local LB = LobbyUI
     local sx = love.graphics.getWidth() / PortraitW
     local sy = love.graphics.getHeight() / PortraitH
     love.graphics.push()
     love.graphics.scale(sx, sy)
-
-    love.graphics.clear(0.06, 0.08, 0.13)
-
-    local titles = {
-        shop    = "왕국 상점",
-        pet     = "동행 펫 관리",
-        quest   = "일일 · 업적 퀘스트",
-        ranking = "시즌 랭킹"
-    }
-    drawCommonHeader(titles[MetaSys.activeScreen] or "메뉴", Account, UI, PortraitW)
-
+    LB.drawScreenBg()
     if MetaSys.activeScreen == "shop" then
         drawShopScreen(Account, UI)
     elseif MetaSys.activeScreen == "pet" then
@@ -818,49 +728,47 @@ function MetaSys.draw(Account, UI, HeroInv, PortraitW, PortraitH)
     elseif MetaSys.activeScreen == "ranking" then
         drawRankingScreen(Account, UI, HeroInv)
     end
-
+    LB.drawTopBar(Account)
+    if MetaSys.activeScreen == "shop" then LB.drawTabs(MetaSys.SHOP_TABS, MetaSys.shopTab)
+    elseif MetaSys.activeScreen == "quest" then LB.drawTabs(MetaSys.QUEST_TABS, MetaSys.questTab)
+    elseif MetaSys.activeScreen == "ranking" then LB.drawTabs(MetaSys.RANK_TABS, MetaSys.rankTab)
+    else LB.drawTitle("동행 펫") end
+    LB.drawNav(MetaSys.activeScreen, { quest = MetaSys.countClaimableQuests(Account) })
     if MetaSys.toastTimer > 0 then
         local a = math.min(1, MetaSys.toastTimer)
-        UI.drawPanel(24, PortraitH - 64, PortraitW - 48, 44, 12, { 0.05, 0.08, 0.14, 0.94 * a }, { MetaSys.toastColor[1], MetaSys.toastColor[2], MetaSys.toastColor[3], 0.85 * a }, 1.5)
-        love.graphics.setColor(MetaSys.toastColor[1], MetaSys.toastColor[2], MetaSys.toastColor[3], a)
-        love.graphics.printf(MetaSys.toastMsg, 34, PortraitH - 50, PortraitW - 68, "center")
+        love.graphics.setColor(0.08, 0.06, 0.12, 0.92 * a)
+        love.graphics.rectangle("fill", 40, 1040, 640, 56, 14)
+        love.graphics.setColor(1, 0.82, 0.35, 0.8 * a)
+        love.graphics.setLineWidth(2); love.graphics.rectangle("line", 40, 1040, 640, 56, 14); love.graphics.setLineWidth(1)
+        local fh = love.graphics.getFont():getHeight()
+        LB.text(MetaSys.toastMsg, 52, 1068 - fh / 2, 616, "center", 1.0, { MetaSys.toastColor[1], MetaSys.toastColor[2], MetaSys.toastColor[3], a })
     end
-
     love.graphics.pop()
 end
 
 -- === 입력 처리 ===
 
+local function inRect(x, y, rx, ry, rw, rh) return x >= rx and x <= rx + rw and y >= ry and y <= ry + rh end
+
 function MetaSys.mousepressed(x, y, button, Account, HeroInv)
     if button ~= 1 then return end
     MetaSys.init(Account)
-
-    if isInside(x, y, 16, 15, 108, 40) then
-        MetaSys.close()
-        return
-    end
-
+    local LB = LobbyUI
     if MetaSys.activeScreen == "shop" then
-        local tabIds = { "daily", "chest", "hero_shop" }
-        for i, tid in ipairs(tabIds) do
-            if isInside(x, y, 18 + (i - 1) * 232, 82, 220, 42) then
-                MetaSys.shopTab = tid
-                return
-            end
-        end
+        local t = LB.tabHit(MetaSys.SHOP_TABS, x, y)
+        if t then MetaSys.shopTab = t; return end
         if MetaSys.shopTab == "hero_shop" then
             for i, hid in ipairs(HeroRoster.ORDER) do
-                local yRow = 226 + (i - 1) * 188
-                if isInside(x, y, 512, yRow + 54, 170, 64) then
+                if inRect(x, y, HERO_BTN.x, 196 + (i - 1) * 330 + 204, HERO_BTN.w, HERO_BTN.h - 10) then
                     MetaSys.buyOrSelectHero(Account, hid)
                     return
                 end
             end
-        elseif MetaSys.shopTab == "daily" or MetaSys.shopTab == "chest" then
+        else
             local items = (MetaSys.shopTab == "daily") and MetaSys.SHOP_DAILY_ITEMS or MetaSys.SHOP_CHEST_ITEMS
             for i, it in ipairs(items) do
-                local yRow = 216 + (i - 1) * 234
-                if isInside(x, y, 184, yRow + 132, 488, 56) then
+                local bx, by, bw, bh = shopBuyRect(i)
+                if inRect(x, y, bx, by, bw, bh) then
                     MetaSys.buyShopItem(Account, it, HeroInv)
                     return
                 end
@@ -881,28 +789,19 @@ function MetaSys.mousepressed(x, y, button, Account, HeroInv)
             end
         end
     elseif MetaSys.activeScreen == "quest" then
-        if isInside(x, y, 18, 82, 336, 44) then MetaSys.questTab = "daily"; return end
-        if isInside(x, y, 366, 82, 336, 44) then MetaSys.questTab = "achieve"; return end
-        local rowIdx = 0
-        for _, q in ipairs(MetaSys.QUEST_DEFS) do
-            if q.tab == MetaSys.questTab then
-                rowIdx = rowIdx + 1
-                local yRow = 148 + (rowIdx - 1) * 246
-                if isInside(x, y, 484, yRow + 104, 196, 56) then
-                    MetaSys.claimQuest(Account, q, HeroInv)
-                    return
-                end
-            end
-        end
-    elseif MetaSys.activeScreen == "ranking" then
-        local tabIds = { "power", "rank", "wins" }
-        for i, tid in ipairs(tabIds) do
-            if isInside(x, y, 18 + (i - 1) * 232, 82, 220, 42) then
-                MetaSys.rankTab = tid
+        local t = LB.tabHit(MetaSys.QUEST_TABS, x, y)
+        if t then MetaSys.questTab = t; return end
+        for i, q in ipairs(questRows(Account)) do
+            local bx, by, bw, bh = questBtnRect(i)
+            if inRect(x, y, bx, by, bw, bh) then
+                MetaSys.claimQuest(Account, q, HeroInv)
                 return
             end
         end
-        if isInside(x, y, 470, 164, 212, 74) and not Account.rankRewardClaimed then
+    elseif MetaSys.activeScreen == "ranking" then
+        local t = LB.tabHit(MetaSys.RANK_TABS, x, y)
+        if t then MetaSys.rankTab = t; return end
+        if inRect(x, y, SEASON_BTN.x, SEASON_BTN.y, SEASON_BTN.w, SEASON_BTN.h) and not Account.rankRewardClaimed then
             Account.rankRewardClaimed = true
             Account.gems = (Account.gems or 0) + 20
             Account.gold = (Account.gold or 0) + 300

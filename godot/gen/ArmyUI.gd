@@ -222,7 +222,7 @@ func promote(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
 	var u = UNIT_BY_ID.get(L.k(id))
 	Account.get("armyDeck")[L.k(u.get("line"))] = id
 	init_(Account)
-	LobbyUI.toast(("전직 완료! " + L.tostring(unitName(id)) + "이(가) 출전합니다"))
+	LobbyUI.toast(("전직 완료! " + L.tostring(unitName(id)) + " 출전"))
 	SFX.play("coin")
 	SaveSystem.save(Account)
 	return true

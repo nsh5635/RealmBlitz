@@ -17,6 +17,14 @@ var SHOP_CHEST_ITEMS
 var HERO_SHOP_CATALOG
 var QUEST_DEFS
 var RANK_NPCS
+var SHOP_ICON
+var REWARD_ICON
+var SHOP_TABS
+var QUEST_TABS
+var RANK_TABS
+var HERO_BTN
+var SEASON_BTN
+var heroArt
 
 
 func _ready() -> void:
@@ -42,6 +50,13 @@ func _lua_init() -> void:
 	HERO_SHOP_CATALOG = {1: {"id": "human", "name": "인간 영웅 (보유 중)", "desc": "성광 폭격 · 기사/궁수/매지션/그리핀/그랜드마스터", "status": "owned", "color": {1: 0.32, 2: 0.74, 3: 1.0}}, 2: {"id": "orc", "name": "오크 영웅 (출시 예정)", "desc": "전쟁의 함성 · 오크전사/도끼병/주술사/와이번/워치프", "status": "coming", "color": {1: 0.96, 2: 0.42, 3: 0.28}}, 3: {"id": "elf", "name": "엘프 영웅 (출시 예정)", "desc": "별빛 화살비 · 파수병/장궁수/드루이드/히포그리프", "status": "coming", "color": {1: 0.34, 2: 0.9, 3: 0.56}}, 4: {"id": "dwarf", "name": "드워프 영웅 (출시 예정)", "desc": "룬 포격 · 방패병/소총수/대장장이/자이로콥터/전차", "status": "coming", "color": {1: 0.95, 2: 0.74, 3: 0.26}}, 5: {"id": "necromancer", "name": "네크로맨서 (출시 예정)", "desc": "망자의 부름 · 해골병/저주술사/본드래곤/데스나이트", "status": "coming", "color": {1: 0.76, 2: 0.44, 3: 1.0}}}
 	QUEST_DEFS = {1: {"id": "dq_win_1", "tab": "daily", "title": "오늘의 첫 승리", "desc": "전투에서 1회 승리하기", "statKey": "wins", "target": 1, "rewardType": "gold", "rewardAmt": 300, "rewardLabel": "+300G"}, 2: {"id": "dq_skill_3", "tab": "daily", "title": "지휘관의 일격", "desc": "영웅 광역 마법 3회 시전하기", "statKey": "heroSkills", "target": 3, "rewardType": "heroCards", "rewardAmt": 3, "rewardLabel": "영웅카드 +3"}, 3: {"id": "dq_chest_1", "tab": "daily", "title": "보물 상자 개봉", "desc": "승리 보상 상자 1회 열기", "statKey": "chestsOpened", "target": 1, "rewardType": "gems", "rewardAmt": 15, "rewardLabel": "보석 +15"}, 4: {"id": "dq_shop_1", "tab": "daily", "title": "상점 첫 거래", "desc": "상점에서 상품 1회 구매하기", "statKey": "shopBuys", "target": 1, "rewardType": "petFood", "rewardAmt": 4, "rewardLabel": "펫먹이 +4"}, 5: {"id": "aq_win_5", "tab": "achieve", "title": "백전노장 지휘관", "desc": "누적 전투 5회 승리 달성", "statKey": "wins", "target": 5, "rewardType": "chest", "rewardAmt": 1, "rewardLabel": "보상상자 +1"}, 6: {"id": "aq_equip_up_3", "tab": "achieve", "title": "대장간의 달인", "desc": "장비 업그레이드 누적 3회 달성", "statKey": "equipUpgrades", "target": 3, "rewardType": "gems", "rewardAmt": 25, "rewardLabel": "보석 +25"}, 7: {"id": "aq_pet_lv_3", "tab": "achieve", "title": "든든한 동반자", "desc": "펫 레벨업 누적 2회 달성", "statKey": "petUpgrades", "target": 2, "rewardType": "gold", "rewardAmt": 600, "rewardLabel": "+600G"}, 8: {"id": "aq_stage_8", "tab": "achieve", "title": "왕국 정복자", "desc": "스테이지 8단계 이상 도달", "statKey": "stage", "target": 8, "rewardType": "heroCards", "rewardAmt": 6, "rewardLabel": "영웅카드 +6"}}
 	RANK_NPCS = {1: {"name": "태양왕 아서", "hero": "인간 영웅", "power": 4850, "stage": 24, "wins": 68}, 2: {"name": "강철군주 발드", "hero": "인간 영웅", "power": 3920, "stage": 19, "wins": 52}, 3: {"name": "성광기사 루나", "hero": "인간 영웅", "power": 3180, "stage": 16, "wins": 41}, 4: {"name": "폭풍마도사 카인", "hero": "인간 영웅", "power": 2540, "stage": 13, "wins": 30}, 5: {"name": "황금그리핀단", "hero": "인간 영웅", "power": 1980, "stage": 10, "wins": 21}, 6: {"name": "초원수호자 레오", "hero": "인간 영웅", "power": 1420, "stage": 8, "wins": 12}, 7: {"name": "신입사령관 민수", "hero": "인간 영웅", "power": 980, "stage": 5, "wins": 5}, 8: {"name": "견습기사 하루", "hero": "인간 영웅", "power": 620, "stage": 3, "wins": 2}}
+	SHOP_ICON = {"buy_gold_pack": "gold_pack", "buy_hero_cards": "hero_cards", "buy_unit_bundle": "unit_kit", "buy_pet_food": "pet_food", "buy_victory_chest": "chest", "buy_epic_gear": "epic_gear", "buy_pet_egg": "pet_egg", "buy_gem_pack": "gems"}
+	REWARD_ICON = {"gold": "gold_pack", "gems": "gems", "heroCards": "hero_cards", "petFood": "pet_food", "chest": "chest"}
+	SHOP_TABS = {1: {"id": "daily", "label": "일일 상점"}, 2: {"id": "chest", "label": "소환·상자"}, 3: {"id": "hero_shop", "label": "영웅"}}
+	QUEST_TABS = {1: {"id": "daily", "label": "일일 퀘스트"}, 2: {"id": "achieve", "label": "업적"}}
+	RANK_TABS = {1: {"id": "power", "label": "전투력"}, 2: {"id": "rank", "label": "랭크 점수"}, 3: {"id": "wins", "label": "승수"}}
+	HERO_BTN = {"x": 450, "y": 380, "w": 230, "h": 78}
+	SEASON_BTN = {"x": 476, "y": 222, "w": 206, "h": 80}
 
 func isInside(px = null, py = null, rx = null, ry = null, rw = null, rh = null, _x1 = null, _x2 = null, _x3 = null):
 	return ((((px >= rx) and (px <= (rx + rw))) and (py >= ry)) and (py <= (ry + rh)))
@@ -363,83 +378,6 @@ func drawBattlePet(Account = null, heroObj = null, _x1 = null, _x2 = null, _x3 =
 	LG.setColor(1, 0.96, 0.72)
 	LG.printf(("펫 Lv." + L.tostring(prog.get("level"))), (px - 28), (py - 24), 56, "center")
 
-func drawCommonHeader(title = null, Account = null, UI = null, PortraitW = null, _x1 = null, _x2 = null, _x3 = null):
-	LG.setColor(0.05, 0.07, 0.12, 0.98)
-	LG.rectangle("fill", 0, 0, PortraitW, 70)
-	LG.setColor(0.95, 0.78, 0.28, 0.5)
-	LG.rectangle("fill", 0, 68, PortraitW, 2)
-	App.UI_drawButton(16, 15, 108, 40, "← 인트로", {1: 0.2, 2: 0.26, 3: 0.38}, {1: 1, 2: 1, 3: 1}, App.UI_isHovered(16, 15, 108, 40, true), false, 10)
-	LG.setColor(1.0, 0.92, 0.42)
-	LG.lprint(title, 138, 22, 0, 1.25, 1.25)
-	App.UI_drawPanel(378, 14, 160, 42, 10, {1: 0.2, 2: 0.15, 3: 0.06, 4: 0.96}, {1: 0.96, 2: 0.78, 3: 0.22, 4: 0.85}, 1.2)
-	LG.setColor(1.0, 0.9, 0.35)
-	LG.printf(("골드 " + L.tostring((Account.get("gold") if L.t(Account.get("gold")) else 0)) + "G"), 382, 26, 152, "center")
-	App.UI_drawPanel(548, 14, 156, 42, 10, {1: 0.22, 2: 0.1, 3: 0.3, 4: 0.96}, {1: 0.82, 2: 0.48, 3: 1.0, 4: 0.85}, 1.2)
-	LG.setColor(0.95, 0.76, 1.0)
-	LG.printf(("보석 " + L.tostring((Account.get("gems") if L.t(Account.get("gems")) else 0)) + "개"), 552, 26, 148, "center")
-
-func drawShopScreen(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
-	var tabs = {1: {"id": "daily", "label": "일일 상점"}, 2: {"id": "chest", "label": "소환 · 상자"}, 3: {"id": "hero_shop", "label": "영웅 상점"}}
-	for i in L.ipairs(tabs):
-		var tb = tabs[i]
-		var tx = (18 + ((i - 1) * 232))
-		var active = (shopTab == tb.get("id"))
-		App.UI_drawButton(tx, 82, 220, 42, tb.get("label"), ({1: 0.22, 2: 0.54, 3: 0.88} if L.t(active) else {1: 0.13, 2: 0.17, 3: 0.26}), {1: 1, 2: 1, 3: 1}, App.UI_isHovered(tx, 82, 220, 42, true), false, 10, 1.05)
-	if (shopTab == "hero_shop"):
-		HeroRoster.initAccount(Account)
-		App.UI_drawPanel(18, 140, 684, 70, 14, {1: 0.08, 2: 0.12, 3: 0.2, 4: 0.95}, {1: 1.0, 2: 0.8, 3: 0.28, 4: 0.8}, 1.5)
-		LG.setColor(1.0, 0.92, 0.45)
-		LG.printf("영웅 — 인간 왕국 (적도 같은 인간 진영, 팀 색으로 구분)", 28, 152, 664, "center", 0, 1.08, 1.08)
-		LG.setColor(0.78, 0.88, 0.98)
-		LG.printf("보유한 영웅은 이곳 또는 [영웅 인벤토리 → 영웅 선택]에서 언제든 교체할 수 있습니다.", 28, 182, 664, "center")
-		var __it4 = HeroRoster.ORDER
-		for i_2 in L.ipairs(__it4):
-			var hid = __it4[i_2]
-			var h = HeroRoster.HEROES.get(L.k(hid))
-			var y = (226 + ((i_2 - 1) * 188))
-			var owned = (Account.get("ownedHeroes").get(L.k(hid)) == true)
-			var selected = (Account.get("selectedHeroId") == hid)
-			var canBuy = (((h.get("unlockCurrency") == "gold") and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= h.get("unlockCost"))) or ((h.get("unlockCurrency") == "gems") and ((Account.get("gems") if L.t(Account.get("gems")) else 0) >= h.get("unlockCost"))))
-			var u = h.get("units")
-			App.UI_drawPanel(18, y, 684, 172, 16, {1: 0.08, 2: 0.11, 3: 0.18, 4: 0.96}, ({1: 1.0, 2: 0.92, 3: 0.35, 4: 1.0} if L.t(selected) else {1: h.get("color").get(1), 2: h.get("color").get(2), 3: h.get("color").get(3), 4: (0.95 if L.t(owned) else 0.65)}), (2.5 if L.t(selected) else 1.8))
-			LG.setColor(h.get("color").get(1), h.get("color").get(2), h.get("color").get(3), 0.24)
-			LG.rectangle("fill", 32, (y + 18), 104, 136, 12)
-			LG.setColor(h.get("color").get(1), h.get("color").get(2), h.get("color").get(3))
-			LG.printf(("출전" if L.t(selected) else ("보유" if L.t(owned) else "해금")), 32, (y + 72), 104, "center", 0, 1.2, 1.2)
-			LG.lprint((L.tostring(h.get("name")) + "  (" + L.tostring(h.get("skillName")) + ")"), 152, (y + 20), 0, 1.15, 1.15)
-			LG.setColor(0.84, 0.92, 0.98)
-			LG.printf(h.get("skillDesc"), 152, (y + 54), 346, "left")
-			LG.setColor(0.6, 1.0, 0.8)
-			LG.printf(("특수 유닛: " + L.tostring(u.get("Special1").get("name")) + " · " + L.tostring(u.get("Special2").get("name"))), 152, (y + 114), 346, "left")
-			if L.t(selected):
-				App.UI_drawButton(512, (y + 54), 170, 64, "출전 중 ★", {1: 0.18, 2: 0.56, 3: 0.36}, {1: 1, 2: 1, 3: 1}, false, true, 12)
-			elif L.t(owned):
-				App.UI_drawButton(512, (y + 54), 170, 64, "출전 선택", {1: 0.2, 2: 0.52, 3: 0.86}, {1: 1, 2: 1, 3: 1}, App.UI_isHovered(512, (y + 54), 170, 64, true), false, 12)
-			else:
-				var label = (("보석 " + L.tostring(h.get("unlockCost")) + " 해금") if (h.get("unlockCurrency") == "gems") else (L.tostring(h.get("unlockCost")) + "G 해금"))
-				App.UI_drawButton(512, (y + 54), 170, 64, label, ({1: 0.62, 2: 0.3, 3: 0.86} if (h.get("unlockCurrency") == "gems") else {1: 0.92, 2: 0.66, 3: 0.14}), ({1: 1, 2: 1, 3: 1} if (h.get("unlockCurrency") == "gems") else {1: 0.12, 2: 0.07, 3: 0.01}), (App.UI_isHovered(512, (y + 54), 170, 64, true) if L.t(canBuy) else canBuy), (not L.t(canBuy)), 12)
-		return
-	var items = (SHOP_DAILY_ITEMS if (shopTab == "daily") else SHOP_CHEST_ITEMS)
-	App.UI_drawPanel(18, 140, 684, 58, 12, {1: 0.08, 2: 0.12, 3: 0.2, 4: 0.94}, {1: 0.45, 2: 0.78, 3: 1.0, 4: 0.65}, 1.5)
-	LG.setColor(0.86, 0.94, 1.0)
-	LG.printf(("보유 골드·보석으로 영웅 카드, 5종 유닛 카드, 펫 먹이를 바로 구매할 수 있습니다." if (shopTab == "daily") else "승리 보상 상자, 영웅~전설 장비 소환, 신비한 펫 알 부화를 이용할 수 있습니다."), 26, 160, 668, "center")
-	for i_3 in L.ipairs(items):
-		var it = items[i_3]
-		var y_2 = (216 + ((i_3 - 1) * 234))
-		var canAfford = (((it.get("currency") == "gold") and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= it.get("cost"))) or ((Account.get("gems") if L.t(Account.get("gems")) else 0) >= it.get("cost")))
-		var costText = ((L.tostring(it.get("cost")) + "G 구매") if (it.get("currency") == "gold") else ("보석 " + L.tostring(it.get("cost")) + "개 구매"))
-		App.UI_drawPanel(18, y_2, 684, 214, 18, {1: 0.08, 2: 0.11, 3: 0.18, 4: 0.97}, {1: it.get("color").get(1), 2: it.get("color").get(2), 3: it.get("color").get(3), 4: 0.88}, 2)
-		LG.setColor(it.get("color").get(1), it.get("color").get(2), it.get("color").get(3), 0.22)
-		LG.rectangle("fill", 34, (y_2 + 22), 130, 170, 14)
-		LG.setColor(it.get("color").get(1), it.get("color").get(2), it.get("color").get(3))
-		LG.rectangle("line", 34, (y_2 + 22), 130, 170, 14)
-		LG.printf(("GOLD" if (it.get("currency") == "gold") else "GEM"), 34, (y_2 + 88), 130, "center", 0, 1.3, 1.3)
-		LG.setColor(1, 1, 1)
-		LG.lprint(it.get("title"), 184, (y_2 + 34), 0, 1.25, 1.25)
-		LG.setColor(0.82, 0.9, 0.98)
-		LG.printf(it.get("desc"), 184, (y_2 + 82), 490, "left")
-		App.UI_drawButton(184, (y_2 + 132), 488, 56, costText, ({1: 0.92, 2: 0.66, 3: 0.14} if (it.get("currency") == "gold") else {1: 0.62, 2: 0.3, 3: 0.86}), ({1: 0.12, 2: 0.07, 3: 0.01} if (it.get("currency") == "gold") else {1: 1, 2: 1, 3: 1}), (App.UI_isHovered(184, (y_2 + 132), 488, 56, true) if L.t(canAfford) else canAfford), (not L.t(canAfford)), 12, 1.1)
-
 func drawPetScreen(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 	var __m = getActivePetInfo(Account)
 	var activeDef = __m[0] if __m.size() > 0 else null
@@ -498,83 +436,185 @@ func drawPetScreen(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null
 		else:
 			App.UI_drawButton(484, (y + 52), 198, 58, "상점 펫알로 획득", {1: 0.22, 2: 0.25, 3: 0.34}, {1: 0.78, 2: 0.84, 3: 0.94}, false, true, 10)
 
-func drawQuestScreen(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
-	var tabs = {1: {"id": "daily", "label": "일일 퀘스트"}, 2: {"id": "achieve", "label": "업적 퀘스트"}}
-	for i in L.ipairs(tabs):
-		var tb = tabs[i]
-		var tx = (18 + ((i - 1) * 348))
-		var active = (questTab == tb.get("id"))
-		App.UI_drawButton(tx, 82, 336, 44, tb.get("label"), ({1: 0.22, 2: 0.54, 3: 0.88} if L.t(active) else {1: 0.13, 2: 0.17, 3: 0.26}), {1: 1, 2: 1, 3: 1}, App.UI_isHovered(tx, 82, 336, 44, true), false, 10, 1.1)
-	var rowIdx = 0
+func icon(name = null, x = null, y = null, size = null, dim = null, _x1 = null, _x2 = null, _x3 = null):
+	var K = LobbyUI.kit()
+	var im = K.get("icons").get(L.k(name))
+	if (not L.t(im)):
+		return
+	if L.t(dim):
+		LG.setColor(0.45, 0.45, 0.5)
+	else:
+		LG.setColor(1, 1, 1)
+	var k = L.div(size, L.lmax(im.getWidth(), im.getHeight()))
+	LG.draw(im, (x + L.div(size, 2)), (y + L.div(size, 2)), 0, k, k, L.div(im.getWidth(), 2), L.div(im.getHeight(), 2))
+
+func shopCardRect(i = null, _x1 = null, _x2 = null, _x3 = null):
+	var c = L.mod((i - 1), 2)
+	var r = L.floor_(L.div((i - 1), 2))
+	return [(18 + (c * 346)), (196 + (r * 452)), 338, 438]
+
+func shopBuyRect(i = null, _x1 = null, _x2 = null, _x3 = null):
+	var __m = shopCardRect(i)
+	var x = __m[0] if __m.size() > 0 else null
+	var y = __m[1] if __m.size() > 1 else null
+	var w = __m[2] if __m.size() > 2 else null
+	var h = __m[3] if __m.size() > 3 else null
+	return [(x + 26), ((y + h) - 96), (w - 52), 70]
+
+func drawShopScreen(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
+	var LB = LobbyUI
+	if (shopTab == "hero_shop"):
+		HeroRoster.initAccount(Account)
+		var __it4 = HeroRoster.ORDER
+		for i in L.ipairs(__it4):
+			var hid = __it4[i]
+			var h = HeroRoster.HEROES.get(L.k(hid))
+			var y = (196 + ((i - 1) * 330))
+			var selected = (Account.get("selectedHeroId") == hid)
+			LB.get("panel").call(18, y, 684, 300, ("hi" if L.t(selected) else "wood"))
+			var art = heroArt
+			if (art == null):
+				art = false
+				if L.t(LOV.filesystem_getInfo("art/hero_human/hero_human_full.png")):
+					var __m = L.pcall(Callable(LG, "newImage"), ["art/hero_human/hero_human_full.png"])
+					var ok = __m[0] if __m.size() > 0 else null
+					var im = __m[1] if __m.size() > 1 else null
+					if L.t(ok):
+						art = im
+				heroArt = art
+			if L.t(art):
+				LG.setColor(0, 0, 0, 0.35)
+				LG.rectangle("fill", 44, (y + 28), 196, 244, 14)
+				LG.setColor(1, 1, 1)
+				var k = L.lmin(L.div(188, art.getWidth()), L.div(236, art.getHeight()))
+				LG.draw(art, 142, (y + 150), 0, k, k, L.div(art.getWidth(), 2), L.div(art.getHeight(), 2))
+			LB.get("text").call(h.get("name"), 262, (y + 34), 420, "left", 1.5, {1: 1, 2: 0.95, 3: 0.75})
+			LB.get("text").call(("스킬: " + L.tostring(h.get("skillName"))), 262, (y + 84), 420, "left", 1.1, {1: 1, 2: 0.85, 3: 0.45})
+			LB.get("text").call(h.get("skillDesc"), 262, (y + 118), 400, "left", 0.95, {1: 0.95, 2: 0.92, 3: 0.85})
+			LB.get("text").call(("특수 유닛: " + L.tostring(h.get("units").get("Special1").get("name")) + " · " + L.tostring(h.get("units").get("Special2").get("name"))), 262, (y + 170), 420, "left", 0.95, {1: 0.6, 2: 1, 3: 0.75})
+			if L.t(selected):
+				LB.get("button").call(HERO_BTN.get("x"), (y + 204), HERO_BTN.get("w"), (HERO_BTN.get("h") - 10), "출전 중 ★", "green", false, 1.2)
+			else:
+				LB.get("button").call(HERO_BTN.get("x"), (y + 204), HERO_BTN.get("w"), (HERO_BTN.get("h") - 10), "출전 선택", "blue", true, 1.2)
+		return
+	var items = (SHOP_DAILY_ITEMS if (shopTab == "daily") else SHOP_CHEST_ITEMS)
+	for i_2 in L.ipairs(items):
+		var it = items[i_2]
+		var __m_2 = shopCardRect(i_2)
+		var x = __m_2[0] if __m_2.size() > 0 else null
+		var y_2 = __m_2[1] if __m_2.size() > 1 else null
+		var w = __m_2[2] if __m_2.size() > 2 else null
+		var h_2 = __m_2[3] if __m_2.size() > 3 else null
+		var canAfford = (((it.get("currency") == "gold") and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= it.get("cost"))) or ((Account.get("gems") if L.t(Account.get("gems")) else 0) >= it.get("cost")))
+		LB.get("panel").call(x, y_2, w, h_2, "wood")
+		LG.setColor(it.get("color").get(1), it.get("color").get(2), it.get("color").get(3), 0.22)
+		LG.circle("fill", (x + L.div(w, 2)), (y_2 + 128), 92)
+		icon((SHOP_ICON.get(L.k(it.get("id"))) if L.t(SHOP_ICON.get(L.k(it.get("id")))) else "chest"), ((x + L.div(w, 2)) - 88), (y_2 + 40), 176)
+		LB.get("text").call(it.get("title"), (x + 14), (y_2 + 232), (w - 28), "center", 1.15, {1: 1, 2: 0.95, 3: 0.75})
+		LB.get("text").call(it.get("desc"), (x + 24), (y_2 + 270), (w - 48), "center", 0.9, {1: 0.95, 2: 0.9, 3: 0.82})
+		var __m_3 = shopBuyRect(i_2)
+		var bx = __m_3[0] if __m_3.size() > 0 else null
+		var by = __m_3[1] if __m_3.size() > 1 else null
+		var bw = __m_3[2] if __m_3.size() > 2 else null
+		var bh = __m_3[3] if __m_3.size() > 3 else null
+		var costText = ((L.tostring(it.get("cost")) + " 골드") if (it.get("currency") == "gold") else ("보석 " + L.tostring(it.get("cost"))))
+		LB.get("button").call(bx, by, bw, bh, costText, ("gold" if (it.get("currency") == "gold") else "purple"), canAfford, 1.2)
+
+func questRows(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	var rows = {}
 	for _u in L.ipairs(QUEST_DEFS):
 		var q = QUEST_DEFS[_u]
 		if (q.get("tab") == questTab):
-			rowIdx = (rowIdx + 1)
-			var y = (148 + ((rowIdx - 1) * 246))
-			var cur = L.lmin(q.get("target"), getQuestProgress(Account, q))
-			var done = (cur >= q.get("target"))
-			var claimed = (Account.get("claimedQuests").get(L.k(q.get("id"))) == true)
-			App.UI_drawPanel(18, y, 684, 224, 18, {1: 0.08, 2: 0.11, 3: 0.18, 4: 0.96}, ({1: 0.38, 2: 0.45, 3: 0.55, 4: 0.55} if L.t(claimed) else ({1: 0.38, 2: 0.95, 3: 0.62, 4: 0.95} if L.t(done) else {1: 0.42, 2: 0.68, 3: 0.95, 4: 0.65})), 2)
-			LG.setColor(1.0, 0.92, 0.45)
-			LG.lprint(q.get("title"), 38, (y + 26), 0, 1.25, 1.25)
-			LG.setColor(0.84, 0.92, 0.98)
-			LG.lprint(q.get("desc"), 38, (y + 66))
-			App.UI_drawPanel(484, (y + 22), 196, 44, 10, {1: 0.22, 2: 0.16, 3: 0.06, 4: 0.95}, {1: 1.0, 2: 0.82, 3: 0.25, 4: 0.85}, 1.2)
-			LG.setColor(1.0, 0.92, 0.42)
-			LG.printf(("보상: " + L.tostring(q.get("rewardLabel"))), 488, (y + 34), 188, "center")
-			var ratio = L.lmax(0, L.lmin(1, L.div(cur, L.lmax(1, q.get("target")))))
-			LG.setColor(0.05, 0.08, 0.14)
-			LG.rectangle("fill", 38, (y + 114), 420, 26, 10)
-			LG.setColor((0.32 if L.t(done) else 0.28), (0.92 if L.t(done) else 0.68), (0.56 if L.t(done) else 0.98))
-			LG.rectangle("fill", 38, (y + 114), (420 * ratio), 26, 10)
-			LG.setColor(1, 1, 1)
-			LG.printf(("진행도  " + L.tostring(cur) + " / " + L.tostring(q.get("target"))), 38, (y + 119), 420, "center")
-			var canClaim = ((not L.t(claimed)) if L.t(done) else done)
-			App.UI_drawButton(484, (y + 104), 196, 56, ("수령 완료" if L.t(claimed) else ("보상 받기!" if L.t(done) else "진행 중")), ({1: 0.22, 2: 0.26, 3: 0.34} if L.t(claimed) else {1: 0.18, 2: 0.68, 3: 0.42}), {1: 1, 2: 1, 3: 1}, (App.UI_isHovered(484, (y + 104), 196, 56, true) if L.t(canClaim) else canClaim), (not L.t(canClaim)), 12, 1.1)
+			L.tinsert(rows, q)
+	return rows
+
+func questRect(i = null, _x1 = null, _x2 = null, _x3 = null):
+	return [18, (196 + ((i - 1) * 222)), 684, 206]
+
+func questBtnRect(i = null, _x1 = null, _x2 = null, _x3 = null):
+	var __m = questRect(i)
+	var x = __m[0] if __m.size() > 0 else null
+	var y = __m[1] if __m.size() > 1 else null
+	var w = __m[2] if __m.size() > 2 else null
+	var h = __m[3] if __m.size() > 3 else null
+	return [((x + w) - 206), ((y + h) - 92), 182, 70]
+
+func drawQuestScreen(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
+	var LB = LobbyUI
+	var __it5 = questRows(Account)
+	for i in L.ipairs(__it5):
+		var q = __it5[i]
+		var __m = questRect(i)
+		var x = __m[0] if __m.size() > 0 else null
+		var y = __m[1] if __m.size() > 1 else null
+		var w = __m[2] if __m.size() > 2 else null
+		var h = __m[3] if __m.size() > 3 else null
+		var cur = L.lmin(q.get("target"), getQuestProgress(Account, q))
+		var done = (cur >= q.get("target"))
+		var claimed = (Account.get("claimedQuests").get(L.k(q.get("id"))) == true)
+		LB.get("panel").call(x, y, w, h, ("dark" if L.t(claimed) else ("hi" if L.t(done) else "wood")))
+		LG.setColor(0, 0, 0, 0.3)
+		LG.circle("fill", (x + 92), (y + L.div(h, 2)), 66)
+		icon((REWARD_ICON.get(L.k(q.get("rewardType"))) if L.t(REWARD_ICON.get(L.k(q.get("rewardType")))) else "chest"), (x + 32), ((y + L.div(h, 2)) - 60), 120, claimed)
+		LB.get("text").call(q.get("title"), (x + 176), (y + 34), (w - 200), "left", 1.3, ({1: 0.7, 2: 0.7, 3: 0.72} if L.t(claimed) else {1: 1, 2: 0.95, 3: 0.75}))
+		LB.get("text").call(q.get("desc"), (x + 176), (y + 78), (w - 200), "left", 0.95, {1: 0.95, 2: 0.9, 3: 0.82})
+		var ratio = L.lmax(0, L.lmin(1, L.div(cur, L.lmax(1, q.get("target")))))
+		LB.get("bar").call((x + 176), ((y + h) - 78), 270, 34, ratio, ({1: 0.35, 2: 0.95, 3: 0.45} if L.t(done) else {1: 0.3, 2: 0.7, 3: 1.0}))
+		var fh = LG.getFont().getHeight()
+		LB.get("text").call((L.tostring(cur) + " / " + L.tostring(q.get("target"))), (x + 176), (((y + h) - 61) - L.div(fh, 2)), 270, "center", 1.0)
+		LB.get("text").call(("보상 " + L.tostring(q.get("rewardLabel"))), ((x + w) - 210), (y + 34), 190, "center", 0.95, {1: 1, 2: 0.88, 3: 0.45})
+		var __m_2 = questBtnRect(i)
+		var bx = __m_2[0] if __m_2.size() > 0 else null
+		var by = __m_2[1] if __m_2.size() > 1 else null
+		var bw = __m_2[2] if __m_2.size() > 2 else null
+		var bh = __m_2[3] if __m_2.size() > 3 else null
+		LB.get("button").call(bx, by, bw, bh, ("완료" if L.t(claimed) else ("받기!" if L.t(done) else "진행 중")), ("gray" if L.t(claimed) else ("green" if L.t(done) else "blue")), ((not L.t(claimed)) if L.t(done) else done), 1.2)
 
 func drawRankingScreen(Account = null, UI = null, _mod_HeroInv = null, _x1 = null, _x2 = null, _x3 = null):
-	var tabs = {1: {"id": "power", "label": "전투력 랭킹"}, 2: {"id": "rank", "label": "랭크 점수"}, 3: {"id": "wins", "label": "승수 랭킹"}}
-	for i in L.ipairs(tabs):
-		var tb = tabs[i]
-		var tx = (18 + ((i - 1) * 232))
-		var active = (rankTab == tb.get("id"))
-		App.UI_drawButton(tx, 82, 220, 42, tb.get("label"), ({1: 0.22, 2: 0.54, 3: 0.88} if L.t(active) else {1: 0.13, 2: 0.17, 3: 0.26}), {1: 1, 2: 1, 3: 1}, App.UI_isHovered(tx, 82, 220, 42, true), false, 10, 1.05)
+	var LB = LobbyUI
 	var __m = buildRankingList(Account, HeroInv)
 	var list = __m[0] if __m.size() > 0 else null
 	var myRank = __m[1] if __m.size() > 1 else null
 	var myEntry = __m[2] if __m.size() > 2 else null
-	App.UI_drawPanel(18, 138, 684, 128, 16, {1: 0.1, 2: 0.15, 3: 0.25, 4: 0.97}, {1: 1.0, 2: 0.84, 3: 0.28, 4: 0.95}, 2)
-	LG.setColor(1.0, 0.92, 0.42)
-	LG.lprint(("내 현재 순위:  " + L.tostring(myRank) + "위"), 38, 156, 0, 1.35, 1.35)
-	LG.setColor(0.86, 0.94, 1.0)
-	LG.lprint(L.format("전투력 %d   ·   랭크 점수 %d   ·   누적 %d승", [myEntry.get("power"), myEntry.get("rank"), myEntry.get("wins")]), 38, 206)
+	LB.get("panel").call(18, 196, 684, 132, "hi")
+	icon("trophy", 34, 208, 108)
+	LB.get("text").call(("내 순위  " + L.tostring(myRank) + "위"), 152, 216, 320, "left", 1.45, {1: 1, 2: 0.92, 3: 0.5})
+	LB.get("text").call(L.format("전투력 %d · 랭크 %d · %d승", [myEntry.get("power"), myEntry.get("rank"), myEntry.get("wins")]), 152, 272, 320, "left", 0.95, {1: 0.95, 2: 0.92, 3: 0.85})
 	var canSeasonClaim = (not L.t(Account.get("rankRewardClaimed")))
-	App.UI_drawButton(470, 164, 212, 74, ("시즌 랭킹 보상\n(보석 +20 / +300G)" if L.t(canSeasonClaim) else "시즌 보상 수령 완료"), {1: 0.92, 2: 0.66, 3: 0.14}, {1: 0.12, 2: 0.07, 3: 0.01}, (App.UI_isHovered(470, 164, 212, 74, true) if L.t(canSeasonClaim) else canSeasonClaim), (not L.t(canSeasonClaim)), 12)
-	for i_2 in L.ipairs(list):
-		var entry = list[i_2]
-		var y = (282 + ((i_2 - 1) * 100))
-		if ((y + 88) <= 1208):
-			var medalCol = ((({1: 1.0, 2: 0.84, 3: 0.2} if (i_2 == 1) else ({1: 0.8, 2: 0.86, 3: 0.94} if (i_2 == 2) else (i_2 == 2))) if L.t(({1: 1.0, 2: 0.84, 3: 0.2} if (i_2 == 1) else ({1: 0.8, 2: 0.86, 3: 0.94} if (i_2 == 2) else (i_2 == 2)))) else ({1: 0.88, 2: 0.56, 3: 0.28} if (i_2 == 3) else (i_2 == 3))) if L.t((({1: 1.0, 2: 0.84, 3: 0.2} if (i_2 == 1) else ({1: 0.8, 2: 0.86, 3: 0.94} if (i_2 == 2) else (i_2 == 2))) if L.t(({1: 1.0, 2: 0.84, 3: 0.2} if (i_2 == 1) else ({1: 0.8, 2: 0.86, 3: 0.94} if (i_2 == 2) else (i_2 == 2)))) else ({1: 0.88, 2: 0.56, 3: 0.28} if (i_2 == 3) else (i_2 == 3)))) else {1: 0.5, 2: 0.6, 3: 0.74})
-			App.UI_drawPanel(18, y, 684, 88, 14, ({1: 0.12, 2: 0.22, 3: 0.36, 4: 0.98} if L.t(entry.get("isPlayer")) else {1: 0.08, 2: 0.11, 3: 0.18, 4: 0.95}), ({1: 0.4, 2: 0.88, 3: 1.0, 4: 1.0} if L.t(entry.get("isPlayer")) else {1: medalCol.get(1), 2: medalCol.get(2), 3: medalCol.get(3), 4: 0.55}), (2.5 if L.t(entry.get("isPlayer")) else 1.4))
-			LG.setColor(medalCol.get(1), medalCol.get(2), medalCol.get(3))
-			LG.printf((L.tostring(i_2) + "위"), 28, (y + 30), 68, "center", 0, 1.25, 1.25)
-			LG.setColor((1.0 if L.t(entry.get("isPlayer")) else 0.95), (0.95 if L.t(entry.get("isPlayer")) else 0.96), (0.45 if L.t(entry.get("isPlayer")) else 1.0))
-			LG.lprint(entry.get("name"), 114, (y + 18), 0, 1.15, 1.15)
-			LG.setColor(0.74, 0.84, 0.96)
-			LG.lprint(entry.get("hero"), 114, (y + 52))
-			var metricTxt = ((("전투력 " + L.tostring(entry.get("power"))) if (rankTab == "power") else (("랭크 점수 " + L.tostring(entry.get("rank"))) if (rankTab == "rank") else (rankTab == "rank"))) if L.t((("전투력 " + L.tostring(entry.get("power"))) if (rankTab == "power") else (("랭크 점수 " + L.tostring(entry.get("rank"))) if (rankTab == "rank") else (rankTab == "rank")))) else ("누적 " + L.tostring(entry.get("wins")) + "승"))
-			LG.setColor(1.0, 0.92, 0.45)
-			LG.printf(metricTxt, 450, (y + 30), 232, "right", 0, 1.15, 1.15)
+	LB.get("button").call(SEASON_BTN.get("x"), SEASON_BTN.get("y"), SEASON_BTN.get("w"), SEASON_BTN.get("h"), ("시즌 보상\n보석 20 · 300G" if L.t(canSeasonClaim) else "보상 받음"), ("gold" if L.t(canSeasonClaim) else "gray"), canSeasonClaim, 1.0)
+	var fh = LG.getFont().getHeight()
+	for i in L.ipairs(list):
+		var entry = list[i]
+		var y = (346 + ((i - 1) * 86))
+		if ((y + 78) <= 1120):
+			LG.setColor(0, 0, 0, 0.35)
+			LG.rectangle("fill", 21, (y + 5), 684, 76, 14)
+			if L.t(entry.get("isPlayer")):
+				LG.setColor(0.22, 0.38, 0.62)
+			else:
+				LG.setColor(0.24, 0.17, 0.3)
+			LG.rectangle("fill", 18, y, 684, 76, 14)
+			LG.setColor(1, 0.8, 0.35, (0.95 if L.t(entry.get("isPlayer")) else 0.45))
+			LG.setLineWidth(2)
+			LG.rectangle("line", 18, y, 684, 76, 14)
+			LG.setLineWidth(1)
+			if (i <= 3):
+				icon(("medal" + L.tostring(i)), 30, (y + 4), 68)
+			else:
+				LB.get("text").call((L.tostring(i) + ""), 30, ((y + 38) - L.div((fh * 1.3), 2)), 68, "center", 1.3, {1: 0.85, 2: 0.85, 3: 0.95})
+			LB.get("text").call(entry.get("name"), 112, (y + 12), 330, "left", 1.1, ({1: 1, 2: 0.95, 3: 0.5} if L.t(entry.get("isPlayer")) else {1: 1, 2: 1, 3: 1}))
+			LB.get("text").call(entry.get("hero"), 112, (y + 44), 330, "left", 0.85, {1: 0.8, 2: 0.82, 3: 0.92})
+			var metricTxt = ((("전투력 " + L.tostring(entry.get("power"))) if (rankTab == "power") else (("랭크 " + L.tostring(entry.get("rank"))) if (rankTab == "rank") else (rankTab == "rank"))) if L.t((("전투력 " + L.tostring(entry.get("power"))) if (rankTab == "power") else (("랭크 " + L.tostring(entry.get("rank"))) if (rankTab == "rank") else (rankTab == "rank")))) else (L.tostring(entry.get("wins")) + "승"))
+			LB.get("text").call(metricTxt, 440, ((y + 38) - L.div((fh * 1.15), 2)), 246, "right", 1.15, {1: 1, 2: 0.9, 3: 0.45})
 
 func draw_(Account = null, UI = null, _mod_HeroInv = null, PortraitW = null, PortraitH = null, _x1 = null, _x2 = null, _x3 = null):
 	init_(Account)
+	var LB = LobbyUI
 	var sx = L.div(LG.getWidth(), PortraitW)
 	var sy = L.div(LG.getHeight(), PortraitH)
 	LG.push()
 	LG.scale(sx, sy)
-	LG.clear(0.06, 0.08, 0.13)
-	var titles = {"shop": "왕국 상점", "pet": "동행 펫 관리", "quest": "일일 · 업적 퀘스트", "ranking": "시즌 랭킹"}
-	drawCommonHeader((titles.get(L.k(activeScreen)) if L.t(titles.get(L.k(activeScreen))) else "메뉴"), Account, UI, PortraitW)
+	LB.get("drawScreenBg").call()
 	if (activeScreen == "shop"):
 		drawShopScreen(Account, UI)
 	elif (activeScreen == "pet"):
@@ -583,79 +623,94 @@ func draw_(Account = null, UI = null, _mod_HeroInv = null, PortraitW = null, Por
 		drawQuestScreen(Account, UI)
 	elif (activeScreen == "ranking"):
 		drawRankingScreen(Account, UI, HeroInv)
+	LB.get("drawTopBar").call(Account)
+	if (activeScreen == "shop"):
+		LB.get("drawTabs").call(SHOP_TABS, shopTab)
+	elif (activeScreen == "quest"):
+		LB.get("drawTabs").call(QUEST_TABS, questTab)
+	elif (activeScreen == "ranking"):
+		LB.get("drawTabs").call(RANK_TABS, rankTab)
+	else:
+		LB.get("drawTitle").call("동행 펫")
+	LB.get("drawNav").call(activeScreen, {"quest": countClaimableQuests(Account)})
 	if (toastTimer > 0):
 		var a = L.lmin(1, toastTimer)
-		App.UI_drawPanel(24, (PortraitH - 64), (PortraitW - 48), 44, 12, {1: 0.05, 2: 0.08, 3: 0.14, 4: (0.94 * a)}, {1: toastColor.get(1), 2: toastColor.get(2), 3: toastColor.get(3), 4: (0.85 * a)}, 1.5)
-		LG.setColor(toastColor.get(1), toastColor.get(2), toastColor.get(3), a)
-		LG.printf(toastMsg, 34, (PortraitH - 50), (PortraitW - 68), "center")
+		LG.setColor(0.08, 0.06, 0.12, (0.92 * a))
+		LG.rectangle("fill", 40, 1040, 640, 56, 14)
+		LG.setColor(1, 0.82, 0.35, (0.8 * a))
+		LG.setLineWidth(2)
+		LG.rectangle("line", 40, 1040, 640, 56, 14)
+		LG.setLineWidth(1)
+		var fh = LG.getFont().getHeight()
+		LB.get("text").call(toastMsg, 52, (1068 - L.div(fh, 2)), 616, "center", 1.0, {1: toastColor.get(1), 2: toastColor.get(2), 3: toastColor.get(3), 4: a})
 	LG.pop()
+
+func inRect(x = null, y = null, rx = null, ry = null, rw = null, rh = null, _x1 = null, _x2 = null, _x3 = null):
+	return ((((x >= rx) and (x <= (rx + rw))) and (y >= ry)) and (y <= (ry + rh)))
 
 func mousepressed(x = null, y = null, button = null, Account = null, _mod_HeroInv = null, _x1 = null, _x2 = null, _x3 = null):
 	if (button != 1):
 		return
 	init_(Account)
-	if L.t(isInside(x, y, 16, 15, 108, 40)):
-		close()
-		return
+	var LB = LobbyUI
 	if (activeScreen == "shop"):
-		var tabIds = {1: "daily", 2: "chest", 3: "hero_shop"}
-		for i in L.ipairs(tabIds):
-			var tid = tabIds[i]
-			if L.t(isInside(x, y, (18 + ((i - 1) * 232)), 82, 220, 42)):
-				shopTab = tid
-				return
+		var t = LB.get("tabHit").call(SHOP_TABS, x, y)
+		if L.t(t):
+			shopTab = t
+			return
 		if (shopTab == "hero_shop"):
-			var __it5 = HeroRoster.ORDER
-			for i_2 in L.ipairs(__it5):
-				var hid = __it5[i_2]
-				var yRow = (226 + ((i_2 - 1) * 188))
-				if L.t(isInside(x, y, 512, (yRow + 54), 170, 64)):
+			var __it6 = HeroRoster.ORDER
+			for i in L.ipairs(__it6):
+				var hid = __it6[i]
+				if L.t(inRect(x, y, HERO_BTN.get("x"), ((196 + ((i - 1) * 330)) + 204), HERO_BTN.get("w"), (HERO_BTN.get("h") - 10))):
 					buyOrSelectHero(Account, hid)
 					return
-		elif ((shopTab == "daily") or (shopTab == "chest")):
+		else:
 			var items = (SHOP_DAILY_ITEMS if (shopTab == "daily") else SHOP_CHEST_ITEMS)
-			for i_3 in L.ipairs(items):
-				var it = items[i_3]
-				var yRow_2 = (216 + ((i_3 - 1) * 234))
-				if L.t(isInside(x, y, 184, (yRow_2 + 132), 488, 56)):
+			for i_2 in L.ipairs(items):
+				var it = items[i_2]
+				var __m = shopBuyRect(i_2)
+				var bx = __m[0] if __m.size() > 0 else null
+				var by = __m[1] if __m.size() > 1 else null
+				var bw = __m[2] if __m.size() > 2 else null
+				var bh = __m[3] if __m.size() > 3 else null
+				if L.t(inRect(x, y, bx, by, bw, bh)):
 					buyShopItem(Account, it, HeroInv)
 					return
 	elif (activeScreen == "pet"):
-		for i_4 in L.ipairs(PET_DEFS):
-			var pd = PET_DEFS[i_4]
-			var yRow_3 = (308 + ((i_4 - 1) * 176))
+		for i_3 in L.ipairs(PET_DEFS):
+			var pd = PET_DEFS[i_3]
+			var yRow = (308 + ((i_3 - 1) * 176))
 			var prog = Account.get("pets").get(L.k(pd.get("id")))
 			if (L.t(prog) and L.t(prog.get("owned"))):
-				if L.t(isInside(x, y, 484, (yRow_3 + 22), 198, 50)):
+				if L.t(isInside(x, y, 484, (yRow + 22), 198, 50)):
 					equipPet(Account, pd.get("id"))
 					return
-				elif L.t(isInside(x, y, 484, (yRow_3 + 86), 198, 54)):
+				elif L.t(isInside(x, y, 484, (yRow + 86), 198, 54)):
 					levelUpPet(Account, pd.get("id"))
 					return
 	elif (activeScreen == "quest"):
-		if L.t(isInside(x, y, 18, 82, 336, 44)):
-			questTab = "daily"
+		var t_2 = LB.get("tabHit").call(QUEST_TABS, x, y)
+		if L.t(t_2):
+			questTab = t_2
 			return
-		if L.t(isInside(x, y, 366, 82, 336, 44)):
-			questTab = "achieve"
-			return
-		var rowIdx = 0
-		for _u in L.ipairs(QUEST_DEFS):
-			var q = QUEST_DEFS[_u]
-			if (q.get("tab") == questTab):
-				rowIdx = (rowIdx + 1)
-				var yRow_4 = (148 + ((rowIdx - 1) * 246))
-				if L.t(isInside(x, y, 484, (yRow_4 + 104), 196, 56)):
-					claimQuest(Account, q, HeroInv)
-					return
-	elif (activeScreen == "ranking"):
-		var tabIds_2 = {1: "power", 2: "rank", 3: "wins"}
-		for i_5 in L.ipairs(tabIds_2):
-			var tid_2 = tabIds_2[i_5]
-			if L.t(isInside(x, y, (18 + ((i_5 - 1) * 232)), 82, 220, 42)):
-				rankTab = tid_2
+		var __it7 = questRows(Account)
+		for i_4 in L.ipairs(__it7):
+			var q = __it7[i_4]
+			var __m_2 = questBtnRect(i_4)
+			var bx_2 = __m_2[0] if __m_2.size() > 0 else null
+			var by_2 = __m_2[1] if __m_2.size() > 1 else null
+			var bw_2 = __m_2[2] if __m_2.size() > 2 else null
+			var bh_2 = __m_2[3] if __m_2.size() > 3 else null
+			if L.t(inRect(x, y, bx_2, by_2, bw_2, bh_2)):
+				claimQuest(Account, q, HeroInv)
 				return
-		if (L.t(isInside(x, y, 470, 164, 212, 74)) and (not L.t(Account.get("rankRewardClaimed")))):
+	elif (activeScreen == "ranking"):
+		var t_3 = LB.get("tabHit").call(RANK_TABS, x, y)
+		if L.t(t_3):
+			rankTab = t_3
+			return
+		if (L.t(inRect(x, y, SEASON_BTN.get("x"), SEASON_BTN.get("y"), SEASON_BTN.get("w"), SEASON_BTN.get("h"))) and (not L.t(Account.get("rankRewardClaimed")))):
 			Account["rankRewardClaimed"] = true
 			Account["gems"] = ((Account.get("gems") if L.t(Account.get("gems")) else 0) + 20)
 			Account["gold"] = ((Account.get("gold") if L.t(Account.get("gold")) else 0) + 300)

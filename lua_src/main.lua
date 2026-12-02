@@ -18,7 +18,7 @@ local spawnSpriteFx -- 아래에서 정의 (건설 카드 적용 시 사용)
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.16.1"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.17.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -312,6 +312,22 @@ function UI.isHovered(x, y, w, h, isPortrait)
 end
 
 function UI.drawPanel(x, y, w, h, r, bg, border, borderW)
+    -- v0.17: 로비 화면(영웅 등)은 군대 화면과 같은 나무·금테 스타일
+    if UI.lobbyStyle then
+        if w >= 150 and h >= 110 then
+            LobbyUI.panel(x, y, w, h, "wood")
+        else
+            love.graphics.setColor(0, 0, 0, 0.35); love.graphics.rectangle("fill", x + 2, y + 4, w, h, 10)
+            love.graphics.setColor(0.24, 0.17, 0.30, 0.96); love.graphics.rectangle("fill", x, y, w, h, 10)
+            love.graphics.setColor(1, 0.8, 0.35, 0.85); love.graphics.setLineWidth(2); love.graphics.rectangle("line", x, y, w, h, 10)
+            if border then
+                love.graphics.setColor(border[1], border[2], border[3], (border[4] or 0.9) * 0.6)
+                love.graphics.rectangle("line", x + 4, y + 4, w - 8, h - 8, 7)
+            end
+            love.graphics.setLineWidth(1)
+        end
+        return
+    end
     if Skin.ready and w >= 48 and h >= 34 then
         -- 어두운 종이 + 금색 모서리 (팀·선택 색은 안쪽 얇은 선으로 유지)
         love.graphics.setColor(1, 1, 1, math.min(1, (bg[4] or 0.96) + 0.1))
@@ -344,6 +360,16 @@ function UI.drawPanel(x, y, w, h, r, bg, border, borderW)
 end
 
 function UI.drawButton(x, y, w, h, label, bg, textCol, hovered, disabled, r, textScale)
+    if UI.lobbyStyle then
+        local kind = "blue"
+        if bg[1] > 0.75 and bg[2] > 0.45 and bg[3] < 0.35 then kind = "gold"
+        elseif bg[2] > bg[1] + 0.15 and bg[2] > bg[3] then kind = "green"
+        elseif bg[1] > 0.5 and bg[3] > 0.6 and bg[2] < 0.5 then kind = "purple"
+        elseif bg[1] > 0.7 and bg[2] < 0.4 then kind = "red"
+        elseif bg[1] < 0.3 and bg[2] < 0.3 and bg[3] < 0.4 then kind = "gray" end
+        LobbyUI.button(x, y, w, h, label, kind, not disabled, (textScale or 1.0))
+        return
+    end
     local rad = r or 10
     local sc = textScale or 1.0
     if Skin.ready and w >= 40 and h >= 28 then
@@ -531,10 +557,12 @@ end
 local blueState = newTeamState()
 local redState = newTeamState()
 
--- v0.15: 기본 글꼴 갈무리11 Bold (도트 글꼴 — Tiny Swords 화풍에 맞춤)
+-- v0.17: 기본 글꼴 메이플스토리 Bold (넥슨 무료 서체 · 둥글고 굵어 폰에서 잘 보임)
+--   글씨는 화면에 그려지는 실제 크기로 다시 그려져 선명함 (godot/runtime/LG.gd _d_text)
 local UI_FONT_SIZE = 18
 local function loadKoreanFont()
-    local fontPath = "Galmuri11-Bold.ttf"
+    local fontPath = "MaplestoryBold.otf"
+    if not love.filesystem.getInfo(fontPath) then fontPath = "Galmuri11-Bold.ttf" end
     if not love.filesystem.getInfo(fontPath) then fontPath = "NanumGothic.ttf" end
     if love.filesystem.getInfo(fontPath) then
         local ok, font = pcall(love.graphics.newFont, fontPath, UI_FONT_SIZE)
@@ -3131,6 +3159,18 @@ function love.mousepressed(x, y, button)
             if not UI.matching.found and isInsideRect(vx, vy, mcb.x, mcb.y + 50, mcb.w, mcb.h) then UI.matching = nil; SFX.play("click") end
             return
         end
+        -- v0.17: 상점·퀘스트·랭킹·영웅 화면에서도 하단 메뉴로 바로 이동 (같은 메뉴를 다시 누르면 로비)
+        if button == 1 and (MetaSys.isOpen() or HeroInv.isOpen()) and (y / sy) >= LobbyUI.NAV_HIT then
+            local nav = LobbyUI.navClick(x / sx, y / sy)
+            local cur = MetaSys.isOpen() and MetaSys.activeScreen or "hero"
+            if nav then
+                MetaSys.close()
+                HeroInv.closeScreen()
+                if nav ~= cur and nav ~= "battle" then openLobbyNav(nav) end
+                SFX.play("click")
+            end
+            return
+        end
         if MetaSys.isOpen() then
             MetaSys.mousepressed(x / sx, y / sy, button, Account, HeroInv)
         elseif ArmyUI.isOpen() then
@@ -4587,6 +4627,7 @@ local function pickOpponent(strong)
     local tier = strong and (p + 2 + math.random(0, 1)) or math.max(0, p - math.random(0, 1))
     local lvl = math.max(1, (Account.level or 1) + (strong and math.random(1, 4) or math.random(-2, 1)))
     local mapIndex = strong and math.random(5, 10) or math.random(1, 7)
+    if StageMaps.TEST_ONLY then mapIndex = StageMaps.TEST_MAPS[math.random(1, #StageMaps.TEST_MAPS)] end
     local skins = LobbyUI.SKINS
     return { name = oname, country = pick[3], level = lvl, tier = tier, strong = strong,
              mapIndex = mapIndex, wins = lvl * 3 + math.random(2, 40), color = nil,
@@ -4640,7 +4681,25 @@ end
 
 -- 잔디 바닥 (타일 배치를 한 번만 만들어 재사용)
 local groundBatch, groundBatchColor = nil, nil
+local bgImageCache = {}
 local function drawGround()
+    -- v0.17: 배경 그림 맵 (힉스필드) — 그림 한 장을 맵 크기에 맞춰 그림
+    if World.bgPath then
+        if bgImageCache[World.bgPath] == nil then
+            local im = false
+            if love.filesystem.getInfo(World.bgPath) then
+                local ok, i = pcall(love.graphics.newImage, World.bgPath)
+                if ok then i:setFilter("linear", "linear"); im = i end
+            end
+            bgImageCache[World.bgPath] = im
+        end
+        local bim = bgImageCache[World.bgPath]
+        if bim then
+            love.graphics.setColor(1, 1, 1)
+            love.graphics.draw(bim, 0, 0, 0, World.mapW / bim:getWidth(), World.mapH / bim:getHeight())
+            return true
+        end
+    end
     local sh = TeamArt.shared()
     if not (sh and sh.groundImg) then return false end
     -- 타일 지형 맵 (숲길·고원): 한 번 그려둔 캔버스를 사용
@@ -4847,11 +4906,12 @@ end
 local function drawProdBadges(slot, team, st, topY)
     local L = prodLines(slot, st)
     if #L == 0 then return false end
-    local R = 25
-    local gap = 8
+    -- v0.17: 작게 줄여 건물 지붕 가운데에 겹쳐 표시
+    local R = 17
+    local gap = 6
     local total = #L * R * 2 + (#L - 1) * gap
     local x0 = slot.x - total / 2 + R
-    local cy = topY - 6
+    local cy = topY
     local tc = teamRGB(team)
     local fh = love.graphics.getFont():getHeight()
     for i, ln in ipairs(L) do
@@ -4872,7 +4932,7 @@ local function drawProdBadges(slot, team, st, topY)
             love.graphics.draw(face, cx, cy, 0, k, k, face:getWidth() / 2, face:getHeight() / 2)
         end
         -- 진행 고리 (12시 방향부터 시계 방향으로 360도)
-        love.graphics.setLineWidth(5)
+        love.graphics.setLineWidth(4)
         love.graphics.setColor(0, 0, 0, 0.55)
         love.graphics.circle("line", cx, cy, R + 1)
         if full then
@@ -4889,7 +4949,7 @@ local function drawProdBadges(slot, team, st, topY)
         love.graphics.setLineWidth(1)
         -- 현재 / 정원
         local txt = ln.alive .. "/" .. ln.cap
-        local sc = 1.05
+        local sc = 0.85
         love.graphics.setColor(0, 0, 0, 0.85)
         for ox = -2, 2, 2 do
             for oy = -2, 2, 2 do
@@ -4954,7 +5014,7 @@ local function drawBuilding(slot, team)
         local top = bottom - (ih - 8) * b.scale
         drawBuildingHpBar(slot.x, top + 30, slot.hp, slot.maxHp)
         -- v0.16: 생산 건물은 얼굴 동그라미로 표시 (예전 글자·막대 대신)
-        if not drawProdBadges(slot, team, st, top + 8) then
+        if not drawProdBadges(slot, team, st, top + (bottom - top) * 0.42) then
             drawBuildingLabels(slot, team, st)
             if slot.building ~= "defense_tower" then
                 local saveY = slot.y
@@ -5127,12 +5187,19 @@ local function drawBaseHpBar(x, y, hp, isBlue)
     local maxHp = baseMax(team)
     local ratio = math.max(0, math.min(1, hp / maxHp))
     local c = teamRGB(team)
-    local by = y - 142
-    if not (Skin.ready and Skin.bar(x - 84, by, 168, 40, ratio, c)) then
-        love.graphics.setColor(0, 0, 0, 0.75); love.graphics.rectangle("fill", x - 70, by + 12, 140, 14, 4)
-        love.graphics.setColor(c[1], c[2], c[3]); love.graphics.rectangle("fill", x - 68, by + 14, 136 * ratio, 10, 3)
+    -- v0.17: 성 아래쪽에 얇고 차분한 게이지 (숫자 없음)
+    local bw, bh = 128, 11
+    local bx, by = x - bw / 2, y + 50
+    love.graphics.setColor(0, 0, 0, 0.35)
+    love.graphics.rectangle("fill", bx - 1, by + 2, bw + 2, bh + 1, 5)
+    love.graphics.setColor(0.10, 0.08, 0.10, 0.85)
+    love.graphics.rectangle("fill", bx - 2, by - 2, bw + 4, bh + 4, 6)
+    if ratio > 0 then
+        love.graphics.setColor(c[1] * 0.85, c[2] * 0.85, c[3] * 0.85)
+        love.graphics.rectangle("fill", bx, by, math.max(bh, bw * ratio), bh, 4)
+        love.graphics.setColor(1, 1, 1, 0.25)
+        love.graphics.rectangle("fill", bx + 2, by + 1, math.max(0, bw * ratio - 4), 3, 2)
     end
-    -- v0.15: 숫자 없이 게이지만 표시
 end
 
 -- 영웅 아트셋 시트가 있으면 상태별 애니메이션(대기/이동/시전/사망)으로 그림
@@ -6390,6 +6457,11 @@ function love.draw()
             MetaSys.draw(Account, UI, HeroInv, PortraitW, PortraitH)
         elseif HeroInv.isOpen() then
             HeroInv.draw(Account, UI, Assets, PortraitW, PortraitH)
+            -- v0.17: 하단 메뉴 고정
+            love.graphics.push()
+            love.graphics.scale(love.graphics.getWidth() / PortraitW, love.graphics.getHeight() / PortraitH)
+            LobbyUI.drawNav("hero", { quest = MetaSys.countClaimableQuests(Account), army = ArmyUI.countUpgradable(Account) })
+            love.graphics.pop()
         elseif ArmyUI.isOpen() then
             ArmyUI.draw(Account, PortraitW, PortraitH)
         else

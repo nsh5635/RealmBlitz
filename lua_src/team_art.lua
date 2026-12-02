@@ -23,12 +23,12 @@ local WF = "Warfare/Warfare/"
 -- v0.9.0: 병영(전사·창병) · 궁술장(궁수) · 마법사 건물(수도원 그림) · 방어 타워. 공중 유닛 건물·기사 타워 삭제
 TeamArt.BUILDINGS = {
     base          = { file = "Castle",    width = 212 },
-    -- v0.16: 건물 +15% · 캐슬 +20% (유닛 대비 건물이 2배 정도로 보이게)
-    barracks      = { file = "Barracks",  width = 184 },
-    archery       = { file = "Archery",   width = 184 },
-    mage_tower    = { file = "Monastery", width = 152 },
-    defense_tower = { file = "Tower",     width = 130 },
-    griffin_nest  = { path = "art/buildings/griffin_nest/{C}.png", width = 172 }   -- v0.16 힉스필드
+    -- v0.17: 건물 20% 축소 (캐슬은 그대로 212)
+    barracks      = { file = "Barracks",  width = 147 },
+    archery       = { file = "Archery",   width = 147 },
+    mage_tower    = { file = "Monastery", width = 122 },
+    defense_tower = { file = "Tower",     width = 104 },
+    griffin_nest  = { path = "art/buildings/griffin_nest/{C}.png", width = 138 }   -- v0.16 힉스필드
 }
 
 -- 유닛 종류 → 스프라이트 (에셋 1종 = 유닛 1종)
@@ -46,9 +46,9 @@ end
 
 -- 종류별 화면 크기 배율 (원본 픽셀 밀도가 같아 공통 배율을 기준으로 사용)
 -- 전체 유닛 크기 배율 (1.5 = 기존의 1.5배)
-TeamArt.SIZE_MULT = 2.4    -- v0.16: 3.0 → 2.4 (건물·맵 대비 유닛이 너무 커서 20% 축소)
+TeamArt.SIZE_MULT = 1.68   -- v0.17: 2.4 → 1.68 (30% 축소 · 그리폰 계열은 KIND_SCALE로 크기 유지)
 TeamArt.UNIT_SCALE = 0.48
-TeamArt.KIND_SCALE = { king = 0.62, pawn = 0.42, catapult = 0.42, horseman = 0.46, lancer = 0.46, swordsman = 0.44, griffin = 0.28, skyknight = 0.29 }
+TeamArt.KIND_SCALE = { king = 0.62, pawn = 0.42, catapult = 0.42, horseman = 0.46, lancer = 0.46, swordsman = 0.44, griffin = 0.40, skyknight = 0.414 }
 
 local cache = {}
 local shared = nil
