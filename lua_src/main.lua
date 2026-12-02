@@ -27,7 +27,7 @@ local AI_FLANKER = { Horseman = true, Berserker = true, Griffin = true, SkyKnigh
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.20.1"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.20.2"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -176,7 +176,7 @@ local UI = {
     stageUpBtn  = { x = PortraitW / 2 - 115, y = 872, w = 230, h = 44 },
     deployBtn   = { x = PortraitW / 2 - 190, y = 930, w = 380, h = 124 },  -- v0.15: Higgsfield 전투 버튼
     armyBtns    = { { id = "hero", label = "영웅", sub = "부적 · 레벨 성장" }, { id = "units", label = "병사", sub = "유닛 영구 강화" }, { id = "skill", label = "스킬", sub = "광역 마법 · 영웅의 돌격 · 속성" } },
-    drawBtn     = { x = 460, y = 616, w = 360, h = 96, cost = 80 },    -- v0.15: 크게    -- 아래 가운데 건설 버튼 (망치 · 골드/비용)
+    drawBtn     = { x = 24, y = 616, w = 360, h = 96, cost = 80 },   -- v0.20.2: 왼쪽 아래로    -- v0.15: 크게    -- 아래 가운데 건설 버튼 (망치 · 골드/비용)
     emoteBtn    = { x = 1140, y = 82, w = 64, h = 56 },
     pauseBtn    = { x = 1210, y = 82, w = 64, h = 56 },
     pauseResumeBtn = { x = 640 - 160, y = 360 - 50, w = 320, h = 66 },
@@ -250,6 +250,8 @@ local CHOICE_COSTS = {
     griffin_cap_plus = 90,
     build_gm_tower = 300,
     tower_cap_plus = 90,
+    prod_boost_30 = 130,   -- v0.20.2 생산 속도 +30%
+    prod_boost_60 = 280,   -- v0.20.2 생산 속도 +60% (비쌈)
     knight_cap_plus = 80,
     archer_cap_plus = 80,
     unlock_archer = 80,
@@ -517,6 +519,7 @@ local function newTeamState()
         heroAutoT = 0,
         castleTimer = 0,
         petTimer = 0,             -- v0.18 10단계 펫 재출격 대기
+        prodBoost = 0,            -- v0.20.2 건설 카드로 올린 생산 속도 %
         hasArchery = false,          -- v0.9 궁술장 (궁수 생산)
         lancerUnlocked = false,      -- 병영 창병 훈련
         lancerCap = 1,
@@ -725,10 +728,11 @@ local function getWorkerQueue(team)
     return (team == "blue") and World.blueWorkerRespawnQueue or World.redWorkerRespawnQueue
 end
 
--- v0.20 적군은 일꾼 1명 더 (시작 2명 · 최대 7명)
-local RED_EXTRA_WORKERS = 1
+-- v0.20 적군 일꾼
+local PROD_SLOW = 2.0          -- v0.20.2 유닛 생산 간격 ×2 (생산 속도 절반)
+local PROD_BOOST_MAX = 150    -- 생산 속도 카드 합계 상한 %
+local RED_EXTRA_WORKERS = 1   -- v0.20.2: 적군은 시작할 때만 일꾼 1명 더 (최대 인원은 같음)
 local function maxWorkers(team)
-    if team == "red" then return World.MAX_WORKERS + RED_EXTRA_WORKERS end
     return World.MAX_WORKERS
 end
 local function getWorkerCurrentAndTotal(team)
@@ -784,10 +788,10 @@ end
 
 -- v0.20.1 적군 강화 (한곳에서 조절)
 local ENEMY_BOOST = {
-    hp = 1.15,        -- 적 유닛 체력 배수
-    atk = 1.12,       -- 적 유닛 공격 배수
+    hp = 1.05,        -- 적 유닛 체력 배수 (v0.20.2: 레벨 성장치가 따로 붙어서 낮춤)
+    atk = 1.05,       -- 적 유닛 공격 배수
     def = 1,          -- 적 유닛 방어 +
-    unitLv = 1,       -- 적 유닛 스킬 레벨 +
+    unitLv = 1,       -- 적 유닛 레벨 = 내 같은 유닛 레벨 + 이 값 (0이면 같게)
     mineGold = 12,    -- 적 일꾼이 한 번에 캐는 골드 (아군 기본 10)
     startGold = 30,   -- 적 시작 골드 +
     baseHp = 1.10     -- 적 본성 체력 배수
@@ -901,7 +905,7 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
     end
 
     -- 아군 영구 유닛 레벨 + 영웅 장착 장비 + 동행 펫 전투 반영
-    local unitLv = math.max(1, math.min(20, 1 + ENEMY_BOOST.unitLv + math.floor(getEnemyTier() / 2)))
+    local unitLv = math.max(1, math.min(20, 1 + math.floor(getEnemyTier() / 2)))
     local baseCrit = 0
     local critMult, tLife, tReflect, tHeal = 1.5, 0, 0, 0
     local pt = nil
@@ -944,7 +948,17 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
         speed = speed * (1 + hb.unitSpeedPct / 100)
         pt = ub.perks
     else
-        pt = HeroInv.perkTotals(unitType, unitLv)
+        -- v0.20.2 적군 유닛 레벨 = 내 같은 유닛 레벨 + ENEMY_BOOST.unitLv (최소 0 → 같거나 더 높게), 레벨 성장치도 그대로 적용
+        local myProg = Account.unitProgress and Account.unitProgress[unitType]
+        local myLv = (myProg and myProg.level) or 1
+        if unitType == "King" then myLv = Account.heroLevel or 1 end
+        unitLv = math.max(unitLv, myLv + ENEMY_BOOST.unitLv)
+        local ls = HeroInv.levelStats(unitType, unitLv)
+        unitLv = ls.level
+        hp = math.floor(hp * ls.hpMult + 0.5)
+        atk = math.floor((atk + ls.atkBonus) * ls.atkMult + 0.5)
+        def = def + ls.defBonus
+        pt = ls.perks
     end
     -- v0.20 유닛 업그레이드 스킬 (특수 효과)
     if pt then
@@ -1012,6 +1026,8 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
         retreatT = 0,
         retreated = false,
         kiteT = 0,
+        elemFx = "",           -- v0.20.2 맞은 속성 효과: fire · ice · wind · shock
+        elemFxT = 0,
         uskillLv = 0
     })
     local nu = World.units[#World.units]
@@ -1412,6 +1428,15 @@ local function generateThreeChoices(team, gold)
         end
     end
 
+    -- v0.20.2 생산 속도 카드 (병영이 있을 때)
+    if st.hasBarracks and st.prodBoost < PROD_BOOST_MAX then
+        if math.random(1, 100) <= 30 then
+            pushChoice(card("prod_boost_30", "생산 속도 +30%", "모든 건물 유닛 생산 속도 +30%\n(현재 +" .. st.prodBoost .. "%)", { 0.45, 0.85, 1.0 }, 3, "tower"))
+        end
+        if math.random(1, 100) <= 20 then
+            pushChoice(card("prod_boost_60", "생산 속도 +60%", "모든 건물 유닛 생산 속도 +60%\n(현재 +" .. st.prodBoost .. "%)", { 1.0, 0.75, 0.25 }, 4, "tower"))
+        end
+    end
     if st.hasMageTower and st.mageCap < World.MAX_CAP_LIMIT and math.random(1, 100) <= 15 then
         pushChoice(card("tower_cap_plus", "마법사 정원 추가",
             "마법사 정원 +1\n(현재 " .. st.mageCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 0.72, 0.35, 0.95 }, 2, "Mage"))
@@ -1781,6 +1806,14 @@ local function applyChoice(team, choice)
             banner("궁수 정원 추가! (현재 " .. st.archerCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 0.45, 1, 0.65 })
             done = true
         end
+    elseif choice.id == "prod_boost_30" or choice.id == "prod_boost_60" then
+        if st.prodBoost < PROD_BOOST_MAX then
+            local add = (choice.id == "prod_boost_60") and 60 or 30
+            st.prodBoost = math.min(PROD_BOOST_MAX, st.prodBoost + add)
+            banner("생산 속도 +" .. add .. "%! (지금 +" .. st.prodBoost .. "%)", { 0.55, 0.9, 1 })
+            if isBlue then SFX.play("skill", 0.1) end
+            done = true
+        end
     elseif choice.id == "tower_cap_plus" then
         if st.mageCap < World.MAX_CAP_LIMIT then
             st.mageCap = st.mageCap + 1
@@ -2035,6 +2068,13 @@ local function applySlow(target, duration, factor)
     target.slowTimer = math.max(target.slowTimer or 0, duration)
 end
 
+-- v0.20.2 속성 마법·스킬에 맞으면 1초간 불타기 / 얼음 덮임 / 바람 소용돌이 / 번개 효과
+local function setElemFx(target, kind)
+    if target and target.elemFxT ~= nil then
+        target.elemFx = kind
+        target.elemFxT = 1.0
+    end
+end
 local function applyBurn(target, duration, dps)
     if target.burnTimer and target.burnTimer > 0 and (target.burnDmg or 0) > dps then
         -- 기존 화상이 더 강하면 피해량은 유지하고 지속시간만 갱신
@@ -2879,6 +2919,8 @@ local function triggerAreaMagicAt(caster, team, targetX, targetY)
                 if sType == "starfall" then
                     applySlow(u, 3.5, 0.55)
                 end
+                local HERO_ELEM = { smite = "shock", starfall = "ice", barrage = "fire", warcry = "wind" }
+                if HERO_ELEM[sType] then setElemFx(u, HERO_ELEM[sType]) end
             end
         elseif u.team == team and u.hp > 0 and sType == "warcry" then
             local dx, dy = u.x - targetX, u.y - targetY
@@ -2964,7 +3006,7 @@ local function enemyCluster(team, radius)
     return best, bestN
 end
 
-local function hitEnemiesIn(team, x, y, radius, dmg, slowDur, slowFactor)
+local function hitEnemiesIn(team, x, y, radius, dmg, slowDur, slowFactor, elem)
     local n = 0
     local r2 = radius * radius
     for _, u in ipairs(World.units) do
@@ -2977,6 +3019,7 @@ local function hitEnemiesIn(team, x, y, radius, dmg, slowDur, slowFactor)
                     onHit({ x = x, y = y, range = 30 }, u, d, "unit")
                 end
                 if slowDur then applySlow(u, slowDur, slowFactor) end
+                if elem then setElemFx(u, elem) end
                 n = n + 1
             end
         end
@@ -3022,14 +3065,14 @@ local function castDeckSkill(team, id, aimX, aimY)
             tx, ty = target.x, target.y
         end
         if id == "meteor" then
-            hitEnemiesIn(team, tx, ty, 120, 110)
+            hitEnemiesIn(team, tx, ty, 120, 110, nil, nil, "fire")
             spawnSpriteFx("explosion", tx, ty - 10, 1.8, 0.7)
             spawnSpriteFx("explosion_small", tx - 50, ty, 0.9, 0.5, 0.1)
             World.shake = math.max(World.shake or 0, 10)
             World.hitstop = 0.06
             SFX.play("boom", 0.1)
         elseif id == "freeze" then
-            hitEnemiesIn(team, tx, ty, 140, 8, 2.2, 0.05)
+            hitEnemiesIn(team, tx, ty, 140, 8, 2.2, 0.05, "ice")
             table.insert(World.areaEffects, { x = tx, y = ty, radius = 140, color = { 0.55, 0.88, 1.0 }, timer = 0.9, maxTimer = 0.9 })
         elseif id == "trap" then
             hitEnemiesIn(team, tx, ty, 110, 55, 3.0, 0.4)
@@ -3052,6 +3095,7 @@ local function castDeckSkill(team, id, aimX, aimY)
                 local d = math.max(5, 60 - (best.def or 0))
                 best.hp = best.hp - d
                 onHit({ x = px, y = py, range = 200 }, best, d, "unit")
+                setElemFx(best, "shock")
                 table.insert(World.attackLines, { x1 = px, y1 = py, x2 = best.x, y2 = best.y - 20, color = { 1, 0.95, 0.55 }, timer = 0.32 })
                 px, py = best.x, best.y - 20
             end
@@ -3935,6 +3979,7 @@ local function updateBuildings(slots, team, dt)
         local pm = st.prodMult[unitType]   -- v0.16 유닛 레벨 보너스: 생산 속도
         if pm then iv = iv * pm end
         if team == "blue" then iv = iv / (1 + HB().prodSpeedPct / 100) end
+        iv = iv * PROD_SLOW / (1 + st.prodBoost / 100)
         if alive < cap then
             slot[intervalKey] = iv
             slot[timerKey] = (slot[timerKey] or 0) + dt
@@ -4086,7 +4131,7 @@ local function updateBuildings(slots, team, dt)
                 if alive < sp.cap then
                     st[sp.tKey] = (st[sp.tKey] or 0) + dt
                     local spm = st.prodMult[sp.uType] or 1
-                    if st[sp.tKey] >= sp.iv * spm then
+                    if st[sp.tKey] >= sp.iv * spm * PROD_SLOW / (1 + st.prodBoost / 100) then
                         st[sp.tKey] = 0
                         spawnUnit(team, sp.uType, basePos.x + fy * 120, basePos.y + math.random(-48, 48), nil)
                     end
@@ -4406,6 +4451,7 @@ function love.update(rawDt)
             if u.atkTimer > 0 then u.atkTimer = u.atkTimer - dt end
             if u.chargeCd > 0 then u.chargeCd = u.chargeCd - dt end
             if u.kiteT > 0 then u.kiteT = u.kiteT - dt end
+            if u.elemFxT > 0 then u.elemFxT = u.elemFxT - dt end
             if u.regen > 0 and u.hp < u.maxHp then u.hp = math.min(u.maxHp, u.hp + u.regen * dt) end
             if u.movedT and u.movedT > 0 then u.movedT = u.movedT - dt end
             if u.atkAnimT and u.atkAnimT > 0 then u.atkAnimT = u.atkAnimT - dt end
@@ -4597,7 +4643,7 @@ function love.update(rawDt)
                                 end
                                 if item.kind == "unit" then
                                     if u.stunChance > 0 and math.random() < u.stunChance then applySlow(target, 1.0, 0.05) end
-                                    if u.burnOnHit > 0 then applyBurn(target, 3.0, u.burnOnHit) end
+                                    if u.burnOnHit > 0 then applyBurn(target, 3.0, u.burnOnHit); setElemFx(target, "fire") end
                                     if target.reflect > 0 and (u.range or 40) < 90 then
                                         u.hp = u.hp - math.max(1, math.floor(dealt * target.reflect + 0.5))
                                     end
@@ -4636,14 +4682,16 @@ function love.update(rawDt)
                                 if item.kind ~= "building" then
                                     if u.type == "Mage" and st.mageElement then
                                         if st.mageElement == "fire" then
-                                            applyBurn(target, 3.0, 8 + st.fireDotBonus)
+                                            applyBurn(target, 3.0, 8 + st.fireDotBonus); setElemFx(target, "fire")
                                         elseif st.mageElement == "ice" then
-                                            applySlow(target, 3.0, math.max(0.25, 0.55 - st.iceSlowBonus))
+                                            applySlow(target, 3.0, math.max(0.25, 0.55 - st.iceSlowBonus)); setElemFx(target, "ice")
+                                        elseif st.mageElement == "wind" then
+                                            setElemFx(target, "wind")
                                         end
                                     elseif u.trait == "slow_shot" then
                                         applySlow(target, 2.5, 0.60)
                                     elseif u.trait == "flamer" then
-                                        applyBurn(target, 3.0, 9)
+                                        applyBurn(target, 3.0, 9); setElemFx(target, "fire")
                                     elseif u.trait == "stun" then
                                         applySlow(target, 1.0, 0.05)
                                     elseif u.trait == "lifesteal" then
@@ -5637,6 +5685,58 @@ local function drawUnit(u)
                 love.graphics.draw(fa.img, fa.quads[idx], u.x, u.y + 6 - lift, 0, 0.4 * M, 0.4 * M, fa.size / 2, fa.size * 0.8)
             end
         end
+        if u.elemFxT > 0 then   -- v0.20.2 속성 효과 1초 (불 · 얼음 · 바람 · 번개)
+            local ea = math.min(1, u.elemFxT / 0.3)
+            local tt = love.timer.getTime() * 10 + u.bobOffset
+            local bx, by = u.x, u.y + 14 - lift
+            local bh = (spr.idle and spr.idle.size or 192) * 0.36 * sc
+            if u.elemFx == "fire" then
+                local sh = TeamArt.shared()
+                local fa = sh and sh.fx.fire
+                love.graphics.setBlendMode("add")
+                love.graphics.setColor(1, 0.45, 0.1, 0.35 * ea)
+                love.graphics.ellipse("fill", bx, by - bh * 0.45, 16 * M, bh * 0.55)
+                love.graphics.setBlendMode("alpha")
+                if fa then
+                    for k = 0, 2 do
+                        love.graphics.setColor(1, 1, 1, 0.95 * ea)
+                        local idx = math.floor(tt * 1.2 + k * 3) % #fa.quads + 1
+                        love.graphics.draw(fa.img, fa.quads[idx], bx + (k - 1) * 9 * M, by - bh * (0.15 + 0.2 * (k % 2)), 0, 0.5 * M, 0.5 * M, fa.size / 2, fa.size * 0.8)
+                    end
+                end
+            elseif u.elemFx == "ice" then
+                local w, h = 30 * M, bh + 6
+                love.graphics.setColor(0.55, 0.85, 1, 0.45 * ea)
+                love.graphics.rectangle("fill", bx - w / 2, by - h, w, h, 6)
+                love.graphics.setColor(0.85, 0.97, 1, 0.9 * ea)
+                love.graphics.setLineWidth(2)
+                love.graphics.rectangle("line", bx - w / 2, by - h, w, h, 6)
+                love.graphics.line(bx - w / 2 + 5, by - h + 6, bx - w / 2 + 12, by - h + 18)
+                love.graphics.line(bx + w / 2 - 8, by - h * 0.6, bx + w / 2 - 4, by - h * 0.45)
+                love.graphics.setLineWidth(1)
+                love.graphics.setColor(1, 1, 1, 0.9 * ea)
+                love.graphics.polygon("fill", bx - 6, by - h, bx - 2, by - h - 9, bx + 2, by - h)
+                love.graphics.polygon("fill", bx + 5, by - h, bx + 8, by - h - 6, bx + 11, by - h)
+            elseif u.elemFx == "wind" then
+                love.graphics.setColor(0.85, 1, 0.95, 0.8 * ea)
+                love.graphics.setLineWidth(2)
+                for k = 0, 2 do
+                    local r = (12 + k * 6) * M
+                    local a0 = tt * 0.8 + k * 2.1
+                    love.graphics.arc("line", "open", bx, by - bh * (0.25 + k * 0.22), r, a0, a0 + 2.2)
+                end
+                love.graphics.setLineWidth(1)
+            elseif u.elemFx == "shock" then
+                love.graphics.setColor(1, 0.95, 0.4, 0.9 * ea)
+                love.graphics.setLineWidth(2)
+                for k = 0, 1 do
+                    local sx = bx + (k == 0 and -12 or 12) * M
+                    local j = (math.floor(tt) % 2 == 0) and 4 or -4
+                    love.graphics.line(sx, by - bh, sx + j, by - bh * 0.7, sx - j, by - bh * 0.45, sx + j, by - bh * 0.2)
+                end
+                love.graphics.setLineWidth(1)
+            end
+        end
         if u.trait == "healer" then
             love.graphics.setBlendMode("add")
             local g = 0.18 + 0.10 * math.sin(love.timer.getTime() * 4 + u.bobOffset)
@@ -5928,7 +6028,7 @@ local EMOTE_REPLY = { "어림없지!", "하하하", "덤벼라!", "GG", "좋은 
 -- v0.13 덱 스킬 육각형 버튼 (오른쪽 아래)
 local DECK_R = 60   -- v0.15: 스킬 버튼 크게 (46 → 60)
 local function deckSlotPos(i)
-    return World.winW - 320 + (i - 1) * 126, World.winH - 92
+    return World.winW / 2 - 126 + (i - 1) * 126, World.winH - 92   -- v0.20.2: 스킬 칸을 가운데로
 end
 heroBtnPos = function()
     local x, y = deckSlotPos(1)
@@ -6718,25 +6818,23 @@ local function drawMobileIntroScreen()
     else
         UI.drawButton(dep.x, dep.y, dep.w, dep.h, "", { 0.94, 0.68, 0.12 }, { 0.12, 0.07, 0.01 }, depHov, false, 18)
     end
-    if U.battle then   -- v0.20: 칼 아이콘을 버튼 안쪽으로
-        local bob = math.sin(tNow * 4) * 2
-        love.graphics.draw(U.battle, dep.x + 40, dep.y + 26 + press + bob, 0, 70 / U.battle:getWidth(), 70 / U.battle:getHeight())
-    end
+    -- v0.20.2: 새 Higgsfield 전투 버튼(칼 문장이 버튼 왼쪽에 들어 있음) → 따로 그리던 칼 아이콘 삭제
     local fh = love.graphics.getFont():getHeight()
-    -- v0.20: "전투" 두 글자를 넓게 띄워서
+    -- v0.20.2: "전투" 글자를 더 크게, 버튼 정가운데에
     local bf = love.graphics.getFont()
-    local gw = bf:getWidth("전") * 2.2
-    local gap = 30
-    local tx0 = dep.x + 112 + ((dep.w - 140) - (gw * 2 + gap)) / 2
+    local TS = 2.9
+    local gw = bf:getWidth("전") * TS
+    local gap = 22
+    local faceCx = dep.x + dep.w * 0.611          -- 버튼의 주황색 면 가운데 (왼쪽은 칼 문장)
+    local tx0 = faceCx - (gw * 2 + gap) / 2
+    local ty0 = dep.y + dep.h * 0.47 - fh * TS / 2 + press
     for gi, ch in ipairs({ "전", "투" }) do
         local gx = tx0 + (gi - 1) * (gw + gap)
         love.graphics.setColor(0.45, 0.22, 0.02, 0.55)
-        love.graphics.print(ch, gx + 3, dep.y + 26 + press + 3, 0, 2.2, 2.2)
+        love.graphics.print(ch, gx + 3, ty0 + 3, 0, TS, TS)
         love.graphics.setColor(0.30, 0.13, 0.02)
-        love.graphics.print(ch, gx, dep.y + 26 + press, 0, 2.2, 2.2)
+        love.graphics.print(ch, gx, ty0, 0, TS, TS)
     end
-    love.graphics.setColor(0.45, 0.24, 0.05)
-    love.graphics.printf("1:1 대전 · 상대 찾기", dep.x + 112, dep.y + 26 + fh * 2.2 + press, (dep.w - 140) / 0.85, "center", 0, 0.85, 0.85)
 
     -- 개발자 모드 버튼
     local devB = UI.introDevBtn

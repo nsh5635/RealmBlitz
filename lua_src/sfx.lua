@@ -168,7 +168,7 @@ end
 SFX.MUSIC = {
     intro = "music/intro_bgm.mp3",
     loading = "music/loading_bgm.mp3",
-    battle = "music/battle_bgm.mp3"
+    battle = "music/intro_bgm.mp3"   -- v0.20.2: 전투도 처음(로비) 음악으로 (원래 전투곡: music/battle_bgm.mp3)
 }
 SFX.MUSIC_FADE = 1.0
 SFX.tracks = {}

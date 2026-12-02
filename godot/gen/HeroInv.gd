@@ -27,6 +27,10 @@ var RARITY_ORDER
 var UNIT_DEFS
 var EXTRA_UNITS
 var UNIT_BY_ID
+var SYNTH_BONUS
+var BREAK_FROM
+var BREAK_CHANCE
+var SYNTH_NEED
 var MAX_UNIT_LEVEL
 var UNIT_PERKS
 var COMMON_PERKS
@@ -45,6 +49,8 @@ var PET_BTN2
 var CS
 var CX
 var CY
+var synthFx
+var breakFx
 var _assets
 var skillIcons
 
@@ -88,6 +94,10 @@ func _lua_init() -> void:
 	for _u_3 in L.ipairs(EXTRA_UNITS):
 		var ud_2 = EXTRA_UNITS[_u_3]
 		UNIT_BY_ID[L.k(ud_2.get("id"))] = ud_2
+	SYNTH_BONUS = 1.1
+	BREAK_FROM = 5
+	BREAK_CHANCE = {5: 15, 6: 22, 7: 30, 8: 38, 9: 45}
+	SYNTH_NEED = 3
 	MAX_UNIT_LEVEL = 20
 	UNIT_PERKS = {}
 	COMMON_PERKS = {1: {"lv": 2, "key": "prod", "val": 10, "name": "생산", "desc": "생산 속도 +10%"}, 2: {"lv": 6, "key": "atk", "val": 12, "name": "힘", "desc": "공격 피해 +12%"}, 3: {"lv": 10, "key": "hp", "val": 15, "name": "체력", "desc": "HP +15%"}, 4: {"lv": 14, "key": "def", "val": 3, "name": "방어", "desc": "방어 +3"}}
@@ -101,9 +111,9 @@ func _lua_init() -> void:
 		for _u_5 in L.ipairs(list):
 			var p_2 = list[_u_5]
 			L.tinsert(all, p_2)
-		var __lf4 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
+		var __lf7 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
 			return (a.get("lv") < b.get("lv"))
-		L.tsort(all, __lf4)
+		L.tsort(all, __lf7)
 		UNIT_PERKS[L.k(uid)] = all
 	PERKS = COMMON_PERKS
 	m_rollRarity = rollRarity
@@ -146,9 +156,91 @@ func getItemStatValue(item = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(meta)):
 		return 0
 	var raw = ((meta.get("baseVal") + ((item.get("level") - 1) * meta.get("perLv"))) * rar.get("mult"))
+	if L.t(item.get("synth")):
+		raw = (raw * SYNTH_BONUS)
 	if (meta.get("statKey") == "cdReduce"):
 		return L.div(L.floor_(((raw * 10) + 0.5)), 10)
 	return L.floor_((raw + 0.5))
+
+func breakChance(item = null, _x1 = null, _x2 = null, _x3 = null):
+	if ((not L.t(item)) or (item.get("level") < BREAK_FROM)):
+		return 0
+	return (BREAK_CHANCE.get(L.k(item.get("level"))) if L.t(BREAK_CHANCE.get(L.k(item.get("level")))) else 45)
+
+func synthCost(item = null, _x1 = null, _x2 = null, _x3 = null):
+	var rar = (RARITY.get(L.k(item.get("rarity"))) if L.t(RARITY.get(L.k(item.get("rarity")))) else RARITY.get("common"))
+	return (150 * rar.get("order"))
+
+func nextRarity(rKey = null, _x1 = null, _x2 = null, _x3 = null):
+	for i in L.ipairs(RARITY_ORDER):
+		var k = RARITY_ORDER[i]
+		if (k == rKey):
+			return RARITY_ORDER.get((i + 1))
+	return null
+
+func synthMaterials(Account = null, bagIdx = null, _x1 = null, _x2 = null, _x3 = null):
+	var item = Account.get("inventory").get(L.k(bagIdx))
+	if (not L.t(item)):
+		return {}
+	var list = {}
+	var __it1 = Account.get("inventory")
+	for i in L.ipairs(__it1):
+		var it = __it1[i]
+		if (((i != bagIdx) and (it.get("kind") == item.get("kind"))) and (it.get("rarity") == item.get("rarity"))):
+			L.tinsert(list, i)
+	var __lf2 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
+		return (Account.get("inventory").get(L.k(a)).get("level") < Account.get("inventory").get(L.k(b)).get("level"))
+	L.tsort(list, __lf2)
+	var out = {}
+	for i_2 in range(1, int(L.lmin(L.length(list), (SYNTH_NEED - 1))) + 1):
+		out[(L.length(out) + 1)] = list.get(i_2)
+	return out
+
+func canSynth(Account = null, bagIdx = null, _x1 = null, _x2 = null, _x3 = null):
+	var item = Account.get("inventory").get(L.k(bagIdx))
+	if ((not L.t(item)) or (not L.t(nextRarity(item.get("rarity"))))):
+		return false
+	return (L.length(synthMaterials(Account, bagIdx)) >= (SYNTH_NEED - 1))
+
+func synthSelected(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	var bagIdx = selectedBagIndex
+	var item = (Account.get("inventory").get(L.k(bagIdx)) if L.t(bagIdx) else bagIdx)
+	if (not L.t(item)):
+		return false
+	var nr = nextRarity(item.get("rarity"))
+	if (not L.t(nr)):
+		setToast("신화 부적은 더 합성할 수 없어요.", {1: 1.0, 2: 0.85, 3: 0.35}, 2.2)
+		return false
+	var mats = synthMaterials(Account, bagIdx)
+	if (L.length(mats) < (SYNTH_NEED - 1)):
+		setToast(("같은 종류 · 같은 등급 부적이 " + L.tostring(SYNTH_NEED) + "개 필요해요. (지금 " + L.tostring((L.length(mats) + 1)) + "개)"), {1: 1.0, 2: 0.6, 3: 0.45}, 2.4)
+		return false
+	var cost = synthCost(item)
+	if ((Account.get("gold") if L.t(Account.get("gold")) else 0) < cost):
+		setToast(("골드가 부족합니다! (필요: " + L.tostring(cost) + "G)"), {1: 1.0, 2: 0.45, 3: 0.45}, 2.4)
+		return false
+	Account["gold"] = (Account.get("gold") - cost)
+	var lv = item.get("level")
+	var idxs = {1: bagIdx}
+	for _u in L.ipairs(mats):
+		var mi = mats[_u]
+		idxs[(L.length(idxs) + 1)] = mi
+		if (Account.get("inventory").get(L.k(mi)).get("level") > lv):
+			lv = Account.get("inventory").get(L.k(mi)).get("level")
+	var __lf3 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
+		return (a > b)
+	L.tsort(idxs, __lf3)
+	for _u_2 in L.ipairs(idxs):
+		var ri = idxs[_u_2]
+		L.tremove(Account.get("inventory"), ri)
+	var ni = createItem(item.get("kind"), nr, lv)
+	ni["synth"] = true
+	L.tinsert(Account.get("inventory"), ni)
+	selectedBagIndex = L.length(Account.get("inventory"))
+	synthFx = {"t": LOV.timer_getTime(), "rarity": nr}
+	SFX.play("skill")
+	setToast(("합성 성공! [" + L.tostring(RARITY.get(L.k(nr)).get("label")) + "] " + L.tostring(ni.get("name")) + " +" + L.tostring(lv) + " (효과 +10%)"), RARITY.get(L.k(nr)).get("color"), 2.8)
+	return true
 
 func getItemUpgradeCost(item = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(item)):
@@ -206,9 +298,9 @@ func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
 				var c = conv.call(it_2)
 				if L.t(c):
 					L.tinsert(keep, c)
-		var __it1 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
-		for _u_4 in L.ipairs(__it1):
-			var it_3 = __it1[_u_4]
+		var __it4 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
+		for _u_4 in L.ipairs(__it4):
+			var it_3 = __it4[_u_4]
 			var c_2 = conv.call(it_3)
 			if L.t(c_2):
 				L.tinsert(keep, c_2)
@@ -229,13 +321,13 @@ func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
 			var meta = KIND_META.get(L.k(it_4.get("kind")))
 			if L.t(meta):
 				it_4["name"] = meta.get("names").get(1)
-		var __it2 = {1: "talisman1", 2: "talisman2", 3: "talisman3"}
-		for _u_5 in L.ipairs(__it2):
-			var k_3 = __it2[_u_5]
+		var __it5 = {1: "talisman1", 2: "talisman2", 3: "talisman3"}
+		for _u_5 in L.ipairs(__it5):
+			var k_3 = __it5[_u_5]
 			fix.call(Account.get("equipped").get(L.k(k_3)))
-		var __it3 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
-		for _u_6 in L.ipairs(__it3):
-			var it_4 = __it3[_u_6]
+		var __it6 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
+		for _u_6 in L.ipairs(__it6):
+			var it_4 = __it6[_u_6]
 			fix.call(it_4)
 	if L.t(Account.get("heroInventoryInitialized")):
 		return
@@ -280,9 +372,9 @@ func perksFor(unitType = null, _x1 = null, _x2 = null, _x3 = null):
 
 func perkTotals(unitType = null, lv = null, _x1 = null, _x2 = null, _x3 = null):
 	var t = {"prod": 0, "atk": 0, "hp": 0, "def": 0, "block": 0, "regen": 0, "reflect": 0, "crit": 0, "aspd": 0, "lifesteal": 0, "speed": 0, "area": 0, "stun": 0, "range": 0, "charge": 0, "air": 0, "heal": 0, "bld": 0, "burn": 0, "laststand": 0}
-	var __it5 = perksFor(unitType)
-	for _u in L.ipairs(__it5):
-		var p = __it5[_u]
+	var __it8 = perksFor(unitType)
+	for _u in L.ipairs(__it8):
+		var p = __it8[_u]
 		if (lv >= p.get("lv")):
 			if (p.get("key") == "charge"):
 				t["charge"] = L.lmax(t.get("charge"), p.get("val"))
@@ -306,6 +398,13 @@ func getUnitBonuses(Account = null, unitType = null, _x1 = null, _x2 = null, _x3
 	var pt = perkTotals(unitType, lv)
 	hpPct = (hpPct + pt.get("hp"))
 	return {"level": lv, "hpMult": (1.0 + L.div(hpPct, 100)), "atkMult": ((1.0 + L.div(hb.get("armyAtkPct"), 100)) * (1 + L.div(pt.get("atk"), 100))), "atkBonus": atkBonus, "defBonus": (defBonus + pt.get("def")), "prodMult": L.div(1, (1 + L.div(pt.get("prod"), 100))), "perks": pt}
+
+func levelStats(unitType = null, lv = null, _x1 = null, _x2 = null, _x3 = null):
+	var ud = UNIT_BY_ID.get(L.k(unitType))
+	lv = L.lmax(1, L.lmin(MAX_UNIT_LEVEL, lv))
+	var extraLv = (lv - 1)
+	var pt = perkTotals(unitType, lv)
+	return {"level": lv, "hpMult": (1.0 + L.div(((extraLv * (ud.get("hpPctPerLv") if L.t(ud) else 7)) + pt.get("hp")), 100)), "atkMult": (1 + L.div(pt.get("atk"), 100)), "atkBonus": (extraLv * (ud.get("atkPerLv") if L.t(ud) else 2)), "defBonus": ((extraLv * (ud.get("defPerLv") if L.t(ud) else 0)) + pt.get("def")), "perks": pt}
 
 func grantVictoryChest(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	init_(Account)
@@ -341,9 +440,9 @@ func openOneChest(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var heroCardReward = (L.random(2, 4) + L.floor_(L.div(stage, 4)))
 	Account["heroCards"] = ((Account.get("heroCards") if L.t(Account.get("heroCards")) else 0) + heroCardReward)
 	var pool = {}
-	var __it6 = (Account.get("ownedUnits") if L.t(Account.get("ownedUnits")) else {})
-	for _u in L.ipairs(__it6):
-		var uid = __it6[_u]
+	var __it9 = (Account.get("ownedUnits") if L.t(Account.get("ownedUnits")) else {})
+	for _u in L.ipairs(__it9):
+		var uid = __it9[_u]
 		if (L.t(UNIT_BY_ID.get(L.k(uid))) and L.t(Account.get("unitProgress").get(L.k(uid)))):
 			L.tinsert(pool, UNIT_BY_ID.get(L.k(uid)))
 	if (L.length(pool) < 2):
@@ -395,13 +494,13 @@ func update_(dt = null, _x1 = null, _x2 = null, _x3 = null):
 
 func getFilteredBag(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var out = {}
-	var __it7 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
-	for idx in L.ipairs(__it7):
-		var item = __it7[idx]
+	var __it10 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
+	for idx in L.ipairs(__it10):
+		var item = __it10[idx]
 		var meta = KIND_META.get(L.k(item.get("kind")))
 		if L.t(meta):
 			L.tinsert(out, {"bagIdx": idx, "item": item})
-	var __lf8 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
+	var __lf11 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
 		var ra = (RARITY.get(L.k(a.get("item").get("rarity"))) if L.t(RARITY.get(L.k(a.get("item").get("rarity")))) else RARITY.get("common")).get("order")
 		var rb = (RARITY.get(L.k(b.get("item").get("rarity"))) if L.t(RARITY.get(L.k(b.get("item").get("rarity")))) else RARITY.get("common")).get("order")
 		var ka = (KIND_IDX.get(L.k(a.get("item").get("kind"))) if L.t(KIND_IDX.get(L.k(a.get("item").get("kind")))) else 99)
@@ -419,7 +518,7 @@ func getFilteredBag(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		if (a.get("item").get("level") != b.get("item").get("level")):
 			return (a.get("item").get("level") > b.get("item").get("level"))
 		return (a.get("bagIdx") < b.get("bagIdx"))
-	L.tsort(out, __lf8)
+	L.tsort(out, __lf11)
 	return out
 
 func findTargetSlotForItem(Account = null, item = null, _x1 = null, _x2 = null, _x3 = null):
@@ -477,6 +576,13 @@ func upgradeSelectedItem(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		setToast(("골드가 부족합니다! (필요: " + L.tostring(cost) + "G)"), {1: 1.0, 2: 0.45, 3: 0.45}, 2.4)
 		return false
 	Account["gold"] = (Account.get("gold") - cost)
+	var bc = breakChance(item)
+	if ((bc > 0) and (L.random(1, 100) <= bc)):
+		item["level"] = L.lmax(1, (item.get("level") - 1))
+		breakFx = {"t": LOV.timer_getTime()}
+		SFX.play("boom", 0.1)
+		setToast(("[" + L.tostring(item.get("name")) + "] 강화 실패! 부적이 깨져 +" + L.tostring(item.get("level")) + "(으)로 내려갔어요. (-" + L.tostring(cost) + "G)"), {1: 1.0, 2: 0.45, 3: 0.4}, 2.8)
+		return false
 	item["level"] = (item.get("level") + 1)
 	if L.t(Account.get("stats")):
 		Account.get("stats")["equipUpgrades"] = ((Account.get("stats").get("equipUpgrades") if L.t(Account.get("stats").get("equipUpgrades")) else 0) + 1)
@@ -540,9 +646,9 @@ func levelUpUnit(Account = null, unitId = null, _x1 = null, _x2 = null, _x3 = nu
 	Account["gold"] = (Account.get("gold") - reqGold)
 	prog["level"] = (prog.get("level") + 1)
 	var newPerk = null
-	var __it9 = perksFor(unitId)
-	for _u in L.ipairs(__it9):
-		var pk = __it9[_u]
+	var __it12 = perksFor(unitId)
+	for _u in L.ipairs(__it12):
+		var pk = __it12[_u]
 		if (pk.get("lv") == prog.get("level")):
 			newPerk = pk
 	if L.t(newPerk):
@@ -554,9 +660,9 @@ func levelUpUnit(Account = null, unitId = null, _x1 = null, _x2 = null, _x3 = nu
 func statIcons(_x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(statIc)):
 		statIc = {}
-		var __it10 = {1: "atk", 2: "hp", 3: "def", 4: "time"}
-		for _u in L.ipairs(__it10):
-			var n = __it10[_u]
+		var __it13 = {1: "atk", 2: "hp", 3: "def", 4: "time"}
+		for _u in L.ipairs(__it13):
+			var n = __it13[_u]
 			var path = ("art/ui/st_" + L.tostring(n) + ".png")
 			if L.t(LOV.filesystem_getInfo(path)):
 				var __m = L.pcall(Callable(LG, "newImage"), [path])
@@ -747,6 +853,11 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 			LG.rectangle("line", cx, cy, 131, 90, 12)
 			LG.setLineWidth(1)
 			drawTalismanIcon(item_2, (cx + 32), (cy + 38), 26)
+			if L.t(item_2.get("synth")):
+				LG.setColor(1, 0.8, 0.25)
+				LG.circle("fill", (cx + 52), (cy + 16), 7)
+				LG.setColor(0.4, 0.2, 0)
+				LG.circle("line", (cx + 52), (cy + 16), 7)
 			LobbyUI.text(("+" + L.tostring(item_2.get("level"))), (cx + 4), (cy + 66), 56, "center", 0.78)
 			var meta_2 = KIND_META.get(L.k(item_2.get("kind")))
 			LobbyUI.text(rar_2.get("label"), (cx + 62), (cy + 8), 68, "left", 0.78, rar_2.get("color"))
@@ -776,12 +887,39 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 		LobbyUI.text(eff, 26, 1082, 300, "left", 0.85, {1: 0.45, 2: 1, 3: 0.5})
 		var upCost = getItemUpgradeCost(selItem)
 		var canUp = ((selItem.get("level") < MAX_ITEM_LEVEL) and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= upCost))
-		LobbyUI.button(332, 1052, 116, 58, ("해제" if L.t(isEquippedSel) else "장착"), ("gray" if L.t(isEquippedSel) else "blue"), true, 1.0)
-		LobbyUI.button(456, 1052, 140, 58, ("최대 강화" if (selItem.get("level") >= MAX_ITEM_LEVEL) else ("강화 " + L.tostring(upCost) + "G")), "gold", canUp, 0.9)
+		LobbyUI.button(324, 1052, 86, 58, ("해제" if L.t(isEquippedSel) else "장착"), ("gray" if L.t(isEquippedSel) else "blue"), true, 0.9)
+		var bc = breakChance(selItem)
+		var upLabel = ("최대 강화" if (selItem.get("level") >= MAX_ITEM_LEVEL) else ("강화 " + L.tostring(upCost) + "G"))
+		LobbyUI.button(416, 1052, 128, 58, upLabel, ("red" if (bc > 0) else "gold"), canUp, 0.8)
+		if (selItem.get("level") < MAX_ITEM_LEVEL):
+			LobbyUI.text((("깨짐 " + L.tostring(bc) + "%") if (bc > 0) else "성공 100%"), 416, 1112, 128, "center", 0.62, ({1: 1, 2: 0.5, 3: 0.45} if (bc > 0) else {1: 0.6, 2: 1, 3: 0.6}))
 		if (not L.t(isEquippedSel)):
-			LobbyUI.button(604, 1052, 96, 58, "판매", "red", true, 1.0)
+			var can = canSynth(Account, selectedBagIndex)
+			LobbyUI.button(550, 1052, 74, 58, "합성", "green", can, 0.82)
+			LobbyUI.text(((L.tostring(synthCost(selItem)) + "G") if L.t(nextRarity(selItem.get("rarity"))) else "최고"), 550, 1112, 74, "center", 0.62, {1: 1, 2: 0.9, 3: 0.5})
+			LobbyUI.button(630, 1052, 72, 58, "판매", "red", true, 0.85)
+		if L.t(selItem.get("synth")):
+			LobbyUI.text("합성 +10%", 230, 1050, 90, "right", 0.7, {1: 1, 2: 0.85, 3: 0.4})
 	else:
-		LobbyUI.text("부적 칸이나 가방의 부적을 누르면 장착 · 강화 · 판매할 수 있어요", 20, 1068, 680, "center", 0.88, {1: 0.85, 2: 0.85, 3: 0.95})
+		LobbyUI.text("부적을 누르면 장착 · 강화 · 합성(같은 부적 3개) · 판매", 20, 1068, 680, "center", 0.88, {1: 0.85, 2: 0.85, 3: 0.95})
+	var now = LOV.timer_getTime()
+	if (L.t(synthFx) and ((now - synthFx.get("t")) < 0.9)):
+		var a2 = (1 - L.div((now - synthFx.get("t")), 0.9))
+		var rc = RARITY.get(L.k(synthFx.get("rarity"))).get("color")
+		LG.setColor(rc.get(1), rc.get(2), rc.get(3), (0.45 * a2))
+		LG.rectangle("fill", 12, 1040, 696, 82, 14)
+		LG.setColor(1, 1, 0.8, a2)
+		LG.setLineWidth(4)
+		LG.rectangle("line", (12 - (6 * (1 - a2))), (1040 - (6 * (1 - a2))), (696 + (12 * (1 - a2))), (82 + (12 * (1 - a2))), 14)
+		LG.setLineWidth(1)
+	if (L.t(breakFx) and ((now - breakFx.get("t")) < 0.8)):
+		var a2_2 = (1 - L.div((now - breakFx.get("t")), 0.8))
+		LG.setColor(1, 0.15, 0.1, (0.45 * a2_2))
+		LG.rectangle("fill", 12, 1040, 696, 82, 14)
+		LG.setColor(1, 1, 1, a2_2)
+		LG.setLineWidth(3)
+		LG.line(300, 1044, 330, 1075, 312, 1088, 345, 1118)
+		LG.setLineWidth(1)
 
 func heroTabClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
 	if L.t(isInside(x, y, 32, 532, 206, 62)):
@@ -834,26 +972,28 @@ func heroTabClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x
 	var hasSlotItem = ((Account.get("equipped").get(L.k(selectedSlotKey)) != null) if L.t(selectedSlotKey) else selectedSlotKey)
 	var hasBagItem = ((Account.get("inventory").get(L.k(selectedBagIndex)) != null) if L.t(selectedBagIndex) else selectedBagIndex)
 	if (L.t(hasSlotItem) or L.t(hasBagItem)):
-		if L.t(isInside(x, y, 332, 1052, 116, 58)):
+		if L.t(isInside(x, y, 324, 1052, 86, 58)):
 			if L.t(hasSlotItem):
 				unequipSlot(Account, selectedSlotKey)
 			else:
 				equipFromBag(Account, selectedBagIndex)
 			targetSlotKey = null
-		elif L.t(isInside(x, y, 456, 1052, 140, 58)):
+		elif L.t(isInside(x, y, 416, 1052, 128, 58)):
 			upgradeSelectedItem(Account)
-		elif (L.t(hasBagItem) and L.t(isInside(x, y, 604, 1052, 96, 58))):
+		elif (L.t(hasBagItem) and L.t(isInside(x, y, 550, 1052, 74, 58))):
+			synthSelected(Account)
+		elif (L.t(hasBagItem) and L.t(isInside(x, y, 630, 1052, 72, 58))):
 			sellSelectedBagItem(Account)
 
 func petImgs(_x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(m_petImgs)):
 		m_petImgs = {"il": {}, "th": {}}
-		var __it11 = MetaSys.PET_DEFS
-		for _u in L.ipairs(__it11):
-			var pd = __it11[_u]
-			var __it12 = {1: "il", 2: "th"}
-			for _u_2 in L.ipairs(__it12):
-				var k = __it12[_u_2]
+		var __it14 = MetaSys.PET_DEFS
+		for _u in L.ipairs(__it14):
+			var pd = __it14[_u]
+			var __it15 = {1: "il", 2: "th"}
+			for _u_2 in L.ipairs(__it15):
+				var k = __it15[_u_2]
 				var path = ("art/pets/" + L.tostring(pd.get("id")) + L.tostring(("_thumb" if (k == "th") else "")) + ".png")
 				if L.t(LOV.filesystem_getInfo(path)):
 					var __m = L.pcall(Callable(LG, "newImage"), [path])
@@ -955,9 +1095,9 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 	else:
 		LobbyUI.button(PET_BTN1.get("x"), PET_BTN1.get("y"), ((PET_BTN1.get("w") + PET_BTN2.get("w")) + 12), PET_BTN1.get("h"), "상점의 펫 알에서 얻을 수 있어요", "gray", false, 0.9)
 	LobbyUI.text(("펫 먹이 " + L.tostring((Account.get("petFood") if L.t(Account.get("petFood")) else 0)) + "개"), 286, 252, 408, "right", 0.85, {1: 1, 2: 0.85, 3: 0.5})
-	var __it13 = MetaSys.PET_DEFS
-	for i in L.ipairs(__it13):
-		var p = __it13[i]
+	var __it16 = MetaSys.PET_DEFS
+	for i in L.ipairs(__it16):
+		var p = __it16[i]
 		var __m_2 = petCardRect(i)
 		var cx = __m_2[0] if __m_2.size() > 0 else null
 		var cy = __m_2[1] if __m_2.size() > 1 else null
@@ -1004,9 +1144,9 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 		LobbyUI.text(("지금 영웅 Lv." + L.tostring((Account.get("heroLevel") if L.t(Account.get("heroLevel")) else 1)) + " → Lv." + L.tostring(MetaSys.PET_UNLOCK_HERO_LV) + "가 되면 펫 1마리를 무료로 골라요!"), 40, 1086, 640, "left", 0.85, {1: 1, 2: 0.75, 3: 0.4})
 
 func petTabClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
-	var __it14 = MetaSys.PET_DEFS
-	for i in L.ipairs(__it14):
-		var p = __it14[i]
+	var __it17 = MetaSys.PET_DEFS
+	for i in L.ipairs(__it17):
+		var p = __it17[i]
 		var __m = petCardRect(i)
 		var cx = __m[0] if __m.size() > 0 else null
 		var cy = __m[1] if __m.size() > 1 else null
@@ -1046,9 +1186,9 @@ func drawHeroSelectTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = 
 	LG.printf(("보유 영웅 선택 — 현재 출전: " + L.tostring(curHero.get("name")) + " (" + L.tostring(curHero.get("skillName")) + ")"), 26, 148, 668, "center", 0, 1.08, 1.08)
 	LG.setColor(0.8, 0.9, 0.98)
 	LG.printf("영웅을 교체하면 전장 유닛 8종(기본 5종 + 특수 3종)과 영웅 고유 스킬이 모두 변경됩니다!", 26, 178, 668, "center")
-	var __it15 = HeroRoster.ORDER
-	for i in L.ipairs(__it15):
-		var hid = __it15[i]
+	var __it18 = HeroRoster.ORDER
+	for i in L.ipairs(__it18):
+		var hid = __it18[i]
 		var h = HeroRoster.HEROES.get(L.k(hid))
 		var y = (222 + ((i - 1) * 194))
 		var owned = ((Account.get("ownedHeroes").get(L.k(hid)) == true) if L.t(Account.get("ownedHeroes")) else Account.get("ownedHeroes"))
@@ -1061,9 +1201,9 @@ func drawHeroSelectTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = 
 			var iw = __m[0] if __m.size() > 0 else null
 			var ih = __m[1] if __m.size() > 1 else null
 			var sc = L.lmax(L.div(102, iw), L.div(144, ih))
-			var __lf16 = func(_x1 = null, _x2 = null, _x3 = null):
+			var __lf19 = func(_x1 = null, _x2 = null, _x3 = null):
 				LG.rectangle("fill", 32, (y + 18), 102, 144, 12)
-			LG.stencil(__lf16, "replace", 1)
+			LG.stencil(__lf19, "replace", 1)
 			LG.setStencilTest("greater", 0)
 			if L.t(owned):
 				LG.setColor(1, 1, 1)
@@ -1277,9 +1417,9 @@ func mousepressed(x = null, y = null, button = null, Account = null, _x1 = null,
 	x = L.div((x - CX), CS)
 	y = (L.div((y - CY), CS) + 130)
 	if (activeTab == "select"):
-		var __it17 = HeroRoster.ORDER
-		for i in L.ipairs(__it17):
-			var hid = __it17[i]
+		var __it20 = HeroRoster.ORDER
+		for i in L.ipairs(__it20):
+			var hid = __it20[i]
 			var yRow = (222 + ((i - 1) * 194))
 			if L.t(isInside(x, y, 516, (yRow + 54), 168, 72)):
 				if (L.t(Account.get("ownedHeroes")) and L.t(Account.get("ownedHeroes").get(L.k(hid)))):

@@ -27,6 +27,24 @@ func _ready() -> void:
 				inv[inv.size() + 1] = HeroInv.createItem(ks[i], r, 3); i += 1
 			inv[inv.size() + 1] = HeroInv.createItem("t_pet", "mythic", 5)
 			return 12,
+		func():
+			var inv = app.Account["inventory"]
+			for lv in [2, 4, 3]:
+				inv[inv.size() + 1] = HeroInv.createItem("t_hp", "rare", lv)
+			HeroInv.selectedBagIndex = inv.size()
+			var n0 = inv.size()
+			var ok = HeroInv.synthSelected(app.Account)
+			var ni = inv[inv.size()]
+			print("[AT] synth ok=", ok, " bag ", n0, "->", inv.size(), " new=", ni["rarity"], " lv=", ni["level"], " synth=", ni.get("synth"), " val=", HeroInv.getItemStatValue(ni))
+			app.Account["gold"] = 999999
+			var t = HeroInv.createItem("t_atk", "epic", 5)
+			inv[inv.size() + 1] = t
+			HeroInv.selectedBagIndex = inv.size()
+			var fails = 0
+			for k in 40:
+				if not HeroInv.upgradeSelectedItem(app.Account) and t["level"] < 10: fails += 1
+			print("[AT] enhance final lv=", t["level"], " fails=", fails, " breakAt5=", HeroInv.breakChance({"level": 5}))
+			return 3,
 		func(): shot("intro"); vclick(360, 1235); return 8,
 		func(): vclick(80, 885); return 4,
 		func(): shot("hero_bag"); vclick(450, 812); return 6,
@@ -48,7 +66,7 @@ func _ready() -> void:
 			var pv = app.World.get("petVis")
 			if pv: print("[AT] petVis id=", pv["id"], " lv=", pv["lv"], " pos=", pv["x"], ",", pv["y"], " l10=", pv["l10"])
 			app.World["blueGold"] = 9000
-			for id in ["build_barracks", "build_archery", "build_mage_tower", "build_griffin_nest", "build_barracks"]:
+			for id in ["build_defense_tower", "build_barracks", "build_archery", "build_mage_tower", "build_griffin_nest", "build_barracks"]:
 				print("[AT] build ", id, " -> ", app.applyChoice("blue", {"id": id}))
 			for s in app.World["blueSlots"].values(): print("[AT] slot ", s["x"], ",", s["y"], " = ", s.get("building"))
 			return 40,

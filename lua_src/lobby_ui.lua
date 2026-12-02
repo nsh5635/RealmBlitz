@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.20.1"
+LobbyUI.version = "v0.20.2"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,11 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.20.2",
+    "· 부적 합성 (같은 부적 3개 → 한 등급 위) · +5부터 강화 실패",
+    "· 마법·스킬 속성 효과 (불 · 얼음 · 바람 · 번개)",
+    "· 생산 속도 카드 +30% / +60% · 새 전투 버튼 · 건물 배치",
+    "",
     "v0.20.1",
     "· 적군이 더 강해졌어요 (체력 · 공격 · 골드 · 본성)",
     "",

@@ -4,6 +4,7 @@
 local HeroRoster = require("hero_roster")
 local LobbyUI = require("lobby_ui")
 local MetaSys = require("meta_systems")
+local SFX = require("sfx")
 local HeroInv = {}
 
 HeroInv.open = false
@@ -152,10 +153,81 @@ function HeroInv.getItemStatValue(item)
     local rar = HeroInv.RARITY[item.rarity] or HeroInv.RARITY.common
     if not meta then return 0 end
     local raw = (meta.baseVal + (item.level - 1) * meta.perLv) * rar.mult
+    if item.synth then raw = raw * HeroInv.SYNTH_BONUS end   -- v0.20.2 합성 부적: 효과 +10%
     if meta.statKey == "cdReduce" then
         return math.floor(raw * 10 + 0.5) / 10
     end
     return math.floor(raw + 0.5)
+end
+
+-- v0.20.2 강화: +5부터 실패하면 부적이 깨져 1단계 내려감
+HeroInv.SYNTH_BONUS = 1.10
+HeroInv.BREAK_FROM = 5
+HeroInv.BREAK_CHANCE = { [5] = 15, [6] = 22, [7] = 30, [8] = 38, [9] = 45 }   -- 현재 단계 → 실패(깨짐) 확률 %
+function HeroInv.breakChance(item)
+    if not item or item.level < HeroInv.BREAK_FROM then return 0 end
+    return HeroInv.BREAK_CHANCE[item.level] or 45
+end
+-- v0.20.2 합성: 같은 종류 · 같은 등급 부적 3개 → 한 등급 위 1개 (강화 단계는 셋 중 가장 높은 것 유지, 효과 +10%)
+HeroInv.SYNTH_NEED = 3
+function HeroInv.synthCost(item)
+    local rar = HeroInv.RARITY[item.rarity] or HeroInv.RARITY.common
+    return 150 * rar.order
+end
+function HeroInv.nextRarity(rKey)
+    for i, k in ipairs(HeroInv.RARITY_ORDER) do
+        if k == rKey then return HeroInv.RARITY_ORDER[i + 1] end
+    end
+    return nil
+end
+-- 가방에서 함께 쓸 재료 (선택한 것 제외, 낮은 강화 단계부터)
+function HeroInv.synthMaterials(Account, bagIdx)
+    local item = Account.inventory[bagIdx]
+    if not item then return {} end
+    local list = {}
+    for i, it in ipairs(Account.inventory) do
+        if i ~= bagIdx and it.kind == item.kind and it.rarity == item.rarity then table.insert(list, i) end
+    end
+    table.sort(list, function(a, b) return Account.inventory[a].level < Account.inventory[b].level end)
+    local out = {}
+    for i = 1, math.min(#list, HeroInv.SYNTH_NEED - 1) do out[#out + 1] = list[i] end
+    return out
+end
+function HeroInv.canSynth(Account, bagIdx)
+    local item = Account.inventory[bagIdx]
+    if not item or not HeroInv.nextRarity(item.rarity) then return false end
+    return #HeroInv.synthMaterials(Account, bagIdx) >= HeroInv.SYNTH_NEED - 1
+end
+function HeroInv.synthSelected(Account)
+    local bagIdx = HeroInv.selectedBagIndex
+    local item = bagIdx and Account.inventory[bagIdx]
+    if not item then return false end
+    local nr = HeroInv.nextRarity(item.rarity)
+    if not nr then setToast("신화 부적은 더 합성할 수 없어요.", { 1.0, 0.85, 0.35 }, 2.2); return false end
+    local mats = HeroInv.synthMaterials(Account, bagIdx)
+    if #mats < HeroInv.SYNTH_NEED - 1 then
+        setToast("같은 종류 · 같은 등급 부적이 " .. HeroInv.SYNTH_NEED .. "개 필요해요. (지금 " .. (#mats + 1) .. "개)", { 1.0, 0.6, 0.45 }, 2.4)
+        return false
+    end
+    local cost = HeroInv.synthCost(item)
+    if (Account.gold or 0) < cost then setToast("골드가 부족합니다! (필요: " .. cost .. "G)", { 1.0, 0.45, 0.45 }, 2.4); return false end
+    Account.gold = Account.gold - cost
+    local lv = item.level
+    local idxs = { bagIdx }
+    for _, mi in ipairs(mats) do
+        idxs[#idxs + 1] = mi
+        if Account.inventory[mi].level > lv then lv = Account.inventory[mi].level end
+    end
+    table.sort(idxs, function(a, b) return a > b end)
+    for _, ri in ipairs(idxs) do table.remove(Account.inventory, ri) end
+    local ni = HeroInv.createItem(item.kind, nr, lv)
+    ni.synth = true
+    table.insert(Account.inventory, ni)
+    HeroInv.selectedBagIndex = #Account.inventory
+    HeroInv.synthFx = { t = love.timer.getTime(), rarity = nr }
+    SFX.play("skill")
+    setToast("합성 성공! [" .. HeroInv.RARITY[nr].label .. "] " .. ni.name .. " +" .. lv .. " (효과 +10%)", HeroInv.RARITY[nr].color, 2.8)
+    return true
 end
 
 function HeroInv.getItemUpgradeCost(item)
@@ -445,6 +517,22 @@ function HeroInv.getUnitBonuses(Account, unitType)
     }
 end
 
+-- v0.20.2 적군용: 영웅·부적 없이 유닛 레벨만으로 계산한 성장치
+function HeroInv.levelStats(unitType, lv)
+    local ud = HeroInv.UNIT_BY_ID[unitType]
+    lv = math.max(1, math.min(HeroInv.MAX_UNIT_LEVEL, lv))
+    local extraLv = lv - 1
+    local pt = HeroInv.perkTotals(unitType, lv)
+    return {
+        level = lv,
+        hpMult = 1.0 + (extraLv * (ud and ud.hpPctPerLv or 7) + pt.hp) / 100,
+        atkMult = 1 + pt.atk / 100,
+        atkBonus = extraLv * (ud and ud.atkPerLv or 2),
+        defBonus = extraLv * (ud and ud.defPerLv or 0) + pt.def,
+        perks = pt
+    }
+end
+
 function HeroInv.grantVictoryChest(Account)
     HeroInv.init(Account)
     Account.pendingChests = (Account.pendingChests or 0) + 1
@@ -632,6 +720,14 @@ function HeroInv.upgradeSelectedItem(Account)
         return false
     end
     Account.gold = Account.gold - cost
+    local bc = HeroInv.breakChance(item)
+    if bc > 0 and math.random(1, 100) <= bc then
+        item.level = math.max(1, item.level - 1)
+        HeroInv.breakFx = { t = love.timer.getTime() }
+        SFX.play("boom", 0.1)
+        setToast("[" .. item.name .. "] 강화 실패! 부적이 깨져 +" .. item.level .. "(으)로 내려갔어요. (-" .. cost .. "G)", { 1.0, 0.45, 0.40 }, 2.8)
+        return false
+    end
     item.level = item.level + 1
     if Account.stats then
         Account.stats.equipUpgrades = (Account.stats.equipUpgrades or 0) + 1
@@ -924,6 +1020,10 @@ local function drawHeroGearTab(Account, UI, Assets)
             love.graphics.setColor(rar.color[1], rar.color[2], rar.color[3], sel and 1 or 0.7)
             love.graphics.setLineWidth(sel and 4 or 2); love.graphics.rectangle("line", cx, cy, 131, 90, 12); love.graphics.setLineWidth(1)
             drawTalismanIcon(item, cx + 32, cy + 38, 26)
+            if item.synth then   -- 합성 표시
+                love.graphics.setColor(1, 0.8, 0.25); love.graphics.circle("fill", cx + 52, cy + 16, 7)
+                love.graphics.setColor(0.4, 0.2, 0); love.graphics.circle("line", cx + 52, cy + 16, 7)
+            end
             LobbyUI.text("+" .. item.level, cx + 4, cy + 66, 56, "center", 0.78)
             local meta = HeroInv.KIND_META[item.kind]
             LobbyUI.text(rar.label, cx + 62, cy + 8, 68, "left", 0.78, rar.color)
@@ -956,13 +1056,41 @@ local function drawHeroGearTab(Account, UI, Assets)
         LobbyUI.text(eff, 26, 1082, 300, "left", 0.85, { 0.45, 1, 0.5 })
         local upCost = HeroInv.getItemUpgradeCost(selItem)
         local canUp = selItem.level < HeroInv.MAX_ITEM_LEVEL and (Account.gold or 0) >= upCost
-        LobbyUI.button(332, 1052, 116, 58, isEquippedSel and "해제" or "장착", isEquippedSel and "gray" or "blue", true, 1.0)
-        LobbyUI.button(456, 1052, 140, 58, (selItem.level >= HeroInv.MAX_ITEM_LEVEL) and "최대 강화" or ("강화 " .. upCost .. "G"), "gold", canUp, 0.9)
-        if not isEquippedSel then
-            LobbyUI.button(604, 1052, 96, 58, "판매", "red", true, 1.0)
+        LobbyUI.button(324, 1052, 86, 58, isEquippedSel and "해제" or "장착", isEquippedSel and "gray" or "blue", true, 0.9)
+        local bc = HeroInv.breakChance(selItem)
+        local upLabel = (selItem.level >= HeroInv.MAX_ITEM_LEVEL) and "최대 강화" or ("강화 " .. upCost .. "G")
+        LobbyUI.button(416, 1052, 128, 58, upLabel, (bc > 0) and "red" or "gold", canUp, 0.8)
+        if selItem.level < HeroInv.MAX_ITEM_LEVEL then
+            LobbyUI.text((bc > 0) and ("깨짐 " .. bc .. "%") or "성공 100%", 416, 1112, 128, "center", 0.62, (bc > 0) and { 1, 0.5, 0.45 } or { 0.6, 1, 0.6 })
         end
+        if not isEquippedSel then
+            local can = HeroInv.canSynth(Account, HeroInv.selectedBagIndex)
+            LobbyUI.button(550, 1052, 74, 58, "합성", "green", can, 0.82)
+            LobbyUI.text(HeroInv.nextRarity(selItem.rarity) and (HeroInv.synthCost(selItem) .. "G") or "최고", 550, 1112, 74, "center", 0.62, { 1, 0.9, 0.5 })
+            LobbyUI.button(630, 1052, 72, 58, "판매", "red", true, 0.85)
+        end
+        if selItem.synth then LobbyUI.text("합성 +10%", 230, 1050, 90, "right", 0.7, { 1, 0.85, 0.4 }) end
     else
-        LobbyUI.text("부적 칸이나 가방의 부적을 누르면 장착 · 강화 · 판매할 수 있어요", 20, 1068, 680, "center", 0.88, { 0.85, 0.85, 0.95 })
+        LobbyUI.text("부적을 누르면 장착 · 강화 · 합성(같은 부적 3개) · 판매", 20, 1068, 680, "center", 0.88, { 0.85, 0.85, 0.95 })
+    end
+    -- v0.20.2 합성 성공 · 강화 실패(깨짐) 번쩍임
+    local now = love.timer.getTime()
+    if HeroInv.synthFx and now - HeroInv.synthFx.t < 0.9 then
+        local a2 = 1 - (now - HeroInv.synthFx.t) / 0.9
+        local rc = HeroInv.RARITY[HeroInv.synthFx.rarity].color
+        love.graphics.setColor(rc[1], rc[2], rc[3], 0.45 * a2)
+        love.graphics.rectangle("fill", 12, 1040, 696, 82, 14)
+        love.graphics.setColor(1, 1, 0.8, a2)
+        love.graphics.setLineWidth(4); love.graphics.rectangle("line", 12 - 6 * (1 - a2), 1040 - 6 * (1 - a2), 696 + 12 * (1 - a2), 82 + 12 * (1 - a2), 14); love.graphics.setLineWidth(1)
+    end
+    if HeroInv.breakFx and now - HeroInv.breakFx.t < 0.8 then
+        local a2 = 1 - (now - HeroInv.breakFx.t) / 0.8
+        love.graphics.setColor(1, 0.15, 0.1, 0.45 * a2)
+        love.graphics.rectangle("fill", 12, 1040, 696, 82, 14)
+        love.graphics.setColor(1, 1, 1, a2)
+        love.graphics.setLineWidth(3)
+        love.graphics.line(300, 1044, 330, 1075, 312, 1088, 345, 1118)
+        love.graphics.setLineWidth(1)
     end
 end
 
@@ -1016,13 +1144,15 @@ local function heroTabClick(Account, x, y)
     local hasSlotItem = HeroInv.selectedSlotKey and Account.equipped[HeroInv.selectedSlotKey] ~= nil
     local hasBagItem = HeroInv.selectedBagIndex and Account.inventory[HeroInv.selectedBagIndex] ~= nil
     if hasSlotItem or hasBagItem then
-        if isInside(x, y, 332, 1052, 116, 58) then
+        if isInside(x, y, 324, 1052, 86, 58) then
             if hasSlotItem then HeroInv.unequipSlot(Account, HeroInv.selectedSlotKey)
             else HeroInv.equipFromBag(Account, HeroInv.selectedBagIndex) end
             HeroInv.targetSlotKey = nil
-        elseif isInside(x, y, 456, 1052, 140, 58) then
+        elseif isInside(x, y, 416, 1052, 128, 58) then
             HeroInv.upgradeSelectedItem(Account)
-        elseif hasBagItem and isInside(x, y, 604, 1052, 96, 58) then
+        elseif hasBagItem and isInside(x, y, 550, 1052, 74, 58) then
+            HeroInv.synthSelected(Account)
+        elseif hasBagItem and isInside(x, y, 630, 1052, 72, 58) then
             HeroInv.sellSelectedBagItem(Account)
         end
     end

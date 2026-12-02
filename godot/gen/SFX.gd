@@ -28,7 +28,7 @@ func _lua_init() -> void:
 	MIN_GAP = {"arrow": 0.09, "skill": 0.15, "hit": 0.07, "coin": 0.12, "death": 0.08, "boom": 0.12, "m_fire": 0.1, "m_wind": 0.1, "m_water": 0.1}
 	VOL = {"hit": 0.55, "arrow": 0.45, "death": 0.6, "click": 0.8, "win": 1.8, "lose": 1.8, "hero": 1.5, "pet": 1.4}
 	RATE = 22050
-	MUSIC = {"intro": "music/intro_bgm.mp3", "loading": "music/loading_bgm.mp3", "battle": "music/battle_bgm.mp3"}
+	MUSIC = {"intro": "music/intro_bgm.mp3", "loading": "music/loading_bgm.mp3", "battle": "music/intro_bgm.mp3"}
 	MUSIC_FADE = 1.0
 	tracks = {}
 	trackNames = {}
