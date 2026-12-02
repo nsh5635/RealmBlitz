@@ -39,6 +39,10 @@ var UNIT_SKILLS
 var UNIT_SKILL_MAX
 var AIM_SKILLS
 var PET_ROLE_FX
+var Tut
+var TUT_SKIP
+var TEST_UNLIMITED
+var TEST_UNLIMITED_AMOUNT
 var MATCH_LANG
 var MATCH_TIPS
 var recentOppNames
@@ -60,7 +64,7 @@ func _lua_init() -> void:
 	AI_AGGRO_RANGED_PLUS = 130
 	AI_LANE_Y = {1: 205, 2: 370, 3: 535}
 	AI_FLANKER = {"Horseman": true, "Berserker": true, "Griffin": true, "SkyKnight": true, "PetOwl": true}
-	GAME_VERSION = "v0.20.2"
+	GAME_VERSION = "v0.20.3"
 	BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 	DEV_MODE = false
 	Assets = {"spriteSheet": null, "frames": {}, "currentFrame": 1, "animTimer": 0, "baseBlue": null, "baseRed": null, "mine": null, "treeImg": null, "treeQuad": null, "rockImg": null, "bushImg": null, "workerBlueImg": null, "workerRedImg": null, "workerQuads": {}, "towerBlueImg": null, "barracksBlueImg": null, "towerRedImg": null, "barracksRedImg": null}
@@ -96,6 +100,27 @@ func _lua_init() -> void:
 	Nav.BUDGET_PER_FRAME = 6
 	AIM_SKILLS = {"meteor": 120, "freeze": 140, "trap": 110}
 	PET_ROLE_FX = {"mole": "heal", "boar": "dust", "owl": "heal", "fox": "heal", "turtle": "heal"}
+	Tut = {}
+	var __lf134 = func(_x1 = null, _x2 = null, _x3 = null):
+		return UI.get("deployBtn")
+	var __lf135 = func(_x1 = null, _x2 = null, _x3 = null):
+		return ((UI.get("matching") != null) or (World.get("gamePhase") != "title"))
+	var __lf136 = func(_x1 = null, _x2 = null, _x3 = null):
+		var m = World.get("blueMinePos")
+		var v = (World.get("viewScale") if L.t(World.get("viewScale")) else L.div(1280, 1400))
+		return {"x": ((m.get("x") * v) - 70), "y": (((m.get("y") * v) + (World.get("viewOY") if L.t(World.get("viewOY")) else 0)) - 70), "w": 140, "h": 120}
+	var __lf137 = func(_x1 = null, _x2 = null, _x3 = null):
+		return UI.get("drawBtn")
+	var __lf138 = func(_x1 = null, _x2 = null, _x3 = null):
+		return UI.get("choiceModalOpen")
+	var __lf139 = func(_x1 = null, _x2 = null, _x3 = null):
+		return ((not L.t(UI.get("choiceModalOpen"))) and (countBuildings("blue") >= 1))
+	var __lf140 = func(_x1 = null, _x2 = null, _x3 = null):
+		return {"x": 150, "y": (LobbyUI.NAV_Y - 60), "w": 280, "h": 170}
+	Tut["STEPS"] = {1: {"scene": "lobby", "kind": "act", "text": "환영해요, 영주님!\n[전투]를 눌러 첫 전투를 시작해 볼까요?", "rect": __lf134, "done": __lf135}, 2: {"scene": "battle", "kind": "tap", "text": "일꾼이 금광에서 골드를 캐 와요.\n골드로 건물을 짓고 군대를 키워요.", "rect": __lf136}, 3: {"scene": "battle", "kind": "act", "text": "[건설]을 눌러 보세요!", "rect": __lf137, "done": __lf138}, 4: {"scene": "battle", "kind": "act", "text": "카드 1장을 고르세요.\n먼저 [병영]이 있어야 병사가 나와요.", "rect": null, "top": true, "done": __lf139}, 5: {"scene": "battle", "kind": "tap", "text": "건물이 병사를 만들어 자동으로 싸워요.\n건물 5칸을 모두 지으면 [영웅 등장] 버튼이 생겨요!"}, 6: {"scene": "battle", "kind": "tap", "text": "아래 스킬 버튼으로 광역 마법 · 영웅의 돌격 · 메테오를 써요.\n누른 뒤 전장을 누르면 그 자리에 떨어져요.", "rect": tutSkillRect}, 7: {"scene": "battle", "kind": "tap", "text": "적의 성을 무너뜨리면 승리!\n행운을 빌어요, 영주님!"}, 8: {"scene": "lobby", "kind": "tap", "text": "[영웅]에서 부적을 장착 · 강화 · 합성하고\n[군대]에서 유닛을 키울 수 있어요.\n이제 마음껏 즐겨 보세요!", "rect": __lf140}}
+	TUT_SKIP = {"w": 150, "h": 48}
+	TEST_UNLIMITED = true
+	TEST_UNLIMITED_AMOUNT = 9999999
 	MATCH_LANG = {1: {1: "ko", 2: 50, 3: "KR"}, 2: {1: "zh", 2: 25, 3: "CN"}, 3: {1: "ja", 2: 25, 3: "JP"}}
 	MATCH_TIPS = {1: "일꾼들이 전 세계를 뛰어다니며 상대를 찾는 중...", 2: "상대가 갑옷 끈을 묶는 중...", 3: "양 떼가 길을 막고 있습니다. 비켜 달라고 부탁하는 중...", 4: "서버 탐색 중 · KR · CN · JP", 5: "비슷한 실력의 영웅을 찾고 있습니다...", 6: "상대 영웅이 투구를 고쳐 쓰는 중..."}
 	recentOppNames = {}
@@ -2708,7 +2733,7 @@ func handleTitleClick(x = null, y = null, button = null, _x1 = null, _x2 = null,
 	if (button != 1):
 		return
 	if L.t(LobbyUI.splashActive()):
-		LobbyUI.skipSplash()
+		LobbyUI.trySkipSplash()
 		return
 	if L.t(UI.get("chestAnim")):
 		return
@@ -2790,6 +2815,16 @@ func showBanner(text = null, color = null, sec = null, _x1 = null, _x2 = null, _
 func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null, _x3 = null):
 	if ((button != 1) and (button != 2)):
 		return
+	if (not L.t(DevEditor.get("active"))):
+		if (World.get("gamePhase") == "title"):
+			if L.t(Tut_mousepressed(L.div(x, L.div(LG.getWidth(), PortraitW)), L.div(y, L.div(LG.getHeight(), PortraitH)), PortraitW)):
+				return
+		else:
+			var __m = Screen_toVirtual(x, y)
+			var tvx = __m[0] if __m.size() > 0 else null
+			var tvy = __m[1] if __m.size() > 1 else null
+			if L.t(Tut_mousepressed(tvx, tvy, LandscapeW)):
+				return
 	if ((World.get("gamePhase") == "title") and (not L.t(DevEditor.get("active")))):
 		var sx = L.div(LG.getWidth(), PortraitW)
 		var sy = L.div(LG.getHeight(), PortraitH)
@@ -2852,19 +2887,19 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 		hero["moveTarget"] = null
 		return
 	if L.t(UI.get("surrenderConfirmOpen")):
-		var __m = getSurrenderChoiceRects()
-		var _u = __m[0] if __m.size() > 0 else null
-		var _u_2 = __m[1] if __m.size() > 1 else null
-		var _u_3 = __m[2] if __m.size() > 2 else null
-		var _u_4 = __m[3] if __m.size() > 3 else null
-		var yesX = __m[4] if __m.size() > 4 else null
-		var yesY = __m[5] if __m.size() > 5 else null
-		var yesW = __m[6] if __m.size() > 6 else null
-		var yesH = __m[7] if __m.size() > 7 else null
-		var noX = __m[8] if __m.size() > 8 else null
-		var noY = __m[9] if __m.size() > 9 else null
-		var noW = __m[10] if __m.size() > 10 else null
-		var noH = __m[11] if __m.size() > 11 else null
+		var __m_2 = getSurrenderChoiceRects()
+		var _u = __m_2[0] if __m_2.size() > 0 else null
+		var _u_2 = __m_2[1] if __m_2.size() > 1 else null
+		var _u_3 = __m_2[2] if __m_2.size() > 2 else null
+		var _u_4 = __m_2[3] if __m_2.size() > 3 else null
+		var yesX = __m_2[4] if __m_2.size() > 4 else null
+		var yesY = __m_2[5] if __m_2.size() > 5 else null
+		var yesW = __m_2[6] if __m_2.size() > 6 else null
+		var yesH = __m_2[7] if __m_2.size() > 7 else null
+		var noX = __m_2[8] if __m_2.size() > 8 else null
+		var noY = __m_2[9] if __m_2.size() > 9 else null
+		var noW = __m_2[10] if __m_2.size() > 10 else null
+		var noH = __m_2[11] if __m_2.size() > 11 else null
 		if L.t(isInsideRect(x, y, yesX, yesY, yesW, yesH)):
 			resetGame("title")
 			return
@@ -2898,10 +2933,10 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 					return
 			UI["emoteOpen"] = false
 		if (L.t(blueState.get("heroReady")) and (not L.t(blueState.get("kingUsed")))):
-			var __m_2 = heroBtnPos()
-			var hx = __m_2[0] if __m_2.size() > 0 else null
-			var hy = __m_2[1] if __m_2.size() > 1 else null
-			var hr = __m_2[2] if __m_2.size() > 2 else null
+			var __m_3 = heroBtnPos()
+			var hx = __m_3[0] if __m_3.size() > 0 else null
+			var hy = __m_3[1] if __m_3.size() > 1 else null
+			var hr = __m_3[2] if __m_3.size() > 2 else null
 			var hdx = (x - hx)
 			var hdy = (y - hy)
 			if (((hdx * hdx) + (hdy * hdy)) <= ((hr + 6) * (hr + 6))):
@@ -2910,9 +2945,9 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 		var __it102 = (World.get("deck") if L.t(World.get("deck")) else {})
 		for i_2 in L.ipairs(__it102):
 			var sid = __it102[i_2]
-			var __m_3 = deckSlotPos(i_2)
-			var cx = __m_3[0] if __m_3.size() > 0 else null
-			var cy = __m_3[1] if __m_3.size() > 1 else null
+			var __m_4 = deckSlotPos(i_2)
+			var cx = __m_4[0] if __m_4.size() > 0 else null
+			var cy = __m_4[1] if __m_4.size() > 1 else null
 			var dx = (x - cx)
 			var dy = (y - cy)
 			if (((dx * dx) + (dy * dy)) <= ((DECK_R + 2) * (DECK_R + 2))):
@@ -2949,11 +2984,11 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 		var cards = getElementDetailCards(blueState, (blueState.get("mageElement") if L.t(blueState.get("mageElement")) else "fire"))
 		for i_3 in L.ipairs(cards):
 			var card = cards[i_3]
-			var __m_4 = getCardRect(i_3)
-			var cx_2 = __m_4[0] if __m_4.size() > 0 else null
-			var cy_2 = __m_4[1] if __m_4.size() > 1 else null
-			var cw = __m_4[2] if __m_4.size() > 2 else null
-			var ch = __m_4[3] if __m_4.size() > 3 else null
+			var __m_5 = getCardRect(i_3)
+			var cx_2 = __m_5[0] if __m_5.size() > 0 else null
+			var cy_2 = __m_5[1] if __m_5.size() > 1 else null
+			var cw = __m_5[2] if __m_5.size() > 2 else null
+			var ch = __m_5[3] if __m_5.size() > 3 else null
 			if L.t(isInsideRect(x, y, cx_2, cy_2, cw, ch)):
 				var cost = getChoiceCost("upgrade_chosen_element_skill", "blue")
 				if (World.get("blueGold") < cost):
@@ -2973,11 +3008,11 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 		var elems = {1: "fire", 2: "ice", 3: "wind"}
 		for i_4 in L.ipairs(elems):
 			var el = elems[i_4]
-			var __m_5 = getCardRect(i_4)
-			var cx_3 = __m_5[0] if __m_5.size() > 0 else null
-			var cy_3 = __m_5[1] if __m_5.size() > 1 else null
-			var cw_2 = __m_5[2] if __m_5.size() > 2 else null
-			var ch_2 = __m_5[3] if __m_5.size() > 3 else null
+			var __m_6 = getCardRect(i_4)
+			var cx_3 = __m_6[0] if __m_6.size() > 0 else null
+			var cy_3 = __m_6[1] if __m_6.size() > 1 else null
+			var cw_2 = __m_6[2] if __m_6.size() > 2 else null
+			var ch_2 = __m_6[3] if __m_6.size() > 3 else null
 			if L.t(isInsideRect(x, y, cx_3, cy_3, cw_2, ch_2)):
 				var cost_2 = getChoiceCost("select_mage_element", "blue")
 				if (World.get("blueGold") < cost_2):
@@ -2997,11 +3032,11 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 		var __it103 = UI.get("currentChoices")
 		for i_5 in L.ipairs(__it103):
 			var choice = __it103[i_5]
-			var __m_6 = getCardRect(i_5)
-			var cx_4 = __m_6[0] if __m_6.size() > 0 else null
-			var cy_4 = __m_6[1] if __m_6.size() > 1 else null
-			var cw_3 = __m_6[2] if __m_6.size() > 2 else null
-			var ch_3 = __m_6[3] if __m_6.size() > 3 else null
+			var __m_7 = getCardRect(i_5)
+			var cx_4 = __m_7[0] if __m_7.size() > 0 else null
+			var cy_4 = __m_7[1] if __m_7.size() > 1 else null
+			var cw_3 = __m_7[2] if __m_7.size() > 2 else null
+			var ch_3 = __m_7[3] if __m_7.size() > 3 else null
 			if L.t(isInsideRect(x, y, cx_4, cy_4, cw_3, ch_3)):
 				var cost_3 = getChoiceCost(choice.get("id"), "blue")
 				if (World.get("blueGold") < cost_3):
@@ -3020,9 +3055,9 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 					UI["choiceModalOpen"] = (L.length(generated) > 0)
 					showBanner("상황이 바뀌어 적용할 수 없는 카드라 새 카드로 교체했습니다.", {1: 1, 2: 0.7, 3: 0.45})
 				return
-		var __m_7 = getChoiceModalButtons(true)
-		var closeBtn_3 = __m_7[0] if __m_7.size() > 0 else null
-		var rerollBtn = __m_7[1] if __m_7.size() > 1 else null
+		var __m_8 = getChoiceModalButtons(true)
+		var closeBtn_3 = __m_8[0] if __m_8.size() > 0 else null
+		var rerollBtn = __m_8[1] if __m_8.size() > 1 else null
 		if L.t(isInsideRect(x, y, closeBtn_3.get("x"), closeBtn_3.get("y"), closeBtn_3.get("w"), closeBtn_3.get("h"))):
 			UI["choiceModalOpen"] = false
 			return
@@ -3614,8 +3649,160 @@ func cleanupDestroyedBuildings(slots = null, team = null, _x1 = null, _x2 = null
 				st["hasDefenseTower"] = false
 				L.tremove(slots, i)
 
+func tutSkillRect(_x1 = null, _x2 = null, _x3 = null):
+	var __m = deckSlotPos(1)
+	var x1 = __m[0] if __m.size() > 0 else null
+	var y1 = __m[1] if __m.size() > 1 else null
+	var __m_2 = deckSlotPos(3)
+	var x3 = __m_2[0] if __m_2.size() > 0 else null
+	var y3 = __m_2[1] if __m_2.size() > 1 else null
+	return {"x": (x1 - 66), "y": (y3 - 96), "w": ((x3 - x1) + 132), "h": 170}
+
+func Tut_cur(_x1 = null, _x2 = null, _x3 = null):
+	if L.t(Account.get("tutDone")):
+		return [null, null]
+	var i = (Account.get("tutStep") if L.t(Account.get("tutStep")) else 1)
+	var st = Tut.get("STEPS").get(L.k(i))
+	if (not L.t(st)):
+		Account["tutDone"] = true
+		return [null, null]
+	var inBattle = ((World.get("gamePhase") == "prep") or (World.get("gamePhase") == "battle"))
+	if ((st.get("scene") == "battle") and (not L.t(inBattle))):
+		return [null, null]
+	if ((st.get("scene") == "lobby") and ((((((World.get("gamePhase") != "title") or L.t(UI.get("matching"))) or L.t(LobbyUI.splashActive())) or L.t(MetaSys.isOpen())) or L.t(HeroInv.isOpen())) or L.t(ArmyUI.isOpen()))):
+		return [null, null]
+	return [st, i]
+
+func Tut_next(_x1 = null, _x2 = null, _x3 = null):
+	Account["tutStep"] = ((Account.get("tutStep") if L.t(Account.get("tutStep")) else 1) + 1)
+	Tut["shownT"] = LOV.timer_getTime()
+	if (Account.get("tutStep") > L.length(Tut.get("STEPS"))):
+		Account["tutDone"] = true
+	SaveSystem.save(Account)
+
+func Tut_skip(_x1 = null, _x2 = null, _x3 = null):
+	Account["tutDone"] = true
+	SaveSystem.save(Account)
+
+func Tut_update(_x1 = null, _x2 = null, _x3 = null):
+	if L.t(Account.get("tutDone")):
+		return
+	var st = Tut.get("STEPS").get(L.k((Account.get("tutStep") if L.t(Account.get("tutStep")) else 1)))
+	if (((L.t(st) and (st.get("kind") == "act")) and L.t(st.get("done"))) and L.t(st.get("done").call())):
+		Tut_next()
+
+func Tut_freeze(_x1 = null, _x2 = null, _x3 = null):
+	var st = Tut_cur()[0]
+	return (((st != null) and (st.get("kind") == "tap")) and (st.get("scene") == "battle"))
+
+func tutSkipRect(W = null, _x1 = null, _x2 = null, _x3 = null):
+	return [((W - TUT_SKIP.get("w")) - 16), 92]
+
+func Tut_mousepressed(vx = null, vy = null, W = null, _x1 = null, _x2 = null, _x3 = null):
+	var st = Tut_cur()[0]
+	if (not L.t(st)):
+		return false
+	var __m = tutSkipRect(W)
+	var sx = __m[0] if __m.size() > 0 else null
+	var sy = __m[1] if __m.size() > 1 else null
+	if ((((vx >= sx) and (vx <= (sx + TUT_SKIP.get("w")))) and (vy >= sy)) and (vy <= (sy + TUT_SKIP.get("h")))):
+		Tut_skip()
+		SFX.play("click")
+		return true
+	if (st.get("kind") == "tap"):
+		if ((LOV.timer_getTime() - (Tut.get("shownT") if L.t(Tut.get("shownT")) else 0)) > 0.4):
+			Tut_next()
+			SFX.play("click")
+		return true
+	return false
+
+func Tut_draw(W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
+	var st = Tut_cur()[0]
+	if (not L.t(st)):
+		return
+	if (not L.t(Tut.get("shownT"))):
+		Tut["shownT"] = LOV.timer_getTime()
+	var t = LOV.timer_getTime()
+	var r = (st.get("rect").call() if L.t(st.get("rect")) else null)
+	if ((st.get("kind") == "tap") or L.t(r)):
+		LG.setColor(0, 0, 0, (0.55 if (st.get("kind") == "tap") else 0.35))
+		if L.t(r):
+			var pad = 10
+			var x1 = (r.get("x") - pad)
+			var y1 = (r.get("y") - pad)
+			var x2 = ((r.get("x") + r.get("w")) + pad)
+			var y2 = ((r.get("y") + r.get("h")) + pad)
+			LG.rectangle("fill", 0, 0, W, L.lmax(0, y1))
+			LG.rectangle("fill", 0, y2, W, (H - y2))
+			LG.rectangle("fill", 0, y1, L.lmax(0, x1), (y2 - y1))
+			LG.rectangle("fill", x2, y1, (W - x2), (y2 - y1))
+			var pulse = (0.5 + (0.5 * sin((t * 5))))
+			LG.setColor(1, 0.85, 0.3, (0.6 + (0.4 * pulse)))
+			LG.setLineWidth(4)
+			LG.rectangle("line", x1, y1, (x2 - x1), (y2 - y1), 14)
+			LG.setLineWidth(1)
+			if (st.get("kind") == "act"):
+				var ax = L.div((x1 + x2), 2)
+				var ay = ((y1 - 18) - (pulse * 10))
+				LG.setColor(1, 0.9, 0.4)
+				LG.polygon("fill", (ax - 16), (ay - 24), (ax + 16), (ay - 24), ax, ay)
+		else:
+			LG.rectangle("fill", 0, 0, W, H)
+	var bw = L.lmin((W - 40), 620)
+	var font = LG.getFont()
+	var __m = font.getWrap(st.get("text"), L.div((bw - 150), 1.05))
+	var _u = __m[0] if __m.size() > 0 else null
+	var lines = __m[1] if __m.size() > 1 else null
+	var bh = L.lmax(110, (((L.length(lines) * font.getHeight()) * 1.05) + 56))
+	var bx = L.div((W - bw), 2)
+	var by = (H * 0.3)
+	if L.t(st.get("top")):
+		by = 96
+	if (L.t(r) and (not L.t(st.get("top")))):
+		if ((r.get("y") + L.div(r.get("h"), 2)) > L.div(H, 2)):
+			by = L.lmax(90, ((r.get("y") - bh) - 60))
+		else:
+			by = L.lmin(((H - bh) - 20), ((r.get("y") + r.get("h")) + 40))
+	UI_drawPanel(bx, by, bw, bh, 16, {1: 0.1, 2: 0.08, 3: 0.06, 4: 0.96}, {1: 1.0, 2: 0.82, 3: 0.32, 4: 1}, 2.5)
+	LobbyUI.drawAvatar(Account.get("skinId"), teamColor("blue"), (bx + 16), ((by + L.div(bh, 2)) - 46), 92, {1: 1, 2: 0.85, 3: 0.3}, 1.0)
+	LG.setColor(1, 0.95, 0.85)
+	LG.printf(st.get("text"), (bx + 124), (by + 18), L.div((bw - 150), 1.05), "left", 0, 1.05, 1.05)
+	if (st.get("kind") == "tap"):
+		LG.setColor(1, 0.85, 0.4, (0.6 + (0.4 * sin((t * 4)))))
+		LG.printf("화면을 눌러 계속 ▶", bx, ((by + bh) - 28), L.div((bw - 20), 0.8), "right", 0, 0.8, 0.8)
+	var __m_2 = tutSkipRect(W)
+	var sx = __m_2[0] if __m_2.size() > 0 else null
+	var sy = __m_2[1] if __m_2.size() > 1 else null
+	UI_drawButton(sx, sy, TUT_SKIP.get("w"), TUT_SKIP.get("h"), "건너뛰기", {1: 0.25, 2: 0.22, 3: 0.3}, {1: 1, 2: 1, 3: 1}, false, false, 10, 0.9)
+	var __m_3 = Tut_cur()
+	var _u_2 = __m_3[0] if __m_3.size() > 0 else null
+	var idx = __m_3[1] if __m_3.size() > 1 else null
+	LG.setColor(1, 1, 1, 0.8)
+	LG.printf(("튜토리얼 " + L.tostring(idx) + " / " + L.tostring(L.length(Tut.get("STEPS")))), (sx - 200), (sy + 14), 190, "right")
+
+func testUnlimitedTick(_x1 = null, _x2 = null, _x3 = null):
+	if (not L.t(TEST_UNLIMITED)):
+		return
+	if ((Account.get("gold") if L.t(Account.get("gold")) else 0) < TEST_UNLIMITED_AMOUNT):
+		Account["gold"] = TEST_UNLIMITED_AMOUNT
+	if ((Account.get("gems") if L.t(Account.get("gems")) else 0) < TEST_UNLIMITED_AMOUNT):
+		Account["gems"] = TEST_UNLIMITED_AMOUNT
+	if ((not L.t(Account.get("testTalismansV202"))) and L.t(Account.get("inventory"))):
+		Account["testTalismansV202"] = true
+		var __it141 = {1: "t_atk", 2: "t_hp", 3: "t_crit", 4: "t_gold"}
+		for _u in L.ipairs(__it141):
+			var k = __it141[_u]
+			for _u_2 in range(1, int(3) + 1):
+				L.tinsert(Account.get("inventory"), HeroInv.createItem(k, "common", 1))
+		for _u_3 in range(1, int(3) + 1):
+			L.tinsert(Account.get("inventory"), HeroInv.createItem("t_tower", "rare", 4))
+		for _u_4 in range(1, int(3) + 1):
+			L.tinsert(Account.get("inventory"), HeroInv.createItem("t_all", "unique", 5))
+
 func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 	rawDt = L.lmin(rawDt, 0.1)
+	testUnlimitedTick()
+	Tut_update()
 	HeroInv.update_(rawDt)
 	MetaSys.update_(rawDt)
 	SaveSystem.update_(Account, rawDt)
@@ -3663,6 +3850,8 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 		return
 	if (L.t(World.get("paused")) and ((World.get("gamePhase") == "prep") or (World.get("gamePhase") == "battle"))):
 		return
+	if L.t(Tut_freeze()):
+		return
 	if (World.get("gamePhase") == "dying"):
 		World.get("heroDeathAnim")["timer"] = (World.get("heroDeathAnim").get("timer") + rawDt)
 		if (World.get("heroDeathAnim").get("timer") >= World.get("heroDeathAnim").get("duration")):
@@ -3684,25 +3873,25 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 		d["t"] = (d.get("t") + rawDt)
 		if (d.get("t") > 0.8):
 			L.tremove(World.get("dmgNums"), i)
-	var __it134 = World.get("units")
-	for _u in L.ipairs(__it134):
-		var hu = __it134[_u]
+	var __it142 = World.get("units")
+	for _u in L.ipairs(__it142):
+		var hu = __it142[_u]
 		if ((hu.get("hitT") if L.t(hu.get("hitT")) else 0) > 0):
 			hu["hitT"] = (hu.get("hitT") - rawDt)
-	var __it135 = World.get("blueSlots")
-	for _u_2 in L.ipairs(__it135):
-		var sl = __it135[_u_2]
+	var __it143 = World.get("blueSlots")
+	for _u_2 in L.ipairs(__it143):
+		var sl = __it143[_u_2]
 		if ((sl.get("hitT") if L.t(sl.get("hitT")) else 0) > 0):
 			sl["hitT"] = (sl.get("hitT") - rawDt)
-	var __it136 = World.get("redSlots")
-	for _u_3 in L.ipairs(__it136):
-		var sl_2 = __it136[_u_3]
+	var __it144 = World.get("redSlots")
+	for _u_3 in L.ipairs(__it144):
+		var sl_2 = __it144[_u_3]
 		if ((sl_2.get("hitT") if L.t(sl_2.get("hitT")) else 0) > 0):
 			sl_2["hitT"] = (sl_2.get("hitT") - rawDt)
 	if L.t(World.get("baseHitT")):
-		var __it137 = World.get("baseHitT")
-		for k in L.pairs(__it137):
-			var v = __it137[k]
+		var __it145 = World.get("baseHitT")
+		for k in L.pairs(__it145):
+			var v = __it145[k]
 			World.get("baseHitT")[L.k(k)] = L.lmax(0, (v - rawDt))
 	updateWeather(rawDt)
 	if (World.get("gameTimer") > 0):
@@ -3718,9 +3907,9 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 			UI.get("drawBanner")["text"] = "5분 경과! 추가 생산 중단 & 2배속 진행 — 기존 병력으로 결판!"
 			UI.get("drawBanner")["color"] = {1: 1, 2: 0.35, 3: 0.35}
 			UI.get("drawBanner")["timer"] = 5.0
-	var __it138 = (World.get("deckCd") if L.t(World.get("deckCd")) else {})
-	for k_2 in L.pairs(__it138):
-		var v_2 = __it138[k_2]
+	var __it146 = (World.get("deckCd") if L.t(World.get("deckCd")) else {})
+	for k_2 in L.pairs(__it146):
+		var v_2 = __it146[k_2]
 		World.get("deckCd")[L.k(k_2)] = L.lmax(0, (v_2 - dt))
 	if L.t(World.get("skillTip")):
 		World.get("skillTip")["t"] = (World.get("skillTip").get("t") - rawDt)
@@ -3730,9 +3919,9 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 		World["autoSkillT"] = ((World.get("autoSkillT") if L.t(World.get("autoSkillT")) else 0) - dt)
 		if (World.get("autoSkillT") <= 0):
 			World["autoSkillT"] = 1.5
-			var __it139 = (World.get("deck") if L.t(World.get("deck")) else {})
-			for _u_4 in L.ipairs(__it139):
-				var sid = __it139[_u_4]
+			var __it147 = (World.get("deck") if L.t(World.get("deck")) else {})
+			for _u_4 in L.ipairs(__it147):
+				var sid = __it147[_u_4]
 				var sd = ArmyUI.skillById(sid)
 				if ((L.t(sd) and (sd.get("cd") > 0)) and ((World.get("deckCd").get(L.k(sid)) if L.t(World.get("deckCd").get(L.k(sid))) else 0) <= 0)):
 					var __m = enemyCluster("blue", 120)
@@ -3792,10 +3981,10 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 			var nx = (hero.get("x") + ((L.div(hMoveX, len_) * hSpd) * dt))
 			var ny = (hero.get("y") + ((L.div(hMoveY, len_) * hSpd) * dt))
 			if (not L.t(isBlockedByObstacle(nx, ny, 14))):
-				var __a140 = nx
-				var __a141 = ny
-				hero["x"] = __a140
-				hero["y"] = __a141
+				var __a148 = nx
+				var __a149 = ny
+				hero["x"] = __a148
+				hero["y"] = __a149
 			elif (not L.t(isBlockedByObstacle(nx, hero.get("y"), 14))):
 				hero["x"] = nx
 			elif (not L.t(isBlockedByObstacle(hero.get("x"), ny, 14))):
@@ -3809,15 +3998,15 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 			var frontX = 500
 			var frontY = 400
 			var foundBlue = false
-			var __it142 = World.get("units")
-			for _u_6 in L.ipairs(__it142):
-				var u = __it142[_u_6]
+			var __it150 = World.get("units")
+			for _u_6 in L.ipairs(__it150):
+				var u = __it150[_u_6]
 				if ((u.get("team") == "blue") and (u.get("hp") > 0)):
 					if ((not L.t(foundBlue)) or (u.get("x") > frontX)):
-						var __a143 = u.get("x")
-						var __a144 = u.get("y")
-						frontX = __a143
-						frontY = __a144
+						var __a151 = u.get("x")
+						var __a152 = u.get("y")
+						frontX = __a151
+						frontY = __a152
 						foundBlue = true
 			var goalX = (L.lmax(240, L.lmin((World.get("mapW") - 240), (frontX - 95))) if L.t(foundBlue) else 500)
 			var goalY = (L.lmax(180, L.lmin((World.get("mapH") - 160), frontY)) if L.t(foundBlue) else 400)
@@ -3845,9 +4034,9 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 	Assets["idleTimer"] = ((Assets.get("idleTimer") if L.t(Assets.get("idleTimer")) else 0) + rawDt)
 	updateBlueAutoBattle(dt)
 	updateRedHeroAutoMagic(dt)
-	var __it145 = World.get("workers")
-	for _u_7 in L.ipairs(__it145):
-		var w = __it145[_u_7]
+	var __it153 = World.get("workers")
+	for _u_7 in L.ipairs(__it153):
+		var w = __it153[_u_7]
 		if (w.get("hp") > 0):
 			if (w.get("slowTimer") > 0):
 				w["slowTimer"] = (w.get("slowTimer") - dt)
@@ -3884,24 +4073,24 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 				w["animTimer"] = 0
 				w["frame"] = (L.mod(w.get("frame"), 6) + 1)
 	var auraEmitters = {}
-	var __it146 = World.get("units")
-	for _u_8 in L.ipairs(__it146):
-		var a = __it146[_u_8]
+	var __it154 = World.get("units")
+	for _u_8 in L.ipairs(__it154):
+		var a = __it154[_u_8]
 		if ((a.get("hp") > 0) and (((a.get("trait") == "def_aura") or (a.get("trait") == "atk_aura")) or (a.get("trait") == "king"))):
 			L.tinsert(auraEmitters, a)
 	var inRange = {}
 	var gather = {"blue": {1: 0, 2: 0, 3: 0}, "red": {1: 0, 2: 0, 3: 0}}
-	var __it147 = World.get("units")
-	for _u_9 in L.ipairs(__it147):
-		var a_2 = __it147[_u_9]
+	var __it155 = World.get("units")
+	for _u_9 in L.ipairs(__it155):
+		var a_2 = __it155[_u_9]
 		if (((a_2.get("hp") > 0) and (a_2.get("lane") > 0)) and (not L.t(a_2.get("isAir")))):
 			var mb = (World.get("blueBasePos") if (a_2.get("team") == "blue") else World.get("redBasePos"))
 			var fw = (1 if (a_2.get("team") == "blue") else (-1))
 			if (abs((a_2.get("x") - (mb.get("x") + (fw * AI_RALLY_DX)))) < 140):
 				gather.get(L.k(a_2.get("team")))[L.k(a_2.get("lane"))] = (gather.get(L.k(a_2.get("team"))).get(L.k(a_2.get("lane"))) + 1)
-	var __it148 = World.get("units")
-	for _u_10 in L.ipairs(__it148):
-		var u_2 = __it148[_u_10]
+	var __it156 = World.get("units")
+	for _u_10 in L.ipairs(__it156):
+		var u_2 = __it156[_u_10]
 		if (u_2.get("hp") > 0):
 			if (u_2.get("slowTimer") > 0):
 				u_2["slowTimer"] = (u_2.get("slowTimer") - dt)
@@ -3951,9 +4140,9 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 			var didSupport = false
 			if ((u_2.get("trait") == "healer") and (u_2.get("atkTimer") <= 0)):
 				var healed = 0
-				var __it149 = World.get("units")
-				for _u_12 in L.ipairs(__it149):
-					var ally_2 = __it149[_u_12]
+				var __it157 = World.get("units")
+				for _u_12 in L.ipairs(__it157):
+					var ally_2 = __it157[_u_12]
 					if (((((ally_2 != u_2) and (ally_2.get("team") == u_2.get("team"))) and (ally_2.get("hp") > 0)) and (ally_2.get("hp") < ally_2.get("maxHp"))) and (distBetween(u_2.get("x"), u_2.get("y"), ally_2.get("x"), ally_2.get("y")) <= (u_2.get("range") + 20))):
 						ally_2["hp"] = L.lmin(ally_2.get("maxHp"), (ally_2.get("hp") + L.floor_(((14 * u_2.get("healMult")) + 0.5))))
 						L.tinsert(World.get("attackLines"), {"x1": u_2.get("x"), "y1": (u_2.get("y") - 6), "x2": ally_2.get("x"), "y2": (ally_2.get("y") - 6), "color": {1: 0.45, 2: 1.0, 3: 0.65}, "timer": 0.16})
@@ -4006,37 +4195,37 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 					var d_2 = distBetween(u_2.get("x"), u_2.get("y"), obj.get("x"), obj.get("y"))
 					var key = (d_2 + prio)
 					if (key < bestKey[0]):
-						var __a150 = obj
-						var __a151 = key
-						var __a152 = d_2
-						best[0] = __a150
-						bestKey[0] = __a151
-						bestDist[0] = __a152
+						var __a158 = obj
+						var __a159 = key
+						var __a160 = d_2
+						best[0] = __a158
+						bestKey[0] = __a159
+						bestDist[0] = __a160
 					if (d_2 <= hitRange):
 						nIn[0] = (nIn[0] + 1)
 						var slot = inRange.get(L.k(nIn[0]))
 						if (not L.t(slot)):
 							slot = {}
 							inRange[L.k(nIn[0])] = slot
-						var __a153 = kind
-						var __a154 = obj
-						var __a155 = d_2
-						var __a156 = key
-						slot["kind"] = __a153
-						slot["obj"] = __a154
-						slot["dist"] = __a155
-						slot["sortKey"] = __a156
-				var __it157 = World.get("units")
-				for _u_14 in L.ipairs(__it157):
-					var other = __it157[_u_14]
+						var __a161 = kind
+						var __a162 = obj
+						var __a163 = d_2
+						var __a164 = key
+						slot["kind"] = __a161
+						slot["obj"] = __a162
+						slot["dist"] = __a163
+						slot["sortKey"] = __a164
+				var __it165 = World.get("units")
+				for _u_14 in L.ipairs(__it165):
+					var other = __it165[_u_14]
 					if (((other.get("team") != u_2.get("team")) and (other.get("hp") > 0)) and ((not L.t(other.get("isAir"))) or L.t(u_2.get("canHitAir")))):
 						var prio = 0
 						if (L.t(isAssassin) and (((other.get("type") == "Archer") or (other.get("type") == "Mage")) or (other.get("type") == "Special1"))):
 							prio = (-120)
 						consider.call("unit", other, prio)
-				var __it158 = World.get("workers")
-				for _u_15 in L.ipairs(__it158):
-					var ew = __it158[_u_15]
+				var __it166 = World.get("workers")
+				for _u_15 in L.ipairs(__it166):
+					var ew = __it166[_u_15]
 					if ((ew.get("team") != u_2.get("team")) and L.t(isWorkerAttackable(ew))):
 						consider.call("worker", ew, ((-90) if L.t(isAssassin) else 0))
 				var enemySlots = (World.get("redSlots") if (u_2.get("team") == "blue") else World.get("blueSlots"))
@@ -4062,9 +4251,9 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 							var st = getTeamState(u_2.get("team"))
 							for i_2 in L.irange((nIn[0] + 1), L.length(inRange), 1):
 								inRange.get(L.k(i_2))["sortKey"] = INF
-							var __lf159 = func(a_3 = null, b = null, _x1 = null, _x2 = null, _x3 = null):
+							var __lf167 = func(a_3 = null, b = null, _x1 = null, _x2 = null, _x3 = null):
 								return (a_3.get("sortKey") < b.get("sortKey"))
-							L.tsort(inRange, __lf159)
+							L.tsort(inRange, __lf167)
 							var hits = 0
 							for i_3 in range(1, int(nIn[0]) + 1):
 								var item = inRange.get(i_3)
@@ -4236,32 +4425,32 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 					if (d2 < (SEP * SEP)):
 						var d_2 = sqrt(d2)
 						if (d_2 < 0.01):
-							var __a160 = 0
-							var __a161 = (1 if (L.mod(j, 2) == 0) else (-1))
-							var __a162 = 1
-							dx = __a160
-							dy = __a161
-							d_2 = __a162
+							var __a168 = 0
+							var __a169 = (1 if (L.mod(j, 2) == 0) else (-1))
+							var __a170 = 1
+							dx = __a168
+							dy = __a169
+							d_2 = __a170
 						var push = (((L.lmin(1.5, ((SEP - d_2) * 0.5)) * dt) * 30) * 0.5)
 						var px = (L.div(dx, d_2) * push)
 						var py = ((L.div(dy, d_2) * push) * 0.6)
 						if (not L.t(isBlockedByObstacle((b.get("x") + px), (b.get("y") + py), 8))):
-							var __a163 = (b.get("x") + px)
-							var __a164 = (b.get("y") + py)
-							b["x"] = __a163
-							b["y"] = __a164
+							var __a171 = (b.get("x") + px)
+							var __a172 = (b.get("y") + py)
+							b["x"] = __a171
+							b["y"] = __a172
 						if (not L.t(isBlockedByObstacle((a_3.get("x") - px), (a_3.get("y") - py), 8))):
-							var __a165 = (a_3.get("x") - px)
-							var __a166 = (a_3.get("y") - py)
-							a_3["x"] = __a165
-							a_3["y"] = __a166
+							var __a173 = (a_3.get("x") - px)
+							var __a174 = (a_3.get("y") - py)
+							a_3["x"] = __a173
+							a_3["y"] = __a174
 	for i_5 in L.irange(L.length(World.get("units")), 1, (-1)):
 		var du = World.get("units").get(L.k(i_5))
 		if (du.get("hp") <= 0):
 			if (du.get("trait") == "death_nova"):
-				var __it167 = World.get("units")
-				for _u_17 in L.ipairs(__it167):
-					var other_2 = __it167[_u_17]
+				var __it175 = World.get("units")
+				for _u_17 in L.ipairs(__it175):
+					var other_2 = __it175[_u_17]
 					if (((other_2.get("team") != du.get("team")) and (other_2.get("hp") > 0)) and (distBetween(du.get("x"), du.get("y"), other_2.get("x"), other_2.get("y")) <= 92)):
 						other_2["hp"] = (other_2.get("hp") - 32)
 				L.tinsert(World.get("areaEffects"), {"x": du.get("x"), "y": du.get("y"), "radius": 92, "color": {1: 0.45, 2: 0.92, 3: 0.35}, "timer": 0.4, "maxTimer": 0.4})
@@ -4312,9 +4501,9 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 		p["timer"] = (p.get("timer") - dt)
 		if (p.get("timer") <= 0):
 			L.tremove(World.get("popups"), i_9)
-	var __it168 = (World.get("sheep") if L.t(World.get("sheep")) else {})
-	for _u_18 in L.ipairs(__it168):
-		var sh = __it168[_u_18]
+	var __it176 = (World.get("sheep") if L.t(World.get("sheep")) else {})
+	for _u_18 in L.ipairs(__it176):
+		var sh = __it176[_u_18]
 		sh["t"] = (sh.get("t") - dt)
 		if (sh.get("state") == "move"):
 			var dx_2 = (sh.get("tx") - sh.get("x"))
@@ -4332,9 +4521,9 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 			sh["t"] = 3
 			sh["tx"] = (sh.get("hx") + L.random((-40), 40))
 			sh["ty"] = (sh.get("hy") + L.random((-20), 20))
-	var __it169 = (World.get("clouds") if L.t(World.get("clouds")) else {})
-	for _u_19 in L.ipairs(__it169):
-		var c = __it169[_u_19]
+	var __it177 = (World.get("clouds") if L.t(World.get("clouds")) else {})
+	for _u_19 in L.ipairs(__it177):
+		var c = __it177[_u_19]
 		c["x"] = (c.get("x") + (c.get("v") * rawDt))
 		if (c.get("x") > (World.get("mapW") + 100)):
 			c["x"] = (-420)
@@ -4400,9 +4589,9 @@ func drawPond(p = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.setColor(0.27, 0.62, 0.66)
 	if (L.t(sh) and L.t(sh.get("water"))):
 		LG.setColor(1, 1, 1)
-		var __lf170 = func(_x1 = null, _x2 = null, _x3 = null):
+		var __lf178 = func(_x1 = null, _x2 = null, _x3 = null):
 			LG.rectangle("fill", p.get("x"), p.get("y"), p.get("w"), p.get("h"), 22)
-		LG.stencil(__lf170, "replace", 1)
+		LG.stencil(__lf178, "replace", 1)
 		LG.setStencilTest("greater", 0)
 		for yy in L.irange(p.get("y"), (p.get("y") + p.get("h")), 64):
 			for xx in L.irange(p.get("x"), (p.get("x") + p.get("w")), 64):
@@ -4463,9 +4652,9 @@ func updateWeather(dt = null, _x1 = null, _x2 = null, _x3 = null):
 		return
 	var w = World.get("weather")
 	W["t"] = (W.get("t") + dt)
-	var __it171 = W.get("p")
-	for _u in L.ipairs(__it171):
-		var p = __it171[_u]
+	var __it179 = W.get("p")
+	for _u in L.ipairs(__it179):
+		var p = __it179[_u]
 		if ((w == "rain") or (w == "thunderrain")):
 			p["y"] = (p.get("y") + ((1000 * dt) * p.get("s")))
 			p["x"] = (p.get("x") - ((170 * dt) * p.get("s")))
@@ -4526,9 +4715,9 @@ func drawWeatherGround(_x1 = null, _x2 = null, _x3 = null):
 	elif ((w == "rain") or (w == "thunderrain")):
 		var W = World.get("weatherFx")
 		var now = LOV.timer_getTime()
-		var __it172 = (W.get("puddles") if L.t(W) else {})
-		for _u in L.ipairs(__it172):
-			var p = __it172[_u]
+		var __it180 = (W.get("puddles") if L.t(W) else {})
+		for _u in L.ipairs(__it180):
+			var p = __it180[_u]
 			LG.setColor(0.32, 0.42, 0.58, 0.38)
 			LG.ellipse("fill", p.get("x"), p.get("y"), p.get("w"), (p.get("w") * 0.32))
 			var r = L.mod(((now * 1.3) + (p.get("x") * 0.01)), 1)
@@ -4568,9 +4757,9 @@ func drawWeatherScreen(_x1 = null, _x2 = null, _x3 = null):
 	if ((w == "rain") or (w == "thunderrain")):
 		LG.setLineWidth(2)
 		LG.setColor(0.75, 0.85, 1, 0.5)
-		var __it173 = W.get("p")
-		for _u in L.ipairs(__it173):
-			var p = __it173[_u]
+		var __it181 = W.get("p")
+		for _u in L.ipairs(__it181):
+			var p = __it181[_u]
 			LG.line(p.get("x"), p.get("y"), (p.get("x") - (7 * p.get("s"))), (p.get("y") + (22 * p.get("s"))))
 		LG.setLineWidth(1)
 		LG.setColor(0.85, 0.92, 1, 0.6)
@@ -4578,18 +4767,18 @@ func drawWeatherScreen(_x1 = null, _x2 = null, _x3 = null):
 			LG.ellipse("line", L.random(0, LandscapeW), L.random(100, LandscapeH), 5, 1.6)
 	elif ((w == "snow") or (w == "blizzard")):
 		LG.setColor(1, 1, 1, 0.92)
-		var __it174 = W.get("p")
-		for _u_2 in L.ipairs(__it174):
-			var p_2 = __it174[_u_2]
+		var __it182 = W.get("p")
+		for _u_2 in L.ipairs(__it182):
+			var p_2 = __it182[_u_2]
 			var s = (2 + (p_2.get("s") * 2.2))
 			LG.rectangle("fill", p_2.get("x"), p_2.get("y"), s, s)
 		if (w == "blizzard"):
 			LG.setColor(0.9, 0.95, 1, 0.14)
 			LG.rectangle("fill", 0, 0, LandscapeW, LandscapeH)
 	elif (w == "leaves"):
-		var __it175 = W.get("p")
-		for i_2 in L.ipairs(__it175):
-			var p_3 = __it175[i_2]
+		var __it183 = W.get("p")
+		for i_2 in L.ipairs(__it183):
+			var p_3 = __it183[i_2]
 			var c = ({1: 0.95, 2: 0.55, 3: 0.15} if (L.mod(i_2, 3) == 0) else ({1: 0.85, 2: 0.3, 3: 0.15} if (L.mod(i_2, 3) == 1) else {1: 0.95, 2: 0.8, 3: 0.25}))
 			LG.setColor(c.get(1), c.get(2), c.get(3), 0.92)
 			var r = ((W.get("t") * 2) + p_3.get("ph"))
@@ -4603,9 +4792,9 @@ func drawWeatherScreen(_x1 = null, _x2 = null, _x3 = null):
 func playerPower(_x1 = null, _x2 = null, _x3 = null):
 	var sum = 0
 	var n = 0
-	var __it176 = (Account.get("unitProgress") if L.t(Account.get("unitProgress")) else {})
-	for _u in L.pairs(__it176):
-		var p = __it176[_u]
+	var __it184 = (Account.get("unitProgress") if L.t(Account.get("unitProgress")) else {})
+	for _u in L.pairs(__it184):
+		var p = __it184[_u]
 		sum = (sum + ((p.get("level") if L.t(p.get("level")) else 1) - 1))
 		n = (n + 1)
 	var ul = (L.div(sum, n) if (n > 0) else 0)
@@ -4617,10 +4806,10 @@ func nextMatchStrong(_x1 = null, _x2 = null, _x3 = null):
 		var q = {1: false, 2: false, 3: false, 4: true, 5: true}
 		for i in L.irange(L.length(q), 2, (-1)):
 			var j = L.random(1, i)
-			var __a177 = q.get(L.k(j))
-			var __a178 = q.get(L.k(i))
-			q[L.k(i)] = __a177
-			q[L.k(j)] = __a178
+			var __a185 = q.get(L.k(j))
+			var __a186 = q.get(L.k(i))
+			q[L.k(i)] = __a185
+			q[L.k(j)] = __a186
 		Account["matchQueue"] = q
 	var v = L.tremove(Account.get("matchQueue"), 1)
 	SaveSystem.markDirty()
@@ -4711,9 +4900,9 @@ func drawClouds(_x1 = null, _x2 = null, _x3 = null):
 	if (not (L.t(sh) and (L.length(sh.get("clouds")) > 0))):
 		return
 	var hard = ((World.get("mapInfo").get("difficulty") == "hard") if L.t(World.get("mapInfo")) else World.get("mapInfo"))
-	var __it179 = (World.get("clouds") if L.t(World.get("clouds")) else {})
-	for _u in L.ipairs(__it179):
-		var c = __it179[_u]
+	var __it187 = (World.get("clouds") if L.t(World.get("clouds")) else {})
+	for _u in L.ipairs(__it187):
+		var c = __it187[_u]
 		var img = sh.get("clouds").get(L.k((L.mod((c.get("kind") - 1), L.length(sh.get("clouds"))) + 1)))
 		LG.setColor(1, 1, 1, (0.88 if L.t(hard) else 0.7))
 		LG.draw(img, c.get("x"), c.get("y"), 0, c.get("s"), c.get("s"), L.div(img.getWidth(), 2), L.div(img.getHeight(), 2))
@@ -5153,17 +5342,17 @@ func drawUnit(u = null, _x1 = null, _x2 = null, _x3 = null):
 		var anim = null
 		var prog = null
 		if (((u.get("atkAnimT") if L.t(u.get("atkAnimT")) else 0) > 0) and L.t(spr.get("attack"))):
-			var __a180 = spr.get("attack")
-			var __a181 = (1 - L.div(u.get("atkAnimT"), (u.get("atkAnimDur") if L.t(u.get("atkAnimDur")) else 0.4)))
-			anim = __a180
-			prog = __a181
+			var __a188 = spr.get("attack")
+			var __a189 = (1 - L.div(u.get("atkAnimT"), (u.get("atkAnimDur") if L.t(u.get("atkAnimDur")) else 0.4)))
+			anim = __a188
+			prog = __a189
 		elif (((u.get("movedT") if L.t(u.get("movedT")) else 0) > 0) and L.t(spr.get("run"))):
 			anim = spr.get("run")
 		elif (((kind == "catapult") and L.t(spr.get("load"))) and ((u.get("atkTimer") if L.t(u.get("atkTimer")) else 0) > 0)):
-			var __a182 = spr.get("load")
-			var __a183 = L.lmax(0, L.lmin(1, (1 - L.div(u.get("atkTimer"), L.lmax(0.1, u.get("atkSpeed"))))))
-			anim = __a182
-			prog = __a183
+			var __a190 = spr.get("load")
+			var __a191 = L.lmax(0, L.lmin(1, (1 - L.div(u.get("atkTimer"), L.lmax(0.1, u.get("atkSpeed"))))))
+			anim = __a190
+			prog = __a191
 		else:
 			anim = (spr.get("idle") if L.t(spr.get("idle")) else spr.get("run"))
 		if (u.get("burnTimer") > 0):
@@ -5379,9 +5568,9 @@ func drawBase(team = null, _x1 = null, _x2 = null, _x3 = null):
 
 func drawProjectilesAndFx(_x1 = null, _x2 = null, _x3 = null):
 	var sh = TeamArt.shared()
-	var __it184 = (World.get("projectiles") if L.t(World.get("projectiles")) else {})
-	for _u in L.ipairs(__it184):
-		var p = __it184[_u]
+	var __it192 = (World.get("projectiles") if L.t(World.get("projectiles")) else {})
+	for _u in L.ipairs(__it192):
+		var p = __it192[_u]
 		var t = L.lmin(1, L.div(p.get("t"), p.get("dur")))
 		var x = (p.get("x1") + ((p.get("x2") - p.get("x1")) * t))
 		var arc = (70 if (p.get("kind") == "stone") else (8 if (L.ssub(p.get("kind"), 1, 2) == "p_") else 18))
@@ -5414,9 +5603,9 @@ func drawProjectilesAndFx(_x1 = null, _x2 = null, _x3 = null):
 		else:
 			LG.setColor(0.95, 0.9, 0.7)
 			LG.circle("fill", x, y, 3)
-	var __it185 = (World.get("spriteFx") if L.t(World.get("spriteFx")) else {})
-	for _u_2 in L.ipairs(__it185):
-		var e = __it185[_u_2]
+	var __it193 = (World.get("spriteFx") if L.t(World.get("spriteFx")) else {})
+	for _u_2 in L.ipairs(__it193):
+		var e = __it193[_u_2]
 		var a = (sh.get("fx").get(L.k(e.get("kind"))) if L.t(sh) else sh)
 		if (L.t(a) and (e.get("t") >= 0)):
 			LG.setColor(1, 1, 1, (e.get("alpha") if L.t(e.get("alpha")) else 1))
@@ -5432,27 +5621,27 @@ func drawHeroFromArt(hObj = null, isBlue = null, art = null, _x1 = null, _x2 = n
 	var idx = null
 	if ((L.t(isDying) or L.t(isDead)) and L.t(rows.get(4))):
 		var p = (1 if L.t(isDead) else L.lmin(1, L.div(World.get("heroDeathAnim").get("timer"), World.get("heroDeathAnim").get("duration"))))
-		var __a186 = 4
-		var __a187 = L.lmin(6, (L.floor_((p * 6)) + 1))
-		row = __a186
-		idx = __a187
+		var __a194 = 4
+		var __a195 = L.lmin(6, (L.floor_((p * 6)) + 1))
+		row = __a194
+		idx = __a195
 		if ((idx >= 6) and L.t(isDead)):
 			return
 	elif ((L.t(hObj.get("castTimer")) and (hObj.get("castTimer") > 0)) and L.t(rows.get(3))):
-		var __a188 = 3
-		var __a189 = L.lmin(6, (L.floor_(((1 - L.div(hObj.get("castTimer"), 0.6)) * 6)) + 1))
-		row = __a188
-		idx = __a189
+		var __a196 = 3
+		var __a197 = L.lmin(6, (L.floor_(((1 - L.div(hObj.get("castTimer"), 0.6)) * 6)) + 1))
+		row = __a196
+		idx = __a197
 	elif (L.t(hObj.get("isMoving")) and L.t(rows.get(2))):
-		var __a190 = 2
-		var __a191 = Assets.get("currentFrame")
-		row = __a190
-		idx = __a191
+		var __a198 = 2
+		var __a199 = Assets.get("currentFrame")
+		row = __a198
+		idx = __a199
 	else:
-		var __a192 = 1
-		var __a193 = (L.mod(L.floor_(L.div((Assets.get("idleTimer") if L.t(Assets.get("idleTimer")) else 0), 0.14)), 6) + 1)
-		row = __a192
-		idx = __a193
+		var __a200 = 1
+		var __a201 = (L.mod(L.floor_(L.div((Assets.get("idleTimer") if L.t(Assets.get("idleTimer")) else 0), 0.14)), 6) + 1)
+		row = __a200
+		idx = __a201
 	var quad = (rows.get(L.k(row)).get(L.k(idx)) if L.t(rows.get(L.k(row))) else rows.get(1).get(1))
 	var __m = quad.getViewport()
 	var _u = __m[0] if __m.size() > 0 else null
@@ -5591,9 +5780,9 @@ func drawHeroSummonBtn(_x1 = null, _x2 = null, _x3 = null):
 
 func drawDeckSkills(_x1 = null, _x2 = null, _x3 = null):
 	drawHeroSummonBtn()
-	var __it194 = (World.get("deck") if L.t(World.get("deck")) else {})
-	for i in L.ipairs(__it194):
-		var id = __it194[i]
+	var __it202 = (World.get("deck") if L.t(World.get("deck")) else {})
+	for i in L.ipairs(__it202):
+		var id = __it202[i]
 		var __m = deckSlotPos(i)
 		var cx = __m[0] if __m.size() > 0 else null
 		var cy = __m[1] if __m.size() > 1 else null
@@ -5990,9 +6179,9 @@ func drawDevMenuModal(_x1 = null, _x2 = null, _x3 = null):
 	LG.rectangle("fill", (mx + 2), (my + 2), (mw - 4), 52, 14)
 	LG.setColor(1.0, 0.92, 0.42)
 	LG.printf("개발자 모드 선택", mx, (my + 18), L.div(mw, 1.15), "center", 0, 1.15, 1.15)
-	var __it195 = DevMenu.get("items")
-	for i in L.ipairs(__it195):
-		var item = __it195[i]
+	var __it203 = DevMenu.get("items")
+	for i in L.ipairs(__it203):
+		var item = __it203[i]
 		var __m_2 = getDevMenuItemRect(i)
 		var bx = __m_2[0] if __m_2.size() > 0 else null
 		var by = __m_2[1] if __m_2.size() > 1 else null
@@ -6012,9 +6201,9 @@ func drawArmyMenu(_x1 = null, _x2 = null, _x3 = null):
 	LG.setColor(1, 1, 1)
 	LG.printf("군대", 150, 290, L.div(420, 1.5), "center", 0, 1.5, 1.5)
 	var set = TeamArt.get_((Account.get("playerColor") if L.t(Account.get("playerColor")) else "Blue"))
-	var __it196 = UI.get("armyBtns")
-	for i in L.ipairs(__it196):
-		var b = __it196[i]
+	var __it204 = UI.get("armyBtns")
+	for i in L.ipairs(__it204):
+		var b = __it204[i]
 		var __m = armyBtnRect(i)
 		var x = __m[0] if __m.size() > 0 else null
 		var y = __m[1] if __m.size() > 1 else null
@@ -6180,10 +6369,10 @@ func drawMatchingScreen(_x1 = null, _x2 = null, _x3 = null):
 		rot = 0
 		if ((ft > 0.15) and (ft < 0.5)):
 			var amp = (10 * (1 - L.div((ft - 0.15), 0.35)))
-			var __a197 = (sin((ft * 90)) * amp)
-			var __a198 = (cos((ft * 70)) * amp)
-			shakeX = __a197
-			shakeY = __a198
+			var __a205 = (sin((ft * 90)) * amp)
+			var __a206 = (cos((ft * 70)) * amp)
+			shakeX = __a205
+			shakeY = __a206
 	LG.push()
 	LG.translate((cx + shakeX), (cy + shakeY))
 	LG.rotate(rot)
@@ -6289,9 +6478,9 @@ func drawMobileIntroScreen(_x1 = null, _x2 = null, _x3 = null):
 	var faceCx = (dep.get("x") + (dep.get("w") * 0.611))
 	var tx0 = (faceCx - L.div(((gw * 2) + gap), 2))
 	var ty0 = (((dep.get("y") + (dep.get("h") * 0.47)) - L.div((fh * TS), 2)) + press)
-	var __it199 = {1: "전", 2: "투"}
-	for gi in L.ipairs(__it199):
-		var ch = __it199[gi]
+	var __it207 = {1: "전", 2: "투"}
+	for gi in L.ipairs(__it207):
+		var ch = __it207[gi]
 		var gx = (tx0 + ((gi - 1) * (gw + gap)))
 		LG.setColor(0.45, 0.22, 0.02, 0.55)
 		LG.lprint(ch, (gx + 3), (ty0 + 3), 0, TS, TS)
@@ -6361,6 +6550,7 @@ func drawMobileIntroScreen(_x1 = null, _x2 = null, _x3 = null):
 			UI["chestAnim"] = null
 			HeroInv.openScreen("chest", Account)
 	LobbyUI.drawToast(PortraitW, PortraitH)
+	Tut_draw(PortraitW, PortraitH)
 	LobbyUI.drawSplash(PortraitW, PortraitH)
 	LG.pop()
 
@@ -6417,9 +6607,9 @@ func drawLandscapeMapEditorScreen(_x1 = null, _x2 = null, _x3 = null):
 		LG.rectangle("line", (World.get("redBasePos").get("x") - 32), (World.get("redBasePos").get("y") - 32), 64, 64, 8)
 		LG.setColor(1, 1, 1)
 		LG.printf("적군본성", (World.get("redBasePos").get("x") - 42), (World.get("redBasePos").get("y") - 8), 84, "center")
-	var __it200 = {1: World.get("blueMinePos"), 2: World.get("redMinePos")}
-	for mi in L.ipairs(__it200):
-		var gm = __it200[mi]
+	var __it208 = {1: World.get("blueMinePos"), 2: World.get("redMinePos")}
+	for mi in L.ipairs(__it208):
+		var gm = __it208[mi]
 		LG.setColor(0.98, 0.8, 0.18, 0.45)
 		LG.rectangle("fill", (gm.get("x") - 28), (gm.get("y") - 28), 56, 56, 8)
 		LG.setColor(1.0, 0.9, 0.35, 0.95)
@@ -6440,35 +6630,35 @@ func drawLandscapeMapEditorScreen(_x1 = null, _x2 = null, _x3 = null):
 		LG.rectangle("line", (World.get("redDefenseSpot").get("x") - 28), (World.get("redDefenseSpot").get("y") - 28), 56, 56, 8)
 		LG.setColor(1, 1, 1)
 		LG.printf("적군방어탑", (World.get("redDefenseSpot").get("x") - 44), (World.get("redDefenseSpot").get("y") - 8), 88, "center")
-	var __it201 = World.get("blueSlots")
-	for i in L.ipairs(__it201):
-		var sl = __it201[i]
+	var __it209 = World.get("blueSlots")
+	for i in L.ipairs(__it209):
+		var sl = __it209[i]
 		LG.setColor(0.25, 0.75, 1.0, 0.45)
 		LG.rectangle("fill", (sl.get("x") - 26), (sl.get("y") - 26), 52, 52, 7)
 		LG.setColor(0.7, 0.92, 1.0, 0.95)
 		LG.rectangle("line", (sl.get("x") - 26), (sl.get("y") - 26), 52, 52, 7)
 		LG.setColor(1, 1, 1)
 		LG.printf(("아군#" + L.tostring(i)), (sl.get("x") - 36), (sl.get("y") - 8), 72, "center")
-	var __it202 = World.get("redSlots")
-	for i_2 in L.ipairs(__it202):
-		var sl_2 = __it202[i_2]
+	var __it210 = World.get("redSlots")
+	for i_2 in L.ipairs(__it210):
+		var sl_2 = __it210[i_2]
 		LG.setColor(1.0, 0.4, 0.4, 0.45)
 		LG.rectangle("fill", (sl_2.get("x") - 26), (sl_2.get("y") - 26), 52, 52, 7)
 		LG.setColor(1.0, 0.75, 0.75, 0.95)
 		LG.rectangle("line", (sl_2.get("x") - 26), (sl_2.get("y") - 26), 52, 52, 7)
 		LG.setColor(1, 1, 1)
 		LG.printf(("적군#" + L.tostring(i_2)), (sl_2.get("x") - 36), (sl_2.get("y") - 8), 72, "center")
-	var __it203 = World.get("trees")
-	for _u in L.ipairs(__it203):
-		var tr = __it203[_u]
+	var __it211 = World.get("trees")
+	for _u in L.ipairs(__it211):
+		var tr = __it211[_u]
 		drawTree(tr.get("x"), tr.get("y"))
-	var __it204 = World.get("rocks")
-	for _u_2 in L.ipairs(__it204):
-		var rk = __it204[_u_2]
+	var __it212 = World.get("rocks")
+	for _u_2 in L.ipairs(__it212):
+		var rk = __it212[_u_2]
 		drawRock(rk)
-	var __it205 = World.get("bushes")
-	for _u_3 in L.ipairs(__it205):
-		var bs = __it205[_u_3]
+	var __it213 = World.get("bushes")
+	for _u_3 in L.ipairs(__it213):
+		var bs = __it213[_u_3]
 		drawBush(bs)
 	var __m = UI_getMousePos(false)
 	var mx = __m[0] if __m.size() > 0 else null
@@ -6504,9 +6694,9 @@ func drawLandscapeMapEditorScreen(_x1 = null, _x2 = null, _x3 = null):
 	UI_drawButton(actionBtns.get("clear").get("x"), actionBtns.get("clear").get("y"), actionBtns.get("clear").get("w"), actionBtns.get("clear").get("h"), "모두 제거", {1: 0.52, 2: 0.18, 3: 0.2}, {1: 1, 2: 1, 3: 1}, (UI_isHovered(actionBtns.get("clear").get("x"), actionBtns.get("clear").get("y"), actionBtns.get("clear").get("w"), actionBtns.get("clear").get("h"), false) if L.t(noSaveModal) else noSaveModal), false, 7)
 	UI_drawButton(actionBtns.get("save").get("x"), actionBtns.get("save").get("y"), actionBtns.get("save").get("w"), actionBtns.get("save").get("h"), "맵 저장", {1: 0.18, 2: 0.6, 3: 0.34}, {1: 1, 2: 1, 3: 1}, (UI_isHovered(actionBtns.get("save").get("x"), actionBtns.get("save").get("y"), actionBtns.get("save").get("w"), actionBtns.get("save").get("h"), false) if L.t(noSaveModal) else noSaveModal), false, 7)
 	UI_drawButton(actionBtns.get("exit").get("x"), actionBtns.get("exit").get("y"), actionBtns.get("exit").get("w"), actionBtns.get("exit").get("h"), "에디터 나가기", {1: 0.68, 2: 0.2, 3: 0.22}, {1: 1, 2: 1, 3: 1}, (UI_isHovered(actionBtns.get("exit").get("x"), actionBtns.get("exit").get("y"), actionBtns.get("exit").get("w"), actionBtns.get("exit").get("h"), false) if L.t(noSaveModal) else noSaveModal), false, 7)
-	var __it206 = DevEditor.get("tools")
-	for i_3 in L.ipairs(__it206):
-		var t = __it206[i_3]
+	var __it214 = DevEditor.get("tools")
+	for i_3 in L.ipairs(__it214):
+		var t = __it214[i_3]
 		var __m_3 = getDevToolButtonRect(i_3)
 		var bx = __m_3[0] if __m_3.size() > 0 else null
 		var by = __m_3[1] if __m_3.size() > 1 else null
@@ -6574,80 +6764,80 @@ func drawBattleScreen(_x1 = null, _x2 = null, _x3 = null):
 		shx = (((L.random() * 2) - 1) * World.get("shake"))
 		shy = ((((L.random() * 2) - 1) * World.get("shake")) * 0.7)
 	var vs = L.div(LandscapeW, World.get("mapW"))
-	var __a207 = vs
-	var __a208 = (LandscapeH - (World.get("mapH") * vs))
-	World["viewScale"] = __a207
-	World["viewOY"] = __a208
+	var __a215 = vs
+	var __a216 = (LandscapeH - (World.get("mapH") * vs))
+	World["viewScale"] = __a215
+	World["viewOY"] = __a216
 	LG.translate(shx, (World.get("viewOY") + shy))
 	LG.scale(vs, vs)
 	if (not L.t(drawGround())):
 		LG.setColor(0.28, 0.51, 0.24)
 		LG.rectangle("fill", 0, 0, World.get("mapW"), World.get("mapH"))
 	drawWeatherGround()
-	var __it209 = (World.get("ponds") if L.t(World.get("ponds")) else {})
-	for _u in L.ipairs(__it209):
-		var p = __it209[_u]
+	var __it217 = (World.get("ponds") if L.t(World.get("ponds")) else {})
+	for _u in L.ipairs(__it217):
+		var p = __it217[_u]
 		drawPond(p)
-	var __it210 = World.get("bushes")
-	for _u_2 in L.ipairs(__it210):
-		var b = __it210[_u_2]
+	var __it218 = World.get("bushes")
+	for _u_2 in L.ipairs(__it218):
+		var b = __it218[_u_2]
 		drawBush(b)
 	var list = {}
 	var push = func(y = null, fn = null, a = null, b_2 = null, _x1 = null, _x2 = null, _x3 = null):
 		list[(L.length(list) + 1)] = {"y": y, "fn": fn, "a": a, "b": b_2}
-	var __it211 = World.get("rocks")
-	for _u_3 in L.ipairs(__it211):
-		var r = __it211[_u_3]
+	var __it219 = World.get("rocks")
+	for _u_3 in L.ipairs(__it219):
+		var r = __it219[_u_3]
 		push.call((r.get("y") + 6), drawRock, r)
-	var __it212 = (World.get("decos") if L.t(World.get("decos")) else {})
-	for _u_4 in L.ipairs(__it212):
-		var d = __it212[_u_4]
+	var __it220 = (World.get("decos") if L.t(World.get("decos")) else {})
+	for _u_4 in L.ipairs(__it220):
+		var d = __it220[_u_4]
 		push.call(d.get("y"), drawDeco, d)
-	var __it213 = World.get("trees")
-	for _u_5 in L.ipairs(__it213):
-		var t = __it213[_u_5]
-		var __lf214 = func(tt = null, _x1 = null, _x2 = null, _x3 = null):
+	var __it221 = World.get("trees")
+	for _u_5 in L.ipairs(__it221):
+		var t = __it221[_u_5]
+		var __lf222 = func(tt = null, _x1 = null, _x2 = null, _x3 = null):
 			drawTree(tt.get("x"), tt.get("y"), tt.get("kind"))
-		push.call((t.get("y") + 16), __lf214, t)
-	var __it215 = (World.get("sheep") if L.t(World.get("sheep")) else {})
-	for _u_6 in L.ipairs(__it215):
-		var s = __it215[_u_6]
+		push.call((t.get("y") + 16), __lf222, t)
+	var __it223 = (World.get("sheep") if L.t(World.get("sheep")) else {})
+	for _u_6 in L.ipairs(__it223):
+		var s = __it223[_u_6]
 		push.call((s.get("y") + 4), drawSheep, s)
-	var __it216 = {1: World.get("blueMinePos"), 2: World.get("redMinePos")}
-	for _u_7 in L.ipairs(__it216):
-		var gm = __it216[_u_7]
+	var __it224 = {1: World.get("blueMinePos"), 2: World.get("redMinePos")}
+	for _u_7 in L.ipairs(__it224):
+		var gm = __it224[_u_7]
 		push.call((gm.get("y") + 20), drawMine, gm)
 	push.call((World.get("blueBasePos").get("y") + 40), drawBase, "blue")
 	push.call((World.get("redBasePos").get("y") + 40), drawBase, "red")
-	var __it217 = World.get("blueSlots")
-	for _u_8 in L.ipairs(__it217):
-		var slot = __it217[_u_8]
+	var __it225 = World.get("blueSlots")
+	for _u_8 in L.ipairs(__it225):
+		var slot = __it225[_u_8]
 		if L.t(slot.get("building")):
 			push.call((slot.get("y") + 30), drawBuilding, slot, "blue")
-	var __it218 = World.get("redSlots")
-	for _u_9 in L.ipairs(__it218):
-		var slot_2 = __it218[_u_9]
+	var __it226 = World.get("redSlots")
+	for _u_9 in L.ipairs(__it226):
+		var slot_2 = __it226[_u_9]
 		if L.t(slot_2.get("building")):
 			push.call((slot_2.get("y") + 30), drawBuilding, slot_2, "red")
-	var __it219 = World.get("workers")
-	for _u_10 in L.ipairs(__it219):
-		var w = __it219[_u_10]
+	var __it227 = World.get("workers")
+	for _u_10 in L.ipairs(__it227):
+		var w = __it227[_u_10]
 		push.call((w.get("y") + 12), drawWorker, w)
-	var __it220 = World.get("units")
-	for _u_11 in L.ipairs(__it220):
-		var u = __it220[_u_11]
+	var __it228 = World.get("units")
+	for _u_11 in L.ipairs(__it228):
+		var u = __it228[_u_11]
 		push.call(((u.get("y") + 14) + (40 if L.t(u.get("isAir")) else 0)), drawUnit, u)
-	var __lf221 = func(p_2 = null, q = null, _x1 = null, _x2 = null, _x3 = null):
+	var __lf229 = func(p_2 = null, q = null, _x1 = null, _x2 = null, _x3 = null):
 		return (p_2.get("y") < q.get("y"))
-	L.tsort(list, __lf221)
+	L.tsort(list, __lf229)
 	for _u_12 in L.ipairs(list):
 		var it = list[_u_12]
 		it.get("fn").call(it.get("a"), it.get("b"))
 	drawPetVis()
 	drawProjectilesAndFx()
-	var __it222 = World.get("areaEffects")
-	for _u_13 in L.ipairs(__it222):
-		var fx = __it222[_u_13]
+	var __it230 = World.get("areaEffects")
+	for _u_13 in L.ipairs(__it230):
+		var fx = __it230[_u_13]
 		var ratio = L.div(fx.get("timer"), fx.get("maxTimer"))
 		if L.t(fx.get("sprite")):
 			var n = L.length(fx.get("frames"))
@@ -6676,9 +6866,9 @@ func drawBattleScreen(_x1 = null, _x2 = null, _x3 = null):
 		LG.circle("line", fx.get("x"), fx.get("y"), (fx.get("radius") * (1.25 - (ratio * 0.4))))
 		LG.setLineWidth(1)
 	LG.setLineWidth(3)
-	var __it223 = World.get("attackLines")
-	for _u_16 in L.ipairs(__it223):
-		var line = __it223[_u_16]
+	var __it231 = World.get("attackLines")
+	for _u_16 in L.ipairs(__it231):
+		var line = __it231[_u_16]
 		LG.setColor(line.get("color").get(1), line.get("color").get(2), line.get("color").get(3), L.div(line.get("timer"), 0.14))
 		LG.line(line.get("x1"), line.get("y1"), line.get("x2"), line.get("y2"))
 	LG.setLineWidth(1)
@@ -6717,16 +6907,16 @@ func drawBattleScreen(_x1 = null, _x2 = null, _x3 = null):
 		LG.line((mx_2 - 12), my_2, (mx_2 + 12), my_2)
 		LG.line(mx_2, (my_2 - 12), mx_2, (my_2 + 12))
 	drawClouds()
-	var __it224 = World.get("popups")
-	for _u_17 in L.ipairs(__it224):
-		var p_2 = __it224[_u_17]
+	var __it232 = World.get("popups")
+	for _u_17 in L.ipairs(__it232):
+		var p_2 = __it232[_u_17]
 		LG.setColor(0, 0, 0, (0.5 * L.lmin(1, p_2.get("timer"))))
 		LG.printf(p_2.get("text"), (p_2.get("x") - 69), (p_2.get("y") + 1), 140, "center")
 		LG.setColor(p_2.get("color").get(1), p_2.get("color").get(2), p_2.get("color").get(3), L.lmin(1, p_2.get("timer")))
 		LG.printf(p_2.get("text"), (p_2.get("x") - 70), p_2.get("y"), 140, "center")
-	var __it225 = (World.get("dmgNums") if L.t(World.get("dmgNums")) else {})
-	for _u_18 in L.ipairs(__it225):
-		var d_2 = __it225[_u_18]
+	var __it233 = (World.get("dmgNums") if L.t(World.get("dmgNums")) else {})
+	for _u_18 in L.ipairs(__it233):
+		var d_2 = __it233[_u_18]
 		var a = (1 - L.lmax(0, L.div((d_2.get("t") - 0.45), 0.35)))
 		var pop = (1 + (L.lmax(0, (0.12 - d_2.get("t"))) * 4))
 		var sc = ((1.35 if L.t(d_2.get("big")) else 1.0) * pop)
@@ -6935,6 +7125,7 @@ func drawBattleScreen(_x1 = null, _x2 = null, _x3 = null):
 		drawCardModal("속성 기술 업그레이드 (중복불가 · 100G)", getElementDetailCards(blueState, (blueState.get("mageElement") if L.t(blueState.get("mageElement")) else "fire")))
 	if L.t(UI.get("surrenderConfirmOpen")):
 		drawSurrenderConfirmModal()
+	Tut_draw(LandscapeW, LandscapeH)
 	if (World.get("gamePhase") == "gameover"):
 		if (not L.t(LobbyUI.result)):
 			LobbyUI.openResult((World.get("pendingResult") if L.t(World.get("pendingResult")) else {"win": (World.get("winner") == "BLUE"), "gold": 0, "cards": {}, "vpDelta": 0, "rankDelta": 0}), (World.get("opponent").get("name") if L.t(World.get("opponent")) else ""))
@@ -6956,6 +7147,7 @@ func _ready() -> void:
 	if at == "" and FileAccess.file_exists("res://autotest_run.txt"):
 		at = FileAccess.get_file_as_string("res://autotest_run.txt").strip_edges()
 	if at != "":
+		if OS.get_environment("RB_TUTORIAL") == "": Account["tutDone"] = true   # 자동 테스트는 튜토리얼 끔 (RB_TUTORIAL=1이면 켬)
 		var drv = load(at).new()
 		drv.app = self
 		add_child(drv)

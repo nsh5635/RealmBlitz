@@ -13,6 +13,7 @@ func _ready() -> void:
 	if at == "" and FileAccess.file_exists("res://autotest_run.txt"):
 		at = FileAccess.get_file_as_string("res://autotest_run.txt").strip_edges()
 	if at != "":
+		if OS.get_environment("RB_TUTORIAL") == "": Account["tutDone"] = true   # 자동 테스트는 튜토리얼 끔 (RB_TUTORIAL=1이면 켬)
 		var drv = load(at).new()
 		drv.app = self
 		add_child(drv)

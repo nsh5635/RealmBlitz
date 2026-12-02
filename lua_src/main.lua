@@ -17,6 +17,7 @@ local buildNavGrid  -- 아래에서 정의 (resetGame에서 사용하므로 미�
 local spawnSpriteFx -- 아래에서 정의 (건설 카드 적용 시 사용)
 local assignLane, laneMove   -- v0.20 유닛 AI (아래에서 정의)
 local drawPetBadge           -- v0.20 펫 레벨 배지
+local deckSlotPos            -- v0.20.2 스킬 칸 위치 (튜토리얼에서도 사용)
 local petVisStart            -- v0.20 전투 시작 시 펫 등장
 local heroBtnPos             -- v0.20 영웅 등장 버튼 위치 (아래에서 정의)
 local AI_RALLY_DX = 330          -- 본성에서 집결 지점까지 거리
@@ -27,7 +28,7 @@ local AI_FLANKER = { Horseman = true, Berserker = true, Griffin = true, SkyKnigh
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.20.2"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.20.3"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -3261,7 +3262,7 @@ local function handleTitleClick(x, y, button)
         return
     end
     if button ~= 1 then return end
-    if LobbyUI.splashActive() then LobbyUI.skipSplash(); return end
+    if LobbyUI.splashActive() then LobbyUI.trySkipSplash(); return end
     if UI.chestAnim then return end
 
     if UI.settingsModalOpen then
@@ -3370,6 +3371,15 @@ end
 
 function love.mousepressed(x, y, button)
     if button ~= 1 and button ~= 2 then return end
+    -- v0.20.2 튜토리얼
+    if not DevEditor.active then
+        if World.gamePhase == "title" then
+            if Tut.mousepressed(x / (love.graphics.getWidth() / PortraitW), y / (love.graphics.getHeight() / PortraitH), PortraitW) then return end
+        else
+            local tvx, tvy = Screen.toVirtual(x, y)
+            if Tut.mousepressed(tvx, tvy, LandscapeW) then return end
+        end
+    end
 
     if World.gamePhase == "title" and not DevEditor.active then
         local sx = love.graphics.getWidth() / PortraitW
@@ -4186,8 +4196,159 @@ local function cleanupDestroyedBuildings(slots, team)
     end
 end
 
+
+-- ───────── v0.20.2 튜토리얼 (처음 하는 사람용, Account.tutDone 이면 안 나옴) ─────────
+-- kind: "tap" = 화면을 누르면 다음 (전투는 잠깐 멈춤) · "act" = 표시한 곳을 직접 눌러야 다음
+local Tut = {}
+local function tutSkillRect()
+    local x1, y1 = deckSlotPos(1)
+    local x3, y3 = deckSlotPos(3)
+    return { x = x1 - 66, y = y3 - 96, w = (x3 - x1) + 132, h = 170 }
+end
+Tut.STEPS = {
+    { scene = "lobby", kind = "act", text = "환영해요, 영주님!\n[전투]를 눌러 첫 전투를 시작해 볼까요?",
+      rect = function() return UI.deployBtn end,
+      done = function() return UI.matching ~= nil or World.gamePhase ~= "title" end },
+    { scene = "battle", kind = "tap", text = "일꾼이 금광에서 골드를 캐 와요.\n골드로 건물을 짓고 군대를 키워요.",
+      rect = function() local m = World.blueMinePos; local v = World.viewScale or (1280 / 1400); return { x = m.x * v - 70, y = m.y * v + (World.viewOY or 0) - 70, w = 140, h = 120 } end },
+    { scene = "battle", kind = "act", text = "[건설]을 눌러 보세요!",
+      rect = function() return UI.drawBtn end,
+      done = function() return UI.choiceModalOpen end },
+    { scene = "battle", kind = "act", text = "카드 1장을 고르세요.\n먼저 [병영]이 있어야 병사가 나와요.", rect = nil, top = true,
+      done = function() return (not UI.choiceModalOpen) and countBuildings("blue") >= 1 end },
+    { scene = "battle", kind = "tap", text = "건물이 병사를 만들어 자동으로 싸워요.\n건물 5칸을 모두 지으면 [영웅 등장] 버튼이 생겨요!" },
+    { scene = "battle", kind = "tap", text = "아래 스킬 버튼으로 광역 마법 · 영웅의 돌격 · 메테오를 써요.\n누른 뒤 전장을 누르면 그 자리에 떨어져요.",
+      rect = tutSkillRect },
+    { scene = "battle", kind = "tap", text = "적의 성을 무너뜨리면 승리!\n행운을 빌어요, 영주님!" },
+    { scene = "lobby", kind = "tap", text = "[영웅]에서 부적을 장착 · 강화 · 합성하고\n[군대]에서 유닛을 키울 수 있어요.\n이제 마음껏 즐겨 보세요!",
+      rect = function() return { x = 150, y = LobbyUI.NAV_Y - 60, w = 280, h = 170 } end }
+}
+function Tut.cur()
+    if Account.tutDone then return nil end
+    local i = Account.tutStep or 1
+    local st = Tut.STEPS[i]
+    if not st then Account.tutDone = true; return nil end
+    local inBattle = (World.gamePhase == "prep" or World.gamePhase == "battle")
+    if st.scene == "battle" and not inBattle then return nil end
+    if st.scene == "lobby" and (World.gamePhase ~= "title" or UI.matching or LobbyUI.splashActive() or MetaSys.isOpen() or HeroInv.isOpen() or ArmyUI.isOpen()) then return nil end
+    return st, i
+end
+function Tut.next()
+    Account.tutStep = (Account.tutStep or 1) + 1
+    Tut.shownT = love.timer.getTime()
+    if Account.tutStep > #Tut.STEPS then Account.tutDone = true end
+    SaveSystem.save(Account)
+end
+function Tut.skip()
+    Account.tutDone = true
+    SaveSystem.save(Account)
+end
+function Tut.update()
+    if Account.tutDone then return end
+    local st = Tut.STEPS[Account.tutStep or 1]
+    if st and st.kind == "act" and st.done and st.done() then Tut.next() end
+end
+-- 전투를 잠깐 멈출지 (설명을 읽는 동안)
+function Tut.freeze()
+    local st = Tut.cur()
+    return st ~= nil and st.kind == "tap" and st.scene == "battle"
+end
+local TUT_SKIP = { w = 150, h = 48 }
+local function tutSkipRect(W)
+    return W - TUT_SKIP.w - 16, 92
+end
+-- 눌림 처리 (가상 좌표). true면 이 눌림은 튜토리얼이 씀
+function Tut.mousepressed(vx, vy, W)
+    local st = Tut.cur()
+    if not st then return false end
+    local sx, sy = tutSkipRect(W)
+    if vx >= sx and vx <= sx + TUT_SKIP.w and vy >= sy and vy <= sy + TUT_SKIP.h then
+        Tut.skip(); SFX.play("click"); return true
+    end
+    if st.kind == "tap" then
+        if love.timer.getTime() - (Tut.shownT or 0) > 0.4 then Tut.next(); SFX.play("click") end
+        return true
+    end
+    return false
+end
+function Tut.draw(W, H)
+    local st = Tut.cur()
+    if not st then return end
+    if not Tut.shownT then Tut.shownT = love.timer.getTime() end
+    local t = love.timer.getTime()
+    local r = st.rect and st.rect() or nil
+    -- 어둡게 + 강조 구멍
+    if st.kind == "tap" or r then
+        love.graphics.setColor(0, 0, 0, (st.kind == "tap") and 0.55 or 0.35)
+        if r then
+            local pad = 10
+            local x1, y1, x2, y2 = r.x - pad, r.y - pad, r.x + r.w + pad, r.y + r.h + pad
+            love.graphics.rectangle("fill", 0, 0, W, math.max(0, y1))
+            love.graphics.rectangle("fill", 0, y2, W, H - y2)
+            love.graphics.rectangle("fill", 0, y1, math.max(0, x1), y2 - y1)
+            love.graphics.rectangle("fill", x2, y1, W - x2, y2 - y1)
+            local pulse = 0.5 + 0.5 * math.sin(t * 5)
+            love.graphics.setColor(1, 0.85, 0.3, 0.6 + 0.4 * pulse)
+            love.graphics.setLineWidth(4); love.graphics.rectangle("line", x1, y1, x2 - x1, y2 - y1, 14); love.graphics.setLineWidth(1)
+            -- 손가락 화살표
+            if st.kind == "act" then
+                local ax, ay = (x1 + x2) / 2, y1 - 18 - pulse * 10
+                love.graphics.setColor(1, 0.9, 0.4)
+                love.graphics.polygon("fill", ax - 16, ay - 24, ax + 16, ay - 24, ax, ay)
+            end
+        else
+            love.graphics.rectangle("fill", 0, 0, W, H)
+        end
+    end
+    -- 말풍선 (강조 영역과 겹치지 않게 위/아래)
+    local bw = math.min(W - 40, 620)
+    local font = love.graphics.getFont()
+    local _, lines = font:getWrap(st.text, (bw - 150) / 1.05)
+    local bh = math.max(110, #lines * font:getHeight() * 1.05 + 56)
+    local bx = (W - bw) / 2
+    local by = H * 0.30
+    if st.top then by = 96 end
+    if r and not st.top then
+        if r.y + r.h / 2 > H / 2 then by = math.max(90, r.y - bh - 60) else by = math.min(H - bh - 20, r.y + r.h + 40) end
+    end
+    UI.drawPanel(bx, by, bw, bh, 16, { 0.10, 0.08, 0.06, 0.96 }, { 1.0, 0.82, 0.32, 1 }, 2.5)
+    LobbyUI.drawAvatar(Account.skinId, teamColor("blue"), bx + 16, by + bh / 2 - 46, 92, { 1, 0.85, 0.3 }, 1.0)
+    love.graphics.setColor(1, 0.95, 0.85)
+    love.graphics.printf(st.text, bx + 124, by + 18, (bw - 150) / 1.05, "left", 0, 1.05, 1.05)
+    if st.kind == "tap" then
+        love.graphics.setColor(1, 0.85, 0.4, 0.6 + 0.4 * math.sin(t * 4))
+        love.graphics.printf("화면을 눌러 계속 ▶", bx, by + bh - 28, (bw - 20) / 0.8, "right", 0, 0.8, 0.8)
+    end
+    -- 단계 · 건너뛰기
+    local sx, sy = tutSkipRect(W)
+    UI.drawButton(sx, sy, TUT_SKIP.w, TUT_SKIP.h, "건너뛰기", { 0.25, 0.22, 0.30 }, { 1, 1, 1 }, false, false, 10, 0.9)
+    local _, idx = Tut.cur()
+    love.graphics.setColor(1, 1, 1, 0.8)
+    love.graphics.printf("튜토리얼 " .. idx .. " / " .. #Tut.STEPS, sx - 200, sy + 14, 190, "right")
+end
+
+-- v0.20.2 테스트 기간: 골드 · 보석 무제한 (출시 전 false로)
+local TEST_UNLIMITED = true
+local TEST_UNLIMITED_AMOUNT = 9999999
+local function testUnlimitedTick()
+    if not TEST_UNLIMITED then return end
+    if (Account.gold or 0) < TEST_UNLIMITED_AMOUNT then Account.gold = TEST_UNLIMITED_AMOUNT end
+    if (Account.gems or 0) < TEST_UNLIMITED_AMOUNT then Account.gems = TEST_UNLIMITED_AMOUNT end
+    -- 합성 확인용 부적 (한 번만): 같은 종류 · 같은 등급 3개씩
+    if not Account.testTalismansV202 and Account.inventory then
+        Account.testTalismansV202 = true
+        for _, k in ipairs({ "t_atk", "t_hp", "t_crit", "t_gold" }) do
+            for _ = 1, 3 do table.insert(Account.inventory, HeroInv.createItem(k, "common", 1)) end
+        end
+        for _ = 1, 3 do table.insert(Account.inventory, HeroInv.createItem("t_tower", "rare", 4)) end
+        for _ = 1, 3 do table.insert(Account.inventory, HeroInv.createItem("t_all", "unique", 5)) end
+    end
+end
+
 function love.update(rawDt)
     rawDt = math.min(rawDt, 0.1) -- 프레임 급락(창 이동·백그라운드 복귀) 시 순간이동 방지
+    testUnlimitedTick()
+    Tut.update()
     HeroInv.update(rawDt)
     MetaSys.update(rawDt)
     SaveSystem.update(Account, rawDt)
@@ -4239,6 +4400,7 @@ function love.update(rawDt)
     if UI.matching then updateMatching(rawDt) end
     if World.gamePhase == "title" or World.gamePhase == "gameover" then return end
     if World.paused and (World.gamePhase == "prep" or World.gamePhase == "battle") then return end
+    if Tut.freeze() then return end   -- v0.20.2 튜토리얼 설명을 읽는 동안 전투 멈춤
 
     if World.gamePhase == "dying" then
         World.heroDeathAnim.timer = World.heroDeathAnim.timer + rawDt
@@ -6027,7 +6189,7 @@ local EMOTE_REPLY = { "어림없지!", "하하하", "덤벼라!", "GG", "좋은 
 
 -- v0.13 덱 스킬 육각형 버튼 (오른쪽 아래)
 local DECK_R = 60   -- v0.15: 스킬 버튼 크게 (46 → 60)
-local function deckSlotPos(i)
+deckSlotPos = function(i)
     return World.winW / 2 - 126 + (i - 1) * 126, World.winH - 92   -- v0.20.2: 스킬 칸을 가운데로
 end
 heroBtnPos = function()
@@ -6917,6 +7079,7 @@ local function drawMobileIntroScreen()
         end
     end
     LobbyUI.drawToast(PortraitW, PortraitH)
+    Tut.draw(PortraitW, PortraitH)   -- v0.20.2 튜토리얼
     LobbyUI.drawSplash(PortraitW, PortraitH)
 
     love.graphics.pop()
@@ -7456,6 +7619,7 @@ drawBattleScreen = function()
         drawCardModal("속성 기술 업그레이드 (중복불가 · 100G)", getElementDetailCards(blueState, blueState.mageElement or "fire"))
     end
     if UI.surrenderConfirmOpen then drawSurrenderConfirmModal() end
+    Tut.draw(LandscapeW, LandscapeH)   -- v0.20.2 튜토리얼
 
     if World.gamePhase == "gameover" then
         if not LobbyUI.result then

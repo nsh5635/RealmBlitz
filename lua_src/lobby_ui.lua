@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.20.2"
+LobbyUI.version = "v0.20.3"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,9 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.20.3",
+    "· 시작 로딩 영상 (8초) · 처음 하는 분을 위한 튜토리얼",
+    "",
     "v0.20.2",
     "· 부적 합성 (같은 부적 3개 → 한 등급 위) · +5부터 강화 실패",
     "· 마법·스킬 속성 효과 (불 · 얼음 · 바람 · 번개)",
@@ -152,17 +155,65 @@ function LobbyUI.load()
 end
 
 -- v0.14: 게임 시작 시 로고 스플래시 (약 2.4초, 누르면 바로 닫힘)
-LobbyUI.splashT = 2.4
+-- v0.20.2 시작 로딩 화면: Higgsfield 8초 영상 (video/loading.ogv) + 아래 로딩 바 · 영상이 없으면 예전 로고 화면 2.4초
+LobbyUI.SPLASH_VIDEO_LEN = 8.0
+LobbyUI.splashT = LobbyUI.SPLASH_VIDEO_LEN
 LobbyUI.splashEnd = nil
+LobbyUI.splashLen = nil
+LobbyUI.loadVideo = nil
 function LobbyUI.splashActive() return LobbyUI.splashT > 0 end
-function LobbyUI.skipSplash() LobbyUI.splashT = 0 end
+function LobbyUI.skipSplash()
+    LobbyUI.splashT = 0
+    if LobbyUI.loadVideo then LobbyUI.loadVideo:pause() end
+end
+-- 눌러서 건너뛰기 (처음 2초는 무시)
+function LobbyUI.trySkipSplash()
+    if LobbyUI.splashLen and LobbyUI.splashT < LobbyUI.splashLen - 2.0 then LobbyUI.skipSplash() end
+end
 function LobbyUI.drawSplash(W, H)
     if LobbyUI.splashT <= 0 then return end
     local now = love.timer.getTime()
-    if not LobbyUI.splashEnd then LobbyUI.splashEnd = now + 2.4 end
+    if LobbyUI.loadVideo == nil then
+        LobbyUI.loadVideo = false
+        if love.filesystem.getInfo("video/loading.ogv") then
+            LobbyUI.loadVideo = love.graphics.newVideo("video/loading.ogv") or false
+        end
+    end
+    if not LobbyUI.splashEnd then
+        LobbyUI.splashLen = LobbyUI.loadVideo and LobbyUI.SPLASH_VIDEO_LEN or 2.4
+        LobbyUI.splashEnd = now + LobbyUI.splashLen
+        if LobbyUI.loadVideo then LobbyUI.loadVideo:play() end
+    end
     LobbyUI.splashT = LobbyUI.splashEnd - now
-    if LobbyUI.splashT <= 0 then return end
+    if LobbyUI.splashT <= 0 then
+        if LobbyUI.loadVideo then LobbyUI.loadVideo:pause() end
+        return
+    end
     local a = math.min(1, LobbyUI.splashT / 0.5)
+    local vid = LobbyUI.loadVideo
+    if vid then
+        vid:play()   -- 첫 프레임에는 아직 재생 준비가 안 될 수 있어 매 프레임 확인
+        love.graphics.setColor(0, 0, 0, a)
+        love.graphics.rectangle("fill", 0, 0, W, H)
+        love.graphics.setColor(1, 1, 1, a)
+        local vw, vh = vid:getWidth(), vid:getHeight()
+        local sc = math.max(W / vw, H / vh)
+        love.graphics.draw(vid, (W - vw * sc) / 2, (H - vh * sc) / 2, 0, sc, sc)
+        -- 영상 아래쪽 로딩 바 틀 안을 채움
+        local p = math.min(1, 1 - LobbyUI.splashT / LobbyUI.splashLen)
+        local bx, by, bw, bh = W * 0.176, H * 0.9095, W * 0.648, H * 0.0205
+        love.graphics.setColor(0.08, 0.12, 0.20, a)   -- 영상 속 바 안쪽을 덮는 빈 칸
+        love.graphics.rectangle("fill", bx - 2, by - 1, bw + 4, bh + 2, bh / 2)
+        love.graphics.setColor(0.35, 0.85, 1.0, 0.95 * a)
+        love.graphics.rectangle("fill", bx, by, bw * p, bh, bh / 2)
+        love.graphics.setColor(1, 1, 1, 0.45 * a)
+        love.graphics.rectangle("fill", bx, by, bw * p, bh * 0.35, bh / 2)
+        love.graphics.setColor(0, 0, 0, 0.55 * a)
+        love.graphics.printf("로딩 중... " .. math.floor(p * 100) .. "%", 2, H * 0.944 + 2, W / 1.1, "center", 0, 1.1, 1.1)
+        love.graphics.setColor(1, 0.95, 0.75, a)
+        love.graphics.printf("로딩 중... " .. math.floor(p * 100) .. "%", 0, H * 0.944, W / 1.1, "center", 0, 1.1, 1.1)
+        return
+    end
     love.graphics.setColor(0.05, 0.07, 0.13, 0.92 * a)
     love.graphics.rectangle("fill", 0, 0, W, H)
     local im = LobbyUI.logoImg

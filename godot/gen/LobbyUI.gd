@@ -31,8 +31,11 @@ var FACE_IDS
 var TRIBE
 var CODES
 var NEWS
+var SPLASH_VIDEO_LEN
 var splashT
 var splashEnd
+var splashLen
+var loadVideo
 var gaugeRect
 var CHEST_WINS
 var NAV
@@ -64,7 +67,7 @@ func _lua_init() -> void:
 	toastT = 0
 	promptFor = ""
 	gaugeFx = 0
-	version = "v0.20.2"
+	version = "v0.20.3"
 	colorDirty = false
 	resetDirty = false
 	chestImg = null
@@ -84,9 +87,12 @@ func _lua_init() -> void:
 		L.tinsert(FACE_IDS, ("av" + L.tostring(i_2)))
 	TRIBE = {1: {"id": "Blue", "rgb": {1: 0.25, 2: 0.55, 3: 0.95}}, 2: {"id": "Red", "rgb": {1: 0.9, 2: 0.28, 3: 0.28}}, 3: {"id": "Yellow", "rgb": {1: 0.98, 2: 0.8, 3: 0.22}}, 4: {"id": "Purple", "rgb": {1: 0.66, 2: 0.38, 3: 0.92}}, 5: {"id": "Black", "rgb": {1: 0.3, 2: 0.32, 3: 0.38}}}
 	CODES = {"REALM2026": {"gold": 500, "gems": 10, "label": "500 골드 · 보석 10개"}, "BLITZ": {"gold": 300, "gems": 0, "label": "300 골드"}}
-	NEWS = {1: "v0.20.2", 2: "· 부적 합성 (같은 부적 3개 → 한 등급 위) · +5부터 강화 실패", 3: "· 마법·스킬 속성 효과 (불 · 얼음 · 바람 · 번개)", 4: "· 생산 속도 카드 +30% / +60% · 새 전투 버튼 · 건물 배치", 5: "", 6: "v0.20.1", 7: "· 적군이 더 강해졌어요 (체력 · 공격 · 골드 · 본성)", 8: "", 9: "v0.20.0", 10: "· 펫이 전장에 함께 (역할별 동행 · 10단계 빛기둥 출격)", 11: "· 건물을 모두 지으면 [영웅 등장] 버튼 · 더 똑똑한 유닛", 12: "· 부적 30종 · 5등급 · 유닛 스킬 10개 (최대 Lv20)", 13: "· 새 효과음 · 승리/패배 음악", 14: "", 15: "v0.19.0", 16: "· 새 맵 10개: 산 · 바다 · 묘지 · 유적 · 설산 · 유황 · 신전", 17: "· 어려운 맵 3개 (협곡 · 유황 지옥 · 망자의 신전)", 18: "", 19: "v0.18.0", 20: "· 펫 5종 (10단계에 전투 참여) · 영웅 화면 새 능력치판", 21: "· 장비 → 부적 3칸 · 캐슬 화살 공격 · 유닛별 스킬 카드", 22: "· 유닛 해금 레벨 · 병영이 있어야 다른 건물 생산", 23: "", 24: "v0.17.0", 25: "· 새 글꼴 (메이플스토리) · 선명한 글씨", 26: "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시", 27: "· 상점 · 영웅 · 퀘스트 · 랭킹 화면 새 디자인", 28: "· 생산 표시 건물 안으로 · 유닛·건물 크기 조정", 29: "", 30: "v0.15.0", 31: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 32: "· 배경음악 (로비 · 매칭 · 전투)", 33: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 34: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 35: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 36: "", 37: "v0.13.0", 38: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 39: "· 승리 포인트 보상 게이지 · 새 결과 화면", 40: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 41: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 42: "", 43: "v0.12.0", 44: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
-	splashT = 2.4
+	NEWS = {1: "v0.20.3", 2: "· 시작 로딩 영상 (8초) · 처음 하는 분을 위한 튜토리얼", 3: "", 4: "v0.20.2", 5: "· 부적 합성 (같은 부적 3개 → 한 등급 위) · +5부터 강화 실패", 6: "· 마법·스킬 속성 효과 (불 · 얼음 · 바람 · 번개)", 7: "· 생산 속도 카드 +30% / +60% · 새 전투 버튼 · 건물 배치", 8: "", 9: "v0.20.1", 10: "· 적군이 더 강해졌어요 (체력 · 공격 · 골드 · 본성)", 11: "", 12: "v0.20.0", 13: "· 펫이 전장에 함께 (역할별 동행 · 10단계 빛기둥 출격)", 14: "· 건물을 모두 지으면 [영웅 등장] 버튼 · 더 똑똑한 유닛", 15: "· 부적 30종 · 5등급 · 유닛 스킬 10개 (최대 Lv20)", 16: "· 새 효과음 · 승리/패배 음악", 17: "", 18: "v0.19.0", 19: "· 새 맵 10개: 산 · 바다 · 묘지 · 유적 · 설산 · 유황 · 신전", 20: "· 어려운 맵 3개 (협곡 · 유황 지옥 · 망자의 신전)", 21: "", 22: "v0.18.0", 23: "· 펫 5종 (10단계에 전투 참여) · 영웅 화면 새 능력치판", 24: "· 장비 → 부적 3칸 · 캐슬 화살 공격 · 유닛별 스킬 카드", 25: "· 유닛 해금 레벨 · 병영이 있어야 다른 건물 생산", 26: "", 27: "v0.17.0", 28: "· 새 글꼴 (메이플스토리) · 선명한 글씨", 29: "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시", 30: "· 상점 · 영웅 · 퀘스트 · 랭킹 화면 새 디자인", 31: "· 생산 표시 건물 안으로 · 유닛·건물 크기 조정", 32: "", 33: "v0.15.0", 34: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 35: "· 배경음악 (로비 · 매칭 · 전투)", 36: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 37: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 38: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 39: "", 40: "v0.13.0", 41: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 42: "· 승리 포인트 보상 게이지 · 새 결과 화면", 43: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 44: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 45: "", 46: "v0.12.0", 47: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
+	SPLASH_VIDEO_LEN = 8.0
+	splashT = SPLASH_VIDEO_LEN
 	splashEnd = null
+	splashLen = null
+	loadVideo = null
 	gaugeRect = {"x": 30, "y": 896, "w": 660, "h": 128}
 	CHEST_WINS = 3
 	NAV = {1: {"id": "shop", "label": "상점"}, 2: {"id": "army", "label": "군대"}, 3: {"id": "hero", "label": "영웅"}, 4: {"id": "quest", "label": "퀘스트"}, 5: {"id": "ranking", "label": "랭킹"}}
@@ -136,26 +142,67 @@ func splashActive(_x1 = null, _x2 = null, _x3 = null):
 
 func skipSplash(_x1 = null, _x2 = null, _x3 = null):
 	splashT = 0
+	if L.t(loadVideo):
+		loadVideo.pause()
+
+func trySkipSplash(_x1 = null, _x2 = null, _x3 = null):
+	if (L.t(splashLen) and (splashT < (splashLen - 2.0))):
+		skipSplash()
 
 func drawSplash(W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
 	if (splashT <= 0):
 		return
 	var now = LOV.timer_getTime()
+	if (loadVideo == null):
+		loadVideo = false
+		if L.t(LOV.filesystem_getInfo("video/loading.ogv")):
+			loadVideo = (LG.newVideo("video/loading.ogv") if L.t(LG.newVideo("video/loading.ogv")) else false)
 	if (not L.t(splashEnd)):
-		splashEnd = (now + 2.4)
+		splashLen = (SPLASH_VIDEO_LEN if L.t(loadVideo) else 2.4)
+		splashEnd = (now + splashLen)
+		if L.t(loadVideo):
+			loadVideo.play()
 	splashT = (splashEnd - now)
 	if (splashT <= 0):
+		if L.t(loadVideo):
+			loadVideo.pause()
 		return
 	var a = L.lmin(1, L.div(splashT, 0.5))
+	var vid = loadVideo
+	if L.t(vid):
+		vid.play()
+		LG.setColor(0, 0, 0, a)
+		LG.rectangle("fill", 0, 0, W, H)
+		LG.setColor(1, 1, 1, a)
+		var vw = vid.getWidth()
+		var vh = vid.getHeight()
+		var sc = L.lmax(L.div(W, vw), L.div(H, vh))
+		LG.draw(vid, L.div((W - (vw * sc)), 2), L.div((H - (vh * sc)), 2), 0, sc, sc)
+		var p = L.lmin(1, (1 - L.div(splashT, splashLen)))
+		var bx = (W * 0.176)
+		var by = (H * 0.9095)
+		var bw = (W * 0.648)
+		var bh = (H * 0.0205)
+		LG.setColor(0.08, 0.12, 0.2, a)
+		LG.rectangle("fill", (bx - 2), (by - 1), (bw + 4), (bh + 2), L.div(bh, 2))
+		LG.setColor(0.35, 0.85, 1.0, (0.95 * a))
+		LG.rectangle("fill", bx, by, (bw * p), bh, L.div(bh, 2))
+		LG.setColor(1, 1, 1, (0.45 * a))
+		LG.rectangle("fill", bx, by, (bw * p), (bh * 0.35), L.div(bh, 2))
+		LG.setColor(0, 0, 0, (0.55 * a))
+		LG.printf(("로딩 중... " + L.tostring(L.floor_((p * 100))) + "%"), 2, ((H * 0.944) + 2), L.div(W, 1.1), "center", 0, 1.1, 1.1)
+		LG.setColor(1, 0.95, 0.75, a)
+		LG.printf(("로딩 중... " + L.tostring(L.floor_((p * 100))) + "%"), 0, (H * 0.944), L.div(W, 1.1), "center", 0, 1.1, 1.1)
+		return
 	LG.setColor(0.05, 0.07, 0.13, (0.92 * a))
 	LG.rectangle("fill", 0, 0, W, H)
 	var im = logoImg
 	if L.t(im):
 		var w = (W * 0.86)
-		var sc = L.div(w, im.getWidth())
+		var sc_2 = L.div(w, im.getWidth())
 		var bob = (sin((LOV.timer_getTime() * 2.2)) * 6)
 		LG.setColor(1, 1, 1, a)
-		LG.draw(im, L.div((W - w), 2), (((H * 0.36) - L.div((im.getHeight() * sc), 2)) + bob), 0, sc, sc)
+		LG.draw(im, L.div((W - w), 2), (((H * 0.36) - L.div((im.getHeight() * sc_2), 2)) + bob), 0, sc_2, sc_2)
 	else:
 		LG.setColor(1, 0.86, 0.3, a)
 		LG.printf("REALM BLITZ", 0, (H * 0.34), L.div(W, 3), "center", 0, 3, 3)
