@@ -30,7 +30,11 @@ MetaSys.PET_DEFS = {
     { id = "fox",    name = "불꽃 여우",   nick = "루나",   role = "마법 지원", color = { 1.00, 0.50, 0.25 }, unit = "PetFox",
       lv10 = "여우불 범위 공격 · 불태우기" },
     { id = "turtle", name = "수호 거북",   nick = "단단이", role = "방어 지원", color = { 0.40, 0.85, 0.60 }, unit = "PetTurtle",
-      lv10 = "성 앞에서 버티며 주변 아군 방어 +3" }
+      lv10 = "성 앞에서 버티며 주변 아군 방어 +3" },
+    -- v0.21 한 펫 안에 강아지 2마리 (나홍준 · 나승준)
+    { id = "puppy",  name = "나홍준·나승준", cardName = "홍준·승준", nick = "강아지 형제", role = "영웅의 삶의 이유", color = { 1.00, 0.80, 0.55 }, unit = "PetPuppy",
+      desc = "게임 개발자의 아들들로, 영웅에게 삶의 이유가 된다.",
+      lv10 = "영웅과 같은 공격력으로 함께 싸워요" }
 }
 
 MetaSys.PET_BY_ID = {}
@@ -250,7 +254,7 @@ end
 
 function MetaSys.getPetBonuses(Account)
     local b = { mineGold = 0, aoePower = 0, armyAtkPct = 0, armyHpPct = 0, armyDef = 0, heroSpeed = 0, cdReduce = 0,
-                meleeHpPct = 0, meleeAtkPct = 0, archerRangePct = 0, rangedAtkPct = 0, mageAtkPct = 0, bldHpPct = 0, bldAtkPct = 0, workerSpeedPct = 0 }
+                meleeHpPct = 0, meleeAtkPct = 0, archerRangePct = 0, rangedAtkPct = 0, mageAtkPct = 0, bldHpPct = 0, bldAtkPct = 0, workerSpeedPct = 0, goldPct = 0, defPct = 0 }
     if not MetaSys.petsUnlocked(Account) then return b end
     local pd, prog = MetaSys.getActivePetInfo(Account)
     if not pd or not prog then return b end
@@ -270,6 +274,10 @@ function MetaSys.getPetBonuses(Account)
     elseif pd.id == "turtle" then
         b.bldHpPct = 3 + 2 * lv
         b.bldAtkPct = 3 + 2 * lv
+    elseif pd.id == "puppy" then   -- v0.21 공격 · 골드 · 방어 10%부터 (단계마다 +2%)
+        b.armyAtkPct = 10 + 2 * (lv - 1)
+        b.goldPct = 10 + 2 * (lv - 1)
+        b.defPct = 10 + 2 * (lv - 1)
     end
     -- v0.20 부적 '동물 친구 방울': 펫 보너스 % 강화 (getHeroBonuses가 Account.petBoostCache에 기록)
     local boost = Account.petBoostCache or 0
@@ -285,7 +293,8 @@ function MetaSys.petEffectNext(petId, lv)
     elseif petId == "boar" then return { "+" .. (3 + 2 * lv) .. "%", "+" .. (2 + 2 * lv) .. "%" }
     elseif petId == "owl" then return { "+" .. (2 + lv) .. "%", "+" .. (2 + 2 * lv) .. "%" }
     elseif petId == "fox" then return { "+" .. (3 + 2 * lv) .. "%", "+" .. (2 + 3 * lv) }
-    elseif petId == "turtle" then return { "+" .. (3 + 2 * lv) .. "%", "+" .. (3 + 2 * lv) .. "%" } end
+    elseif petId == "turtle" then return { "+" .. (3 + 2 * lv) .. "%", "+" .. (3 + 2 * lv) .. "%" }
+    elseif petId == "puppy" then return { "+" .. (10 + 2 * (lv - 1)) .. "%", "+" .. (10 + 2 * (lv - 1)) .. "%" } end
     return { "", "" }
 end
 
@@ -301,6 +310,9 @@ function MetaSys.petEffectLines(petId, lv)
         return { "마법사 공격 +" .. (3 + 2 * lv) .. "%", "영웅 광역 마법 피해 +" .. (2 + 3 * lv) }
     elseif petId == "turtle" then
         return { "캐슬·방어 타워 체력 +" .. (3 + 2 * lv) .. "%", "캐슬·방어 타워 공격 +" .. (3 + 2 * lv) .. "%" }
+    elseif petId == "puppy" then
+        local v = 10 + 2 * (lv - 1)
+        return { "아군 공격 · 골드 획득 +" .. v .. "%", "아군 방어 +" .. v .. "%" }
     end
     return { "", "" }
 end

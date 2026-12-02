@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.20.3"
+LobbyUI.version = "v0.21.0"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,11 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.21.0",
+    "· 새 펫: 강아지 형제 나홍준·나승준",
+    "· 튜토리얼: 쉬운 첫 판 · 시스템 안내 · 전투 꿀팁 · 다시 보기",
+    "· 글씨 크게 · 추천 카드 강조",
+    "",
     "v0.20.3",
     "· 시작 로딩 영상 (8초) · 처음 하는 분을 위한 튜토리얼",
     "",
@@ -803,7 +808,7 @@ local function slider(x, y, w, v, label)
 end
 
 LobbyUI.SET_BTNS = {
-    { id = "lang",   label = "언어: 한국어" },
+    { id = "tutorial", label = "튜토리얼 다시 보기" },   -- v0.21
     { id = "terms",  label = "이용약관" },
     { id = "privacy", label = "개인정보 처리방침" },
     { id = "news",   label = "새로운 소식" },
@@ -993,7 +998,12 @@ function LobbyUI.profileClick(Account, x, y)
         local rx, ry, rw, rh = setBtnRect(i)
         if inside(x, y, rx, ry, rw, rh) then
             SFX.play("click")
-            if b.id == "lang" then LobbyUI.toast("다른 언어는 준비 중입니다")
+            if b.id == "tutorial" then
+                Account.tutDone = false
+                Account.tutStep = 1
+                LobbyUI.popup = nil
+                LobbyUI.toast("튜토리얼을 처음부터 다시 보여 드려요")
+            elseif b.id == "lang" then LobbyUI.toast("다른 언어는 준비 중입니다")
             elseif b.id == "terms" or b.id == "privacy" then LobbyUI.toast(b.label .. " — 준비 중입니다")
             elseif b.id == "news" then p.sub = "news"
             elseif b.id == "code" then LobbyUI.promptFor = "code"; love.system.textPrompt("", 16)
@@ -1191,7 +1201,7 @@ function LobbyUI.drawResult(Account)
     love.graphics.printf(win and "승리" or "패배", 0, 70, W / sc, "center", 0, sc, sc)
     if R.opp ~= "" then
         love.graphics.setColor(0.9, 0.9, 1, 0.8)
-        love.graphics.printf("VS " .. R.opp, 0, 140, W, "center")
+        love.graphics.printf("VS " .. R.opp, 0, 70 + love.graphics.getFont():getHeight() * 3.4 + 2, W / 1.1, "center", 0, 1.1, 1.1)
     end
     -- 월계관 + 🏅 변화
     local cx, cy = 330, 300
@@ -1440,6 +1450,7 @@ end
 
 local function shortNum(n)
     n = n or 0
+    if n >= 1000000 then return string.format("%.1fM", n / 1000000) end   -- v0.21: 백만 이상은 M
     if n >= 10000 then return string.format("%.1fk", n / 1000) end
     if n >= 1000 then return string.format("%.2fk", n / 1000) end
     return tostring(math.floor(n))
@@ -1470,7 +1481,7 @@ function LobbyUI.drawTopBar(Account)
         LobbyUI.text(txt, px + w * 0.22, 16 + h / 2 - fh * 1.15 / 2, w * 0.58, "center", 1.15, col)
     end
     pill(150, U.gold, shortNum(Account.gold or 0), { 1.0, 0.90, 0.40 })
-    pill(440, U.gem, tostring(Account.gems or 0), { 0.92, 0.78, 1.0 })
+    pill(440, U.gem, shortNum(Account.gems or 0), { 0.92, 0.78, 1.0 })
 end
 
 -- 탭 줄 (y 104~166). tabs = { {id, label}, ... } → 눌린 탭 id

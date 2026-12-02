@@ -1005,7 +1005,7 @@ func petImgs(_x1 = null, _x2 = null, _x3 = null):
 	return m_petImgs
 
 func petCardRect(i = null, _x1 = null, _x2 = null, _x3 = null):
-	return [(14 + ((i - 1) * 140)), PET_CARD_Y, 132, 178]
+	return [(12 + ((i - 1) * 117)), PET_CARD_Y, 111, 182]
 
 func selectedPetId(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	if (L.t(petSel) and L.t(MetaSys.PET_BY_ID.get(L.k(petSel)))):
@@ -1076,7 +1076,12 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.setLineWidth(2)
 	LG.rectangle("line", 286, 420, 408, 56, 10)
 	LG.setLineWidth(1)
-	LobbyUI.text((L.tostring(("★ 전투 참여 중: " if L.t(ready10) else "10단계 전투 참여: ")) + L.tostring(pd.get("lv10"))), 296, (448 - L.div((fh * 0.82), 2)), 392, "left", 0.82, ({1: 1, 2: 0.85, 3: 0.4} if L.t(ready10) else {1: 0.8, 2: 0.75, 3: 0.85}))
+	var lvTxt = (L.tostring(("★ 전투 참여 중: " if L.t(ready10) else "10단계 전투 참여: ")) + L.tostring(pd.get("lv10")))
+	var __m = LG.getFont().getWrap(lvTxt, L.div(392, 0.85))
+	var _u = __m[0] if __m.size() > 0 else null
+	var wl = __m[1] if __m.size() > 1 else null
+	var nl = L.lmax(1, L.length(wl))
+	LobbyUI.text(lvTxt, 296, (448 - L.div(((fh * 0.85) * nl), 2)), 392, "left", 0.82, ({1: 1, 2: 0.85, 3: 0.4} if L.t(ready10) else {1: 0.8, 2: 0.75, 3: 0.85}))
 	if (not L.t(unlocked)):
 		LobbyUI.button(PET_BTN1.get("x"), PET_BTN1.get("y"), ((PET_BTN1.get("w") + PET_BTN2.get("w")) + 12), PET_BTN1.get("h"), ("영웅 Lv." + L.tostring(MetaSys.PET_UNLOCK_HERO_LV) + "에 해금"), "gray", false, 1.0)
 	elif (not L.t(ownsAny)):
@@ -1087,9 +1092,9 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 		if (lv >= MetaSys.PET_MAX):
 			LobbyUI.button(PET_BTN2.get("x"), PET_BTN2.get("y"), PET_BTN2.get("w"), PET_BTN2.get("h"), "최고 단계", "purple", false, 1.0)
 		else:
-			var __m = MetaSys.getPetUpgradeCost(prog)
-			var rf = __m[0] if __m.size() > 0 else null
-			var rg = __m[1] if __m.size() > 1 else null
+			var __m_2 = MetaSys.getPetUpgradeCost(prog)
+			var rf = __m_2[0] if __m_2.size() > 0 else null
+			var rg = __m_2[1] if __m_2.size() > 1 else null
 			var can = (((Account.get("petFood") if L.t(Account.get("petFood")) else 0) >= rf) and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= rg))
 			LobbyUI.button(PET_BTN2.get("x"), PET_BTN2.get("y"), PET_BTN2.get("w"), PET_BTN2.get("h"), ("먹이 " + L.tostring(rf) + "개 · " + L.tostring(rg) + "G"), "gold", can, 0.88)
 	else:
@@ -1098,11 +1103,11 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 	var __it16 = MetaSys.PET_DEFS
 	for i in L.ipairs(__it16):
 		var p = __it16[i]
-		var __m_2 = petCardRect(i)
-		var cx = __m_2[0] if __m_2.size() > 0 else null
-		var cy = __m_2[1] if __m_2.size() > 1 else null
-		var cw = __m_2[2] if __m_2.size() > 2 else null
-		var ch = __m_2[3] if __m_2.size() > 3 else null
+		var __m_3 = petCardRect(i)
+		var cx = __m_3[0] if __m_3.size() > 0 else null
+		var cy = __m_3[1] if __m_3.size() > 1 else null
+		var cw = __m_3[2] if __m_3.size() > 2 else null
+		var ch = __m_3[3] if __m_3.size() > 3 else null
 		var pr = Account.get("pets").get(L.k(p.get("id")))
 		var has = (pr.get("owned") if (pr != null) else (pr != null))
 		var sel = (p.get("id") == pid)
@@ -1123,7 +1128,7 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 		LG.setLineWidth((4 if L.t(sel) else 2))
 		LG.rectangle("line", cx, cy, cw, ch, 14)
 		LG.setLineWidth(1)
-		LobbyUI.text(p.get("name"), cx, (cy + 128), cw, "center", 0.8, {1: 1, 2: 1, 3: 1})
+		LobbyUI.text((p.get("cardName") if L.t(p.get("cardName")) else p.get("name")), cx, (cy + 128), cw, "center", 0.8, {1: 1, 2: 1, 3: 1})
 		var sub = "미보유"
 		if L.t(has):
 			sub = (L.tostring((pr.get("level") if L.t(pr.get("level")) else 1)) + "단계")
@@ -1136,6 +1141,12 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 			LobbyUI.text("전투", (cx + 8), ((cy + 19) - L.div((fh * 0.72), 2)), 54, "center", 0.72)
 	LobbyUI.panel(12, 800, 696, 312, "dark")
 	LobbyUI.text("펫 안내", 40, 826, 640, "left", 1.1, {1: 1, 2: 0.86, 3: 0.45})
+	if L.t(pd.get("desc")):
+		LobbyUI.text("소개", 40, 870, 640, "left", 1.0, {1: 1, 2: 0.78, 3: 0.55})
+		LobbyUI.text((L.tostring(pd.get("name")) + " — " + L.tostring(pd.get("desc"))), 40, 906, 640, "left", 0.95, {1: 1, 2: 0.95, 3: 0.85})
+		LobbyUI.text("· 처음부터 아군 공격 · 골드 획득 · 방어 +10% (단계마다 +2%)", 40, 990, 640, "left", 0.88, {1: 0.92, 2: 0.9, 3: 0.95})
+		LobbyUI.text("· 10단계: 영웅과 똑같은 공격력으로 전장에 함께 나가요", 40, 1030, 640, "left", 0.88, {1: 0.92, 2: 0.9, 3: 0.95})
+		return
 	var lines = {1: "· 데려간 펫 1마리의 보너스가 전투에 적용돼요.", 2: "· 1~9단계: 일꾼이나 특정 유닛을 강하게 만들어요.", 3: "· 10단계: 보너스는 그대로, 펫이 전투에 직접 나가요.", 4: "   (성 옆에서 출격 · 쓰러지면 20초 뒤 다시 나와요)", 5: "· 단계를 올리려면 펫 먹이와 골드가 필요해요.", 6: "· 펫 먹이와 펫 알은 상점에서 살 수 있어요."}
 	for k_3 in L.ipairs(lines):
 		var ln = lines[k_3]

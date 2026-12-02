@@ -28,7 +28,7 @@ local AI_FLANKER = { Horseman = true, Berserker = true, Griffin = true, SkyKnigh
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.20.3"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.21.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -66,6 +66,7 @@ local PortraitWindowScale = 1.0 -- 9:16 비율 유지(모니터 높이에 맞춰
 local LandscapeW, LandscapeH = 1280, 720   -- v0.12: 전투 화면은 다시 가로 (아군 왼쪽 / 적군 오른쪽)
 
 local World = {
+    tutorialMatch = false,   -- v0.21 튜토리얼 판 (적 아주 약하게)
     winW = PortraitW, winH = PortraitH,
     mapW = 1400, mapH = 720,
     UNIT_SPEED_SCALE = 0.8,
@@ -577,7 +578,7 @@ local redState = newTeamState()
 
 -- v0.17: 기본 글꼴 메이플스토리 Bold (넥슨 무료 서체 · 둥글고 굵어 폰에서 잘 보임)
 --   글씨는 화면에 그려지는 실제 크기로 다시 그려져 선명함 (godot/runtime/LG.gd _d_text)
-local UI_FONT_SIZE = 18
+local UI_FONT_SIZE = 23   -- v0.21: 폰에서 잘 보이게 18 → 23 (줄바꿈 글씨는 최소 배율 0.85, LG.gd)
 local function loadKoreanFont()
     local fontPath = "MaplestoryBold.otf"
     if not love.filesystem.getInfo(fontPath) then fontPath = "Galmuri11-Bold.ttf" end
@@ -592,6 +593,7 @@ local function loadKoreanFont()
 end
 
 local function formatShortGold(amount)
+    if amount >= 1000000 then return string.format("%.1fM", amount / 1000000) end
     if amount >= 1000 then
         return string.format("%.2fk", amount / 1000)
     end
@@ -798,6 +800,7 @@ local ENEMY_BOOST = {
     baseHp = 1.10     -- 적 본성 체력 배수
 }
 local function getEnemyMults()
+    if World.tutorialMatch then return 0.5, 0.45, 0 end   -- v0.21 튜토리얼 판: 아주 약한 적
     local tier = getEnemyTier()
     local hpMult = (1.0 + math.min(1.6, tier * 0.06)) * ENEMY_BOOST.hp
     local atkMult = (1.0 + math.min(1.2, tier * 0.045)) * ENEMY_BOOST.atk
@@ -923,6 +926,7 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
         hp = math.floor(hp * (ub.hpMult + pHp / 100) + 0.5)
         atk = math.floor((atk + ub.atkBonus) * (ub.atkMult + pAtk / 100) + 0.5)
         def = def + ub.defBonus + pb.armyDef
+        if (pb.defPct or 0) > 0 then def = def + math.max(1, math.floor(def * pb.defPct / 100 + 0.5)) end   -- v0.21 강아지 펫 방어 %
         -- v0.13 건물 업그레이드: 생산 건물 레벨만큼 공격 +5%
         local bId = (line == "warrior" or line == "lancer") and "barracks" or ((unitType == "Archer") and "archery" or ((unitType == "Mage") and "mage_tower" or ((line == "griffin") and "griffin_nest" or nil)))
         if bId then
@@ -953,7 +957,7 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
         local myProg = Account.unitProgress and Account.unitProgress[unitType]
         local myLv = (myProg and myProg.level) or 1
         if unitType == "King" then myLv = Account.heroLevel or 1 end
-        unitLv = math.max(unitLv, myLv + ENEMY_BOOST.unitLv)
+        if World.tutorialMatch then unitLv = 1 else unitLv = math.max(unitLv, myLv + ENEMY_BOOST.unitLv) end
         local ls = HeroInv.levelStats(unitType, unitLv)
         unitLv = ls.level
         hp = math.floor(hp * ls.hpMult + 0.5)
@@ -1269,13 +1273,17 @@ local function resetGame(targetPhase)
     end
     -- 맵 난이도 보정
     -- (맵 난이도 보정은 강한 상대와의 경기에만 적용)
+    -- v0.21 튜토리얼을 아직 안 끝냈으면 아주 쉬운 판 (적 약하게 · 쉬운 맵 보정 없음)
+    World.tutorialMatch = not Account.tutDone
+    if World.tutorialMatch and World.opponent then World.opponent.strong = false end
     local mi = (World.opponent and not World.opponent.strong) and {} or (World.mapInfo or {})
     World.hbCache = nil
     World.blueGold = World.blueGold + (mi.playerGoldBonus or 0) + (HB().startGold or 0)
     petVisStart()
     World.redGold = math.max(0, World.redGold + (mi.enemyGoldBonus or 0) + ENEMY_BOOST.startGold)
+    if World.tutorialMatch then World.redGold = math.max(30, World.redGold - 80 - ENEMY_BOOST.startGold) end
     if World.opponent and not World.opponent.strong then World.redGold = math.max(60, World.redGold - 20) end
-    World.baseHpMax = { blue = math.floor(World.BASE_HP_MAIN * ArmyUI.buildingMult(Account, "castle") * (1 + (MetaSys.getPetBonuses(Account).bldHpPct + HB().bldHpPct) / 100) + 0.5), red = math.floor(World.BASE_HP_MAIN * (mi.enemyBaseHpMult or 1.0) * ENEMY_BOOST.baseHp + 0.5) }
+    World.baseHpMax = { blue = math.floor(World.BASE_HP_MAIN * ArmyUI.buildingMult(Account, "castle") * (1 + (MetaSys.getPetBonuses(Account).bldHpPct + HB().bldHpPct) / 100) + 0.5), red = math.floor(World.BASE_HP_MAIN * (mi.enemyBaseHpMult or 1.0) * (World.tutorialMatch and 0.6 or ENEMY_BOOST.baseHp) + 0.5) }
     World.blueBaseHp = World.baseHpMax.blue
     World.redBaseHp = World.baseHpMax.red
     -- 양 (장식용으로 주변을 어슬렁거림)
@@ -1300,7 +1308,9 @@ local function resetGame(targetPhase)
     end
     spawnWorker("blue", 0, 0)
     spawnWorker("red", 0, 0)
-    for k = 1, RED_EXTRA_WORKERS do spawnWorker("red", 16 * k, 20 * k) end
+    if not World.tutorialMatch then
+        for k = 1, RED_EXTRA_WORKERS do spawnWorker("red", 16 * k, 20 * k) end
+    end
     World.shake, World.hitstop, World.dmgNums = 0, 0, {}
     World.baseHitT = { blue = 0, red = 0 }
     if initWeather then initWeather() end
@@ -1952,6 +1962,7 @@ local function performRedAiAction()
     local list = generateThreeChoices("red", World.redGold)
     if #list > 0 then
         local smartChance = math.min(92, 45 + getEnemyTier() * 6 + ((World.opponent and World.opponent.strong) and 15 or 0))
+        if World.tutorialMatch then smartChance = 15 end
         local picked = list[math.random(1, #list)]
         if math.random(1, 100) <= smartChance then
             for _, c in ipairs(list) do
@@ -3922,6 +3933,11 @@ local function petVisTarget(pv)
         if u then return u.x - 26, u.y + 14, u end
     elseif pv.id == "turtle" then
         return bp.x + 95, bp.y + 55, nil
+    elseif pv.id == "puppy" then   -- v0.21 강아지 형제: 영웅 곁 (영웅이 없으면 가장 앞 아군)
+        local k = frontMost(function(q) return q.trait == "king" end)
+        if k then return k.x - 30, k.y + 16, k end
+        local u = frontMost(function(q) return not q.isAir end)
+        if u then return u.x - 36, u.y + 14, u end
     end
     return bp.x + 70, bp.y + 75, nil
 end
@@ -3979,7 +3995,7 @@ local function updateBuildings(slots, team, dt)
             end
         end
     end
-    if st.heroReady and not st.kingUsed and (team == "red" or UI.autoBattle) and World.spawnEnabled then
+    if st.heroReady and not st.kingUsed and ((team == "red" and not World.tutorialMatch) or (team == "blue" and UI.autoBattle)) and World.spawnEnabled then
         st.heroAutoT = st.heroAutoT + dt
         if st.heroAutoT > 1.5 then applyChoice(team, { id = "summon_king" }) end
     end
@@ -4115,6 +4131,9 @@ local function updateBuildings(slots, team, dt)
                     local bp = World.blueBasePos
                     spawnUnit(team, pdef.unit, bp.x + fy * 100, bp.y + 70, nil)
                     World.units[#World.units].petLv = pprog.level or MetaSys.PET_MAX
+                    if pdef.id == "puppy" then   -- v0.21 영웅과 같은 공격력
+                        World.units[#World.units].atk = HeroInv.heroStatBlock(Account).atk
+                    end
                     World.petPillar = { x = bp.x + fy * 100, y = bp.y + 70, t = 0, color = pdef.color }
                     spawnPopup(bp.x + fy * 100, bp.y + 20, pdef.name .. " 출격!", pdef.color)
                     spawnSpriteFx("heal", bp.x + fy * 100, bp.y + 40, 1.4, 1.0)
@@ -4205,6 +4224,9 @@ local function tutSkillRect()
     local x3, y3 = deckSlotPos(3)
     return { x = x1 - 66, y = y3 - 96, w = (x3 - x1) + 132, h = 170 }
 end
+local function tutNavRect(i)
+    return { x = (i - 1) * 144 + 4, y = LobbyUI.NAV_Y - 70, w = 136, h = 1280 - LobbyUI.NAV_Y + 66 }
+end
 Tut.STEPS = {
     { scene = "lobby", kind = "act", text = "환영해요, 영주님!\n[전투]를 눌러 첫 전투를 시작해 볼까요?",
       rect = function() return UI.deployBtn end,
@@ -4220,8 +4242,24 @@ Tut.STEPS = {
     { scene = "battle", kind = "tap", text = "아래 스킬 버튼으로 광역 마법 · 영웅의 돌격 · 메테오를 써요.\n누른 뒤 전장을 누르면 그 자리에 떨어져요.",
       rect = tutSkillRect },
     { scene = "battle", kind = "tap", text = "적의 성을 무너뜨리면 승리!\n행운을 빌어요, 영주님!" },
-    { scene = "lobby", kind = "tap", text = "[영웅]에서 부적을 장착 · 강화 · 합성하고\n[군대]에서 유닛을 키울 수 있어요.\n이제 마음껏 즐겨 보세요!",
-      rect = function() return { x = 150, y = LobbyUI.NAV_Y - 60, w = 280, h = 170 } end }
+    -- ── 첫 판이 끝난 뒤: 게임 시스템 안내 ──
+    { scene = "lobby", kind = "tap", title = "첫 전투 수고했어요!", text = "이제 군대를 키우는 방법을 하나씩 알려 드릴게요.\n(오른쪽 위 [건너뛰기]로 언제든 끝낼 수 있어요)" },
+    { scene = "lobby", kind = "tap", title = "군대 · 유닛 강화", rect = function() return tutNavRect(2) end,
+      text = "전투에서 얻은 유닛 카드와 골드로 유닛 레벨을 올려요. (최대 Lv.20)\n· 짝수 레벨마다 스킬이 하나씩 열려요 (유닛마다 10개)\n· 플레이어 레벨이 오르면 검사 · 마법사 · 성직자 · 광전사 · 기마병이 해금돼요\n· 전투에 데려갈 유닛을 [출전]으로 골라요" },
+    { scene = "lobby", kind = "tap", title = "영웅", rect = function() return tutNavRect(3) end,
+      text = "영웅 레벨을 올리면 광역 마법이 세지고 아군 전체 공격 · 체력이 올라가요.\n· 전투에서 건물 5칸을 모두 지으면 [영웅 등장] 버튼으로 영웅이 직접 싸워요\n· 영웅 주변 아군은 공격 +15% · 방어 +3" },
+    { scene = "lobby", kind = "tap", title = "부적 (영웅 → 영웅·부적)", rect = function() return tutNavRect(3) end,
+      text = "부적 3칸에 장착하면 능력치가 올라가요. 종류 30가지 · 등급 5단계.\n· 같은 종류 · 같은 등급 3개를 [합성]하면 한 등급 위 + 효과 10% 더\n· [강화]는 +10까지. +5부터는 실패하면 1단계 내려가요!" },
+    { scene = "lobby", kind = "tap", title = "펫 (영웅 → 펫)", rect = function() return tutNavRect(3) end,
+      text = "펫은 영웅 Lv.10에 열려요. 두더지 · 멧돼지 · 부엉이 · 여우 · 거북 · 강아지 형제(나홍준·나승준) 6종.\n· 일꾼 · 근접 · 원거리 · 마법 · 성을 각각 도와주고 전투에서 함께 다녀요\n· 10단계가 되면 전장에 직접 나가 싸워요 (쓰러지면 20초 뒤 다시)" },
+    { scene = "lobby", kind = "tap", title = "보물 상자", rect = function() local c = UI.introChestBtn; return { x = c.x, y = c.y, w = c.w, h = c.h + 26 } end,
+      text = "승리 3번마다 보물 상자를 받아요.\n부적 · 유닛 카드 · 골드가 들어 있어요. 눌러서 열어요!" },
+    { scene = "lobby", kind = "tap", title = "상점 · 퀘스트 · 랭킹", rect = function() return { x = 4, y = LobbyUI.NAV_Y - 70, w = 712, h = 1280 - LobbyUI.NAV_Y + 66 } end,
+      text = "· [상점] 매일 바뀌는 상품 · 부적 상자 · 골드\n· [퀘스트] 매일 · 업적 퀘스트를 깨고 보상 받기\n· [랭킹] 이기면 승리 포인트가 올라 순위가 올라가요" },
+    { scene = "lobby", kind = "tap", title = "전투 꿀팁 ①", text = "· 병영부터! 병영이 있어야 다른 건물이 유닛을 만들어요\n· 일꾼 카드는 초반에 챙기세요. 골드가 훨씬 빨리 모여요\n· 생산 속도 +30% / +60% 카드는 빨리 받을수록 이득\n· 건물은 앞줄(병영) · 뒷줄(궁수 · 마법사)로 자동 배치돼요" },
+    { scene = "lobby", kind = "tap", title = "전투 꿀팁 ②", text = "· 메테오 · 광역 마법은 적이 몰려 있는 곳에!\n· 마법사 속성: 불 = 지속 피해 · 얼음 = 느리게 · 바람 = 사거리 · 범위 증가\n· 기마병 · 광전사는 적의 궁수 · 마법사를 노려요\n· 성과 방어탑도 화살을 쏴요. 위험하면 성 근처에서 버티세요" },
+    { scene = "lobby", kind = "tap", title = "준비 끝!", rect = function() return UI.settingsBtn end,
+      text = "튜토리얼은 [설정 → 튜토리얼 다시 보기]에서 언제든 다시 볼 수 있어요.\n이제 마음껏 즐겨 보세요, 영주님!" }
 }
 function Tut.cur()
     if Account.tutDone then return nil end
@@ -4253,7 +4291,7 @@ function Tut.freeze()
     local st = Tut.cur()
     return st ~= nil and st.kind == "tap" and st.scene == "battle"
 end
-local TUT_SKIP = { w = 150, h = 48 }
+local TUT_SKIP = { w = 170, h = 56 }
 local function tutSkipRect(W)
     return W - TUT_SKIP.w - 16, 92
 end
@@ -4300,31 +4338,45 @@ function Tut.draw(W, H)
             love.graphics.rectangle("fill", 0, 0, W, H)
         end
     end
-    -- 말풍선 (강조 영역과 겹치지 않게 위/아래)
-    local bw = math.min(W - 40, 620)
+    -- 말풍선 (강조 영역과 겹치지 않게 위/아래) — v0.21: 글씨 크게 · 제목 줄
+    local TS, HS = 1.28, 1.5
+    local bw = math.min(W - 30, 700)
     local font = love.graphics.getFont()
-    local _, lines = font:getWrap(st.text, (bw - 150) / 1.05)
-    local bh = math.max(110, #lines * font:getHeight() * 1.05 + 56)
+    local fh = font:getHeight()
+    local tw = bw - 150
+    local _, lines = font:getWrap(st.text, tw / TS)
+    local titleH = st.title and (fh * HS + 10) or 0
+    local bh = math.max(130, titleH + #lines * fh * TS + 70)
     local bx = (W - bw) / 2
-    local by = H * 0.30
+    local by = H * 0.28
     if st.top then by = 96 end
     if r and not st.top then
         if r.y + r.h / 2 > H / 2 then by = math.max(90, r.y - bh - 60) else by = math.min(H - bh - 20, r.y + r.h + 40) end
     end
-    UI.drawPanel(bx, by, bw, bh, 16, { 0.10, 0.08, 0.06, 0.96 }, { 1.0, 0.82, 0.32, 1 }, 2.5)
-    LobbyUI.drawAvatar(Account.skinId, teamColor("blue"), bx + 16, by + bh / 2 - 46, 92, { 1, 0.85, 0.3 }, 1.0)
-    love.graphics.setColor(1, 0.95, 0.85)
-    love.graphics.printf(st.text, bx + 124, by + 18, (bw - 150) / 1.05, "left", 0, 1.05, 1.05)
+    UI.drawPanel(bx, by, bw, bh, 16, { 0.10, 0.08, 0.06, 0.97 }, { 1.0, 0.82, 0.32, 1 }, 3)
+    LobbyUI.drawAvatar(Account.skinId, teamColor("blue"), bx + 16, by + 20, 100, { 1, 0.85, 0.3 }, 1.0)
+    local ty = by + 18
+    if st.title then
+        love.graphics.setColor(0.35, 0.2, 0.05)
+        love.graphics.print(st.title, bx + 132 + 2, ty + 2, 0, HS, HS)
+        love.graphics.setColor(1, 0.85, 0.35)
+        love.graphics.print(st.title, bx + 132, ty, 0, HS, HS)
+        ty = ty + titleH
+    end
+    love.graphics.setColor(1, 0.96, 0.88)
+    love.graphics.printf(st.text, bx + 132, ty, tw / TS, "left", 0, TS, TS)
     if st.kind == "tap" then
         love.graphics.setColor(1, 0.85, 0.4, 0.6 + 0.4 * math.sin(t * 4))
-        love.graphics.printf("화면을 눌러 계속 ▶", bx, by + bh - 28, (bw - 20) / 0.8, "right", 0, 0.8, 0.8)
+        love.graphics.printf("화면을 눌러 계속 ▶", bx, by + bh - 36, (bw - 24) / 1.05, "right", 0, 1.05, 1.05)
     end
     -- 단계 · 건너뛰기
     local sx, sy = tutSkipRect(W)
-    UI.drawButton(sx, sy, TUT_SKIP.w, TUT_SKIP.h, "건너뛰기", { 0.25, 0.22, 0.30 }, { 1, 1, 1 }, false, false, 10, 0.9)
+    UI.drawButton(sx, sy, TUT_SKIP.w, TUT_SKIP.h, "건너뛰기", { 0.25, 0.22, 0.30 }, { 1, 1, 1 }, false, false, 10, 1.15)
     local _, idx = Tut.cur()
-    love.graphics.setColor(1, 1, 1, 0.8)
-    love.graphics.printf("튜토리얼 " .. idx .. " / " .. #Tut.STEPS, sx - 200, sy + 14, 190, "right")
+    love.graphics.setColor(0, 0, 0, 0.55)
+    love.graphics.rectangle("fill", sx - 232, sy + 8, 224, 40, 10)
+    love.graphics.setColor(1, 1, 1, 0.95)
+    love.graphics.printf("튜토리얼 " .. idx .. " / " .. #Tut.STEPS, sx - 232, sy + 16, 224 / 1.1, "center", 0, 1.1, 1.1)
 end
 
 -- v0.20.2 테스트 기간: 골드 · 보석 무제한 (출시 전 false로)
@@ -4566,11 +4618,15 @@ function love.update(rawDt)
                 if moveTowards(w, basePos.x, basePos.y - 25, dt) then
                     w.carryGold = false; w.state = "to_mine"
                     if w.team == "blue" then
-                        local gainG = 10 + MetaSys.getPetBonuses(Account).mineGold + HB().mineGold
+                        local pbm = MetaSys.getPetBonuses(Account)
+                        local gainG = math.floor((10 + pbm.mineGold + HB().mineGold) * (1 + (pbm.goldPct or 0) / 100) + 0.5)   -- v0.21 강아지 펫 골드 %
                         World.blueGold = World.blueGold + gainG
                         SFX.play("coin")
                         spawnPopup(basePos.x, basePos.y - 55, "+" .. gainG .. "G", { 1, 0.9, 0.2 })
-                    else World.redGold = World.redGold + ENEMY_BOOST.mineGold; spawnPopup(basePos.x, basePos.y - 55, "+" .. ENEMY_BOOST.mineGold .. "G", { 1, 0.6, 0.4 }) end
+                    else
+                        local rg = World.tutorialMatch and 6 or ENEMY_BOOST.mineGold
+                        World.redGold = World.redGold + rg; spawnPopup(basePos.x, basePos.y - 55, "+" .. rg .. "G", { 1, 0.6, 0.4 })
+                    end
                 end
             end
             w.animTimer = w.animTimer + dt
@@ -5932,7 +5988,7 @@ end
 
 
 -- v0.20 펫 (1~9단계 동행 그림 · 10단계 빛기둥 · 재출격 시간)
-local PET_KIND = { mole = "pet_mole", boar = "pet_boar", owl = "pet_owl", fox = "pet_fox", turtle = "pet_turtle" }
+local PET_KIND = { mole = "pet_mole", boar = "pet_boar", owl = "pet_owl", fox = "pet_fox", turtle = "pet_turtle", puppy = "pet_puppy" }
 drawPetBadge = function(x, y, lv, col)
     love.graphics.setColor(0, 0, 0, 0.55)
     love.graphics.rectangle("fill", x - 19, y - 9, 38, 18, 8)
@@ -6478,6 +6534,28 @@ local function drawCardModal(titleText, cards, withReroll)
         local cx, cy, cw, ch = getCardRect(i)
         local hovered = UI.isHovered(cx, cy, cw, ch, false)
         local drawY = hovered and (cy - 4) or cy
+        if c.recommended then   -- v0.21 추천 카드: 빛나는 금색 테두리 (깜빡임)
+            local tt = love.timer.getTime()
+            local pulse = 0.5 + 0.5 * math.sin(tt * 5)
+            love.graphics.setColor(1, 0.8, 0.15, 0.25 + 0.25 * pulse)
+            love.graphics.rectangle("fill", cx - 14, drawY - 14, cw + 28, ch + 28, 22)
+            love.graphics.setColor(1, 0.9, 0.3, 0.7 + 0.3 * pulse)
+            love.graphics.setLineWidth(6)
+            love.graphics.rectangle("line", cx - 7, drawY - 7, cw + 14, ch + 14, 18)
+            love.graphics.setLineWidth(1)
+            -- 테두리를 따라 도는 반짝임
+            local per = 2 * (cw + ch + 28)
+            local d = (tt * 360) % per
+            local px, py
+            if d < cw + 14 then px, py = cx - 7 + d, drawY - 7
+            elseif d < cw + ch + 28 then px, py = cx + cw + 7, drawY - 7 + (d - cw - 14)
+            elseif d < 2 * cw + ch + 42 then px, py = cx + cw + 7 - (d - cw - ch - 28), drawY + ch + 7
+            else px, py = cx - 7, drawY + ch + 7 - (d - 2 * cw - ch - 42) end
+            love.graphics.setColor(1, 1, 0.85, 0.95)
+            love.graphics.circle("fill", px, py, 7)
+            love.graphics.setColor(1, 0.95, 0.5, 0.4)
+            love.graphics.circle("fill", px, py, 14)
+        end
         local borderCol = hovered and { 1.0, 0.95, 0.55, 1.0 }
             or (c.recommended and { 1.0, 0.88, 0.28, 1.0 } or { c.color[1], c.color[2], c.color[3], 0.9 })
         UI.drawPanel(cx, drawY, cw, ch, 14, { 0.10, 0.13, 0.20, 0.98 }, borderCol, (hovered or c.recommended) and 2.5 or 1.8)
@@ -6494,11 +6572,19 @@ local function drawCardModal(titleText, cards, withReroll)
         love.graphics.setColor(1, 1, 1)
         love.graphics.printf(c.title, cx + 40, drawY + 18, cw - 80, "center", 0, 1.05, 1.05)
 
-        if c.recommended then
-            love.graphics.setColor(1.0, 0.85, 0.20)
-            love.graphics.rectangle("fill", cx + cw - 104, drawY - 14, 92, 24, 8)
-            love.graphics.setColor(0.12, 0.08, 0.02)
-            love.graphics.printf("★ 추천", cx + cw - 104, drawY - 10, 92, "center")
+        if c.recommended then   -- v0.21 큰 추천 리본
+            local bob = math.sin(love.timer.getTime() * 4) * 3
+            local rw, rh = 150, 40
+            local rx, ry = cx + cw / 2 - rw / 2, drawY - 30 + bob
+            love.graphics.setColor(0.45, 0.25, 0.02)
+            love.graphics.rectangle("fill", rx + 3, ry + 4, rw, rh, 12)
+            love.graphics.setColor(1.0, 0.82, 0.15)
+            love.graphics.rectangle("fill", rx, ry, rw, rh, 12)
+            love.graphics.setColor(1, 1, 1, 0.45)
+            love.graphics.rectangle("fill", rx + 6, ry + 4, rw - 12, 10, 6)
+            love.graphics.setColor(0.25, 0.12, 0.0)
+            local ffh = love.graphics.getFont():getHeight()
+            love.graphics.printf("★ 추천 ★", rx, ry + rh / 2 - ffh * 1.2 / 2, rw / 1.2, "center", 0, 1.2, 1.2)
         end
 
         -- 왼쪽 그림 상자 + 오른쪽 설명
@@ -6943,7 +7029,7 @@ local function drawMobileIntroScreen()
         love.graphics.printf(txt, p.x + p.w * 0.22, p.y + p.h / 2 - fh * 1.15 / 2, (p.w * 0.58) / 1.15, "center", 0, 1.15, 1.15)
     end
     pill(UI.pillGold, U.gold, formatShortGold(Account.gold), { 1.0, 0.90, 0.40 })
-    pill(UI.pillGem, U.gem, tostring(Account.gems), { 0.92, 0.78, 1.0 })
+    pill(UI.pillGem, U.gem, formatShortGold(Account.gems or 0), { 0.92, 0.78, 1.0 })
 
     -- 플레이어 프로필 카드 (누르면 프로필 팝업)
     local hc = UI.introHeroCard
@@ -7527,14 +7613,14 @@ drawBattleScreen = function()
         UI.autoBattle and { 0.14, 0.62, 0.44 } or { 0.18, 0.23, 0.34 }, { 1, 1, 1 },
         canToggleAuto and UI.isHovered(ab.x, ab.y, ab.w, ab.h, false), not canToggleAuto, 9)
     love.graphics.setColor(0, 0, 0, 0.45)
-    love.graphics.rectangle("fill", ab.x + ab.w + 8, ab.y + 6, 250, 28, 8)
+    love.graphics.rectangle("fill", ab.x + ab.w + 8, ab.y + 4, 290, 32, 8)
     love.graphics.setColor(0.85, 0.94, 1)
     local respawnInfo = (#World.blueWorkerRespawnQueue > 0 and World.spawnEnabled) and (" (+" .. string.format("%.0f", World.blueWorkerRespawnQueue[1]) .. "s)") or ""
-    love.graphics.print("일꾼 " .. bCurW .. "/" .. bTotW .. respawnInfo .. " · 건물 " .. countBuildings("blue") .. "/" .. getMaxBuildings("blue"), ab.x + ab.w + 16, ab.y + 11)
+    love.graphics.print("일꾼 " .. bCurW .. "/" .. bTotW .. respawnInfo .. " · 건물 " .. countBuildings("blue") .. "/" .. getMaxBuildings("blue"), ab.x + ab.w + 16, ab.y + 9)
     love.graphics.setColor(0, 0, 0, 0.45)
-    love.graphics.rectangle("fill", W - 430, ab.y + 6, 290, 28, 8)
+    love.graphics.rectangle("fill", W - 470, ab.y + 4, 330, 32, 8)
     love.graphics.setColor(1, 0.82, 0.78)
-    love.graphics.printf((opp and ("[" .. opp.country .. "] Lv." .. opp.level .. " · ") or "") .. "일꾼 " .. rCurW .. "/" .. rTotW .. " · 건물 " .. countBuildings("red") .. "/" .. getMaxBuildings("red"), W - 426, ab.y + 11, 280, "right")
+    love.graphics.printf((opp and ("[" .. opp.country .. "] Lv." .. opp.level .. " · ") or "") .. "일꾼 " .. rCurW .. "/" .. rTotW .. " · 건물 " .. countBuildings("red") .. "/" .. getMaxBuildings("red"), W - 466, ab.y + 9, 322, "right")
     local eb, pb = UI.emoteBtn, UI.pauseBtn
     UI.drawButton(eb.x, eb.y, eb.w, eb.h, "", { 0.18, 0.23, 0.34 }, { 1, 1, 1 }, UI.isHovered(eb.x, eb.y, eb.w, eb.h, false), false, 10)
     LobbyUI.icon("chat", eb.x + 7, eb.y + 6, eb.w - 14)

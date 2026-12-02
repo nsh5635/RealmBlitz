@@ -48,6 +48,8 @@ HeroRoster.HEROES = {
             PetBoar   = { name = "전투 멧돼지", mark = "멧", hp = 720, atk = 36, def = 12, range = 40,  area = 2, atkSpeed = 1.05, speed = 86, color = { 0.90, 0.55, 0.35 }, traitDesc = "돌진 탱커 · 2명 동시 공격" },
             PetOwl    = { name = "정찰 부엉이", mark = "부", hp = 300, atk = 30, def = 2,  range = 150, area = 1, atkSpeed = 0.95, speed = 92, color = { 0.55, 0.75, 1.00 }, isAir = true, canHitAir = true, traitDesc = "공중 · 깃털 화살" },
             PetFox    = { name = "불꽃 여우",   mark = "여", hp = 330, atk = 32, def = 2,  range = 140, area = 3, atkSpeed = 1.25, speed = 80, color = { 1.00, 0.50, 0.25 }, canHitAir = true, trait = "flamer", traitDesc = "여우불 범위 공격 · 불태우기" },
+            -- v0.21 강아지 형제 펫 (한 펫 안에 강아지 2마리) · 공격력은 출격할 때 영웅 공격력으로 맞춤
+            PetPuppy  = { name = "나홍준·나승준", mark = "강", hp = 620, atk = 46, def = 8,  range = 40,  area = 2, atkSpeed = 0.90, speed = 96, color = { 1.00, 0.80, 0.55 }, traitDesc = "영웅과 같은 공격력 · 2명 동시 공격" },
             PetTurtle = { name = "수호 거북",   mark = "거", hp = 950, atk = 20, def = 18, range = 40,  area = 1, atkSpeed = 1.10, speed = 55, color = { 0.40, 0.85, 0.60 }, trait = "def_aura", traitDesc = "주변 아군 방어 +3" },
         }
     },

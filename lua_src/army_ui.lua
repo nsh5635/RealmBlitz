@@ -114,6 +114,7 @@ end
 
 local function shortNum(n)
     n = n or 0
+    if n >= 1000000 then return string.format("%.1fM", n / 1000000) end   -- v0.21: 백만 이상은 M
     if n >= 10000 then return string.format("%.1fk", n / 1000) end
     if n >= 1000 then return string.format("%.2fk", n / 1000) end
     return tostring(math.floor(n))

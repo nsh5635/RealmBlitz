@@ -26,8 +26,19 @@ func _ready() -> void:
 		func(): shot("4_card"); var c = app.UI["currentChoices"]; app.applyChoice("blue", {"id": "build_barracks"}); app.UI["choiceModalOpen"] = false; return 20,
 		func(): shot("5_units"); sclick(640, 300); return 15,
 		func(): shot("6_skill"); sclick(640, 300); return 15,
-		func(): shot("7_win"); sclick(640, 300); return 15,
-		func(): shot("8_after"); get_tree().quit(); return 100,
+		func(): shot("7_win"); print("[AT] tutorialMatch=", app.World["tutorialMatch"], " redBaseMax=", app.World["baseHpMax"]["red"]); sclick(640, 300); return 15,
+		func(): app.World["gamePhase"] = "title"; LobbyUI.result = null; return 15,
+		func(): shot("8_guide"); vclick(360, 640); return 12,
+		func(): shot("9_guide"); vclick(360, 640); return 12,
+		func(): shot("10_guide"); vclick(360, 640); return 12,
+		func(): shot("11_guide"); vclick(360, 640); return 12,
+		func(): shot("12_guide"); vclick(360, 640); return 12,
+		func(): shot("13_guide"); vclick(360, 640); return 12,
+		func(): shot("14_guide"); vclick(360, 640); return 12,
+		func(): shot("15_guide"); vclick(360, 640); return 12,
+		func(): shot("16_guide"); vclick(360, 640); return 12,
+		func(): shot("17_guide"); vclick(360, 640); return 12,
+		func(): print("[AT] final done=", app.Account.get("tutDone")); get_tree().quit(); return 100,
 	]
 func _process(_dt: float) -> void:
 	wait -= 1

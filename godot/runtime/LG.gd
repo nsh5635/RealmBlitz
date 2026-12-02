@@ -558,8 +558,18 @@ func lprint(text, x = 0.0, y = 0.0, r = 0.0, sx = 1.0, sy = null, ox = 0.0, oy =
 	_emit("text", [L.tostring(text), float(x), float(y), -1.0, "left", float(r if r != null else 0.0), float(sx if sx != null else 1.0), float(sy if sy != null else (sx if sx != null else 1.0)), float(ox if ox != null else 0.0), float(oy if oy != null else 0.0)])
 
 
+# v0.21: 폰에서 너무 작은 글씨 방지 — 줄바꿈 글씨(printf)는 최소 배율을 보장하고, 같은 폭 안에서 줄을 더 나눔
+const MIN_TEXT_SCALE := 0.85
 func printf(text, x = 0.0, y = 0.0, limit = 100000.0, align = "left", r = 0.0, sx = 1.0, sy = null, ox = 0.0, oy = 0.0) -> void:
-	_emit("text", [L.tostring(text), float(x), float(y), float(limit), align if align != null else "left", float(r if r != null else 0.0), float(sx if sx != null else 1.0), float(sy if sy != null else (sx if sx != null else 1.0)), float(ox if ox != null else 0.0), float(oy if oy != null else 0.0)])
+	var fsx := float(sx if sx != null else 1.0)
+	var fsy := float(sy if sy != null else fsx)
+	var flim := float(limit)
+	if fsx > 0.0 and fsx < MIN_TEXT_SCALE:
+		var k := MIN_TEXT_SCALE / fsx
+		flim = flim / k
+		fsx = MIN_TEXT_SCALE
+		fsy = fsy * k
+	_emit("text", [L.tostring(text), float(x), float(y), flim, align if align != null else "left", float(r if r != null else 0.0), fsx, fsy, float(ox if ox != null else 0.0), float(oy if oy != null else 0.0)])
 
 
 func draw(obj, a = null, b = null, c = null, d = null, e = null, f = null, g = null, h = null) -> void:

@@ -37,7 +37,7 @@ local TYPE_KIND = {
     Griffin = "griffin", SkyKnight = "skyknight",
     Swordsman = "swordsman", Berserker = "berserker", Horseman = "horseman", King = "king",
     Special1 = "monk", Special2 = "catapult",
-    PetMole = "pet_mole", PetBoar = "pet_boar", PetOwl = "pet_owl", PetFox = "pet_fox", PetTurtle = "pet_turtle"
+    PetMole = "pet_mole", PetBoar = "pet_boar", PetOwl = "pet_owl", PetFox = "pet_fox", PetTurtle = "pet_turtle", PetPuppy = "pet_puppy"
 }
 local TRAIT_KIND = { healer = "monk", siege = "catapult" }
 function TeamArt.unitKind(unitType, trait)

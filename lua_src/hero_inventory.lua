@@ -1177,7 +1177,8 @@ local function petImgs()
 end
 
 local PET_CARD_Y = 600
-local function petCardRect(i) return 14 + (i - 1) * 140, PET_CARD_Y, 132, 178 end
+-- v0.21 펫 6종 → 카드 6장
+local function petCardRect(i) return 12 + (i - 1) * 117, PET_CARD_Y, 111, 182 end
 local PET_BTN1 = { x = 286, y = 484, w = 196, h = 58 }
 local PET_BTN2 = { x = 494, y = 484, w = 200, h = 58 }
 
@@ -1250,7 +1251,12 @@ local function drawPetTab(Account, UI)
     love.graphics.rectangle("fill", 286, 420, 408, 56, 10)
     love.graphics.setColor(1, 0.6, 0.2, ready10 and (0.6 + 0.4 * math.sin(t * 4)) or 0.5)
     love.graphics.setLineWidth(2); love.graphics.rectangle("line", 286, 420, 408, 56, 10); love.graphics.setLineWidth(1)
-    LobbyUI.text((ready10 and "★ 전투 참여 중: " or "10단계 전투 참여: ") .. pd.lv10, 296, 448 - fh * 0.82 / 2, 392, "left", 0.82, ready10 and { 1, 0.85, 0.4 } or { 0.8, 0.75, 0.85 })
+    do   -- v0.21: 두 줄이 되면 위로 올려 상자 안에
+        local lvTxt = (ready10 and "★ 전투 참여 중: " or "10단계 전투 참여: ") .. pd.lv10
+        local _, wl = love.graphics.getFont():getWrap(lvTxt, 392 / 0.85)
+        local nl = math.max(1, #wl)
+        LobbyUI.text(lvTxt, 296, 448 - fh * 0.85 * nl / 2, 392, "left", 0.82, ready10 and { 1, 0.85, 0.4 } or { 0.8, 0.75, 0.85 })
+    end
 
     -- 버튼
     if not unlocked then
@@ -1291,7 +1297,7 @@ local function drawPetTab(Account, UI)
         end
         love.graphics.setColor(sel and 1 or 0.85, sel and 0.9 or 0.65, sel and 0.4 or 0.25)
         love.graphics.setLineWidth(sel and 4 or 2); love.graphics.rectangle("line", cx, cy, cw, ch, 14); love.graphics.setLineWidth(1)
-        LobbyUI.text(p.name, cx, cy + 128, cw, "center", 0.8, { 1, 1, 1 })
+        LobbyUI.text(p.cardName or p.name, cx, cy + 128, cw, "center", 0.8, { 1, 1, 1 })
         local sub = "미보유"
         if has then sub = (pr.level or 1) .. "단계" end
         LobbyUI.text(sub, cx, cy + 152, cw, "center", 0.8, has and { 0.45, 1, 0.5 } or { 0.6, 0.6, 0.68 })
@@ -1308,6 +1314,13 @@ local function drawPetTab(Account, UI)
     -- 3) 안내
     LobbyUI.panel(12, 800, 696, 312, "dark")
     LobbyUI.text("펫 안내", 40, 826, 640, "left", 1.1, { 1, 0.86, 0.45 })
+    if pd.desc then   -- v0.21 펫 소개글 (강아지 형제)
+        LobbyUI.text("소개", 40, 870, 640, "left", 1.0, { 1, 0.78, 0.55 })
+        LobbyUI.text(pd.name .. " — " .. pd.desc, 40, 906, 640, "left", 0.95, { 1, 0.95, 0.85 })
+        LobbyUI.text("· 처음부터 아군 공격 · 골드 획득 · 방어 +10% (단계마다 +2%)", 40, 990, 640, "left", 0.88, { 0.92, 0.9, 0.95 })
+        LobbyUI.text("· 10단계: 영웅과 똑같은 공격력으로 전장에 함께 나가요", 40, 1030, 640, "left", 0.88, { 0.92, 0.9, 0.95 })
+        return
+    end
     local lines = {
         "· 데려간 펫 1마리의 보너스가 전투에 적용돼요.",
         "· 1~9단계: 일꾼이나 특정 유닛을 강하게 만들어요.",

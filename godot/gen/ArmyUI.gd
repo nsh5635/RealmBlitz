@@ -89,6 +89,8 @@ func inside(px = null, py = null, x = null, y = null, w = null, h = null, _x1 = 
 
 func shortNum(n = null, _x1 = null, _x2 = null, _x3 = null):
 	n = (n if L.t(n) else 0)
+	if (n >= 1000000):
+		return L.format("%.1fM", [L.div(n, 1000000)])
 	if (n >= 10000):
 		return L.format("%.1fk", [L.div(n, 1000)])
 	if (n >= 1000):

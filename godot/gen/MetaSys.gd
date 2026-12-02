@@ -45,7 +45,7 @@ func _lua_init() -> void:
 	TEST_OPEN = true
 	PET_MAX = 10
 	PET_UNLOCK_HERO_LV = 10
-	PET_DEFS = {1: {"id": "mole", "name": "금광 두더지", "nick": "두디", "role": "일꾼 지원", "color": {1: 0.95, 2: 0.8, 3: 0.3}, "unit": "PetMole", "lv10": "땅속으로 이동해 기습 · 맞은 적 잠깐 기절"}, 2: {"id": "boar", "name": "전투 멧돼지", "nick": "부르", "role": "근접 지원", "color": {1: 0.9, 2: 0.55, 3: 0.35}, "unit": "PetBoar", "lv10": "돌진해 적을 밀쳐내는 탱커"}, 3: {"id": "owl", "name": "정찰 부엉이", "nick": "호루", "role": "원거리 · 공중 지원", "color": {1: 0.55, 2: 0.75, 3: 1.0}, "unit": "PetOwl", "lv10": "공중에서 깃털 화살 · 공중 유닛도 공격"}, 4: {"id": "fox", "name": "불꽃 여우", "nick": "루나", "role": "마법 지원", "color": {1: 1.0, 2: 0.5, 3: 0.25}, "unit": "PetFox", "lv10": "여우불 범위 공격 · 불태우기"}, 5: {"id": "turtle", "name": "수호 거북", "nick": "단단이", "role": "방어 지원", "color": {1: 0.4, 2: 0.85, 3: 0.6}, "unit": "PetTurtle", "lv10": "성 앞에서 버티며 주변 아군 방어 +3"}}
+	PET_DEFS = {1: {"id": "mole", "name": "금광 두더지", "nick": "두디", "role": "일꾼 지원", "color": {1: 0.95, 2: 0.8, 3: 0.3}, "unit": "PetMole", "lv10": "땅속으로 이동해 기습 · 맞은 적 잠깐 기절"}, 2: {"id": "boar", "name": "전투 멧돼지", "nick": "부르", "role": "근접 지원", "color": {1: 0.9, 2: 0.55, 3: 0.35}, "unit": "PetBoar", "lv10": "돌진해 적을 밀쳐내는 탱커"}, 3: {"id": "owl", "name": "정찰 부엉이", "nick": "호루", "role": "원거리 · 공중 지원", "color": {1: 0.55, 2: 0.75, 3: 1.0}, "unit": "PetOwl", "lv10": "공중에서 깃털 화살 · 공중 유닛도 공격"}, 4: {"id": "fox", "name": "불꽃 여우", "nick": "루나", "role": "마법 지원", "color": {1: 1.0, 2: 0.5, 3: 0.25}, "unit": "PetFox", "lv10": "여우불 범위 공격 · 불태우기"}, 5: {"id": "turtle", "name": "수호 거북", "nick": "단단이", "role": "방어 지원", "color": {1: 0.4, 2: 0.85, 3: 0.6}, "unit": "PetTurtle", "lv10": "성 앞에서 버티며 주변 아군 방어 +3"}, 6: {"id": "puppy", "name": "나홍준·나승준", "cardName": "홍준·승준", "nick": "강아지 형제", "role": "영웅의 삶의 이유", "color": {1: 1.0, 2: 0.8, 3: 0.55}, "unit": "PetPuppy", "desc": "게임 개발자의 아들들로, 영웅에게 삶의 이유가 된다.", "lv10": "영웅과 같은 공격력으로 함께 싸워요"}}
 	PET_BY_ID = {}
 	for _u in L.ipairs(PET_DEFS):
 		var pd = PET_DEFS[_u]
@@ -193,7 +193,7 @@ func getActivePetInfo(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	return [PET_BY_ID.get(L.k(pid)), Account.get("pets").get(L.k(pid))]
 
 func getPetBonuses(Account = null, _x1 = null, _x2 = null, _x3 = null):
-	var b = {"mineGold": 0, "aoePower": 0, "armyAtkPct": 0, "armyHpPct": 0, "armyDef": 0, "heroSpeed": 0, "cdReduce": 0, "meleeHpPct": 0, "meleeAtkPct": 0, "archerRangePct": 0, "rangedAtkPct": 0, "mageAtkPct": 0, "bldHpPct": 0, "bldAtkPct": 0, "workerSpeedPct": 0}
+	var b = {"mineGold": 0, "aoePower": 0, "armyAtkPct": 0, "armyHpPct": 0, "armyDef": 0, "heroSpeed": 0, "cdReduce": 0, "meleeHpPct": 0, "meleeAtkPct": 0, "archerRangePct": 0, "rangedAtkPct": 0, "mageAtkPct": 0, "bldHpPct": 0, "bldAtkPct": 0, "workerSpeedPct": 0, "goldPct": 0, "defPct": 0}
 	if (not L.t(petsUnlocked(Account))):
 		return b
 	var __m = getActivePetInfo(Account)
@@ -217,6 +217,10 @@ func getPetBonuses(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	elif (pd.get("id") == "turtle"):
 		b["bldHpPct"] = (3 + (2 * lv))
 		b["bldAtkPct"] = (3 + (2 * lv))
+	elif (pd.get("id") == "puppy"):
+		b["armyAtkPct"] = (10 + (2 * (lv - 1)))
+		b["goldPct"] = (10 + (2 * (lv - 1)))
+		b["defPct"] = (10 + (2 * (lv - 1)))
 	var boost = (Account.get("petBoostCache") if L.t(Account.get("petBoostCache")) else 0)
 	if (boost > 0):
 		for k in L.pairs(b):
@@ -235,6 +239,8 @@ func petEffectNext(petId = null, lv = null, _x1 = null, _x2 = null, _x3 = null):
 		return {1: ("+" + L.tostring((3 + (2 * lv))) + "%"), 2: ("+" + L.tostring((2 + (3 * lv))))}
 	elif (petId == "turtle"):
 		return {1: ("+" + L.tostring((3 + (2 * lv))) + "%"), 2: ("+" + L.tostring((3 + (2 * lv))) + "%")}
+	elif (petId == "puppy"):
+		return {1: ("+" + L.tostring((10 + (2 * (lv - 1)))) + "%"), 2: ("+" + L.tostring((10 + (2 * (lv - 1)))) + "%")}
 	return {1: "", 2: ""}
 
 func petEffectLines(petId = null, lv = null, _x1 = null, _x2 = null, _x3 = null):
@@ -248,6 +254,9 @@ func petEffectLines(petId = null, lv = null, _x1 = null, _x2 = null, _x3 = null)
 		return {1: ("마법사 공격 +" + L.tostring((3 + (2 * lv))) + "%"), 2: ("영웅 광역 마법 피해 +" + L.tostring((2 + (3 * lv))))}
 	elif (petId == "turtle"):
 		return {1: ("캐슬·방어 타워 체력 +" + L.tostring((3 + (2 * lv))) + "%"), 2: ("캐슬·방어 타워 공격 +" + L.tostring((3 + (2 * lv))) + "%")}
+	elif (petId == "puppy"):
+		var v = (10 + (2 * (lv - 1)))
+		return {1: ("아군 공격 · 골드 획득 +" + L.tostring(v) + "%"), 2: ("아군 방어 +" + L.tostring(v) + "%")}
 	return {1: "", 2: ""}
 
 func getPetUpgradeCost(prog = null, _x1 = null, _x2 = null, _x3 = null):
