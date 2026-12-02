@@ -11,6 +11,11 @@ HeroInv.open = false
 HeroInv.activeTab = "hero" -- "select" | "hero" | "units" | "chest"
 HeroInv.bagFilter = "all"  -- "all" | "gear" | "accessory" | "talisman"
 HeroInv.bagPage = 1
+-- v0.21 부적 가방: 한 화면에 5개 · 큰 칸 (글씨가 겹치지 않게)
+HeroInv.BAG_PER_PAGE = 5
+local function bagCellRect(cell)
+    return 16 + cell * 139, 842, 131, 190
+end
 HeroInv.selectedSlotKey = nil
 HeroInv.selectedBagIndex = nil
 HeroInv.toastMsg = ""
@@ -984,9 +989,10 @@ local function drawHeroGearTab(Account, UI, Assets)
             local meta = HeroInv.KIND_META[item.kind]
             local rar = HeroInv.RARITY[item.rarity] or HeroInv.RARITY.common
             drawTalismanIcon(item, sd.x + 50, sd.y + sd.h / 2, 30)
-            LobbyUI.text(item.name, sd.x + 88, sd.y + 18, sd.w - 96, "left", 0.95, rar.color)
-            LobbyUI.text("+" .. item.level .. " · " .. rar.label, sd.x + 88, sd.y + 46, sd.w - 96, "left", 0.82, { 0.9, 0.9, 0.95 })
-            LobbyUI.text(meta.statLabel .. " +" .. fmtNum(HeroInv.getItemStatValue(item)) .. meta.unit, sd.x + 88, sd.y + 72, sd.w - 96, "left", 0.82, { 0.45, 1, 0.5 })
+            -- v0.21: 칸 안에 들어가게 3줄 (효과 · 수치 · 단계/등급)
+            LobbyUI.text(meta.statLabel, sd.x + 88, sd.y + 14, sd.w - 96, "left", 0.85, rar.color)
+            LobbyUI.text("+" .. fmtNum(HeroInv.getItemStatValue(item)) .. meta.unit, sd.x + 88, sd.y + 42, sd.w - 96, "left", 1.0, { 0.45, 1, 0.5 })
+            LobbyUI.text("+" .. item.level .. " · " .. rar.label, sd.x + 88, sd.y + 72, sd.w - 96, "left", 0.85, { 0.9, 0.9, 0.95 })
         else
             love.graphics.setColor(1, 1, 1, 0.12)
             love.graphics.circle("line", sd.x + 50, sd.y + sd.h / 2, 30)
@@ -997,7 +1003,7 @@ local function drawHeroGearTab(Account, UI, Assets)
 
     -- 3) 부적 가방 (5 x 2)
     local filtered = getFilteredBag(Account)
-    local perPage = 10
+    local perPage = HeroInv.BAG_PER_PAGE
     local maxPage = math.max(1, math.ceil(#filtered / perPage))
     HeroInv.bagPage = math.max(1, math.min(maxPage, HeroInv.bagPage))
     LobbyUI.text("부적 가방 (" .. #filtered .. ")", 24, 800, 220, "left", 1.0, { 1, 0.88, 0.5 })
@@ -1008,30 +1014,33 @@ local function drawHeroGearTab(Account, UI, Assets)
     LobbyUI.button(652, 794, 52, 38, "▶", "blue", HeroInv.bagPage < maxPage, 0.9)
     local startIdx = (HeroInv.bagPage - 1) * perPage + 1
     for cell = 0, perPage - 1 do
-        local cx = 16 + (cell % 5) * 139
-        local cy = 842 + math.floor(cell / 5) * 98
+        local cx, cy, cw, ch = bagCellRect(cell)
         local entry = filtered[startIdx + cell]
         love.graphics.setColor(0.10, 0.07, 0.14, 0.85)
-        love.graphics.rectangle("fill", cx, cy, 131, 90, 12)
+        love.graphics.rectangle("fill", cx, cy, cw, ch, 14)
         if entry then
             local item = entry.item
             local rar = HeroInv.RARITY[item.rarity] or HeroInv.RARITY.common
             local sel = (HeroInv.selectedBagIndex == entry.bagIdx)
             love.graphics.setColor(rar.color[1], rar.color[2], rar.color[3], sel and 1 or 0.7)
-            love.graphics.setLineWidth(sel and 4 or 2); love.graphics.rectangle("line", cx, cy, 131, 90, 12); love.graphics.setLineWidth(1)
-            drawTalismanIcon(item, cx + 32, cy + 38, 26)
+            love.graphics.setLineWidth(sel and 4 or 2); love.graphics.rectangle("line", cx, cy, cw, ch, 14); love.graphics.setLineWidth(1)
+            -- v0.21: 큰 부적 그림 + 강화 단계 배지
+            local icx, icy = cx + cw / 2, cy + 52
+            drawTalismanIcon(item, icx, icy, 40)
             if item.synth then   -- 합성 표시
-                love.graphics.setColor(1, 0.8, 0.25); love.graphics.circle("fill", cx + 52, cy + 16, 7)
-                love.graphics.setColor(0.4, 0.2, 0); love.graphics.circle("line", cx + 52, cy + 16, 7)
+                love.graphics.setColor(1, 0.8, 0.25); love.graphics.circle("fill", cx + 16, cy + 16, 9)
+                love.graphics.setColor(0.4, 0.2, 0); love.graphics.circle("line", cx + 16, cy + 16, 9)
             end
-            LobbyUI.text("+" .. item.level, cx + 4, cy + 66, 56, "center", 0.78)
+            love.graphics.setColor(0, 0, 0, 0.75)
+            love.graphics.rectangle("fill", icx + 14, icy + 24, 46, 26, 8)
+            LobbyUI.text("+" .. item.level, icx + 14, icy + 26, 46, "center", 0.9, { 1, 0.95, 0.6 })
             local meta = HeroInv.KIND_META[item.kind]
-            LobbyUI.text(rar.label, cx + 62, cy + 8, 68, "left", 0.78, rar.color)
-            LobbyUI.text(meta.statLabel, cx + 62, cy + 32, 68, "left", 0.62, { 0.85, 0.85, 0.9 })
-            LobbyUI.text("+" .. fmtNum(HeroInv.getItemStatValue(item)) .. meta.unit, cx + 62, cy + 60, 68, "left", 0.82, { 0.45, 1, 0.5 })
+            LobbyUI.text(rar.label, cx, cy + 98, cw, "center", 0.92, rar.color)
+            LobbyUI.text("+" .. fmtNum(HeroInv.getItemStatValue(item)) .. meta.unit, cx, cy + 124, cw, "center", 0.95, { 0.45, 1, 0.5 })
+            LobbyUI.text(meta.statLabel, cx + 4, cy + 150, cw - 8, "center", 0.8, { 0.88, 0.88, 0.94 })
         else
             love.graphics.setColor(1, 1, 1, 0.08)
-            love.graphics.rectangle("line", cx, cy, 131, 90, 12)
+            love.graphics.rectangle("line", cx, cy, cw, ch, 14)
         end
     end
 
@@ -1117,7 +1126,7 @@ local function heroTabClick(Account, x, y)
         end
     end
     local filtered = getFilteredBag(Account)
-    local maxPage = math.max(1, math.ceil(#filtered / 10))
+    local maxPage = math.max(1, math.ceil(#filtered / HeroInv.BAG_PER_PAGE))
     if isInside(x, y, 236, 794, 132, 38) then HeroInv.bagSort = "rarity"; HeroInv.selectedBagIndex = nil; return end
     if isInside(x, y, 376, 794, 132, 38) then HeroInv.bagSort = "kind"; HeroInv.selectedBagIndex = nil; return end
     if isInside(x, y, 520, 794, 52, 38) then
@@ -1128,11 +1137,10 @@ local function heroTabClick(Account, x, y)
         if HeroInv.bagPage < maxPage then HeroInv.bagPage = HeroInv.bagPage + 1 end
         return
     end
-    local startIdx = (HeroInv.bagPage - 1) * 10 + 1
-    for cell = 0, 9 do
-        local cx = 16 + (cell % 5) * 139
-        local cy = 842 + math.floor(cell / 5) * 98
-        if isInside(x, y, cx, cy, 131, 90) then
+    local startIdx = (HeroInv.bagPage - 1) * HeroInv.BAG_PER_PAGE + 1
+    for cell = 0, HeroInv.BAG_PER_PAGE - 1 do
+        local cx, cy, cw, ch = bagCellRect(cell)
+        if isInside(x, y, cx, cy, cw, ch) then
             local entry = filtered[startIdx + cell]
             if entry then
                 HeroInv.selectedBagIndex = entry.bagIdx

@@ -5,6 +5,7 @@ var open
 var activeTab
 var bagFilter
 var bagPage
+var BAG_PER_PAGE
 var selectedSlotKey
 var selectedBagIndex
 var toastMsg
@@ -63,6 +64,7 @@ func _lua_init() -> void:
 	activeTab = "hero"
 	bagFilter = "all"
 	bagPage = 1
+	BAG_PER_PAGE = 5
 	selectedSlotKey = null
 	selectedBagIndex = null
 	toastMsg = ""
@@ -132,6 +134,9 @@ func _lua_init() -> void:
 	CS = 0.873
 	CX = L.div((720 - (720 * 0.873)), 2)
 	CY = 186
+
+func bagCellRect(cell = null, _x1 = null, _x2 = null, _x3 = null):
+	return [(16 + (cell * 139)), 842, 131, 190]
 
 func isInside(px = null, py = null, rx = null, ry = null, rw = null, rh = null, _x1 = null, _x2 = null, _x3 = null):
 	return ((((px >= rx) and (px <= (rx + rw))) and (py >= ry)) and (py <= (ry + rh)))
@@ -819,16 +824,16 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 			var meta = KIND_META.get(L.k(item.get("kind")))
 			var rar = (RARITY.get(L.k(item.get("rarity"))) if L.t(RARITY.get(L.k(item.get("rarity")))) else RARITY.get("common"))
 			drawTalismanIcon(item, (sd.get("x") + 50), (sd.get("y") + L.div(sd.get("h"), 2)), 30)
-			LobbyUI.text(item.get("name"), (sd.get("x") + 88), (sd.get("y") + 18), (sd.get("w") - 96), "left", 0.95, rar.get("color"))
-			LobbyUI.text(("+" + L.tostring(item.get("level")) + " · " + L.tostring(rar.get("label"))), (sd.get("x") + 88), (sd.get("y") + 46), (sd.get("w") - 96), "left", 0.82, {1: 0.9, 2: 0.9, 3: 0.95})
-			LobbyUI.text((L.tostring(meta.get("statLabel")) + " +" + L.tostring(fmtNum(getItemStatValue(item))) + L.tostring(meta.get("unit"))), (sd.get("x") + 88), (sd.get("y") + 72), (sd.get("w") - 96), "left", 0.82, {1: 0.45, 2: 1, 3: 0.5})
+			LobbyUI.text(meta.get("statLabel"), (sd.get("x") + 88), (sd.get("y") + 14), (sd.get("w") - 96), "left", 0.85, rar.get("color"))
+			LobbyUI.text(("+" + L.tostring(fmtNum(getItemStatValue(item))) + L.tostring(meta.get("unit"))), (sd.get("x") + 88), (sd.get("y") + 42), (sd.get("w") - 96), "left", 1.0, {1: 0.45, 2: 1, 3: 0.5})
+			LobbyUI.text(("+" + L.tostring(item.get("level")) + " · " + L.tostring(rar.get("label"))), (sd.get("x") + 88), (sd.get("y") + 72), (sd.get("w") - 96), "left", 0.85, {1: 0.9, 2: 0.9, 3: 0.95})
 		else:
 			LG.setColor(1, 1, 1, 0.12)
 			LG.circle("line", (sd.get("x") + 50), (sd.get("y") + L.div(sd.get("h"), 2)), 30)
 			LobbyUI.text(sd.get("short"), (sd.get("x") + 88), (sd.get("y") + 30), (sd.get("w") - 96), "left", 1.0, {1: 0.85, 2: 0.85, 3: 0.95})
 			LobbyUI.text("비어 있음", (sd.get("x") + 88), (sd.get("y") + 62), (sd.get("w") - 96), "left", 0.85, {1: 0.6, 2: 0.6, 3: 0.7})
 	var filtered = getFilteredBag(Account)
-	var perPage = 10
+	var perPage = BAG_PER_PAGE
 	var maxPage = L.lmax(1, L.ceil_(L.div(L.length(filtered), perPage)))
 	bagPage = L.lmax(1, L.lmin(maxPage, bagPage))
 	LobbyUI.text(("부적 가방 (" + L.tostring(L.length(filtered)) + ")"), 24, 800, 220, "left", 1.0, {1: 1, 2: 0.88, 3: 0.5})
@@ -839,33 +844,40 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 	LobbyUI.button(652, 794, 52, 38, "▶", "blue", (bagPage < maxPage), 0.9)
 	var startIdx = (((bagPage - 1) * perPage) + 1)
 	for cell in range(0, int((perPage - 1)) + 1):
-		var cx = (16 + (L.mod(cell, 5) * 139))
-		var cy = (842 + (L.floor_(L.div(cell, 5)) * 98))
+		var __m_2 = bagCellRect(cell)
+		var cx = __m_2[0] if __m_2.size() > 0 else null
+		var cy = __m_2[1] if __m_2.size() > 1 else null
+		var cw_2 = __m_2[2] if __m_2.size() > 2 else null
+		var ch = __m_2[3] if __m_2.size() > 3 else null
 		var entry = filtered.get(L.k((startIdx + cell)))
 		LG.setColor(0.1, 0.07, 0.14, 0.85)
-		LG.rectangle("fill", cx, cy, 131, 90, 12)
+		LG.rectangle("fill", cx, cy, cw_2, ch, 14)
 		if L.t(entry):
 			var item_2 = entry.get("item")
 			var rar_2 = (RARITY.get(L.k(item_2.get("rarity"))) if L.t(RARITY.get(L.k(item_2.get("rarity")))) else RARITY.get("common"))
 			var sel_2 = (selectedBagIndex == entry.get("bagIdx"))
 			LG.setColor(rar_2.get("color").get(1), rar_2.get("color").get(2), rar_2.get("color").get(3), (1 if L.t(sel_2) else 0.7))
 			LG.setLineWidth((4 if L.t(sel_2) else 2))
-			LG.rectangle("line", cx, cy, 131, 90, 12)
+			LG.rectangle("line", cx, cy, cw_2, ch, 14)
 			LG.setLineWidth(1)
-			drawTalismanIcon(item_2, (cx + 32), (cy + 38), 26)
+			var icx = (cx + L.div(cw_2, 2))
+			var icy = (cy + 52)
+			drawTalismanIcon(item_2, icx, icy, 40)
 			if L.t(item_2.get("synth")):
 				LG.setColor(1, 0.8, 0.25)
-				LG.circle("fill", (cx + 52), (cy + 16), 7)
+				LG.circle("fill", (cx + 16), (cy + 16), 9)
 				LG.setColor(0.4, 0.2, 0)
-				LG.circle("line", (cx + 52), (cy + 16), 7)
-			LobbyUI.text(("+" + L.tostring(item_2.get("level"))), (cx + 4), (cy + 66), 56, "center", 0.78)
+				LG.circle("line", (cx + 16), (cy + 16), 9)
+			LG.setColor(0, 0, 0, 0.75)
+			LG.rectangle("fill", (icx + 14), (icy + 24), 46, 26, 8)
+			LobbyUI.text(("+" + L.tostring(item_2.get("level"))), (icx + 14), (icy + 26), 46, "center", 0.9, {1: 1, 2: 0.95, 3: 0.6})
 			var meta_2 = KIND_META.get(L.k(item_2.get("kind")))
-			LobbyUI.text(rar_2.get("label"), (cx + 62), (cy + 8), 68, "left", 0.78, rar_2.get("color"))
-			LobbyUI.text(meta_2.get("statLabel"), (cx + 62), (cy + 32), 68, "left", 0.62, {1: 0.85, 2: 0.85, 3: 0.9})
-			LobbyUI.text(("+" + L.tostring(fmtNum(getItemStatValue(item_2))) + L.tostring(meta_2.get("unit"))), (cx + 62), (cy + 60), 68, "left", 0.82, {1: 0.45, 2: 1, 3: 0.5})
+			LobbyUI.text(rar_2.get("label"), cx, (cy + 98), cw_2, "center", 0.92, rar_2.get("color"))
+			LobbyUI.text(("+" + L.tostring(fmtNum(getItemStatValue(item_2))) + L.tostring(meta_2.get("unit"))), cx, (cy + 124), cw_2, "center", 0.95, {1: 0.45, 2: 1, 3: 0.5})
+			LobbyUI.text(meta_2.get("statLabel"), (cx + 4), (cy + 150), (cw_2 - 8), "center", 0.8, {1: 0.88, 2: 0.88, 3: 0.94})
 		else:
 			LG.setColor(1, 1, 1, 0.08)
-			LG.rectangle("line", cx, cy, 131, 90, 12)
+			LG.rectangle("line", cx, cy, cw_2, ch, 14)
 	var selItem = null
 	var isEquippedSel = false
 	if L.t(selectedSlotKey):
@@ -942,7 +954,7 @@ func heroTabClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x
 			selectedBagIndex = null
 			return
 	var filtered = getFilteredBag(Account)
-	var maxPage = L.lmax(1, L.ceil_(L.div(L.length(filtered), 10)))
+	var maxPage = L.lmax(1, L.ceil_(L.div(L.length(filtered), BAG_PER_PAGE)))
 	if L.t(isInside(x, y, 236, 794, 132, 38)):
 		bagSort = "rarity"
 		selectedBagIndex = null
@@ -959,11 +971,14 @@ func heroTabClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x
 		if (bagPage < maxPage):
 			bagPage = (bagPage + 1)
 		return
-	var startIdx = (((bagPage - 1) * 10) + 1)
-	for cell in range(0, int(9) + 1):
-		var cx = (16 + (L.mod(cell, 5) * 139))
-		var cy = (842 + (L.floor_(L.div(cell, 5)) * 98))
-		if L.t(isInside(x, y, cx, cy, 131, 90)):
+	var startIdx = (((bagPage - 1) * BAG_PER_PAGE) + 1)
+	for cell in range(0, int((BAG_PER_PAGE - 1)) + 1):
+		var __m = bagCellRect(cell)
+		var cx = __m[0] if __m.size() > 0 else null
+		var cy = __m[1] if __m.size() > 1 else null
+		var cw = __m[2] if __m.size() > 2 else null
+		var ch = __m[3] if __m.size() > 3 else null
+		if L.t(isInside(x, y, cx, cy, cw, ch)):
 			var entry = filtered.get(L.k((startIdx + cell)))
 			if L.t(entry):
 				selectedBagIndex = entry.get("bagIdx")
