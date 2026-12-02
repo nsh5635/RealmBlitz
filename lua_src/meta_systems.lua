@@ -16,37 +16,21 @@ MetaSys.toastTimer = 0
 MetaSys.toastColor = { 0.78, 1.0, 0.84 }
 
 -- === 1. 펫(Pet) 데이터 정의 ===
+-- v0.18: 펫 5종 · 1~10단계 · 10단계가 되면 전투에 직접 참여 (영웅 Lv10에 해금)
+MetaSys.TEST_OPEN = true   -- 테스트 기간: 영웅 레벨과 관계없이 펫 탭 열림
+MetaSys.PET_MAX = 10
+MetaSys.PET_UNLOCK_HERO_LV = 10
 MetaSys.PET_DEFS = {
-    {
-        id = "gold_slime", name = "황금 슬라임", rarity = "common",
-        role = "경제 지원", desc = "일꾼 채굴 시 추가 골드 +3G (레벨당 +1G)",
-        color = { 1.00, 0.84, 0.22 },
-        bonusType = "mineGold", baseVal = 3, perLv = 1, unit = "G"
-    },
-    {
-        id = "flame_wolf", name = "불꽃 늑대", rarity = "rare",
-        role = "화력 지원", desc = "영웅 광역 피해 +8 · 아군 공격력 +4% (레벨당 상승)",
-        color = { 1.00, 0.44, 0.22 },
-        bonusType = "atkPower", baseVal = 8, perLv = 4, unit = ""
-    },
-    {
-        id = "guard_turtle", name = "수호 거북", rarity = "rare",
-        role = "방어 지원", desc = "아군 전체 체력 +6% · 방어력 +2 (레벨당 상승)",
-        color = { 0.34, 0.88, 0.60 },
-        bonusType = "hpDef", baseVal = 6, perLv = 3, unit = "%"
-    },
-    {
-        id = "wind_hawk", name = "질풍 매", rarity = "epic",
-        role = "기동 지원", desc = "영웅 이속 +18 · 스킬 쿨타임 -0.8s (레벨당 상승)",
-        color = { 0.36, 0.92, 0.96 },
-        bonusType = "speedCd", baseVal = 18, perLv = 6, unit = ""
-    },
-    {
-        id = "holy_dragon", name = "성광 드래곤", rarity = "legendary",
-        role = "올스탯 신수", desc = "광역 피해 +15 · 아군 공/체 +8% · 채굴 +4G",
-        color = { 1.00, 0.78, 0.20 },
-        bonusType = "allStats", baseVal = 15, perLv = 5, unit = ""
-    }
+    { id = "mole",   name = "금광 두더지", nick = "두디",   role = "일꾼 지원", color = { 0.95, 0.80, 0.30 }, unit = "PetMole",
+      lv10 = "땅속으로 이동해 기습 · 맞은 적 잠깐 기절" },
+    { id = "boar",   name = "전투 멧돼지", nick = "부르",   role = "근접 지원", color = { 0.90, 0.55, 0.35 }, unit = "PetBoar",
+      lv10 = "돌진해 적을 밀쳐내는 탱커" },
+    { id = "owl",    name = "정찰 부엉이", nick = "호루",   role = "원거리 · 공중 지원", color = { 0.55, 0.75, 1.00 }, unit = "PetOwl",
+      lv10 = "공중에서 깃털 화살 · 공중 유닛도 공격" },
+    { id = "fox",    name = "불꽃 여우",   nick = "루나",   role = "마법 지원", color = { 1.00, 0.50, 0.25 }, unit = "PetFox",
+      lv10 = "여우불 범위 공격 · 불태우기" },
+    { id = "turtle", name = "수호 거북",   nick = "단단이", role = "방어 지원", color = { 0.40, 0.85, 0.60 }, unit = "PetTurtle",
+      lv10 = "성 앞에서 버티며 주변 아군 방어 +3" }
 }
 
 MetaSys.PET_BY_ID = {}
@@ -72,8 +56,8 @@ MetaSys.SHOP_DAILY_ITEMS = {
 
 -- 상자 & 소환 상품
 MetaSys.SHOP_CHEST_ITEMS = {
-    { id = "buy_victory_chest", title = "승리 보상 상자 (1개)", desc = "골드·영웅카드·유닛카드2종·장비 (5종 보상)", currency = "gold", cost = 600, color = { 1.00, 0.80, 0.22 }, kind = "chest",     amount = 1 },
-    { id = "buy_epic_gear",     title = "영웅~전설 장비 소환",  desc = "14부위 중 영웅(75%) / 전설(25%) 장비 1개",  currency = "gems", cost = 25,  color = { 0.78, 0.46, 1.00 }, kind = "epicGear",  amount = 1 },
+    { id = "buy_victory_chest", title = "승리 보상 상자 (1개)", desc = "골드·영웅카드·유닛카드2종·부적 (5종 보상)", currency = "gold", cost = 600, color = { 1.00, 0.80, 0.22 }, kind = "chest",     amount = 1 },
+    { id = "buy_epic_gear",     title = "영웅~전설 부적 소환",  desc = "부적 6종 중 영웅(75%) / 전설(25%) 1개",  currency = "gems", cost = 25,  color = { 0.78, 0.46, 1.00 }, kind = "epicGear",  amount = 1 },
     { id = "buy_pet_egg",       title = "신비한 펫 알 부화",    desc = "랜덤 펫 1마리 획득 (중복 시 펫 먹이 +6)",   currency = "gems", cost = 20,  color = { 0.36, 0.92, 0.86 }, kind = "petEgg",    amount = 1 },
     -- 교환비 주의: 보석→골드(약 53G/개)보다 골드→보석(150G/개)이 항상 비싸야 무한 증식이 불가능
     { id = "buy_gem_pack",      title = "보석 지원 상자",       desc = "보석 +20개 지급 (골드 교환 상품)",          currency = "gold", cost = 3000, color = { 0.86, 0.52, 1.00 }, kind = "gems",     amount = 20 }
@@ -97,7 +81,7 @@ MetaSys.QUEST_DEFS = {
     { id = "dq_shop_1",     tab = "daily",   title = "상점 첫 거래",         desc = "상점에서 상품 1회 구매하기",         statKey = "shopBuys",       target = 1,  rewardType = "petFood",   rewardAmt = 4,   rewardLabel = "펫먹이 +4" },
     -- 업적 퀘스트
     { id = "aq_win_5",      tab = "achieve", title = "백전노장 지휘관",      desc = "누적 전투 5회 승리 달성",            statKey = "wins",           target = 5,  rewardType = "chest",     rewardAmt = 1,   rewardLabel = "보상상자 +1" },
-    { id = "aq_equip_up_3", tab = "achieve", title = "대장간의 달인",        desc = "장비 업그레이드 누적 3회 달성",       statKey = "equipUpgrades",  target = 3,  rewardType = "gems",      rewardAmt = 25,  rewardLabel = "보석 +25" },
+    { id = "aq_equip_up_3", tab = "achieve", title = "대장간의 달인",        desc = "부적 강화 누적 3회 달성",       statKey = "equipUpgrades",  target = 3,  rewardType = "gems",      rewardAmt = 25,  rewardLabel = "보석 +25" },
     { id = "aq_pet_lv_3",   tab = "achieve", title = "든든한 동반자",        desc = "펫 레벨업 누적 2회 달성",            statKey = "petUpgrades",    target = 2,  rewardType = "gold",      rewardAmt = 600, rewardLabel = "+600G" },
     { id = "aq_stage_8",    tab = "achieve", title = "왕국 정복자",          desc = "스테이지 8단계 이상 도달",           statKey = "stage",          target = 8,  rewardType = "heroCards", rewardAmt = 6,   rewardLabel = "영웅카드 +6" }
 }
@@ -130,11 +114,7 @@ function MetaSys.init(Account)
 
     -- 펫 데이터 초기화 (초기 동행 펫 1마리 지급 + 먹이 지급)
     Account.petFood = Account.petFood or 6
-    Account.equippedPetId = Account.equippedPetId or "gold_slime"
-    Account.pets = Account.pets or {
-        gold_slime = { owned = true, level = 1 },
-        flame_wolf = { owned = true, level = 1 }
-    }
+    Account.pets = Account.pets or {}
 
     -- 퀘스트 통계 & 수령 상태
     Account.stats = Account.stats or {
@@ -218,36 +198,106 @@ function MetaSys.claimQuest(Account, qDef, HeroInv)
 end
 
 -- === 펫 보너스 계산 (실제 전투 반영) ===
+-- v0.18 예전 펫(슬라임·늑대 등) → 새 펫 5종으로 (예전 펫 1마리당 먹이 +6)
+function MetaSys.migratePets(Account)
+    if Account.petsV18 then return end
+    Account.petsV18 = true
+    local food = 0
+    for pid, pr in pairs(Account.pets or {}) do
+        if not MetaSys.PET_BY_ID[pid] and pr and pr.owned then food = food + 6 + ((pr.level or 1) - 1) * 2 end
+    end
+    local newPets = {}
+    for pid, pr in pairs(Account.pets or {}) do
+        if MetaSys.PET_BY_ID[pid] then newPets[pid] = pr end
+    end
+    Account.pets = newPets
+    Account.petFood = (Account.petFood or 0) + food
+    if not MetaSys.PET_BY_ID[Account.equippedPetId or ""] then Account.equippedPetId = "" end
+end
+
+function MetaSys.petsUnlocked(Account)
+    return MetaSys.TEST_OPEN or (Account.heroLevel or 1) >= MetaSys.PET_UNLOCK_HERO_LV
+end
+
+function MetaSys.ownsAnyPet(Account)
+    for _, pd in ipairs(MetaSys.PET_DEFS) do
+        local pr = Account.pets[pd.id]
+        if pr and pr.owned then return true end
+    end
+    return false
+end
+
+-- 해금 후 첫 펫 1마리 무료
+function MetaSys.claimFreePet(Account, petId)
+    MetaSys.init(Account)
+    MetaSys.migratePets(Account)
+    if not MetaSys.petsUnlocked(Account) or MetaSys.ownsAnyPet(Account) then return false end
+    local pd = MetaSys.PET_BY_ID[petId]
+    if not pd then return false end
+    Account.pets[petId] = { owned = true, level = 1 }
+    Account.equippedPetId = petId
+    setToast("[" .. pd.name .. "] 펫을 데려왔어요! 먹이로 10단계까지 키워 보세요.", pd.color, 3.0)
+    return true
+end
+
 function MetaSys.getActivePetInfo(Account)
     MetaSys.init(Account)
+    MetaSys.migratePets(Account)
     local pid = Account.equippedPetId
     if not pid or not Account.pets[pid] or not Account.pets[pid].owned then return nil, nil end
     return MetaSys.PET_BY_ID[pid], Account.pets[pid]
 end
 
 function MetaSys.getPetBonuses(Account)
-    local b = { mineGold = 0, aoePower = 0, armyAtkPct = 0, armyHpPct = 0, armyDef = 0, heroSpeed = 0, cdReduce = 0 }
+    local b = { mineGold = 0, aoePower = 0, armyAtkPct = 0, armyHpPct = 0, armyDef = 0, heroSpeed = 0, cdReduce = 0,
+                meleeHpPct = 0, meleeAtkPct = 0, archerRangePct = 0, rangedAtkPct = 0, mageAtkPct = 0, bldHpPct = 0, bldAtkPct = 0, workerSpeedPct = 0 }
+    if not MetaSys.petsUnlocked(Account) then return b end
     local pd, prog = MetaSys.getActivePetInfo(Account)
     if not pd or not prog then return b end
-    local extra = (prog.level or 1) - 1
-    if pd.bonusType == "mineGold" then
-        b.mineGold = pd.baseVal + extra * pd.perLv
-    elseif pd.bonusType == "atkPower" then
-        b.aoePower = pd.baseVal + extra * pd.perLv
-        b.armyAtkPct = 4 + extra * 2
-    elseif pd.bonusType == "hpDef" then
-        b.armyHpPct = pd.baseVal + extra * pd.perLv
-        b.armyDef = 2 + extra
-    elseif pd.bonusType == "speedCd" then
-        b.heroSpeed = pd.baseVal + extra * pd.perLv
-        b.cdReduce = math.min(2.5, 0.8 + extra * 0.2)
-    elseif pd.bonusType == "allStats" then
-        b.aoePower = pd.baseVal + extra * pd.perLv
-        b.armyAtkPct = 8 + extra * 2
-        b.armyHpPct = 8 + extra * 2
-        b.mineGold = 4 + extra
+    local lv = prog.level or 1
+    if pd.id == "mole" then
+        b.mineGold = 2 + lv
+        b.workerSpeedPct = 3 * lv
+    elseif pd.id == "boar" then
+        b.meleeHpPct = 3 + 2 * lv
+        b.meleeAtkPct = 2 + 2 * lv
+    elseif pd.id == "owl" then
+        b.archerRangePct = 2 + lv
+        b.rangedAtkPct = 2 + 2 * lv
+    elseif pd.id == "fox" then
+        b.mageAtkPct = 3 + 2 * lv
+        b.aoePower = 2 + 3 * lv
+    elseif pd.id == "turtle" then
+        b.bldHpPct = 3 + 2 * lv
+        b.bldAtkPct = 3 + 2 * lv
     end
     return b
+end
+
+-- 다음 단계 수치만 (짧게)
+function MetaSys.petEffectNext(petId, lv)
+    if petId == "mole" then return { "+" .. (2 + lv) .. "G", "+" .. (3 * lv) .. "%" }
+    elseif petId == "boar" then return { "+" .. (3 + 2 * lv) .. "%", "+" .. (2 + 2 * lv) .. "%" }
+    elseif petId == "owl" then return { "+" .. (2 + lv) .. "%", "+" .. (2 + 2 * lv) .. "%" }
+    elseif petId == "fox" then return { "+" .. (3 + 2 * lv) .. "%", "+" .. (2 + 3 * lv) }
+    elseif petId == "turtle" then return { "+" .. (3 + 2 * lv) .. "%", "+" .. (3 + 2 * lv) .. "%" } end
+    return { "", "" }
+end
+
+-- 펫 효과 설명 (그 단계 기준)
+function MetaSys.petEffectLines(petId, lv)
+    if petId == "mole" then
+        return { "일꾼 채굴 +" .. (2 + lv) .. "G", "일꾼 이동 속도 +" .. (3 * lv) .. "%" }
+    elseif petId == "boar" then
+        return { "전사·창병 계열 체력 +" .. (3 + 2 * lv) .. "%", "전사·창병 계열 공격 +" .. (2 + 2 * lv) .. "%" }
+    elseif petId == "owl" then
+        return { "궁수 사거리 +" .. (2 + lv) .. "%", "궁수·그리폰 계열 공격 +" .. (2 + 2 * lv) .. "%" }
+    elseif petId == "fox" then
+        return { "마법사 공격 +" .. (3 + 2 * lv) .. "%", "영웅 광역 마법 피해 +" .. (2 + 3 * lv) }
+    elseif petId == "turtle" then
+        return { "캐슬·방어 타워 체력 +" .. (3 + 2 * lv) .. "%", "캐슬·방어 타워 공격 +" .. (3 + 2 * lv) .. "%" }
+    end
+    return { "", "" }
 end
 
 function MetaSys.getPetUpgradeCost(prog)
@@ -272,6 +322,10 @@ function MetaSys.levelUpPet(Account, petId)
     local prog = Account.pets[petId]
     local pd = MetaSys.PET_BY_ID[petId]
     if not prog or not prog.owned or not pd then return false end
+    if (prog.level or 1) >= MetaSys.PET_MAX then
+        setToast("[" .. pd.name .. "] 이미 최고 단계(10)예요! 전투에 직접 참여합니다.", pd.color, 2.4)
+        return false
+    end
     local reqFood, reqGold = MetaSys.getPetUpgradeCost(prog)
     if (Account.petFood or 0) < reqFood then
         setToast("펫 먹이가 부족합니다! (" .. (Account.petFood or 0) .. "/" .. reqFood .. "개)", { 1.0, 0.50, 0.45 }, 2.4)
@@ -285,13 +339,21 @@ function MetaSys.levelUpPet(Account, petId)
     Account.gold = Account.gold - reqGold
     prog.level = prog.level + 1
     MetaSys.recordEvent(Account, "petUpgrades", 1)
-    setToast("[" .. pd.name .. "] Lv." .. prog.level .. " 성장 완료!", pd.color, 2.6)
+    if prog.level >= MetaSys.PET_MAX then
+        setToast("[" .. pd.name .. "] 10단계 달성! 이제 전투에 직접 참여합니다!", pd.color, 3.2)
+    else
+        setToast("[" .. pd.name .. "] " .. prog.level .. "단계 성장 완료!", pd.color, 2.6)
+    end
     return true
 end
 
 -- === 상점 구매 처리 ===
 function MetaSys.buyShopItem(Account, item, HeroInv)
     MetaSys.init(Account)
+    if (item.kind == "petFood" or item.kind == "petEgg") and not MetaSys.petsUnlocked(Account) then
+        setToast("펫은 영웅 Lv." .. MetaSys.PET_UNLOCK_HERO_LV .. "에 해금돼요!", { 1.0, 0.65, 0.45 }, 2.4)
+        return false
+    end
     if item.currency == "gold" then
         if (Account.gold or 0) < item.cost then
             setToast("골드가 부족합니다! (필요: " .. item.cost .. "G)", { 1.0, 0.45, 0.45 }, 2.4)
@@ -338,20 +400,17 @@ function MetaSys.buyShopItem(Account, item, HeroInv)
         local rInfo = HeroInv.RARITY[rar]
         setToast("[" .. rInfo.label .. "] " .. newGear.name .. " 소환 성공! 가방에 보관됨.", rInfo.color, 3.0)
     elseif item.kind == "petEgg" then
-        local roll = math.random(1, 100)
-        local chosenId = "gold_slime"
-        if roll <= 10 then chosenId = "holy_dragon"
-        elseif roll <= 30 then chosenId = "wind_hawk"
-        elseif roll <= 60 then chosenId = "guard_turtle"
-        elseif roll <= 85 then chosenId = "flame_wolf"
-        else chosenId = "gold_slime" end
-        local pd = MetaSys.PET_BY_ID[chosenId]
-        if Account.pets[chosenId] and Account.pets[chosenId].owned then
+        MetaSys.migratePets(Account)
+        local pd = MetaSys.PET_DEFS[math.random(1, #MetaSys.PET_DEFS)]
+        local chosenId = pd.id
+        local have = Account.pets[chosenId]
+        if have and have.owned then
             Account.petFood = (Account.petFood or 0) + 6
-            setToast("중복 펫 [" .. pd.name .. "] 부화! → 고급 펫 먹이 +6개 자동 전환!", pd.color, 3.0)
+            setToast("중복 펫 [" .. pd.name .. "] 부화! → 펫 먹이 +6개로 바꿨어요", pd.color, 3.0)
         else
             Account.pets[chosenId] = { owned = true, level = 1 }
-            setToast("신규 펫 [" .. pd.name .. "] 부화 성공! 펫 메뉴에서 장착해 보세요!", pd.color, 3.2)
+            if (Account.equippedPetId or "") == "" then Account.equippedPetId = chosenId end
+            setToast("새 펫 [" .. pd.name .. "] 부화 성공! 영웅 → 펫 탭에서 확인하세요", pd.color, 3.2)
         end
     end
     return true
@@ -485,84 +544,10 @@ end
 
 -- === UI 렌더링 ===
 
+-- v0.18: 펫 화면은 영웅 → [펫] 탭으로 옮김 (HeroInv)
 local function drawPetScreen(Account, UI)
-    local activeDef, activeProg = MetaSys.getActivePetInfo(Account)
-    local pb = MetaSys.getPetBonuses(Account)
-
-    -- 상단 동행 펫 프리뷰 & 펫 먹이 보유 현황
-    UI.drawPanel(18, 82, 684, 210, 18, { 0.08, 0.12, 0.20, 0.96 }, { 0.40, 0.92, 0.84, 0.85 }, 2)
-    love.graphics.setColor(1.0, 0.92, 0.45)
-    love.graphics.print("현재 동행 펫 (전투 시 영웅과 함께 출격)", 36, 98, 0, 1.15, 1.15)
-    UI.drawPanel(524, 94, 160, 34, 9, { 0.26, 0.16, 0.08, 0.95 }, { 0.98, 0.68, 0.32, 0.85 }, 1.2)
-    love.graphics.setColor(1.0, 0.85, 0.48)
-    love.graphics.printf("펫 먹이: " .. (Account.petFood or 0) .. "개", 528, 103, 152, "center")
-
-    if activeDef and activeProg then
-        local t = love.timer.getTime()
-        local py = 198 + math.sin(t * 4) * 5
-        love.graphics.setColor(activeDef.color[1], activeDef.color[2], activeDef.color[3], 0.24)
-        love.graphics.circle("fill", 104, py, 44)
-        love.graphics.setColor(activeDef.color[1], activeDef.color[2], activeDef.color[3])
-        love.graphics.circle("fill", 104, py, 30)
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.circle("fill", 96, py - 7, 5); love.graphics.circle("fill", 112, py - 7, 5)
-        love.graphics.setColor(0.08, 0.08, 0.12)
-        love.graphics.circle("fill", 96, py - 7, 2.5); love.graphics.circle("fill", 112, py - 7, 2.5)
-
-        love.graphics.setColor(activeDef.color[1], activeDef.color[2], activeDef.color[3])
-        love.graphics.print(activeDef.name .. "  Lv." .. activeProg.level .. "  (" .. activeDef.role .. ")", 174, 144, 0, 1.2, 1.2)
-        love.graphics.setColor(0.88, 0.95, 1.0)
-        love.graphics.printf(activeDef.desc, 174, 180, 504, "left")
-        love.graphics.setColor(0.55, 1.0, 0.78)
-        love.graphics.printf(
-            string.format("적용 중: 채굴+%dG · 광역피해+%d · 아군공+%d%% · 아군체+%d%% · 방어+%d · 이속+%d",
-                pb.mineGold, pb.aoePower, pb.armyAtkPct, pb.armyHpPct, pb.armyDef, pb.heroSpeed),
-            174, 232, 504, "left"
-        )
-    end
-
-    -- 5종 펫 리스트 카드
-    for i, pd in ipairs(MetaSys.PET_DEFS) do
-        local y = 308 + (i - 1) * 176
-        local prog = Account.pets[pd.id]
-        local owned = prog and prog.owned
-        local equipped = (Account.equippedPetId == pd.id)
-        local rar = MetaSys.RARITY[pd.rarity] or MetaSys.RARITY.common
-
-        UI.drawPanel(18, y, 684, 162, 16, owned and rar.bg or { 0.07, 0.09, 0.14, 0.92 },
-            equipped and { 1.0, 0.92, 0.35, 1.0 } or { rar.color[1], rar.color[2], rar.color[3], owned and 0.85 or 0.35 },
-            equipped and 2.5 or 1.6)
-
-        -- 펫 아바타 원
-        love.graphics.setColor(pd.color[1], pd.color[2], pd.color[3], owned and 0.95 or 0.28)
-        love.graphics.circle("fill", 78, y + 81, 30)
-        love.graphics.setColor(1, 1, 1, owned and 0.9 or 0.35)
-        love.graphics.printf(owned and ("Lv." .. prog.level) or "미보유", 42, y + 73, 72, "center")
-
-        love.graphics.setColor(rar.color[1], rar.color[2], rar.color[3])
-        love.graphics.print("[" .. rar.label .. "] " .. pd.name .. (equipped and "  ★ 동행 중" or ""), 130, y + 20, 0, 1.15, 1.15)
-        love.graphics.setColor(0.84, 0.92, 0.98)
-        love.graphics.printf(pd.desc, 130, y + 54, 340, "left")
-
-        if owned then
-            local reqFood, reqGold = MetaSys.getPetUpgradeCost(prog)
-            local canUp = (Account.petFood or 0) >= reqFood and (Account.gold or 0) >= reqGold
-            love.graphics.setColor(0.75, 0.88, 0.98)
-            love.graphics.print("성장 필요: 먹이 " .. reqFood .. "개 + " .. reqGold .. "G", 130, y + 114)
-
-            UI.drawButton(484, y + 22, 198, 50, equipped and "동행 중" or "동행 장착",
-                equipped and { 0.18, 0.56, 0.36 } or { 0.20, 0.50, 0.84 }, { 1, 1, 1 },
-                (not equipped) and UI.isHovered(484, y + 22, 198, 50, true), equipped, 10)
-            UI.drawButton(484, y + 86, 198, 54, "레벨업 (" .. reqGold .. "G)",
-                { 0.92, 0.66, 0.14 }, { 0.12, 0.07, 0.01 },
-                canUp and UI.isHovered(484, y + 86, 198, 54, true), not canUp, 10)
-        else
-            UI.drawButton(484, y + 52, 198, 58, "상점 펫알로 획득", { 0.22, 0.25, 0.34 }, { 0.78, 0.84, 0.94 }, false, true, 10)
-        end
-    end
 end
 
--- ───────── v0.17 화면 (군대 화면과 같은 나무·금테 스타일 · 하단 메뉴 고정) ─────────
 local SHOP_ICON = { buy_gold_pack = "gold_pack", buy_hero_cards = "hero_cards", buy_unit_bundle = "unit_kit", buy_pet_food = "pet_food",
                     buy_victory_chest = "chest", buy_epic_gear = "epic_gear", buy_pet_egg = "pet_egg", buy_gem_pack = "gems" }
 local REWARD_ICON = { gold = "gold_pack", gems = "gems", heroCards = "hero_cards", petFood = "pet_food", chest = "chest" }

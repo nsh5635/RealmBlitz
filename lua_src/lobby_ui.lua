@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.17.0"
+LobbyUI.version = "v0.18.0"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -31,7 +31,7 @@ LobbyUI.chestOpenImg = nil
 
 -- 스킨 5종: 왕(기본) · 기사(무료) · 경비병 · 창기병 · 수도승 (보석 구매)
 LobbyUI.SKINS = {
-    { id = "king",   name = "왕",     col = 0, price = 0 },
+    { id = "king",   name = "영웅",     col = 0, price = 0 },
     { id = "knight", name = "기사",   col = 1, price = 0 },
     { id = "guard",  name = "경비병", col = 2, price = 30 },
     { id = "lancer", name = "창기병", col = 3, price = 50 },
@@ -44,7 +44,7 @@ LobbyUI.TITLES = {
     { id = "t3", name = "용맹한 전사",   need = 10,  col = { 0.45, 1.00, 0.60 } },
     { id = "t4", name = "요새의 수호자", need = 25,  col = { 1.00, 0.80, 0.30 } },
     { id = "t5", name = "전장의 군주",   need = 50,  col = { 1.00, 0.50, 0.40 } },
-    { id = "t6", name = "전설의 왕",     need = 100, col = { 0.90, 0.60, 1.00 } }
+    { id = "t6", name = "전설의 영웅",     need = 100, col = { 0.90, 0.60, 1.00 } }
 }
 LobbyUI.COLOR_ROW = { Blue = 1, Red = 2, Yellow = 3, Purple = 4, Black = 5 }
 -- v0.15: 초상 그림에서 캐릭터(머리)가 차지하는 영역 (x1, y1, x2, y2) — 칸 가운데에 맞춰 확대할 때 사용
@@ -70,6 +70,11 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.18.0",
+    "· 펫 5종 (10단계에 전투 참여) · 영웅 화면 새 능력치판",
+    "· 장비 → 부적 3칸 · 캐슬 화살 공격 · 유닛별 스킬 카드",
+    "· 유닛 해금 레벨 · 병영이 있어야 다른 건물 생산",
+    "",
     "v0.17.0",
     "· 새 글꼴 (메이플스토리) · 선명한 글씨",
     "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시",

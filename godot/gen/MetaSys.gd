@@ -9,6 +9,9 @@ var selectedPetId
 var toastMsg
 var toastTimer
 var toastColor
+var TEST_OPEN
+var PET_MAX
+var PET_UNLOCK_HERO_LV
 var PET_DEFS
 var PET_BY_ID
 var RARITY
@@ -39,16 +42,19 @@ func _lua_init() -> void:
 	toastMsg = ""
 	toastTimer = 0
 	toastColor = {1: 0.78, 2: 1.0, 3: 0.84}
-	PET_DEFS = {1: {"id": "gold_slime", "name": "황금 슬라임", "rarity": "common", "role": "경제 지원", "desc": "일꾼 채굴 시 추가 골드 +3G (레벨당 +1G)", "color": {1: 1.0, 2: 0.84, 3: 0.22}, "bonusType": "mineGold", "baseVal": 3, "perLv": 1, "unit": "G"}, 2: {"id": "flame_wolf", "name": "불꽃 늑대", "rarity": "rare", "role": "화력 지원", "desc": "영웅 광역 피해 +8 · 아군 공격력 +4% (레벨당 상승)", "color": {1: 1.0, 2: 0.44, 3: 0.22}, "bonusType": "atkPower", "baseVal": 8, "perLv": 4, "unit": ""}, 3: {"id": "guard_turtle", "name": "수호 거북", "rarity": "rare", "role": "방어 지원", "desc": "아군 전체 체력 +6% · 방어력 +2 (레벨당 상승)", "color": {1: 0.34, 2: 0.88, 3: 0.6}, "bonusType": "hpDef", "baseVal": 6, "perLv": 3, "unit": "%"}, 4: {"id": "wind_hawk", "name": "질풍 매", "rarity": "epic", "role": "기동 지원", "desc": "영웅 이속 +18 · 스킬 쿨타임 -0.8s (레벨당 상승)", "color": {1: 0.36, 2: 0.92, 3: 0.96}, "bonusType": "speedCd", "baseVal": 18, "perLv": 6, "unit": ""}, 5: {"id": "holy_dragon", "name": "성광 드래곤", "rarity": "legendary", "role": "올스탯 신수", "desc": "광역 피해 +15 · 아군 공/체 +8% · 채굴 +4G", "color": {1: 1.0, 2: 0.78, 3: 0.2}, "bonusType": "allStats", "baseVal": 15, "perLv": 5, "unit": ""}}
+	TEST_OPEN = true
+	PET_MAX = 10
+	PET_UNLOCK_HERO_LV = 10
+	PET_DEFS = {1: {"id": "mole", "name": "금광 두더지", "nick": "두디", "role": "일꾼 지원", "color": {1: 0.95, 2: 0.8, 3: 0.3}, "unit": "PetMole", "lv10": "땅속으로 이동해 기습 · 맞은 적 잠깐 기절"}, 2: {"id": "boar", "name": "전투 멧돼지", "nick": "부르", "role": "근접 지원", "color": {1: 0.9, 2: 0.55, 3: 0.35}, "unit": "PetBoar", "lv10": "돌진해 적을 밀쳐내는 탱커"}, 3: {"id": "owl", "name": "정찰 부엉이", "nick": "호루", "role": "원거리 · 공중 지원", "color": {1: 0.55, 2: 0.75, 3: 1.0}, "unit": "PetOwl", "lv10": "공중에서 깃털 화살 · 공중 유닛도 공격"}, 4: {"id": "fox", "name": "불꽃 여우", "nick": "루나", "role": "마법 지원", "color": {1: 1.0, 2: 0.5, 3: 0.25}, "unit": "PetFox", "lv10": "여우불 범위 공격 · 불태우기"}, 5: {"id": "turtle", "name": "수호 거북", "nick": "단단이", "role": "방어 지원", "color": {1: 0.4, 2: 0.85, 3: 0.6}, "unit": "PetTurtle", "lv10": "성 앞에서 버티며 주변 아군 방어 +3"}}
 	PET_BY_ID = {}
 	for _u in L.ipairs(PET_DEFS):
 		var pd = PET_DEFS[_u]
 		PET_BY_ID[L.k(pd.get("id"))] = pd
 	RARITY = {"common": {"label": "일반", "color": {1: 0.68, 2: 0.75, 3: 0.84}, "bg": {1: 0.14, 2: 0.17, 3: 0.24}}, "rare": {"label": "희귀", "color": {1: 0.34, 2: 0.74, 3: 1.0}, "bg": {1: 0.1, 2: 0.2, 3: 0.34}}, "epic": {"label": "영웅", "color": {1: 0.78, 2: 0.46, 3: 1.0}, "bg": {1: 0.2, 2: 0.12, 3: 0.32}}, "legendary": {"label": "전설", "color": {1: 1.0, 2: 0.82, 3: 0.22}, "bg": {1: 0.28, 2: 0.2, 3: 0.08}}}
 	SHOP_DAILY_ITEMS = {1: {"id": "buy_gold_pack", "title": "왕실 골드 주머니", "desc": "골드 +800G 즉시 지급", "currency": "gems", "cost": 15, "color": {1: 1.0, 2: 0.82, 3: 0.2}, "kind": "gold", "amount": 800}, 2: {"id": "buy_hero_cards", "title": "영웅 카드 5장 묶음", "desc": "영웅 레벨업용 영웅 카드 +5장", "currency": "gold", "cost": 450, "color": {1: 0.34, 2: 0.8, 3: 1.0}, "kind": "heroCards", "amount": 5}, 3: {"id": "buy_unit_bundle", "title": "5종 유닛 훈련 세트", "desc": "5종 유닛 전체 카드 각 +3장 지급", "currency": "gold", "cost": 550, "color": {1: 0.36, 2: 0.9, 3: 0.54}, "kind": "allUnits", "amount": 3}, 4: {"id": "buy_pet_food", "title": "고급 펫 먹이 5개", "desc": "펫 레벨업에 필요한 펫 먹이 +5개", "currency": "gold", "cost": 350, "color": {1: 0.96, 2: 0.58, 3: 0.3}, "kind": "petFood", "amount": 5}}
-	SHOP_CHEST_ITEMS = {1: {"id": "buy_victory_chest", "title": "승리 보상 상자 (1개)", "desc": "골드·영웅카드·유닛카드2종·장비 (5종 보상)", "currency": "gold", "cost": 600, "color": {1: 1.0, 2: 0.8, 3: 0.22}, "kind": "chest", "amount": 1}, 2: {"id": "buy_epic_gear", "title": "영웅~전설 장비 소환", "desc": "14부위 중 영웅(75%) / 전설(25%) 장비 1개", "currency": "gems", "cost": 25, "color": {1: 0.78, 2: 0.46, 3: 1.0}, "kind": "epicGear", "amount": 1}, 3: {"id": "buy_pet_egg", "title": "신비한 펫 알 부화", "desc": "랜덤 펫 1마리 획득 (중복 시 펫 먹이 +6)", "currency": "gems", "cost": 20, "color": {1: 0.36, 2: 0.92, 3: 0.86}, "kind": "petEgg", "amount": 1}, 4: {"id": "buy_gem_pack", "title": "보석 지원 상자", "desc": "보석 +20개 지급 (골드 교환 상품)", "currency": "gold", "cost": 3000, "color": {1: 0.86, 2: 0.52, 3: 1.0}, "kind": "gems", "amount": 20}}
+	SHOP_CHEST_ITEMS = {1: {"id": "buy_victory_chest", "title": "승리 보상 상자 (1개)", "desc": "골드·영웅카드·유닛카드2종·부적 (5종 보상)", "currency": "gold", "cost": 600, "color": {1: 1.0, 2: 0.8, 3: 0.22}, "kind": "chest", "amount": 1}, 2: {"id": "buy_epic_gear", "title": "영웅~전설 부적 소환", "desc": "부적 6종 중 영웅(75%) / 전설(25%) 1개", "currency": "gems", "cost": 25, "color": {1: 0.78, 2: 0.46, 3: 1.0}, "kind": "epicGear", "amount": 1}, 3: {"id": "buy_pet_egg", "title": "신비한 펫 알 부화", "desc": "랜덤 펫 1마리 획득 (중복 시 펫 먹이 +6)", "currency": "gems", "cost": 20, "color": {1: 0.36, 2: 0.92, 3: 0.86}, "kind": "petEgg", "amount": 1}, 4: {"id": "buy_gem_pack", "title": "보석 지원 상자", "desc": "보석 +20개 지급 (골드 교환 상품)", "currency": "gold", "cost": 3000, "color": {1: 0.86, 2: 0.52, 3: 1.0}, "kind": "gems", "amount": 20}}
 	HERO_SHOP_CATALOG = {1: {"id": "human", "name": "인간 영웅 (보유 중)", "desc": "성광 폭격 · 기사/궁수/매지션/그리핀/그랜드마스터", "status": "owned", "color": {1: 0.32, 2: 0.74, 3: 1.0}}, 2: {"id": "orc", "name": "오크 영웅 (출시 예정)", "desc": "전쟁의 함성 · 오크전사/도끼병/주술사/와이번/워치프", "status": "coming", "color": {1: 0.96, 2: 0.42, 3: 0.28}}, 3: {"id": "elf", "name": "엘프 영웅 (출시 예정)", "desc": "별빛 화살비 · 파수병/장궁수/드루이드/히포그리프", "status": "coming", "color": {1: 0.34, 2: 0.9, 3: 0.56}}, 4: {"id": "dwarf", "name": "드워프 영웅 (출시 예정)", "desc": "룬 포격 · 방패병/소총수/대장장이/자이로콥터/전차", "status": "coming", "color": {1: 0.95, 2: 0.74, 3: 0.26}}, 5: {"id": "necromancer", "name": "네크로맨서 (출시 예정)", "desc": "망자의 부름 · 해골병/저주술사/본드래곤/데스나이트", "status": "coming", "color": {1: 0.76, 2: 0.44, 3: 1.0}}}
-	QUEST_DEFS = {1: {"id": "dq_win_1", "tab": "daily", "title": "오늘의 첫 승리", "desc": "전투에서 1회 승리하기", "statKey": "wins", "target": 1, "rewardType": "gold", "rewardAmt": 300, "rewardLabel": "+300G"}, 2: {"id": "dq_skill_3", "tab": "daily", "title": "지휘관의 일격", "desc": "영웅 광역 마법 3회 시전하기", "statKey": "heroSkills", "target": 3, "rewardType": "heroCards", "rewardAmt": 3, "rewardLabel": "영웅카드 +3"}, 3: {"id": "dq_chest_1", "tab": "daily", "title": "보물 상자 개봉", "desc": "승리 보상 상자 1회 열기", "statKey": "chestsOpened", "target": 1, "rewardType": "gems", "rewardAmt": 15, "rewardLabel": "보석 +15"}, 4: {"id": "dq_shop_1", "tab": "daily", "title": "상점 첫 거래", "desc": "상점에서 상품 1회 구매하기", "statKey": "shopBuys", "target": 1, "rewardType": "petFood", "rewardAmt": 4, "rewardLabel": "펫먹이 +4"}, 5: {"id": "aq_win_5", "tab": "achieve", "title": "백전노장 지휘관", "desc": "누적 전투 5회 승리 달성", "statKey": "wins", "target": 5, "rewardType": "chest", "rewardAmt": 1, "rewardLabel": "보상상자 +1"}, 6: {"id": "aq_equip_up_3", "tab": "achieve", "title": "대장간의 달인", "desc": "장비 업그레이드 누적 3회 달성", "statKey": "equipUpgrades", "target": 3, "rewardType": "gems", "rewardAmt": 25, "rewardLabel": "보석 +25"}, 7: {"id": "aq_pet_lv_3", "tab": "achieve", "title": "든든한 동반자", "desc": "펫 레벨업 누적 2회 달성", "statKey": "petUpgrades", "target": 2, "rewardType": "gold", "rewardAmt": 600, "rewardLabel": "+600G"}, 8: {"id": "aq_stage_8", "tab": "achieve", "title": "왕국 정복자", "desc": "스테이지 8단계 이상 도달", "statKey": "stage", "target": 8, "rewardType": "heroCards", "rewardAmt": 6, "rewardLabel": "영웅카드 +6"}}
+	QUEST_DEFS = {1: {"id": "dq_win_1", "tab": "daily", "title": "오늘의 첫 승리", "desc": "전투에서 1회 승리하기", "statKey": "wins", "target": 1, "rewardType": "gold", "rewardAmt": 300, "rewardLabel": "+300G"}, 2: {"id": "dq_skill_3", "tab": "daily", "title": "지휘관의 일격", "desc": "영웅 광역 마법 3회 시전하기", "statKey": "heroSkills", "target": 3, "rewardType": "heroCards", "rewardAmt": 3, "rewardLabel": "영웅카드 +3"}, 3: {"id": "dq_chest_1", "tab": "daily", "title": "보물 상자 개봉", "desc": "승리 보상 상자 1회 열기", "statKey": "chestsOpened", "target": 1, "rewardType": "gems", "rewardAmt": 15, "rewardLabel": "보석 +15"}, 4: {"id": "dq_shop_1", "tab": "daily", "title": "상점 첫 거래", "desc": "상점에서 상품 1회 구매하기", "statKey": "shopBuys", "target": 1, "rewardType": "petFood", "rewardAmt": 4, "rewardLabel": "펫먹이 +4"}, 5: {"id": "aq_win_5", "tab": "achieve", "title": "백전노장 지휘관", "desc": "누적 전투 5회 승리 달성", "statKey": "wins", "target": 5, "rewardType": "chest", "rewardAmt": 1, "rewardLabel": "보상상자 +1"}, 6: {"id": "aq_equip_up_3", "tab": "achieve", "title": "대장간의 달인", "desc": "부적 강화 누적 3회 달성", "statKey": "equipUpgrades", "target": 3, "rewardType": "gems", "rewardAmt": 25, "rewardLabel": "보석 +25"}, 7: {"id": "aq_pet_lv_3", "tab": "achieve", "title": "든든한 동반자", "desc": "펫 레벨업 누적 2회 달성", "statKey": "petUpgrades", "target": 2, "rewardType": "gold", "rewardAmt": 600, "rewardLabel": "+600G"}, 8: {"id": "aq_stage_8", "tab": "achieve", "title": "왕국 정복자", "desc": "스테이지 8단계 이상 도달", "statKey": "stage", "target": 8, "rewardType": "heroCards", "rewardAmt": 6, "rewardLabel": "영웅카드 +6"}}
 	RANK_NPCS = {1: {"name": "태양왕 아서", "hero": "인간 영웅", "power": 4850, "stage": 24, "wins": 68}, 2: {"name": "강철군주 발드", "hero": "인간 영웅", "power": 3920, "stage": 19, "wins": 52}, 3: {"name": "성광기사 루나", "hero": "인간 영웅", "power": 3180, "stage": 16, "wins": 41}, 4: {"name": "폭풍마도사 카인", "hero": "인간 영웅", "power": 2540, "stage": 13, "wins": 30}, 5: {"name": "황금그리핀단", "hero": "인간 영웅", "power": 1980, "stage": 10, "wins": 21}, 6: {"name": "초원수호자 레오", "hero": "인간 영웅", "power": 1420, "stage": 8, "wins": 12}, 7: {"name": "신입사령관 민수", "hero": "인간 영웅", "power": 980, "stage": 5, "wins": 5}, 8: {"name": "견습기사 하루", "hero": "인간 영웅", "power": 620, "stage": 3, "wins": 2}}
 	SHOP_ICON = {"buy_gold_pack": "gold_pack", "buy_hero_cards": "hero_cards", "buy_unit_bundle": "unit_kit", "buy_pet_food": "pet_food", "buy_victory_chest": "chest", "buy_epic_gear": "epic_gear", "buy_pet_egg": "pet_egg", "buy_gem_pack": "gems"}
 	REWARD_ICON = {"gold": "gold_pack", "gems": "gems", "heroCards": "hero_cards", "petFood": "pet_food", "chest": "chest"}
@@ -71,8 +77,7 @@ func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		return
 	Account["metaSystemsInitialized"] = true
 	Account["petFood"] = (Account.get("petFood") if L.t(Account.get("petFood")) else 6)
-	Account["equippedPetId"] = (Account.get("equippedPetId") if L.t(Account.get("equippedPetId")) else "gold_slime")
-	Account["pets"] = (Account.get("pets") if L.t(Account.get("pets")) else {"gold_slime": {"owned": true, "level": 1}, "flame_wolf": {"owned": true, "level": 1}})
+	Account["pets"] = (Account.get("pets") if L.t(Account.get("pets")) else {})
 	Account["stats"] = (Account.get("stats") if L.t(Account.get("stats")) else {"wins": 0, "heroSkills": 0, "chestsOpened": 0, "shopBuys": 0, "equipUpgrades": 0, "petUpgrades": 0})
 	Account["claimedQuests"] = (Account.get("claimedQuests") if L.t(Account.get("claimedQuests")) else {})
 	Account["rankRewardClaimed"] = (Account.get("rankRewardClaimed") if L.t(Account.get("rankRewardClaimed")) else false)
@@ -134,38 +139,111 @@ func claimQuest(Account = null, qDef = null, _mod_HeroInv = null, _x1 = null, _x
 	setToast(("[" + L.tostring(qDef.get("title")) + "] 보상 수령 완료! (" + L.tostring(qDef.get("rewardLabel")) + ")"), {1: 0.48, 2: 1.0, 3: 0.72}, 2.8)
 	return true
 
+func migratePets(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(Account.get("petsV18")):
+		return
+	Account["petsV18"] = true
+	var food = 0
+	var __it1 = (Account.get("pets") if L.t(Account.get("pets")) else {})
+	for pid in L.pairs(__it1):
+		var pr = __it1[pid]
+		if (((not L.t(PET_BY_ID.get(L.k(pid)))) and L.t(pr)) and L.t(pr.get("owned"))):
+			food = ((food + 6) + (((pr.get("level") if L.t(pr.get("level")) else 1) - 1) * 2))
+	var newPets = {}
+	var __it2 = (Account.get("pets") if L.t(Account.get("pets")) else {})
+	for pid_2 in L.pairs(__it2):
+		var pr_2 = __it2[pid_2]
+		if L.t(PET_BY_ID.get(L.k(pid_2))):
+			newPets[L.k(pid_2)] = pr_2
+	Account["pets"] = newPets
+	Account["petFood"] = ((Account.get("petFood") if L.t(Account.get("petFood")) else 0) + food)
+	if (not L.t(PET_BY_ID.get(L.k((Account.get("equippedPetId") if L.t(Account.get("equippedPetId")) else ""))))):
+		Account["equippedPetId"] = ""
+
+func petsUnlocked(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	return (TEST_OPEN if L.t(TEST_OPEN) else ((Account.get("heroLevel") if L.t(Account.get("heroLevel")) else 1) >= PET_UNLOCK_HERO_LV))
+
+func ownsAnyPet(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	for _u in L.ipairs(PET_DEFS):
+		var pd = PET_DEFS[_u]
+		var pr = Account.get("pets").get(L.k(pd.get("id")))
+		if (L.t(pr) and L.t(pr.get("owned"))):
+			return true
+	return false
+
+func claimFreePet(Account = null, petId = null, _x1 = null, _x2 = null, _x3 = null):
+	init_(Account)
+	migratePets(Account)
+	if ((not L.t(petsUnlocked(Account))) or L.t(ownsAnyPet(Account))):
+		return false
+	var pd = PET_BY_ID.get(L.k(petId))
+	if (not L.t(pd)):
+		return false
+	Account.get("pets")[L.k(petId)] = {"owned": true, "level": 1}
+	Account["equippedPetId"] = petId
+	setToast(("[" + L.tostring(pd.get("name")) + "] 펫을 데려왔어요! 먹이로 10단계까지 키워 보세요."), pd.get("color"), 3.0)
+	return true
+
 func getActivePetInfo(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	init_(Account)
+	migratePets(Account)
 	var pid = Account.get("equippedPetId")
 	if (((not L.t(pid)) or (not L.t(Account.get("pets").get(L.k(pid))))) or (not L.t(Account.get("pets").get(L.k(pid)).get("owned")))):
 		return [null, null]
 	return [PET_BY_ID.get(L.k(pid)), Account.get("pets").get(L.k(pid))]
 
 func getPetBonuses(Account = null, _x1 = null, _x2 = null, _x3 = null):
-	var b = {"mineGold": 0, "aoePower": 0, "armyAtkPct": 0, "armyHpPct": 0, "armyDef": 0, "heroSpeed": 0, "cdReduce": 0}
+	var b = {"mineGold": 0, "aoePower": 0, "armyAtkPct": 0, "armyHpPct": 0, "armyDef": 0, "heroSpeed": 0, "cdReduce": 0, "meleeHpPct": 0, "meleeAtkPct": 0, "archerRangePct": 0, "rangedAtkPct": 0, "mageAtkPct": 0, "bldHpPct": 0, "bldAtkPct": 0, "workerSpeedPct": 0}
+	if (not L.t(petsUnlocked(Account))):
+		return b
 	var __m = getActivePetInfo(Account)
 	var pd = __m[0] if __m.size() > 0 else null
 	var prog = __m[1] if __m.size() > 1 else null
 	if ((not L.t(pd)) or (not L.t(prog))):
 		return b
-	var extra = ((prog.get("level") if L.t(prog.get("level")) else 1) - 1)
-	if (pd.get("bonusType") == "mineGold"):
-		b["mineGold"] = (pd.get("baseVal") + (extra * pd.get("perLv")))
-	elif (pd.get("bonusType") == "atkPower"):
-		b["aoePower"] = (pd.get("baseVal") + (extra * pd.get("perLv")))
-		b["armyAtkPct"] = (4 + (extra * 2))
-	elif (pd.get("bonusType") == "hpDef"):
-		b["armyHpPct"] = (pd.get("baseVal") + (extra * pd.get("perLv")))
-		b["armyDef"] = (2 + extra)
-	elif (pd.get("bonusType") == "speedCd"):
-		b["heroSpeed"] = (pd.get("baseVal") + (extra * pd.get("perLv")))
-		b["cdReduce"] = L.lmin(2.5, (0.8 + (extra * 0.2)))
-	elif (pd.get("bonusType") == "allStats"):
-		b["aoePower"] = (pd.get("baseVal") + (extra * pd.get("perLv")))
-		b["armyAtkPct"] = (8 + (extra * 2))
-		b["armyHpPct"] = (8 + (extra * 2))
-		b["mineGold"] = (4 + extra)
+	var lv = (prog.get("level") if L.t(prog.get("level")) else 1)
+	if (pd.get("id") == "mole"):
+		b["mineGold"] = (2 + lv)
+		b["workerSpeedPct"] = (3 * lv)
+	elif (pd.get("id") == "boar"):
+		b["meleeHpPct"] = (3 + (2 * lv))
+		b["meleeAtkPct"] = (2 + (2 * lv))
+	elif (pd.get("id") == "owl"):
+		b["archerRangePct"] = (2 + lv)
+		b["rangedAtkPct"] = (2 + (2 * lv))
+	elif (pd.get("id") == "fox"):
+		b["mageAtkPct"] = (3 + (2 * lv))
+		b["aoePower"] = (2 + (3 * lv))
+	elif (pd.get("id") == "turtle"):
+		b["bldHpPct"] = (3 + (2 * lv))
+		b["bldAtkPct"] = (3 + (2 * lv))
 	return b
+
+func petEffectNext(petId = null, lv = null, _x1 = null, _x2 = null, _x3 = null):
+	if (petId == "mole"):
+		return {1: ("+" + L.tostring((2 + lv)) + "G"), 2: ("+" + L.tostring((3 * lv)) + "%")}
+	elif (petId == "boar"):
+		return {1: ("+" + L.tostring((3 + (2 * lv))) + "%"), 2: ("+" + L.tostring((2 + (2 * lv))) + "%")}
+	elif (petId == "owl"):
+		return {1: ("+" + L.tostring((2 + lv)) + "%"), 2: ("+" + L.tostring((2 + (2 * lv))) + "%")}
+	elif (petId == "fox"):
+		return {1: ("+" + L.tostring((3 + (2 * lv))) + "%"), 2: ("+" + L.tostring((2 + (3 * lv))))}
+	elif (petId == "turtle"):
+		return {1: ("+" + L.tostring((3 + (2 * lv))) + "%"), 2: ("+" + L.tostring((3 + (2 * lv))) + "%")}
+	return {1: "", 2: ""}
+
+func petEffectLines(petId = null, lv = null, _x1 = null, _x2 = null, _x3 = null):
+	if (petId == "mole"):
+		return {1: ("일꾼 채굴 +" + L.tostring((2 + lv)) + "G"), 2: ("일꾼 이동 속도 +" + L.tostring((3 * lv)) + "%")}
+	elif (petId == "boar"):
+		return {1: ("전사·창병 계열 체력 +" + L.tostring((3 + (2 * lv))) + "%"), 2: ("전사·창병 계열 공격 +" + L.tostring((2 + (2 * lv))) + "%")}
+	elif (petId == "owl"):
+		return {1: ("궁수 사거리 +" + L.tostring((2 + lv)) + "%"), 2: ("궁수·그리폰 계열 공격 +" + L.tostring((2 + (2 * lv))) + "%")}
+	elif (petId == "fox"):
+		return {1: ("마법사 공격 +" + L.tostring((3 + (2 * lv))) + "%"), 2: ("영웅 광역 마법 피해 +" + L.tostring((2 + (3 * lv))))}
+	elif (petId == "turtle"):
+		return {1: ("캐슬·방어 타워 체력 +" + L.tostring((3 + (2 * lv))) + "%"), 2: ("캐슬·방어 타워 공격 +" + L.tostring((3 + (2 * lv))) + "%")}
+	return {1: "", 2: ""}
 
 func getPetUpgradeCost(prog = null, _x1 = null, _x2 = null, _x3 = null):
 	var lv = (prog.get("level") if L.t(prog) else 1)
@@ -187,6 +265,9 @@ func levelUpPet(Account = null, petId = null, _x1 = null, _x2 = null, _x3 = null
 	var pd = PET_BY_ID.get(L.k(petId))
 	if (((not L.t(prog)) or (not L.t(prog.get("owned")))) or (not L.t(pd))):
 		return false
+	if ((prog.get("level") if L.t(prog.get("level")) else 1) >= PET_MAX):
+		setToast(("[" + L.tostring(pd.get("name")) + "] 이미 최고 단계(10)예요! 전투에 직접 참여합니다."), pd.get("color"), 2.4)
+		return false
 	var __m = getPetUpgradeCost(prog)
 	var reqFood = __m[0] if __m.size() > 0 else null
 	var reqGold = __m[1] if __m.size() > 1 else null
@@ -200,11 +281,17 @@ func levelUpPet(Account = null, petId = null, _x1 = null, _x2 = null, _x3 = null
 	Account["gold"] = (Account.get("gold") - reqGold)
 	prog["level"] = (prog.get("level") + 1)
 	recordEvent(Account, "petUpgrades", 1)
-	setToast(("[" + L.tostring(pd.get("name")) + "] Lv." + L.tostring(prog.get("level")) + " 성장 완료!"), pd.get("color"), 2.6)
+	if (prog.get("level") >= PET_MAX):
+		setToast(("[" + L.tostring(pd.get("name")) + "] 10단계 달성! 이제 전투에 직접 참여합니다!"), pd.get("color"), 3.2)
+	else:
+		setToast(("[" + L.tostring(pd.get("name")) + "] " + L.tostring(prog.get("level")) + "단계 성장 완료!"), pd.get("color"), 2.6)
 	return true
 
 func buyShopItem(Account = null, item = null, _mod_HeroInv = null, _x1 = null, _x2 = null, _x3 = null):
 	init_(Account)
+	if (((item.get("kind") == "petFood") or (item.get("kind") == "petEgg")) and (not L.t(petsUnlocked(Account)))):
+		setToast(("펫은 영웅 Lv." + L.tostring(PET_UNLOCK_HERO_LV) + "에 해금돼요!"), {1: 1.0, 2: 0.65, 3: 0.45}, 2.4)
+		return false
 	if (item.get("currency") == "gold"):
 		if ((Account.get("gold") if L.t(Account.get("gold")) else 0) < item.get("cost")):
 			setToast(("골드가 부족합니다! (필요: " + L.tostring(item.get("cost")) + "G)"), {1: 1.0, 2: 0.45, 3: 0.45}, 2.4)
@@ -227,9 +314,9 @@ func buyShopItem(Account = null, item = null, _mod_HeroInv = null, _x1 = null, _
 		setToast(("영웅 카드 +" + L.tostring(item.get("amount")) + "장 구매 완료!"), {1: 0.42, 2: 0.86, 3: 1.0}, 2.5)
 	elif ((item.get("kind") == "allUnits") and L.t(HeroInv)):
 		HeroInv.init_(Account)
-		var __it1 = HeroInv.UNIT_DEFS
-		for _u in L.ipairs(__it1):
-			var ud = __it1[_u]
+		var __it3 = HeroInv.UNIT_DEFS
+		for _u in L.ipairs(__it3):
+			var ud = __it3[_u]
 			Account.get("unitProgress").get(L.k(ud.get("id")))["cards"] = (Account.get("unitProgress").get(L.k(ud.get("id"))).get("cards") + item.get("amount"))
 		setToast(("5종 유닛 카드 각 +" + L.tostring(item.get("amount")) + "장 획득 완료!"), {1: 0.45, 2: 1.0, 3: 0.65}, 2.6)
 	elif (item.get("kind") == "petFood"):
@@ -247,25 +334,18 @@ func buyShopItem(Account = null, item = null, _mod_HeroInv = null, _x1 = null, _
 		var rInfo = HeroInv.RARITY.get(L.k(rar))
 		setToast(("[" + L.tostring(rInfo.get("label")) + "] " + L.tostring(newGear.get("name")) + " 소환 성공! 가방에 보관됨."), rInfo.get("color"), 3.0)
 	elif (item.get("kind") == "petEgg"):
-		var roll = L.random(1, 100)
-		var chosenId = "gold_slime"
-		if (roll <= 10):
-			chosenId = "holy_dragon"
-		elif (roll <= 30):
-			chosenId = "wind_hawk"
-		elif (roll <= 60):
-			chosenId = "guard_turtle"
-		elif (roll <= 85):
-			chosenId = "flame_wolf"
-		else:
-			chosenId = "gold_slime"
-		var pd = PET_BY_ID.get(L.k(chosenId))
-		if (L.t(Account.get("pets").get(L.k(chosenId))) and L.t(Account.get("pets").get(L.k(chosenId)).get("owned"))):
+		migratePets(Account)
+		var pd = PET_DEFS.get(L.k(L.random(1, L.length(PET_DEFS))))
+		var chosenId = pd.get("id")
+		var have = Account.get("pets").get(L.k(chosenId))
+		if (L.t(have) and L.t(have.get("owned"))):
 			Account["petFood"] = ((Account.get("petFood") if L.t(Account.get("petFood")) else 0) + 6)
-			setToast(("중복 펫 [" + L.tostring(pd.get("name")) + "] 부화! → 고급 펫 먹이 +6개 자동 전환!"), pd.get("color"), 3.0)
+			setToast(("중복 펫 [" + L.tostring(pd.get("name")) + "] 부화! → 펫 먹이 +6개로 바꿨어요"), pd.get("color"), 3.0)
 		else:
 			Account.get("pets")[L.k(chosenId)] = {"owned": true, "level": 1}
-			setToast(("신규 펫 [" + L.tostring(pd.get("name")) + "] 부화 성공! 펫 메뉴에서 장착해 보세요!"), pd.get("color"), 3.2)
+			if ((Account.get("equippedPetId") if L.t(Account.get("equippedPetId")) else "") == ""):
+				Account["equippedPetId"] = chosenId
+			setToast(("새 펫 [" + L.tostring(pd.get("name")) + "] 부화 성공! 영웅 → 펫 탭에서 확인하세요"), pd.get("color"), 3.2)
 	return true
 
 func buyOrSelectHero(Account = null, heroId = null, _x1 = null, _x2 = null, _x3 = null):
@@ -300,9 +380,9 @@ func computeCombatPower(Account = null, _mod_HeroInv = null, _x1 = null, _x2 = n
 		HeroInv.init_(Account)
 		var hb = HeroInv.getHeroBonuses(Account)
 		power = (((((power + (hb.get("aoePower") * 12)) + (hb.get("aoeRadius") * 4)) + (hb.get("armyAtkPct") * 15)) + (hb.get("armyHpPct") * 12)) + (hb.get("armyDef") * 25))
-		var __it2 = HeroInv.UNIT_DEFS
-		for _u in L.ipairs(__it2):
-			var ud = __it2[_u]
+		var __it4 = HeroInv.UNIT_DEFS
+		for _u in L.ipairs(__it4):
+			var ud = __it4[_u]
 			var prog = Account.get("unitProgress").get(L.k(ud.get("id")))
 			if L.t(prog):
 				power = (power + (prog.get("level") * 65))
@@ -325,11 +405,11 @@ func buildRankingList(Account = null, _mod_HeroInv = null, _x1 = null, _x2 = nul
 			npc["rank"] = L.floor_((npc.get("wins") * 0.8))
 		L.tinsert(list, npc)
 	var key = rankTab
-	var __lf3 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
+	var __lf5 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
 		if (a.get(L.k(key)) == b.get(L.k(key))):
 			return (a.get("power") > b.get("power"))
 		return (a.get(L.k(key)) > b.get(L.k(key)))
-	L.tsort(list, __lf3)
+	L.tsort(list, __lf5)
 	var myRank = 1
 	for i in L.ipairs(list):
 		var entry = list[i]
@@ -379,62 +459,7 @@ func drawBattlePet(Account = null, heroObj = null, _x1 = null, _x2 = null, _x3 =
 	LG.printf(("펫 Lv." + L.tostring(prog.get("level"))), (px - 28), (py - 24), 56, "center")
 
 func drawPetScreen(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
-	var __m = getActivePetInfo(Account)
-	var activeDef = __m[0] if __m.size() > 0 else null
-	var activeProg = __m[1] if __m.size() > 1 else null
-	var pb = getPetBonuses(Account)
-	App.UI_drawPanel(18, 82, 684, 210, 18, {1: 0.08, 2: 0.12, 3: 0.2, 4: 0.96}, {1: 0.4, 2: 0.92, 3: 0.84, 4: 0.85}, 2)
-	LG.setColor(1.0, 0.92, 0.45)
-	LG.lprint("현재 동행 펫 (전투 시 영웅과 함께 출격)", 36, 98, 0, 1.15, 1.15)
-	App.UI_drawPanel(524, 94, 160, 34, 9, {1: 0.26, 2: 0.16, 3: 0.08, 4: 0.95}, {1: 0.98, 2: 0.68, 3: 0.32, 4: 0.85}, 1.2)
-	LG.setColor(1.0, 0.85, 0.48)
-	LG.printf(("펫 먹이: " + L.tostring((Account.get("petFood") if L.t(Account.get("petFood")) else 0)) + "개"), 528, 103, 152, "center")
-	if (L.t(activeDef) and L.t(activeProg)):
-		var t = LOV.timer_getTime()
-		var py = (198 + (sin((t * 4)) * 5))
-		LG.setColor(activeDef.get("color").get(1), activeDef.get("color").get(2), activeDef.get("color").get(3), 0.24)
-		LG.circle("fill", 104, py, 44)
-		LG.setColor(activeDef.get("color").get(1), activeDef.get("color").get(2), activeDef.get("color").get(3))
-		LG.circle("fill", 104, py, 30)
-		LG.setColor(1, 1, 1)
-		LG.circle("fill", 96, (py - 7), 5)
-		LG.circle("fill", 112, (py - 7), 5)
-		LG.setColor(0.08, 0.08, 0.12)
-		LG.circle("fill", 96, (py - 7), 2.5)
-		LG.circle("fill", 112, (py - 7), 2.5)
-		LG.setColor(activeDef.get("color").get(1), activeDef.get("color").get(2), activeDef.get("color").get(3))
-		LG.lprint((L.tostring(activeDef.get("name")) + "  Lv." + L.tostring(activeProg.get("level")) + "  (" + L.tostring(activeDef.get("role")) + ")"), 174, 144, 0, 1.2, 1.2)
-		LG.setColor(0.88, 0.95, 1.0)
-		LG.printf(activeDef.get("desc"), 174, 180, 504, "left")
-		LG.setColor(0.55, 1.0, 0.78)
-		LG.printf(L.format("적용 중: 채굴+%dG · 광역피해+%d · 아군공+%d%% · 아군체+%d%% · 방어+%d · 이속+%d", [pb.get("mineGold"), pb.get("aoePower"), pb.get("armyAtkPct"), pb.get("armyHpPct"), pb.get("armyDef"), pb.get("heroSpeed")]), 174, 232, 504, "left")
-	for i in L.ipairs(PET_DEFS):
-		var pd = PET_DEFS[i]
-		var y = (308 + ((i - 1) * 176))
-		var prog = Account.get("pets").get(L.k(pd.get("id")))
-		var owned = (prog.get("owned") if L.t(prog) else prog)
-		var equipped = (Account.get("equippedPetId") == pd.get("id"))
-		var rar = (RARITY.get(L.k(pd.get("rarity"))) if L.t(RARITY.get(L.k(pd.get("rarity")))) else RARITY.get("common"))
-		App.UI_drawPanel(18, y, 684, 162, 16, (rar.get("bg") if L.t(owned) else {1: 0.07, 2: 0.09, 3: 0.14, 4: 0.92}), ({1: 1.0, 2: 0.92, 3: 0.35, 4: 1.0} if L.t(equipped) else {1: rar.get("color").get(1), 2: rar.get("color").get(2), 3: rar.get("color").get(3), 4: (0.85 if L.t(owned) else 0.35)}), (2.5 if L.t(equipped) else 1.6))
-		LG.setColor(pd.get("color").get(1), pd.get("color").get(2), pd.get("color").get(3), (0.95 if L.t(owned) else 0.28))
-		LG.circle("fill", 78, (y + 81), 30)
-		LG.setColor(1, 1, 1, (0.9 if L.t(owned) else 0.35))
-		LG.printf((("Lv." + L.tostring(prog.get("level"))) if L.t(owned) else "미보유"), 42, (y + 73), 72, "center")
-		LG.setColor(rar.get("color").get(1), rar.get("color").get(2), rar.get("color").get(3))
-		LG.lprint(("[" + L.tostring(rar.get("label")) + "] " + L.tostring(pd.get("name")) + L.tostring(("  ★ 동행 중" if L.t(equipped) else ""))), 130, (y + 20), 0, 1.15, 1.15)
-		LG.setColor(0.84, 0.92, 0.98)
-		LG.printf(pd.get("desc"), 130, (y + 54), 340, "left")
-		if L.t(owned):
-			var __m_2 = getPetUpgradeCost(prog)
-			var reqFood = __m_2[0] if __m_2.size() > 0 else null
-			var reqGold = __m_2[1] if __m_2.size() > 1 else null
-			var canUp = (((Account.get("petFood") if L.t(Account.get("petFood")) else 0) >= reqFood) and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= reqGold))
-			LG.setColor(0.75, 0.88, 0.98)
-			LG.lprint(("성장 필요: 먹이 " + L.tostring(reqFood) + "개 + " + L.tostring(reqGold) + "G"), 130, (y + 114))
-			App.UI_drawButton(484, (y + 22), 198, 50, ("동행 중" if L.t(equipped) else "동행 장착"), ({1: 0.18, 2: 0.56, 3: 0.36} if L.t(equipped) else {1: 0.2, 2: 0.5, 3: 0.84}), {1: 1, 2: 1, 3: 1}, (App.UI_isHovered(484, (y + 22), 198, 50, true) if (not L.t(equipped)) else (not L.t(equipped))), equipped, 10)
-			App.UI_drawButton(484, (y + 86), 198, 54, ("레벨업 (" + L.tostring(reqGold) + "G)"), {1: 0.92, 2: 0.66, 3: 0.14}, {1: 0.12, 2: 0.07, 3: 0.01}, (App.UI_isHovered(484, (y + 86), 198, 54, true) if L.t(canUp) else canUp), (not L.t(canUp)), 10)
-		else:
-			App.UI_drawButton(484, (y + 52), 198, 58, "상점 펫알로 획득", {1: 0.22, 2: 0.25, 3: 0.34}, {1: 0.78, 2: 0.84, 3: 0.94}, false, true, 10)
+	pass
 
 func icon(name = null, x = null, y = null, size = null, dim = null, _x1 = null, _x2 = null, _x3 = null):
 	var K = LobbyUI.kit()
@@ -465,9 +490,9 @@ func drawShopScreen(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = nul
 	var LB = LobbyUI
 	if (shopTab == "hero_shop"):
 		HeroRoster.initAccount(Account)
-		var __it4 = HeroRoster.ORDER
-		for i in L.ipairs(__it4):
-			var hid = __it4[i]
+		var __it6 = HeroRoster.ORDER
+		for i in L.ipairs(__it6):
+			var hid = __it6[i]
 			var h = HeroRoster.HEROES.get(L.k(hid))
 			var y = (196 + ((i - 1) * 330))
 			var selected = (Account.get("selectedHeroId") == hid)
@@ -541,9 +566,9 @@ func questBtnRect(i = null, _x1 = null, _x2 = null, _x3 = null):
 
 func drawQuestScreen(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 	var LB = LobbyUI
-	var __it5 = questRows(Account)
-	for i in L.ipairs(__it5):
-		var q = __it5[i]
+	var __it7 = questRows(Account)
+	for i in L.ipairs(__it7):
+		var q = __it7[i]
 		var __m = questRect(i)
 		var x = __m[0] if __m.size() > 0 else null
 		var y = __m[1] if __m.size() > 1 else null
@@ -659,9 +684,9 @@ func mousepressed(x = null, y = null, button = null, Account = null, _mod_HeroIn
 			shopTab = t
 			return
 		if (shopTab == "hero_shop"):
-			var __it6 = HeroRoster.ORDER
-			for i in L.ipairs(__it6):
-				var hid = __it6[i]
+			var __it8 = HeroRoster.ORDER
+			for i in L.ipairs(__it8):
+				var hid = __it8[i]
 				if L.t(inRect(x, y, HERO_BTN.get("x"), ((196 + ((i - 1) * 330)) + 204), HERO_BTN.get("w"), (HERO_BTN.get("h") - 10))):
 					buyOrSelectHero(Account, hid)
 					return
@@ -694,9 +719,9 @@ func mousepressed(x = null, y = null, button = null, Account = null, _mod_HeroIn
 		if L.t(t_2):
 			questTab = t_2
 			return
-		var __it7 = questRows(Account)
-		for i_4 in L.ipairs(__it7):
-			var q = __it7[i_4]
+		var __it9 = questRows(Account)
+		for i_4 in L.ipairs(__it9):
+			var q = __it9[i_4]
 			var __m_2 = questBtnRect(i_4)
 			var bx_2 = __m_2[0] if __m_2.size() > 0 else null
 			var by_2 = __m_2[1] if __m_2.size() > 1 else null

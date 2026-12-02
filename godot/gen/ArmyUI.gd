@@ -54,16 +54,16 @@ func _lua_init() -> void:
 	detailT = 0
 	TOP = 176
 	BOTTOM = 1126
-	BUILDINGS = {1: {"id": "castle", "name": "캐슬", "art": "base", "hp": 1500, "atk": 0, "hpPct": 8, "atkPct": 0, "stat2": "생산", "stat2Desc": "왕 출격"}, 2: {"id": "defense_tower", "name": "방어 타워", "art": "defense_tower", "hp": 650, "atk": 34, "hpPct": 10, "atkPct": 8}, 3: {"id": "barracks", "name": "병영", "art": "barracks", "hp": 1000, "atk": 19, "hpPct": 10, "atkPct": 5}, 4: {"id": "archery", "name": "궁술장", "art": "archery", "hp": 900, "atk": 16, "hpPct": 10, "atkPct": 5}, 5: {"id": "mage_tower", "name": "마법사 건물", "art": "mage_tower", "hp": 800, "atk": 26, "hpPct": 10, "atkPct": 5}, 6: {"id": "griffin_nest", "name": "그리폰 둥지", "art": "griffin_nest", "hp": 950, "atk": 20, "hpPct": 10, "atkPct": 5}}
-	UNITS = {1: {"id": "King", "bld": "castle", "line": "king", "basic": true, "tags": {1: "근접", 2: "오라"}, "desc": "한 판에 한 번 출격하는 최종 유닛. 주변 아군의 공격과 방어를 높입니다."}, 2: {"id": "Knight", "bld": "barracks", "line": "warrior", "basic": true, "tags": {1: "근접", 2: "지상"}, "desc": "병영의 주력 보병. 방패로 버티며 앞줄을 지킵니다."}, 3: {"id": "Swordsman", "bld": "barracks", "line": "warrior", "from": "Knight", "tags": {1: "근접", 2: "방어형"}, "desc": "두꺼운 갑옷을 입은 전사의 전직. 오래 버티며 전선을 붙잡습니다."}, 4: {"id": "Berserker", "bld": "barracks", "line": "warrior", "from": "Knight", "tags": {1: "근접", 2: "공격형"}, "desc": "전사의 전직. 체력이 절반 아래로 떨어지면 공격력이 크게 오릅니다."}, 5: {"id": "Lancer", "bld": "barracks", "line": "lancer", "tags": {1: "근접", 2: "중거리"}, "desc": "긴 창으로 한 걸음 뒤에서 찌르는 보병."}, 6: {"id": "Horseman", "bld": "barracks", "line": "lancer", "from": "Lancer", "tags": {1: "근접", 2: "기병"}, "desc": "창병의 전직. 빠른 정예 기병으로 한 번에 두 명을 공격합니다."}, 7: {"id": "Special2", "bld": "barracks", "line": "special2", "need": 10, "tags": {1: "원거리", 2: "공성"}, "desc": "건물과 본성에 큰 피해를 주는 공성 병기."}, 8: {"id": "Archer", "bld": "archery", "line": "archer", "basic": true, "tags": {1: "원거리", 2: "대공"}, "desc": "멀리서 화살을 쏘는 사수. 공중 유닛도 맞힐 수 있습니다."}, 9: {"id": "Mage", "bld": "mage_tower", "line": "mage", "tags": {1: "원거리", 2: "광역", 3: "대공"}, "desc": "불·물·바람 속성 마법으로 여러 적을 한 번에 공격합니다."}, 10: {"id": "Special1", "bld": "mage_tower", "line": "special1", "need": 5, "tags": {1: "원거리", 2: "치유"}, "desc": "주변 아군의 체력을 주기적으로 회복합니다."}, 11: {"id": "Griffin", "bld": "griffin_nest", "line": "griffin", "tags": {1: "공중", 2: "근접"}, "desc": "빠르게 날아가 발톱으로 할퀴는 공중 유닛. 근접 유닛은 그리폰을 공격할 수 없습니다."}, 12: {"id": "SkyKnight", "bld": "griffin_nest", "line": "griffin", "from": "Griffin", "tags": {1: "공중", 2: "광역"}, "desc": "그리폰을 탄 왕실 기사. 하늘에서 창을 내리꽂아 충격파를 일으킵니다."}}
+	BUILDINGS = {1: {"id": "castle", "name": "캐슬", "art": "base", "hp": 1500, "atk": 38, "hpPct": 8, "atkPct": 8, "stat2": "공격", "stat2Desc": "화살 공격"}, 2: {"id": "defense_tower", "name": "방어 타워", "art": "defense_tower", "hp": 650, "atk": 34, "hpPct": 10, "atkPct": 8}, 3: {"id": "barracks", "name": "병영", "art": "barracks", "hp": 1000, "atk": 19, "hpPct": 10, "atkPct": 5}, 4: {"id": "archery", "name": "궁술장", "art": "archery", "hp": 900, "atk": 16, "hpPct": 10, "atkPct": 5}, 5: {"id": "mage_tower", "name": "마법사 건물", "art": "mage_tower", "hp": 800, "atk": 26, "hpPct": 10, "atkPct": 5}, 6: {"id": "griffin_nest", "name": "그리폰 둥지", "art": "griffin_nest", "hp": 950, "atk": 20, "hpPct": 10, "atkPct": 5}}
+	UNITS = {1: {"id": "Knight", "bld": "barracks", "line": "warrior", "basic": true, "tags": {1: "근접", 2: "지상"}, "desc": "병영의 주력 보병. 방패로 버티며 앞줄을 지킵니다."}, 2: {"id": "Swordsman", "bld": "barracks", "line": "warrior", "from": "Knight", "lvl": 8, "tags": {1: "근접", 2: "방어형"}, "desc": "두꺼운 갑옷을 입은 전사의 전직. 오래 버티며 전선을 붙잡습니다."}, 3: {"id": "Berserker", "bld": "barracks", "line": "warrior", "from": "Knight", "lvl": 15, "tags": {1: "근접", 2: "공격형"}, "desc": "전사의 전직. 체력이 절반 아래로 떨어지면 공격력이 크게 오릅니다."}, 4: {"id": "Lancer", "bld": "barracks", "line": "lancer", "tags": {1: "근접", 2: "중거리"}, "desc": "긴 창으로 한 걸음 뒤에서 찌르는 보병."}, 5: {"id": "Horseman", "bld": "barracks", "line": "lancer", "from": "Lancer", "lvl": 20, "tags": {1: "근접", 2: "기병"}, "desc": "창병의 전직. 빠른 정예 기병으로 한 번에 두 명을 공격합니다."}, 6: {"id": "Special2", "bld": "barracks", "line": "special2", "lvl": 7, "tags": {1: "원거리", 2: "공성"}, "desc": "건물과 본성에 큰 피해를 주는 공성 병기."}, 7: {"id": "Archer", "bld": "archery", "line": "archer", "basic": true, "tags": {1: "원거리", 2: "대공"}, "desc": "멀리서 화살을 쏘는 사수. 공중 유닛도 맞힐 수 있습니다."}, 8: {"id": "Mage", "bld": "mage_tower", "line": "mage", "lvl": 7, "tags": {1: "원거리", 2: "광역", 3: "대공"}, "desc": "불·물·바람 속성 마법으로 여러 적을 한 번에 공격합니다."}, 9: {"id": "Special1", "bld": "mage_tower", "line": "special1", "lvl": 10, "tags": {1: "원거리", 2: "치유"}, "desc": "주변 아군의 체력을 주기적으로 회복합니다."}, 10: {"id": "Griffin", "bld": "griffin_nest", "line": "griffin", "tags": {1: "공중", 2: "근접"}, "desc": "빠르게 날아가 발톱으로 할퀴는 공중 유닛. 근접 유닛은 그리폰을 공격할 수 없습니다."}, 11: {"id": "SkyKnight", "bld": "griffin_nest", "line": "griffin", "from": "Griffin", "tags": {1: "공중", 2: "광역"}, "desc": "그리폰을 탄 왕실 기사. 하늘에서 창을 내리꽂아 충격파를 일으킵니다."}}
 	UNIT_BY_ID = {}
 	for _u in L.ipairs(UNITS):
 		var u = UNITS[_u]
 		UNIT_BY_ID[L.k(u.get("id"))] = u
 	PROMO = {"Swordsman": {"lv": 5, "gold": 1500}, "Berserker": {"lv": 5, "gold": 1500}, "Horseman": {"lv": 5, "gold": 1800}, "SkyKnight": {"lv": 5, "gold": 2000}}
 	FIXED_LINE = {"warrior": true, "archer": true, "king": true}
-	DEFAULT_DECK = {"king": "King", "warrior": "Knight", "lancer": "Lancer", "special2": "Special2", "archer": "Archer", "mage": "Mage", "special1": "Special1", "griffin": "Griffin"}
-	SKILLS = {1: {"id": "aoe", "name": "광역 마법", "icon": "skill_aoe", "need": 0, "cd": 0, "desc": "영웅의 광역 마법으로 범위 피해"}, 2: {"id": "king", "name": "왕의 돌격", "icon": "skill_king", "need": 0, "cd": 0, "desc": "왕이 돌진해 적을 쓸어버림"}, 3: {"id": "meteor", "name": "메테오", "icon": "skill_meteor", "need": 1, "cd": 28, "desc": "운석을 떨어뜨려 큰 범위 피해"}, 4: {"id": "heal", "name": "치유의 빛", "icon": "skill_heal", "need": 3, "cd": 30, "desc": "아군 전체 체력 22% 회복"}, 5: {"id": "warcry", "name": "함성", "icon": "skill_warcry", "need": 5, "cd": 32, "desc": "6초 동안 아군 공격력 +35%"}, 6: {"id": "freeze", "name": "빙결", "icon": "skill_freeze", "need": 8, "cd": 30, "desc": "범위 안의 적을 2초 동안 얼림"}, 7: {"id": "lightning", "name": "번개", "icon": "skill_lightning", "need": 12, "cd": 26, "desc": "적 5명에게 연쇄 번개"}, 8: {"id": "trap", "name": "덫", "icon": "skill_trap", "need": 16, "cd": 28, "desc": "가시 덫을 깔아 피해 + 이동 둔화"}}
+	DEFAULT_DECK = {"warrior": "Knight", "lancer": "Lancer", "special2": "Special2", "archer": "Archer", "mage": "Mage", "special1": "Special1", "griffin": "Griffin"}
+	SKILLS = {1: {"id": "aoe", "name": "광역 마법", "icon": "skill_aoe", "need": 0, "cd": 0, "desc": "영웅의 광역 마법으로 범위 피해"}, 2: {"id": "king", "name": "영웅의 돌격", "icon": "skill_king", "need": 0, "cd": 0, "desc": "영웅이 돌진해 적을 쓸어버림"}, 3: {"id": "meteor", "name": "메테오", "icon": "skill_meteor", "need": 1, "cd": 28, "desc": "운석을 떨어뜨려 큰 범위 피해"}, 4: {"id": "heal", "name": "치유의 빛", "icon": "skill_heal", "need": 3, "cd": 30, "desc": "아군 전체 체력 22% 회복"}, 5: {"id": "warcry", "name": "함성", "icon": "skill_warcry", "need": 5, "cd": 32, "desc": "6초 동안 아군 공격력 +35%"}, 6: {"id": "freeze", "name": "빙결", "icon": "skill_freeze", "need": 8, "cd": 30, "desc": "범위 안의 적을 2초 동안 얼림"}, 7: {"id": "lightning", "name": "번개", "icon": "skill_lightning", "need": 12, "cd": 26, "desc": "적 5명에게 연쇄 번개"}, 8: {"id": "trap", "name": "덫", "icon": "skill_trap", "need": 16, "cd": 28, "desc": "가시 덫을 깔아 피해 + 이동 둔화"}}
 	SPECIALS = {1: {"id": "Special1", "need": 5}, 2: {"id": "Special2", "need": 10}}
 	BASIC = {"Knight": true, "Archer": true, "King": true}
 	CARD_W = 158
@@ -113,6 +113,8 @@ func isOwned(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
 	var u = UNIT_BY_ID.get(L.k(id))
 	if (not L.t(u)):
 		return false
+	if L.t(u.get("lvl")):
+		return (TEST_OPEN if L.t(TEST_OPEN) else ((Account.get("level") if L.t(Account.get("level")) else 1) >= u.get("lvl")))
 	if L.t(u.get("from")):
 		if (L.t(Account.get("promoted")) and L.t(Account.get("promoted").get(L.k(id)))):
 			return true
@@ -506,7 +508,9 @@ func drawUnitCard(Account = null, id = null, x = null, y = null, w = null, h = n
 		LG.rectangle("fill", (x + 6), (y + 6), (w - 12), (ph - 10), 10)
 		LobbyUI.icon("lock", ((x + L.div(w, 2)) - 28), (y + (ph * 0.24)), 56)
 		var txt = null
-		if L.t(u.get("from")):
+		if L.t(u.get("lvl")):
+			txt = ("Lv." + L.tostring(u.get("lvl")) + "\n해금")
+		elif L.t(u.get("from")):
 			var pr = PROMO.get(L.k(id))
 			txt = ("전직\n" + L.tostring(unitName(u.get("from"))) + " Lv." + L.tostring((pr.get("lv") if L.t(pr) else 5)))
 		else:
@@ -515,7 +519,7 @@ func drawUnitCard(Account = null, id = null, x = null, y = null, w = null, h = n
 		LG.setColor(0.06, 0.05, 0.08, 0.9)
 		LG.rectangle("fill", (x + 14), by, (w - 28), 28, 14)
 		var fh_3 = LG.getFont().getHeight()
-		shadowText(("전직 가능" if L.t(u.get("from")) else "미획득"), (x + 14), (((by + 14) - L.div(fh_3, 2)) - 1), (w - 28), "center", 0.95, {1: 0.65, 2: 0.65, 3: 0.7})
+		shadowText(("전직 가능" if (L.t(u.get("from")) and (not L.t(u.get("lvl")))) else "미획득"), (x + 14), (((by + 14) - L.div(fh_3, 2)) - 1), (w - 28), "center", 0.95, {1: 0.65, 2: 0.65, 3: 0.7})
 	if (L.t(ready) and (sin((LOV.timer_getTime() * 5)) > 0)):
 		LG.setColor(0.4, 1, 0.5, 0.5)
 		LG.setLineWidth(3)
@@ -592,7 +596,7 @@ func drawBuildingPanel(Account = null, it = null, oy = null, _x1 = null, _x2 = n
 		var aNext = L.floor_(((b.get("atk") * (1 + L.div(((ex + 1) * b.get("atkPct")), 100))) + 0.5))
 		statLine((x + 168), (y + 104), "공격", aNow, aNext)
 	else:
-		shadowText("본성 체력 · 왕 출격", (x + 168), (y + 106), 300, "left", 1.0, {1: 0.85, 2: 0.85, 3: 0.95})
+		shadowText("본성 체력 · 화살 공격", (x + 168), (y + 106), 300, "left", 1.0, {1: 0.85, 2: 0.85, 3: 0.95})
 	var bx = it.get("btn").get("x")
 	LG.setColor(1, 1, 1)
 	LobbyUI.icon("card", (bx - 6), (y + 22), 44)
@@ -755,7 +759,7 @@ func detailRects(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
 	var r = {"close": {"x": ((DP.get("x") + DP.get("w")) - 58), "y": (DP.get("y") - 24), "w": 72, "h": 72}, "b1": {"x": (DP.get("x") + 30), "y": ((DP.get("y") + DP.get("h")) - 100), "w": 180, "h": 76}, "b2": {"x": (DP.get("x") + 228), "y": ((DP.get("y") + DP.get("h")) - 100), "w": 236, "h": 76}, "b3": {"x": (DP.get("x") + 482), "y": ((DP.get("y") + DP.get("h")) - 100), "w": 136, "h": 76}, "promos": {}}
 	for _u in L.ipairs(UNITS):
 		var v = UNITS[_u]
-		if (v.get("from") == id):
+		if ((v.get("from") == id) and (not L.t(v.get("lvl")))):
 			L.tinsert(r.get("promos"), v.get("id"))
 	return [r, u]
 
@@ -881,6 +885,8 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		goldButton(r.get("b2").get("x"), r.get("b2").get("y"), r.get("b2").get("w"), r.get("b2").get("h"), (L.tostring(shortNum(needG)) + "G\n업그레이드"), "green", canUp, 1.15)
 		if (L.length(r.get("promos")) > 0):
 			goldButton(r.get("b3").get("x"), r.get("b3").get("y"), r.get("b3").get("w"), r.get("b3").get("h"), "전직", "purple", true, 1.3)
+	elif L.t(u.get("lvl")):
+		shadowText(("플레이어 Lv." + L.tostring(u.get("lvl")) + "에 해금됩니다 (지금 Lv." + L.tostring((Account.get("level") if L.t(Account.get("level")) else 1)) + ")"), DP.get("x"), (r.get("b2").get("y") + 20), DP.get("w"), "center", 1.2, {1: 1, 2: 0.85, 3: 0.5})
 	elif L.t(u.get("from")):
 		var ps = promoteState(Account, id)
 		shadowText((L.tostring(unitName(u.get("from"))) + " Lv." + L.tostring(ps.get("lv")) + " 필요 (지금 Lv." + L.tostring(ps.get("baseLv")) + ")" + L.tostring((" · 테스트: 바로 전직" if L.t(TEST_OPEN) else ""))), DP.get("x"), (r.get("b2").get("y") - 40), DP.get("w"), "center", 1.0, {1: 1, 2: 0.85, 3: 0.5})
@@ -931,7 +937,7 @@ func detailClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3
 					nextId = pid
 					break
 			openDetail(nextId)
-	elif L.t(u.get("from")):
+	elif (L.t(u.get("from")) and (not L.t(u.get("lvl")))):
 		if L.t(inside(x, y, (r.get("b2").get("x") - 100), r.get("b2").get("y"), (r.get("b2").get("w") + 200), r.get("b2").get("h"))):
 			promote(Account, id)
 

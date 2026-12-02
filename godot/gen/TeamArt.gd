@@ -29,7 +29,7 @@ func _lua_init() -> void:
 	TS = "Tiny Swords (Free Pack)/Tiny Swords (Free Pack)/"
 	WF = "Warfare/Warfare/"
 	BUILDINGS = {"base": {"file": "Castle", "width": 212}, "barracks": {"file": "Barracks", "width": 147}, "archery": {"file": "Archery", "width": 147}, "mage_tower": {"file": "Monastery", "width": 122}, "defense_tower": {"file": "Tower", "width": 104}, "griffin_nest": {"path": "art/buildings/griffin_nest/{C}.png", "width": 138}}
-	TYPE_KIND = {"Knight": "warrior", "Lancer": "lancer", "Archer": "archer", "Mage": "mage", "Griffin": "griffin", "SkyKnight": "skyknight", "Swordsman": "swordsman", "Berserker": "berserker", "Horseman": "horseman", "King": "king", "Special1": "monk", "Special2": "catapult"}
+	TYPE_KIND = {"Knight": "warrior", "Lancer": "lancer", "Archer": "archer", "Mage": "mage", "Griffin": "griffin", "SkyKnight": "skyknight", "Swordsman": "swordsman", "Berserker": "berserker", "Horseman": "horseman", "King": "king", "Special1": "monk", "Special2": "catapult", "PetMole": "pet_mole", "PetBoar": "pet_boar", "PetOwl": "pet_owl", "PetFox": "pet_fox", "PetTurtle": "pet_turtle"}
 	TRAIT_KIND = {"healer": "monk", "siege": "catapult"}
 	SIZE_MULT = 1.68
 	UNIT_SCALE = 0.48

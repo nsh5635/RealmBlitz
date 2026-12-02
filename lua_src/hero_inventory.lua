@@ -3,6 +3,7 @@
 
 local HeroRoster = require("hero_roster")
 local LobbyUI = require("lobby_ui")
+local MetaSys = require("meta_systems")
 local HeroInv = {}
 
 HeroInv.open = false
@@ -17,27 +18,15 @@ HeroInv.toastColor = { 0.78, 1.0, 0.84 }
 HeroInv.lastOpenedRewards = nil
 HeroInv.chestAnimTimer = 0
 HeroInv.nextItemUid = 100
+HeroInv.targetSlotKey = nil
+HeroInv.migrateMsg = nil
+HeroInv.petSel = nil
 
--- 총 14개 장비 장착 슬롯 정의
+-- v0.18: 장비 칸은 부적 3칸만 (화면 좌표 · 변환 없이 그림)
 HeroInv.SLOT_DEFS = {
-    -- 좌측 방어구 (4)
-    { key = "helmet",    label = "헬멧",   short = "투구", kind = "helmet",   group = "gear",      x = 22,  y = 136, w = 86, h = 84 },
-    { key = "armor",     label = "갑옷",   short = "갑옷", kind = "armor",    group = "gear",      x = 22,  y = 228, w = 86, h = 84 },
-    { key = "gloves",    label = "장갑",   short = "장갑", kind = "gloves",   group = "gear",      x = 22,  y = 320, w = 86, h = 84 },
-    { key = "pants",     label = "바지",   short = "바지", kind = "pants",    group = "gear",      x = 22,  y = 412, w = 86, h = 84 },
-    -- 하단 핵심 장비 (무기 / 신발 / 방패) (3)
-    { key = "weapon",    label = "무기",   short = "무기", kind = "weapon",   group = "gear",      x = 138, y = 416, w = 136, h = 76 },
-    { key = "boots",     label = "신발",   short = "신발", kind = "boots",    group = "gear",      x = 292, y = 416, w = 136, h = 76 },
-    { key = "shield",    label = "방패",   short = "방패", kind = "shield",   group = "gear",      x = 446, y = 416, w = 136, h = 76 },
-    -- 우측 악세사리: 귀걸이 2개 + 반지 양쪽 2개 (4)
-    { key = "earring1",  label = "귀걸이(좌)", short = "귀걸이1", kind = "earring", group = "accessory", x = 612, y = 136, w = 86, h = 84 },
-    { key = "earring2",  label = "귀걸이(우)", short = "귀걸이2", kind = "earring", group = "accessory", x = 612, y = 228, w = 86, h = 84 },
-    { key = "ring1",     label = "반지(좌)",   short = "반지1",   kind = "ring",    group = "accessory", x = 612, y = 320, w = 86, h = 84 },
-    { key = "ring2",     label = "반지(우)",   short = "반지2",   kind = "ring",    group = "accessory", x = 612, y = 412, w = 86, h = 84 },
-    -- 부적 전용 칸 3개 (3)
-    { key = "talisman1", label = "부적 1", short = "부적1", kind = "talisman", group = "talisman", x = 138, y = 504, w = 136, h = 68 },
-    { key = "talisman2", label = "부적 2", short = "부적2", kind = "talisman", group = "talisman", x = 292, y = 504, w = 136, h = 68 },
-    { key = "talisman3", label = "부적 3", short = "부적3", kind = "talisman", group = "talisman", x = 446, y = 504, w = 136, h = 68 }
+    { key = "talisman1", label = "부적 1", short = "부적 1", kind = "talisman", group = "talisman", x = 16,  y = 672, w = 222, h = 112 },
+    { key = "talisman2", label = "부적 2", short = "부적 2", kind = "talisman", group = "talisman", x = 249, y = 672, w = 222, h = 112 },
+    { key = "talisman3", label = "부적 3", short = "부적 3", kind = "talisman", group = "talisman", x = 482, y = 672, w = 222, h = 112 }
 }
 
 HeroInv.SLOT_BY_KEY = {}
@@ -49,25 +38,21 @@ end
 -- 밸런스: 강화 최대 +10, 비율 스탯은 완만하게 성장 (총합 상한은 getHeroBonuses에서 적용)
 HeroInv.MAX_ITEM_LEVEL = 10
 HeroInv.KIND_META = {
-    helmet   = { label = "헬멧",   group = "gear",      names = { "철제 투구", "수호자의 투구", "왕실 강철 헬멧", "태양왕의 왕관" },         statKey = "armyHpPct",  statLabel = "아군 체력",   baseVal = 3,  perLv = 1,   unit = "%" },
-    armor    = { label = "갑옷",   group = "gear",      names = { "가죽 흉갑", "기사의 판금갑", "용비늘 갑옷", "불멸의 성갑" },               statKey = "armyHpPct",  statLabel = "아군 체력",   baseVal = 4,  perLv = 1.5, unit = "%" },
-    gloves   = { label = "장갑",   group = "gear",      names = { "전투 장갑", "강철 건틀릿", "폭풍의 장갑", "파괴자의 건틀릿" },             statKey = "armyAtkPct", statLabel = "아군 공격력", baseVal = 3,  perLv = 1,   unit = "%" },
-    pants    = { label = "바지",   group = "gear",      names = { "천 경갑바지", "철판 각반", "성기사의 바지", "신성의 전투바지" },           statKey = "aoeRadius",  statLabel = "광역 반경",   baseVal = 5,  perLv = 2,   unit = "" },
-    boots    = { label = "신발",   group = "gear",      names = { "가죽 장화", "질풍의 부츠", "기마대의 군화", "번개걸음 신발" },             statKey = "heroSpeed",  statLabel = "영웅 이속",   baseVal = 10, perLv = 4,   unit = "" },
-    weapon   = { label = "무기",   group = "gear",      names = { "강철 장검", "룬 마법검", "영웅의 대검", "성광의 엑스칼리버" },             statKey = "aoePower",   statLabel = "광역 피해",   baseVal = 8,  perLv = 3,   unit = "" },
-    shield   = { label = "방패",   group = "gear",      names = { "참나무 방패", "철벽 방패", "왕실 문장방패", "이지스의 수호방패" },         statKey = "armyDef",    statLabel = "아군 방어력", baseVal = 1,  perLv = 0.5, unit = "" },
-    earring  = { label = "귀걸이", group = "accessory", names = { "은빛 귀걸이", "마력 수정귀걸이", "청풍의 귀걸이", "현자의 성석귀걸이" },   statKey = "cdReduce",   statLabel = "쿨타임 단축", baseVal = 0.3, perLv = 0.1, unit = "s" },
-    ring     = { label = "반지",   group = "accessory", names = { "구리 반지", "루비 전투반지", "왕의 인장반지", "불사조의 반지" },           statKey = "aoePower",   statLabel = "광역 피해",   baseVal = 5,  perLv = 2,   unit = "" },
-    talisman = { label = "부적",   group = "talisman",  names = { "수호 부적", "전승의 부적", "용맹의 성부적", "고대 신수의 부적" },          statKey = "armyAtkPct", statLabel = "아군 공격력", baseVal = 3,  perLv = 1,   unit = "%" }
+    t_atk   = { label = "공격 부적", mark = "공", group = "talisman", names = { "용맹의 부적", "전사의 부적", "투신의 부적", "전쟁신의 부적" },   statKey = "armyAtkPct", statLabel = "아군 공격력", baseVal = 3,   perLv = 1,   unit = "%", col = { 1.00, 0.45, 0.35 } },
+    t_hp    = { label = "수호 부적", mark = "수", group = "talisman", names = { "수호의 부적", "성벽의 부적", "불굴의 부적", "거신의 부적" },     statKey = "armyHpPct",  statLabel = "아군 체력",   baseVal = 4,   perLv = 1.5, unit = "%", col = { 0.40, 0.90, 0.50 } },
+    t_def   = { label = "철벽 부적", mark = "철", group = "talisman", names = { "철벽의 부적", "강철의 부적", "요새의 부적", "불멸의 부적" },     statKey = "armyDef",    statLabel = "아군 방어력", baseVal = 1,   perLv = 0.5, unit = "",  col = { 0.65, 0.75, 0.90 } },
+    t_crit  = { label = "치명 부적", mark = "치", group = "talisman", names = { "예리한 부적", "매의 눈 부적", "급소의 부적", "필살의 부적" },   statKey = "critChance", statLabel = "치명타 확률", baseVal = 3,   perLv = 0.8, unit = "%", col = { 1.00, 0.70, 0.15 } },
+    t_skill = { label = "성광 부적", mark = "성", group = "talisman", names = { "빛의 부적", "성광의 부적", "태양의 부적", "천상의 부적" },       statKey = "aoePower",   statLabel = "광역 마법 피해", baseVal = 8, perLv = 3,   unit = "",  col = { 1.00, 0.92, 0.45 } },
+    t_cd    = { label = "시간 부적", mark = "시", group = "talisman", names = { "모래시계 부적", "시간의 부적", "영겁의 부적", "시공의 부적" }, statKey = "cdReduce",   statLabel = "스킬 재사용 단축", baseVal = 0.3, perLv = 0.1, unit = "초", col = { 0.55, 0.70, 1.00 } }
 }
 
 -- 장비·영웅 레벨 보너스 총합 상한 (메타 성장이 전투를 완전히 압도하지 않도록)
 HeroInv.BONUS_CAPS = {
     aoePower = 150, aoeRadius = 70, heroSpeed = 120, cdReduce = 4.0,
-    armyAtkPct = 80, armyHpPct = 80, armyDef = 10
+    armyAtkPct = 80, armyHpPct = 80, armyDef = 10, critChance = 30
 }
 
-HeroInv.KIND_ORDER = { "helmet", "armor", "gloves", "pants", "boots", "weapon", "shield", "earring", "ring", "talisman" }
+HeroInv.KIND_ORDER = { "t_atk", "t_hp", "t_def", "t_crit", "t_skill", "t_cd" }
 
 HeroInv.RARITY = {
     common    = { label = "일반", mult = 1.00, color = { 0.65, 0.72, 0.80 }, bg = { 0.14, 0.17, 0.24 }, sell = 40 },
@@ -82,7 +67,7 @@ HeroInv.UNIT_DEFS = {
     { id = "Lancer", name = "창병 (기마병)",      role = "중거리 근접 · 전직 가능", color = { 0.60, 0.72, 0.98 }, hpPctPerLv = 8, atkPerLv = 3, defPerLv = 1 },
     { id = "Archer", name = "궁수",              role = "원거리 사수",          color = { 0.34, 0.90, 0.50 }, hpPctPerLv = 7, atkPerLv = 2, defPerLv = 0 },
     { id = "Mage",   name = "마법사",            role = "속성 광역 마법",        color = { 0.78, 0.48, 1.00 }, hpPctPerLv = 7, atkPerLv = 3, defPerLv = 0 },
-    { id = "King",   name = "왕",                role = "최종 유닛 · 아군 오라",  color = { 1.00, 0.84, 0.28 }, hpPctPerLv = 9, atkPerLv = 4, defPerLv = 1 }
+    { id = "King",   name = "영웅",              role = "최종 유닛 · 아군 오라",  color = { 1.00, 0.84, 0.28 }, hpPctPerLv = 9, atkPerLv = 4, defPerLv = 1 }
 }
 
 -- v0.16: 군대 화면에서 따로 성장하는 유닛 (전직 유닛 · 특수 유닛 · 그리폰 라인)
@@ -116,7 +101,7 @@ local function setToast(msg, col, sec)
 end
 
 function HeroInv.createItem(kind, rarityKey, level)
-    local meta = HeroInv.KIND_META[kind] or HeroInv.KIND_META.weapon
+    local meta = HeroInv.KIND_META[kind] or HeroInv.KIND_META.t_atk
     local rKey = HeroInv.RARITY[rarityKey] and rarityKey or "common"
     local rIdx = (rKey == "common") and 1 or (rKey == "rare") and 2 or (rKey == "epic") and 3 or 4
     HeroInv.nextItemUid = HeroInv.nextItemUid + 1
@@ -167,6 +152,48 @@ function HeroInv.init(Account)
     for _, ud in ipairs(HeroInv.EXTRA_UNITS) do
         if not Account.unitProgress[ud.id] then Account.unitProgress[ud.id] = { level = 1, cards = 0 } end
     end
+    -- v0.18: 부적만 남김 (예전 장비는 골드로 바꿔 줌 · 예전 부적은 공격 부적으로)
+    if not Account.talismanV18 then
+        Account.talismanV18 = true
+        local refund = 0
+        local keep = {}
+        local function conv(it)
+            if not it then return nil end
+            if HeroInv.KIND_META[it.kind] then return it end
+            if it.kind == "talisman" then
+                it.kind = "t_atk"
+                local rIdx = (it.rarity == "rare") and 2 or (it.rarity == "epic") and 3 or (it.rarity == "legendary") and 4 or 1
+                it.name = HeroInv.KIND_META.t_atk.names[rIdx]
+                return it
+            end
+            local rar = HeroInv.RARITY[it.rarity] or HeroInv.RARITY.common
+            refund = refund + rar.sell + ((it.level or 1) - 1) * 25
+            return nil
+        end
+        local eq = Account.equipped or {}
+        local newEq = {}
+        local slots = { "talisman1", "talisman2", "talisman3" }
+        for _, k in ipairs(slots) do
+            local it = conv(eq[k])
+            if it then newEq[k] = it end
+        end
+        for k, it in pairs(eq) do
+            if k ~= "talisman1" and k ~= "talisman2" and k ~= "talisman3" then
+                local c = conv(it)
+                if c then table.insert(keep, c) end
+            end
+        end
+        for _, it in ipairs(Account.inventory or {}) do
+            local c = conv(it)
+            if c then table.insert(keep, c) end
+        end
+        Account.equipped = newEq
+        Account.inventory = keep
+        if refund > 0 then
+            Account.gold = (Account.gold or 0) + refund
+            HeroInv.migrateMsg = "장비가 부적 3칸으로 바뀌었어요! 예전 장비는 +" .. refund .. "G로 바꿔 드렸어요."
+        end
+    end
     if Account.heroInventoryInitialized then return end
     Account.heroInventoryInitialized = true
     Account.heroLevel = Account.heroLevel or 1
@@ -178,14 +205,9 @@ function HeroInv.init(Account)
     -- 초기 스타터 장비 세팅 (장착 및 인벤토리 체험용)
     if #Account.inventory == 0 and next(Account.equipped) == nil then
         -- 신규 계정 스타터 장비 (일반 등급 위주, 성장 동기 유지)
-        Account.equipped.weapon = HeroInv.createItem("weapon", "common", 1)
-        Account.equipped.armor  = HeroInv.createItem("armor", "common", 1)
-        Account.equipped.boots  = HeroInv.createItem("boots", "common", 1)
-
-        table.insert(Account.inventory, HeroInv.createItem("helmet", "common", 1))
-        table.insert(Account.inventory, HeroInv.createItem("gloves", "common", 1))
-        table.insert(Account.inventory, HeroInv.createItem("talisman", "common", 1))
-        table.insert(Account.inventory, HeroInv.createItem("ring", "rare", 1))
+        Account.equipped.talisman1 = HeroInv.createItem("t_atk", "common", 1)
+        table.insert(Account.inventory, HeroInv.createItem("t_hp", "common", 1))
+        table.insert(Account.inventory, HeroInv.createItem("t_crit", "rare", 1))
     end
 end
 
@@ -199,7 +221,8 @@ function HeroInv.getHeroBonuses(Account)
         cdReduce = math.min(3.0, (hLv - 1) * 0.25),
         armyAtkPct = (hLv - 1) * 2,
         armyHpPct = (hLv - 1) * 2,
-        armyDef = 0
+        armyDef = 0,
+        critChance = 0
     }
     for _, sd in ipairs(HeroInv.SLOT_DEFS) do
         local item = Account.equipped[sd.key]
@@ -230,6 +253,7 @@ function HeroInv.getUnitBonuses(Account, unitType)
     local ud = HeroInv.UNIT_BY_ID[unitType]
     local prog = Account.unitProgress and Account.unitProgress[unitType]
     local lv = (prog and prog.level) or 1
+    if unitType == "King" then lv = Account.heroLevel or 1 end   -- v0.18: 영웅(전장의 왕 유닛) = 영웅 레벨
     local hb = HeroInv.getHeroBonuses(Account)
     local extraLv = lv - 1
     local hpPct = extraLv * (ud and ud.hpPctPerLv or 7) + hb.armyHpPct
@@ -313,11 +337,11 @@ function HeroInv.openOneChest(Account)
     local kMeta = HeroInv.KIND_META[kind]
 
     HeroInv.lastOpenedRewards = {
-        { tag = "보상 1 · 골드",      title = "+" .. goldReward .. "G",               desc = "영웅·유닛·장비 강화 재화",          color = { 1.00, 0.84, 0.22 } },
+        { tag = "보상 1 · 골드",      title = "+" .. goldReward .. "G",               desc = "영웅·유닛·부적 강화 재화",          color = { 1.00, 0.84, 0.22 } },
         { tag = "보상 2 · 영웅 카드", title = "영웅 카드 +" .. heroCardReward .. "장", desc = "영웅 레벨업에 사용",                color = { 0.35, 0.82, 1.00 } },
         { tag = "보상 3 · 유닛 카드", title = ud1.name .. " +" .. uCnt1 .. "장",      desc = ud1.role .. " 레벨업 카드",          color = ud1.color },
         { tag = "보상 4 · 유닛 카드", title = ud2.name .. " +" .. uCnt2 .. "장",      desc = ud2.role .. " 레벨업 카드",          color = ud2.color },
-        { tag = "보상 5 · 장비 획득", title = "[" .. rarInfo.label .. "] " .. newItem.name, desc = kMeta.label .. " · " .. kMeta.statLabel .. " +" .. HeroInv.getItemStatValue(newItem) .. kMeta.unit, color = rarInfo.color }
+        { tag = "보상 5 · 부적 획득", title = "[" .. rarInfo.label .. "] " .. newItem.name, desc = kMeta.label .. " · " .. kMeta.statLabel .. " +" .. HeroInv.getItemStatValue(newItem) .. kMeta.unit, color = rarInfo.color }
     }
     HeroInv.chestAnimTimer = 0.65
     if Account.stats then
@@ -358,7 +382,7 @@ local function getFilteredBag(Account)
     local out = {}
     for idx, item in ipairs(Account.inventory or {}) do
         local meta = HeroInv.KIND_META[item.kind]
-        if HeroInv.bagFilter == "all" or (meta and meta.group == HeroInv.bagFilter) then
+        if meta then
             table.insert(out, { bagIdx = idx, item = item })
         end
     end
@@ -367,21 +391,11 @@ end
 
 local function findTargetSlotForItem(Account, item)
     local k = item.kind
-    if k == "earring" then
-        if not Account.equipped.earring1 then return "earring1" end
-        if not Account.equipped.earring2 then return "earring2" end
-        return "earring1"
-    elseif k == "ring" then
-        if not Account.equipped.ring1 then return "ring1" end
-        if not Account.equipped.ring2 then return "ring2" end
-        return "ring1"
-    elseif k == "talisman" then
-        if not Account.equipped.talisman1 then return "talisman1" end
-        if not Account.equipped.talisman2 then return "talisman2" end
-        if not Account.equipped.talisman3 then return "talisman3" end
-        return "talisman1"
-    end
-    return k
+    if HeroInv.targetSlotKey and HeroInv.SLOT_BY_KEY[HeroInv.targetSlotKey] then return HeroInv.targetSlotKey end
+    if not Account.equipped.talisman1 then return "talisman1" end
+    if not Account.equipped.talisman2 then return "talisman2" end
+    if not Account.equipped.talisman3 then return "talisman3" end
+    return "talisman1"
 end
 
 function HeroInv.equipFromBag(Account, bagIdx)
@@ -421,7 +435,7 @@ function HeroInv.upgradeSelectedItem(Account)
     end
     if not item then return false end
     if item.level >= HeroInv.MAX_ITEM_LEVEL then
-        setToast("이미 최대 강화 단계(+" .. HeroInv.MAX_ITEM_LEVEL .. ")에 도달한 장비입니다.", { 1.0, 0.85, 0.35 }, 2.4)
+        setToast("이미 최대 강화 단계(+" .. HeroInv.MAX_ITEM_LEVEL .. ")에 도달한 부적입니다.", { 1.0, 0.85, 0.35 }, 2.4)
         return false
     end
     local cost = HeroInv.getItemUpgradeCost(item)
@@ -467,6 +481,7 @@ function HeroInv.levelUpHero(Account)
     Account.heroCards = Account.heroCards - reqCards
     Account.gold = Account.gold - reqGold
     Account.heroLevel = (Account.heroLevel or 1) + 1
+    if Account.unitProgress and Account.unitProgress.King then Account.unitProgress.King.level = Account.heroLevel end
     setToast("영웅 레벨업! Lv." .. Account.heroLevel .. " 달성 (광역 피해·반경·아군 버프 상승!)", { 0.45, 1.0, 0.72 }, 3.0)
     return true
 end
@@ -494,216 +509,491 @@ end
 
 -- === UI 렌더링 ===
 
-local function drawEquipSlotCard(sd, item, selected, UI)
-    local rar = item and (HeroInv.RARITY[item.rarity] or HeroInv.RARITY.common) or nil
-    local bg = rar and rar.bg or { 0.08, 0.11, 0.17, 0.92 }
-    local border = selected and { 1.0, 0.95, 0.45, 1.0 }
-        or (rar and { rar.color[1], rar.color[2], rar.color[3], 0.95 } or { 0.32, 0.40, 0.54, 0.65 })
-    local hov = UI.isHovered(sd.x, sd.y, sd.w, sd.h, true)
-    UI.drawPanel(sd.x, sd.y, sd.w, sd.h, 10, bg, hov and { 1, 0.94, 0.62, 1 } or border, selected and 2.5 or 1.6)
+-- ───────── v0.18 영웅 · 부적 탭 (화면 좌표로 바로 그림) ─────────
+HeroInv.statIc = nil
+local function statIcons()
+    if not HeroInv.statIc then
+        HeroInv.statIc = {}
+        for _, n in ipairs({ "atk", "hp", "def", "time" }) do
+            local path = "art/ui/st_" .. n .. ".png"
+            if love.filesystem.getInfo(path) then
+                local ok, im = pcall(love.graphics.newImage, path)
+                if ok then im:setFilter("linear", "linear"); HeroInv.statIc[n] = im end
+            end
+        end
+    end
+    return HeroInv.statIc
+end
 
-    -- 슬롯 상단 라벨 바
-    love.graphics.setColor(rar and rar.color[1] or 0.35, rar and rar.color[2] or 0.45, rar and rar.color[3] or 0.60, rar and 0.28 or 0.18)
-    love.graphics.rectangle("fill", sd.x + 2, sd.y + 2, sd.w - 4, 20, 8)
-    love.graphics.setColor(rar and rar.color[1] or 0.72, rar and rar.color[2] or 0.80, rar and rar.color[3] or 0.90)
-    love.graphics.printf(sd.short, sd.x + 2, sd.y + 4, sd.w - 4, "center")
+local function fmtNum(v)
+    if math.floor(v) == v then return tostring(math.floor(v)) end
+    return string.format("%.1f", v)
+end
 
-    if item then
-        local meta = HeroInv.KIND_META[item.kind]
-        local val = HeroInv.getItemStatValue(item)
+-- 능력치 한 칸: 아이콘(선택) · 이름 · 값 · 초록 보너스
+local function statCell(x, y, w, label, value, bonus, ic, col)
+    love.graphics.setColor(0.10, 0.07, 0.14, 0.78)
+    love.graphics.rectangle("fill", x, y, w, 30, 8)
+    local tx = x + 8
+    local icons = statIcons()
+    if ic and icons[ic] then
         love.graphics.setColor(1, 1, 1)
-        love.graphics.printf(item.name, sd.x + 4, sd.y + 25, sd.w - 8, "center")
-        love.graphics.setColor(1.0, 0.92, 0.45)
-        love.graphics.printf("+" .. item.level .. "  (" .. meta.statLabel:sub(1, 6) .. "+" .. val .. meta.unit .. ")", sd.x + 2, sd.y + sd.h - 21, sd.w - 4, "center")
-    else
-        love.graphics.setColor(0.48, 0.54, 0.64, 0.75)
-        love.graphics.printf("비어 있음", sd.x + 4, sd.y + sd.h / 2 + 2, sd.w - 8, "center")
+        love.graphics.draw(icons[ic], x + 3, y + 1, 0, 28 / icons[ic]:getWidth(), 28 / icons[ic]:getHeight())
+        tx = x + 34
+    end
+    local fh = love.graphics.getFont():getHeight()
+    local ty = y + 15 - fh * 0.92 / 2
+    LobbyUI.text(label, tx, ty, w - (tx - x), "left", 0.92, col or { 1, 0.90, 0.65 })
+    local vtxt = tostring(value)
+    local f = love.graphics.getFont()
+    local bw = 0
+    if bonus ~= nil and bonus ~= "" then bw = f:getWidth(bonus) * 0.85 + 6 end
+    LobbyUI.text(vtxt, x, ty, w - 8 - bw, "right", 0.92, { 1, 1, 1 })
+    if bw > 0 then
+        LobbyUI.text(bonus, x, ty + 1, w - 6, "right", 0.85, { 0.45, 1, 0.5 })
     end
 end
 
+local function sectionHead(txt, x, y, w)
+    love.graphics.setColor(1, 0.82, 0.35, 0.9)
+    love.graphics.rectangle("fill", x, y + 13, 6, 6, 2)
+    LobbyUI.text(txt, x + 12, y + 2, w, "left", 1.0, { 1, 0.86, 0.45 })
+end
+
+-- 부적 그림 (색 원 + 글자)
+local function drawTalismanIcon(item, cx, cy, r)
+    local meta = HeroInv.KIND_META[item.kind]
+    local rar = HeroInv.RARITY[item.rarity] or HeroInv.RARITY.common
+    local c = meta and meta.col or { 1, 1, 1 }
+    love.graphics.setColor(0, 0, 0, 0.35)
+    love.graphics.circle("fill", cx + 2, cy + 3, r)
+    love.graphics.setColor(rar.color[1], rar.color[2], rar.color[3])
+    love.graphics.circle("fill", cx, cy, r)
+    love.graphics.setColor(c[1] * 0.55, c[2] * 0.55, c[3] * 0.55)
+    love.graphics.circle("fill", cx, cy, r - 4)
+    love.graphics.setColor(c[1], c[2], c[3])
+    love.graphics.circle("fill", cx, cy - 2, r - 7)
+    love.graphics.setColor(1, 1, 1, 0.35)
+    love.graphics.circle("fill", cx - r * 0.3, cy - r * 0.38, r * 0.25)
+    local fh = love.graphics.getFont():getHeight()
+    local sc = r / 22
+    LobbyUI.text(meta and meta.mark or "?", cx - r, cy - 2 - fh * sc / 2, r * 2, "center", sc, { 0.2, 0.1, 0.05 })
+end
+
+-- 영웅 능력치 계산 (전장의 영웅 유닛 + 지휘 보너스 + 스킬)
+function HeroInv.heroStatBlock(Account)
+    local hb = HeroInv.getHeroBonuses(Account)
+    local pb = MetaSys.getPetBonuses(Account)
+    local spec = HeroRoster.HEROES.human.units.King
+    local ub = HeroInv.getUnitBonuses(Account, "King")
+    local hp = math.floor(spec.hp * ub.hpMult + 0.5)
+    local atk = math.floor((spec.atk + ub.atkBonus) * ub.atkMult + 0.5)
+    local def = spec.def + ub.defBonus
+    return {
+        hp = hp, hpB = hp - spec.hp, atk = atk, atkB = atk - spec.atk, def = def, defB = def - spec.def,
+        range = spec.range, speed = spec.speed, aspd = spec.atkSpeed,
+        armyAtk = hb.armyAtkPct + pb.armyAtkPct, armyHp = hb.armyHpPct + pb.armyHpPct, armyDef = hb.armyDef + pb.armyDef,
+        aoe = 35 + hb.aoePower + pb.aoePower, aoeB = hb.aoePower + pb.aoePower,
+        rad = 120 + hb.aoeRadius, radB = hb.aoeRadius,
+        cd = math.max(9.0, 15.0 - hb.cdReduce - pb.cdReduce), cdB = hb.cdReduce + pb.cdReduce,
+        crit = hb.critChance or 0
+    }
+end
+
 local function drawHeroGearTab(Account, UI, Assets)
-    local bonuses = HeroInv.getHeroBonuses(Account)
-
-    -- 1) 중앙 영웅 전신 스테이지 & 영웅 레벨업 카드
-    UI.drawPanel(122, 136, 476, 268, 16, { 0.08, 0.12, 0.20, 0.96 }, { 0.45, 0.78, 1.0, 0.72 }, 2)
-    local curHero = HeroRoster.getSelectedHero(Account)
-    -- 영웅 배경 빛무리
-    love.graphics.setColor(curHero.color[1], curHero.color[2], curHero.color[3], 0.22)
-    love.graphics.circle("fill", 252, 242, 72)
-    love.graphics.setColor(curHero.color[1], curHero.color[2], curHero.color[3], 0.45)
-    love.graphics.circle("line", 252, 242, 72)
-
-    if Assets and Assets.heroAvatar and (Account.selectedHeroId or "human") == "human" then
-        local av = Assets.heroAvatar
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.draw(av, 252, 236, 0, 150 / av:getWidth(), 150 / av:getHeight(), av:getWidth() / 2, av:getHeight() / 2)
-    elseif Assets and Assets.spriteSheet and Assets.frames and Assets.frames[1] then
-        local _, _, fw, fh = Assets.frames[1]:getViewport()
-        love.graphics.setColor(curHero.color[1] * 0.4 + 0.6, curHero.color[2] * 0.4 + 0.6, curHero.color[3] * 0.4 + 0.6)
-        love.graphics.draw(Assets.spriteSheet, Assets.frames[1], 252, 236, 0, 1.35, 1.35, fw / 2, fh / 2)
-    else
-        love.graphics.setColor(curHero.color[1], curHero.color[2], curHero.color[3])
-        love.graphics.rectangle("fill", 214, 186, 76, 98, 12)
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.printf("영웅", 214, 226, 76, "center")
-    end
-
-    -- 영웅 타이틀 & 레벨 배지
-    love.graphics.setColor(curHero.color[1], curHero.color[2], curHero.color[3])
-    love.graphics.printf(curHero.name .. "  Lv." .. (Account.heroLevel or 1), 130, 144, 236, "center", 0, 1.05, 1.05)
-    love.graphics.setColor(0.84, 0.92, 1.0)
-    love.graphics.printf("스킬: " .. curHero.skillName, 130, 168, 236, "center")
-
-    -- 우측 실시간 스탯 요약 카드
-    UI.drawPanel(370, 148, 214, 152, 12, { 0.06, 0.09, 0.15, 0.94 }, { 0.95, 0.80, 0.30, 0.55 }, 1.2)
-    love.graphics.setColor(1.0, 0.90, 0.45)
-    love.graphics.printf("적용 전투 능력치", 374, 154, 206, "center")
-    love.graphics.setColor(0.88, 0.95, 1.0)
-    local statsTxt = string.format(
-        "광역 피해: %d (+%d)\n광역 반경: %d (+%d)\n스킬 쿨: %.1fs (-%.1fs)\n영웅 이속: %d (+%d)\n아군 공/체: +%d%% / +%d%%",
-        35 + bonuses.aoePower, bonuses.aoePower,
-        120 + bonuses.aoeRadius, bonuses.aoeRadius,
-        math.max(9.0, 15.0 - bonuses.cdReduce), bonuses.cdReduce,
-        260 + bonuses.heroSpeed, bonuses.heroSpeed,
-        bonuses.armyAtkPct, bonuses.armyHpPct
-    )
-    love.graphics.printf(statsTxt, 382, 178, 194, "left")
-
-    -- 영웅 레벨업 바 (영웅 카드 + 골드 소모)
+    local S = HeroInv.heroStatBlock(Account)
+    -- 1) 영웅 판 (왼쪽: 스킨 모습 · 레벨업 / 오른쪽: 능력치)
+    LobbyUI.panel(12, 190, 696, 470)
+    local t = love.timer.getTime()
+    love.graphics.setColor(1, 0.85, 0.4, 0.14 + 0.05 * math.sin(t * 2))
+    love.graphics.circle("fill", 134, 318, 112)
+    LobbyUI.drawAvatar(Account.skinId, Account.playerColor, 38, 214, 192, nil, 1.0)
+    local sk = LobbyUI.skinById(Account.skinId)
+    LobbyUI.text("영웅  Lv." .. (Account.heroLevel or 1), 30, 418, 208, "center", 1.3, { 1, 0.95, 0.7 })
+    LobbyUI.text("스킨: " .. (sk and sk.name or "영웅"), 30, 456, 208, "center", 0.9, { 0.85, 0.85, 0.95 })
     local reqCards, reqGold = HeroInv.getHeroLevelUpCost(Account)
     local canHeroUp = (Account.heroCards or 0) >= reqCards and (Account.gold or 0) >= reqGold
-    love.graphics.setColor(0.76, 0.92, 1.0)
-    love.graphics.printf("영웅 카드: " .. (Account.heroCards or 0) .. " / " .. reqCards .. "장", 136, 314, 224, "center")
-    local cardRatio = math.max(0, math.min(1, (Account.heroCards or 0) / math.max(1, reqCards)))
-    love.graphics.setColor(0.05, 0.08, 0.14)
-    love.graphics.rectangle("fill", 148, 336, 200, 10, 5)
-    love.graphics.setColor(0.32, 0.86, 1.0)
-    love.graphics.rectangle("fill", 148, 336, 200 * cardRatio, 10, 5)
+    LobbyUI.icon("card", 34, 488, 34)
+    LobbyUI.bar(72, 494, 164, 24, (Account.heroCards or 0) / math.max(1, reqCards), canHeroUp and { 0.35, 0.95, 0.4 } or { 0.30, 0.70, 1.0 })
+    local fh = love.graphics.getFont():getHeight()
+    LobbyUI.text((Account.heroCards or 0) .. " / " .. reqCards, 72, 506 - fh * 0.85 / 2, 164, "center", 0.85)
+    LobbyUI.button(32, 532, 206, 62, "레벨업  " .. reqGold .. "G", "green", canHeroUp, 1.05)
+    LobbyUI.text("모습은 프로필 스킨을 따라가요", 24, 598, 220, "center", 0.74, { 0.85, 0.80, 0.70 })
 
-    UI.drawButton(370, 310, 214, 46,
-        "영웅 레벨업 (" .. reqGold .. "G)",
-        { 0.18, 0.62, 0.42 }, { 1, 1, 1 },
-        canHeroUp and UI.isHovered(370, 310, 214, 46, true),
-        not canHeroUp, 10)
-    love.graphics.setColor(0.75, 0.84, 0.94)
-    love.graphics.printf("레벨당 광역피해+6 · 반경+4 · 아군+2%", 136, 368, 448, "center")
+    -- 오른쪽 능력치
+    local x0, cw = 258, 213
+    local x1 = x0 + cw + 8
+    sectionHead("영웅 능력치", x0, 206, 400)
+    statCell(x0, 238, cw, "체력", S.hp, (S.hpB > 0) and ("+" .. S.hpB) or "", "hp")
+    statCell(x1, 238, cw, "공격", S.atk, (S.atkB > 0) and ("+" .. S.atkB) or "", "atk")
+    statCell(x0, 274, cw, "방어", S.def, (S.defB > 0) and ("+" .. S.defB) or "", "def")
+    statCell(x1, 274, cw, "사거리", S.range, "")
+    statCell(x0, 310, cw, "이동 속도", S.speed, "")
+    statCell(x1, 310, cw, "공격 간격", string.format("%.2f초", S.aspd), "", "time")
 
-    -- 2) 14개 장비 슬롯 렌더링 (좌4 + 하단3 + 우4 + 부적3)
+    sectionHead("지휘 · 오라", x0, 350, 400)
+    statCell(x0, 382, cw, "아군 공격", "+" .. fmtNum(S.armyAtk) .. "%", "")
+    statCell(x1, 382, cw, "아군 체력", "+" .. fmtNum(S.armyHp) .. "%", "")
+    statCell(x0, 418, cw, "아군 방어", "+" .. fmtNum(S.armyDef), "")
+    statCell(x1, 418, cw, "오라 (주변)", "공격+15%", "", nil, { 1, 0.80, 0.50 })
+
+    sectionHead("스킬 · 확률", x0, 458, 400)
+    statCell(x0, 490, cw, "광역 피해", S.aoe, (S.aoeB > 0) and ("+" .. S.aoeB) or "")
+    statCell(x1, 490, cw, "광역 범위", S.rad, (S.radB > 0) and ("+" .. S.radB) or "")
+    statCell(x0, 526, cw, "재사용", string.format("%.1f초", S.cd), (S.cdB > 0) and string.format("-%.1f", S.cdB) or "", "time")
+    statCell(x1, 526, cw, "치명타 확률", fmtNum(S.crit) .. "%", "", nil, { 1, 0.75, 0.35 })
+    statCell(x0, 562, cw, "치명타 피해", "150%", "", nil, { 1, 0.75, 0.35 })
+    statCell(x1, 562, cw, "영웅의 돌격", "6초 광폭화", "", nil, { 1, 0.80, 0.50 })
+    LobbyUI.text("초록 = 레벨·부적·펫 보너스 · 치명타는 아군 전체 적용", x0, 598, 440, "left", 0.74, { 0.85, 0.80, 0.70 })
+
+    -- 2) 부적 3칸
     for _, sd in ipairs(HeroInv.SLOT_DEFS) do
-        drawEquipSlotCard(sd, Account.equipped[sd.key], HeroInv.selectedSlotKey == sd.key, UI)
-    end
-
-    -- 3) 가방(인벤토리) 그리드 영역
-    UI.drawPanel(18, 584, 684, 378, 16, { 0.07, 0.10, 0.16, 0.95 }, { 0.42, 0.68, 0.95, 0.55 }, 1.5)
-
-    -- 필터 탭 (전체 / 무기·방어 / 악세사리 / 부적)
-    local filters = {
-        { id = "all",       label = "전체" },
-        { id = "gear",      label = "무기·방어" },
-        { id = "accessory", label = "악세사리" },
-        { id = "talisman",  label = "부적" }
-    }
-    for i, f in ipairs(filters) do
-        local fx = 30 + (i - 1) * 118
-        local active = (HeroInv.bagFilter == f.id)
-        UI.drawButton(fx, 594, 110, 30, f.label,
-            active and { 0.22, 0.54, 0.88 } or { 0.14, 0.18, 0.28 },
-            { 1, 1, 1 }, UI.isHovered(fx, 594, 110, 30, true), false, 8)
-    end
-
-    local filtered = getFilteredBag(Account)
-    local perPage = 15 -- 5열 x 3행
-    local maxPage = math.max(1, math.ceil(#filtered / perPage))
-    HeroInv.bagPage = math.max(1, math.min(maxPage, HeroInv.bagPage))
-
-    -- 페이지 이동 버튼
-    UI.drawButton(524, 594, 42, 30, "◀", { 0.16, 0.21, 0.32 }, { 1, 1, 1 }, UI.isHovered(524, 594, 42, 30, true), HeroInv.bagPage <= 1, 7)
-    love.graphics.setColor(0.88, 0.94, 1.0)
-    love.graphics.printf(HeroInv.bagPage .. "/" .. maxPage, 570, 601, 70, "center")
-    UI.drawButton(644, 594, 42, 30, "▶", { 0.16, 0.21, 0.32 }, { 1, 1, 1 }, UI.isHovered(644, 594, 42, 30, true), HeroInv.bagPage >= maxPage, 7)
-
-    -- 가방 5x3 셀 렌더링
-    local startIdx = (HeroInv.bagPage - 1) * perPage + 1
-    for cell = 0, perPage - 1 do
-        local col = cell % 5
-        local row = math.floor(cell / 5)
-        local cx = 30 + col * 134
-        local cy = 636 + row * 104
-        local cw, ch = 124, 94
-        local entry = filtered[startIdx + cell]
-        if entry then
-            local item = entry.item
-            local rar = HeroInv.RARITY[item.rarity] or HeroInv.RARITY.common
+        local item = Account.equipped[sd.key]
+        local sel = (HeroInv.selectedSlotKey == sd.key) or (HeroInv.targetSlotKey == sd.key)
+        LobbyUI.panel(sd.x, sd.y, sd.w, sd.h, sel and "hi" or "dark")
+        if sel then
+            love.graphics.setColor(1, 0.95, 0.45, 0.6 + 0.3 * math.sin(t * 5))
+            love.graphics.setLineWidth(3); love.graphics.rectangle("line", sd.x + 2, sd.y + 2, sd.w - 4, sd.h - 4, 14); love.graphics.setLineWidth(1)
+        end
+        if item then
             local meta = HeroInv.KIND_META[item.kind]
-            local sel = (HeroInv.selectedBagIndex == entry.bagIdx)
-            local hov = UI.isHovered(cx, cy, cw, ch, true)
-            UI.drawPanel(cx, cy, cw, ch, 10, rar.bg,
-                sel and { 1.0, 0.95, 0.42, 1.0 } or (hov and { 1, 1, 1, 0.9 } or { rar.color[1], rar.color[2], rar.color[3], 0.9 }),
-                sel and 2.5 or 1.5)
-            love.graphics.setColor(rar.color[1], rar.color[2], rar.color[3], 0.28)
-            love.graphics.rectangle("fill", cx + 2, cy + 2, cw - 4, 22, 8)
-            love.graphics.setColor(rar.color[1], rar.color[2], rar.color[3])
-            love.graphics.printf("[" .. rar.label .. "] " .. meta.label, cx + 2, cy + 5, cw - 4, "center")
-            love.graphics.setColor(1, 1, 1)
-            love.graphics.printf(item.name, cx + 4, cy + 30, cw - 8, "center")
-            love.graphics.setColor(1.0, 0.92, 0.45)
-            love.graphics.printf("+" .. item.level .. "  " .. meta.statLabel:sub(1, 6) .. "+" .. HeroInv.getItemStatValue(item) .. meta.unit, cx + 2, cy + 68, cw - 4, "center")
+            local rar = HeroInv.RARITY[item.rarity] or HeroInv.RARITY.common
+            drawTalismanIcon(item, sd.x + 50, sd.y + sd.h / 2, 30)
+            LobbyUI.text(item.name, sd.x + 88, sd.y + 18, sd.w - 96, "left", 0.95, rar.color)
+            LobbyUI.text("+" .. item.level .. " · " .. rar.label, sd.x + 88, sd.y + 46, sd.w - 96, "left", 0.82, { 0.9, 0.9, 0.95 })
+            LobbyUI.text(meta.statLabel .. " +" .. fmtNum(HeroInv.getItemStatValue(item)) .. meta.unit, sd.x + 88, sd.y + 72, sd.w - 96, "left", 0.82, { 0.45, 1, 0.5 })
         else
-            love.graphics.setColor(0.05, 0.08, 0.13, 0.72)
-            love.graphics.rectangle("fill", cx, cy, cw, ch, 10)
-            love.graphics.setColor(0.25, 0.32, 0.44, 0.35)
-            love.graphics.rectangle("line", cx, cy, cw, ch, 10)
+            love.graphics.setColor(1, 1, 1, 0.12)
+            love.graphics.circle("line", sd.x + 50, sd.y + sd.h / 2, 30)
+            LobbyUI.text(sd.short, sd.x + 88, sd.y + 30, sd.w - 96, "left", 1.0, { 0.85, 0.85, 0.95 })
+            LobbyUI.text("비어 있음", sd.x + 88, sd.y + 62, sd.w - 96, "left", 0.85, { 0.6, 0.6, 0.7 })
         end
     end
 
-    -- 4) 하단 선택 장비 상세 & 업그레이드/장착/판매 패널
-    UI.drawPanel(18, 974, 684, 224, 16, { 0.08, 0.11, 0.18, 0.97 }, { 0.95, 0.80, 0.30, 0.78 }, 2)
-    local selItem = nil
-    local isEquippedSel = false
+    -- 3) 부적 가방 (5 x 2)
+    local filtered = getFilteredBag(Account)
+    local perPage = 10
+    local maxPage = math.max(1, math.ceil(#filtered / perPage))
+    HeroInv.bagPage = math.max(1, math.min(maxPage, HeroInv.bagPage))
+    LobbyUI.text("부적 가방 (" .. #filtered .. ")", 24, 800, 300, "left", 1.0, { 1, 0.88, 0.5 })
+    LobbyUI.button(520, 794, 52, 38, "◀", "blue", HeroInv.bagPage > 1, 0.9)
+    LobbyUI.text(HeroInv.bagPage .. "/" .. maxPage, 574, 803, 76, "center", 0.95)
+    LobbyUI.button(652, 794, 52, 38, "▶", "blue", HeroInv.bagPage < maxPage, 0.9)
+    local startIdx = (HeroInv.bagPage - 1) * perPage + 1
+    for cell = 0, perPage - 1 do
+        local cx = 16 + (cell % 5) * 139
+        local cy = 842 + math.floor(cell / 5) * 98
+        local entry = filtered[startIdx + cell]
+        love.graphics.setColor(0.10, 0.07, 0.14, 0.85)
+        love.graphics.rectangle("fill", cx, cy, 131, 90, 12)
+        if entry then
+            local item = entry.item
+            local rar = HeroInv.RARITY[item.rarity] or HeroInv.RARITY.common
+            local sel = (HeroInv.selectedBagIndex == entry.bagIdx)
+            love.graphics.setColor(rar.color[1], rar.color[2], rar.color[3], sel and 1 or 0.7)
+            love.graphics.setLineWidth(sel and 4 or 2); love.graphics.rectangle("line", cx, cy, 131, 90, 12); love.graphics.setLineWidth(1)
+            drawTalismanIcon(item, cx + 30, cy + 36, 21)
+            LobbyUI.text("+" .. item.level, cx + 6, cy + 64, 50, "center", 0.8)
+            local meta = HeroInv.KIND_META[item.kind]
+            LobbyUI.text(meta.label, cx + 54, cy + 14, 74, "left", 0.78, rar.color)
+            LobbyUI.text(meta.statLabel, cx + 54, cy + 38, 76, "left", 0.68, { 0.85, 0.85, 0.9 })
+            LobbyUI.text("+" .. fmtNum(HeroInv.getItemStatValue(item)) .. meta.unit, cx + 54, cy + 60, 74, "left", 0.82, { 0.45, 1, 0.5 })
+        else
+            love.graphics.setColor(1, 1, 1, 0.08)
+            love.graphics.rectangle("line", cx, cy, 131, 90, 12)
+        end
+    end
+
+    -- 4) 선택한 부적: 장착 · 강화 · 판매
+    local selItem, isEquippedSel = nil, false
     if HeroInv.selectedSlotKey then
         selItem = Account.equipped[HeroInv.selectedSlotKey]
         isEquippedSel = (selItem ~= nil)
     elseif HeroInv.selectedBagIndex then
         selItem = Account.inventory[HeroInv.selectedBagIndex]
     end
-
+    love.graphics.setColor(0.10, 0.07, 0.14, 0.9)
+    love.graphics.rectangle("fill", 12, 1040, 696, 82, 14)
     if selItem then
         local rar = HeroInv.RARITY[selItem.rarity] or HeroInv.RARITY.common
         local meta = HeroInv.KIND_META[selItem.kind]
-        local curVal = HeroInv.getItemStatValue(selItem)
-        local nextDummy = { kind = selItem.kind, rarity = selItem.rarity, level = selItem.level + 1 }
-        local nextVal = HeroInv.getItemStatValue(nextDummy)
+        local cur = HeroInv.getItemStatValue(selItem)
+        local nxt = HeroInv.getItemStatValue({ kind = selItem.kind, rarity = selItem.rarity, level = selItem.level + 1 })
+        LobbyUI.text("[" .. rar.label .. "] " .. selItem.name .. " +" .. selItem.level, 26, 1050, 300, "left", 0.95, rar.color)
+        local eff = meta.statLabel .. " +" .. fmtNum(cur) .. meta.unit
+        if selItem.level < HeroInv.MAX_ITEM_LEVEL then eff = eff .. " → +" .. fmtNum(nxt) .. meta.unit end
+        LobbyUI.text(eff, 26, 1082, 300, "left", 0.85, { 0.45, 1, 0.5 })
         local upCost = HeroInv.getItemUpgradeCost(selItem)
         local canUp = selItem.level < HeroInv.MAX_ITEM_LEVEL and (Account.gold or 0) >= upCost
-
-        love.graphics.setColor(rar.color[1], rar.color[2], rar.color[3])
-        love.graphics.print("[" .. rar.label .. "] " .. selItem.name .. "  (+" .. selItem.level .. ")", 36, 992, 0, 1.2, 1.2)
-        love.graphics.setColor(0.78, 0.88, 0.98)
-        love.graphics.print("부위: " .. meta.label .. (isEquippedSel and "  (현재 장착 중)" or "  (가방 보관 중)"), 36, 1028)
-        love.graphics.setColor(0.55, 1.0, 0.78)
-        love.graphics.print("현재 효과: " .. meta.statLabel .. " +" .. curVal .. meta.unit .. "   →   강화 시 +" .. nextVal .. meta.unit, 36, 1058)
-
-        -- 액션 버튼 (장착/해제, 장비 업그레이드, 판매)
-        if isEquippedSel then
-            UI.drawButton(36, 1112, 200, 58, "장착 해제", { 0.34, 0.38, 0.50 }, { 1, 1, 1 }, UI.isHovered(36, 1112, 200, 58, true), false, 12, 1.1)
-        else
-            UI.drawButton(36, 1112, 200, 58, "장비 장착", { 0.18, 0.56, 0.88 }, { 1, 1, 1 }, UI.isHovered(36, 1112, 200, 58, true), false, 12, 1.1)
-        end
-
-        UI.drawButton(254, 1112, 250, 58,
-            selItem.level >= HeroInv.MAX_ITEM_LEVEL and ("최대 강화 (+" .. HeroInv.MAX_ITEM_LEVEL .. ")") or ("장비 업그레이드 (" .. upCost .. "G)"),
-            { 0.92, 0.66, 0.14 }, { 0.12, 0.07, 0.01 },
-            canUp and UI.isHovered(254, 1112, 250, 58, true), not canUp, 12, 1.05)
-
+        LobbyUI.button(332, 1052, 116, 58, isEquippedSel and "해제" or "장착", isEquippedSel and "gray" or "blue", true, 1.0)
+        LobbyUI.button(456, 1052, 140, 58, (selItem.level >= HeroInv.MAX_ITEM_LEVEL) and "최대 강화" or ("강화 " .. upCost .. "G"), "gold", canUp, 0.9)
         if not isEquippedSel then
-            local gain = rar.sell + (selItem.level - 1) * 25
-            UI.drawButton(522, 1112, 162, 58, "판매 (+" .. gain .. "G)", { 0.62, 0.22, 0.24 }, { 1, 1, 1 }, UI.isHovered(522, 1112, 162, 58, true), false, 12)
-        else
-            UI.drawButton(522, 1112, 162, 58, "장착 중", { 0.20, 0.24, 0.32 }, { 0.7, 0.75, 0.82 }, false, true, 12)
+            LobbyUI.button(604, 1052, 96, 58, "판매", "red", true, 1.0)
         end
     else
-        love.graphics.setColor(0.82, 0.90, 0.98)
-        love.graphics.printf("상단 장착 슬롯 또는 가방의 장비를 클릭하면\n장착 · 해제 · 골드 업그레이드를 진행할 수 있습니다.", 36, 1052, 648, "center", 0, 1.05, 1.05)
+        LobbyUI.text("부적 칸이나 가방의 부적을 누르면 장착 · 강화 · 판매할 수 있어요", 20, 1068, 680, "center", 0.88, { 0.85, 0.85, 0.95 })
+    end
+end
+
+-- 영웅 · 부적 탭 입력 (화면 좌표)
+local function heroTabClick(Account, x, y)
+    if isInside(x, y, 32, 532, 206, 62) then
+        HeroInv.levelUpHero(Account)
+        return
+    end
+    for _, sd in ipairs(HeroInv.SLOT_DEFS) do
+        if isInside(x, y, sd.x, sd.y, sd.w, sd.h) then
+            -- 가방 부적을 고른 상태에서 칸을 누르면 그 칸에 장착
+            if HeroInv.selectedBagIndex and Account.inventory[HeroInv.selectedBagIndex] then
+                HeroInv.targetSlotKey = sd.key
+                HeroInv.equipFromBag(Account, HeroInv.selectedBagIndex)
+                HeroInv.targetSlotKey = nil
+                return
+            end
+            local cur = Account.equipped[sd.key]
+            if cur then HeroInv.selectedSlotKey = sd.key else HeroInv.selectedSlotKey = nil end
+            HeroInv.targetSlotKey = sd.key
+            HeroInv.selectedBagIndex = nil
+            return
+        end
+    end
+    local filtered = getFilteredBag(Account)
+    local maxPage = math.max(1, math.ceil(#filtered / 10))
+    if isInside(x, y, 520, 794, 52, 38) then
+        if HeroInv.bagPage > 1 then HeroInv.bagPage = HeroInv.bagPage - 1 end
+        return
+    end
+    if isInside(x, y, 652, 794, 52, 38) then
+        if HeroInv.bagPage < maxPage then HeroInv.bagPage = HeroInv.bagPage + 1 end
+        return
+    end
+    local startIdx = (HeroInv.bagPage - 1) * 10 + 1
+    for cell = 0, 9 do
+        local cx = 16 + (cell % 5) * 139
+        local cy = 842 + math.floor(cell / 5) * 98
+        if isInside(x, y, cx, cy, 131, 90) then
+            local entry = filtered[startIdx + cell]
+            if entry then
+                HeroInv.selectedBagIndex = entry.bagIdx
+                HeroInv.selectedSlotKey = nil
+            end
+            return
+        end
+    end
+    local hasSlotItem = HeroInv.selectedSlotKey and Account.equipped[HeroInv.selectedSlotKey] ~= nil
+    local hasBagItem = HeroInv.selectedBagIndex and Account.inventory[HeroInv.selectedBagIndex] ~= nil
+    if hasSlotItem or hasBagItem then
+        if isInside(x, y, 332, 1052, 116, 58) then
+            if hasSlotItem then HeroInv.unequipSlot(Account, HeroInv.selectedSlotKey)
+            else HeroInv.equipFromBag(Account, HeroInv.selectedBagIndex) end
+            HeroInv.targetSlotKey = nil
+        elseif isInside(x, y, 456, 1052, 140, 58) then
+            HeroInv.upgradeSelectedItem(Account)
+        elseif hasBagItem and isInside(x, y, 604, 1052, 96, 58) then
+            HeroInv.sellSelectedBagItem(Account)
+        end
+    end
+end
+
+-- ───────── v0.18 펫 탭 ─────────
+HeroInv.petImgs = nil
+local function petImgs()
+    if not HeroInv.petImgs then
+        HeroInv.petImgs = { il = {}, th = {} }
+        for _, pd in ipairs(MetaSys.PET_DEFS) do
+            for _, k in ipairs({ "il", "th" }) do
+                local path = "art/pets/" .. pd.id .. ((k == "th") and "_thumb" or "") .. ".png"
+                if love.filesystem.getInfo(path) then
+                    local ok, im = pcall(love.graphics.newImage, path)
+                    if ok then im:setFilter("linear", "linear"); HeroInv.petImgs[k][pd.id] = im end
+                end
+            end
+        end
+    end
+    return HeroInv.petImgs
+end
+
+local PET_CARD_Y = 600
+local function petCardRect(i) return 14 + (i - 1) * 140, PET_CARD_Y, 132, 178 end
+local PET_BTN1 = { x = 286, y = 484, w = 196, h = 58 }
+local PET_BTN2 = { x = 494, y = 484, w = 200, h = 58 }
+
+local function selectedPetId(Account)
+    if HeroInv.petSel and MetaSys.PET_BY_ID[HeroInv.petSel] then return HeroInv.petSel end
+    local eq = Account.equippedPetId or ""
+    if MetaSys.PET_BY_ID[eq] then return eq end
+    return MetaSys.PET_DEFS[1].id
+end
+
+local function drawPetTab(Account, UI)
+    MetaSys.init(Account)
+    MetaSys.migratePets(Account)
+    local imgs = petImgs()
+    local unlocked = MetaSys.petsUnlocked(Account)
+    local ownsAny = MetaSys.ownsAnyPet(Account)
+    local pid = selectedPetId(Account)
+    local pd = MetaSys.PET_BY_ID[pid]
+    local prog = Account.pets[pid]
+    local owned = (prog ~= nil) and prog.owned
+    local lv = 0
+    if owned then lv = prog.level or 1 end
+    local t = love.timer.getTime()
+    local fh = love.graphics.getFont():getHeight()
+
+    -- 1) 선택한 펫 크게
+    LobbyUI.panel(12, 190, 696, 390)
+    love.graphics.setColor(pd.color[1], pd.color[2], pd.color[3], 0.20 + 0.06 * math.sin(t * 2))
+    love.graphics.circle("fill", 150, 380, 128)
+    local il = imgs.il[pid]
+    if il then
+        local sc = 300 / il:getHeight()
+        if owned or not ownsAny then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.45, 0.45, 0.52) end
+        local bob = math.sin(t * 2) * 3
+        love.graphics.draw(il, 150, 386 + bob, 0, sc, sc, il:getWidth() / 2, il:getHeight() / 2)
+        love.graphics.setColor(1, 0.82, 0.35)
+        love.graphics.setLineWidth(4)
+        love.graphics.rectangle("line", 150 - il:getWidth() * sc / 2, 386 + bob - 150, il:getWidth() * sc, 300, 10)
+        love.graphics.setLineWidth(1)
+    end
+    LobbyUI.text(pd.name .. "  \"" .. pd.nick .. "\"", 286, 206, 410, "left", 1.3, { 1, 0.95, 0.75 })
+    LobbyUI.text(pd.role, 286, 248, 410, "left", 0.95, pd.color)
+    -- 단계 표시 (10칸)
+    for k = 1, MetaSys.PET_MAX do
+        local px = 286 + (k - 1) * 40
+        local on = k <= lv
+        love.graphics.setColor(0.08, 0.05, 0.10)
+        love.graphics.rectangle("fill", px, 282, 34, 22, 6)
+        if on then
+            if k == MetaSys.PET_MAX then love.graphics.setColor(1, 0.55, 0.2) else love.graphics.setColor(pd.color[1], pd.color[2], pd.color[3]) end
+            love.graphics.rectangle("fill", px + 2, 284, 30, 18, 5)
+        end
+    end
+    LobbyUI.text(owned and (lv .. " / " .. MetaSys.PET_MAX .. " 단계") or "아직 없는 펫", 286, 310, 400, "left", 0.95, { 0.9, 0.9, 0.95 })
+    -- 효과 (지금 → 다음 단계)
+    local showLv = math.max(1, lv)
+    local cur = MetaSys.petEffectLines(pid, showLv)
+    for k = 1, 2 do
+        love.graphics.setColor(0.10, 0.07, 0.14, 0.8)
+        love.graphics.rectangle("fill", 286, 340 + (k - 1) * 38, 408, 32, 8)
+        LobbyUI.text(cur[k], 296, 356 + (k - 1) * 38 - fh * 0.88 / 2, 260, "left", 0.88, { 1, 1, 1 })
+        if owned and lv < MetaSys.PET_MAX then
+            local nv = MetaSys.petEffectNext(pid, lv + 1)
+            LobbyUI.text("다음 " .. nv[k], 296, 356 + (k - 1) * 38 - fh * 0.82 / 2, 392, "right", 0.82, { 0.45, 1, 0.5 })
+        end
+    end
+    -- 10단계 전투 참여
+    local ready10 = owned and lv >= MetaSys.PET_MAX
+    love.graphics.setColor(ready10 and 0.35 or 0.20, ready10 and 0.18 or 0.12, ready10 and 0.06 or 0.18, 0.9)
+    love.graphics.rectangle("fill", 286, 420, 408, 56, 10)
+    love.graphics.setColor(1, 0.6, 0.2, ready10 and (0.6 + 0.4 * math.sin(t * 4)) or 0.5)
+    love.graphics.setLineWidth(2); love.graphics.rectangle("line", 286, 420, 408, 56, 10); love.graphics.setLineWidth(1)
+    LobbyUI.text((ready10 and "★ 전투 참여 중: " or "10단계 전투 참여: ") .. pd.lv10, 296, 448 - fh * 0.82 / 2, 392, "left", 0.82, ready10 and { 1, 0.85, 0.4 } or { 0.8, 0.75, 0.85 })
+
+    -- 버튼
+    if not unlocked then
+        LobbyUI.button(PET_BTN1.x, PET_BTN1.y, PET_BTN1.w + PET_BTN2.w + 12, PET_BTN1.h, "영웅 Lv." .. MetaSys.PET_UNLOCK_HERO_LV .. "에 해금", "gray", false, 1.0)
+    elseif not ownsAny then
+        LobbyUI.button(PET_BTN1.x, PET_BTN1.y, PET_BTN1.w + PET_BTN2.w + 12, PET_BTN1.h, "이 펫 데려오기 (무료 1마리)", "green", true, 1.05)
+    elseif owned then
+        local isEq = (Account.equippedPetId == pid)
+        LobbyUI.button(PET_BTN1.x, PET_BTN1.y, PET_BTN1.w, PET_BTN1.h, isEq and "함께하는 중" or "데려가기", isEq and "gray" or "blue", not isEq, 1.0)
+        if lv >= MetaSys.PET_MAX then
+            LobbyUI.button(PET_BTN2.x, PET_BTN2.y, PET_BTN2.w, PET_BTN2.h, "최고 단계", "purple", false, 1.0)
+        else
+            local rf, rg = MetaSys.getPetUpgradeCost(prog)
+            local can = (Account.petFood or 0) >= rf and (Account.gold or 0) >= rg
+            LobbyUI.button(PET_BTN2.x, PET_BTN2.y, PET_BTN2.w, PET_BTN2.h, "먹이 " .. rf .. "개 · " .. rg .. "G", "gold", can, 0.88)
+        end
+    else
+        LobbyUI.button(PET_BTN1.x, PET_BTN1.y, PET_BTN1.w + PET_BTN2.w + 12, PET_BTN1.h, "상점의 펫 알에서 얻을 수 있어요", "gray", false, 0.9)
+    end
+    LobbyUI.text("펫 먹이 " .. (Account.petFood or 0) .. "개", 286, 252, 408, "right", 0.85, { 1, 0.85, 0.5 })
+
+    -- 2) 펫 5종 카드
+    for i, p in ipairs(MetaSys.PET_DEFS) do
+        local cx, cy, cw, ch = petCardRect(i)
+        local pr = Account.pets[p.id]
+        local has = (pr ~= nil) and pr.owned
+        local sel = (p.id == pid)
+        love.graphics.setColor(0, 0, 0, 0.4)
+        love.graphics.rectangle("fill", cx + 2, cy + 5, cw, ch, 14)
+        love.graphics.setColor(0.18, 0.12, 0.22)
+        love.graphics.rectangle("fill", cx, cy, cw, ch, 14)
+        love.graphics.setColor(p.color[1] * 0.6, p.color[2] * 0.6, p.color[3] * 0.6)
+        love.graphics.rectangle("fill", cx + 6, cy + 6, cw - 12, 118, 10)
+        local th = imgs.th[p.id]
+        if th then
+            if has or not ownsAny then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.35, 0.35, 0.42) end
+            love.graphics.draw(th, cx + 8, cy + 8, 0, (cw - 16) / th:getWidth(), 114 / th:getHeight())
+        end
+        love.graphics.setColor(sel and 1 or 0.85, sel and 0.9 or 0.65, sel and 0.4 or 0.25)
+        love.graphics.setLineWidth(sel and 4 or 2); love.graphics.rectangle("line", cx, cy, cw, ch, 14); love.graphics.setLineWidth(1)
+        LobbyUI.text(p.name, cx, cy + 128, cw, "center", 0.8, { 1, 1, 1 })
+        local sub = "미보유"
+        if has then sub = (pr.level or 1) .. "단계" end
+        LobbyUI.text(sub, cx, cy + 152, cw, "center", 0.8, has and { 0.45, 1, 0.5 } or { 0.6, 0.6, 0.68 })
+        if has and Account.equippedPetId == p.id then
+            LobbyUI.icon("check", cx + cw - 32, cy - 6, 34)
+        end
+        if has and (pr.level or 1) >= MetaSys.PET_MAX then
+            love.graphics.setColor(1, 0.55, 0.2)
+            love.graphics.rectangle("fill", cx + 8, cy + 8, 54, 22, 8)
+            LobbyUI.text("전투", cx + 8, cy + 19 - fh * 0.72 / 2, 54, "center", 0.72)
+        end
+    end
+
+    -- 3) 안내
+    LobbyUI.panel(12, 800, 696, 312, "dark")
+    LobbyUI.text("펫 안내", 40, 826, 640, "left", 1.1, { 1, 0.86, 0.45 })
+    local lines = {
+        "· 데려간 펫 1마리의 보너스가 전투에 적용돼요.",
+        "· 1~9단계: 일꾼이나 특정 유닛을 강하게 만들어요.",
+        "· 10단계: 보너스는 그대로, 펫이 전투에 직접 나가요.",
+        "   (성 옆에서 출격 · 쓰러지면 20초 뒤 다시 나와요)",
+        "· 단계를 올리려면 펫 먹이와 골드가 필요해요.",
+        "· 펫 먹이와 펫 알은 상점에서 살 수 있어요."
+    }
+    for k, ln in ipairs(lines) do
+        LobbyUI.text(ln, 40, 866 + (k - 1) * 36, 640, "left", 0.88, { 0.92, 0.9, 0.95 })
+    end
+    if not unlocked then
+        LobbyUI.text("지금 영웅 Lv." .. (Account.heroLevel or 1) .. " → Lv." .. MetaSys.PET_UNLOCK_HERO_LV .. "가 되면 펫 1마리를 무료로 골라요!", 40, 1086, 640, "left", 0.85, { 1, 0.75, 0.4 })
+    end
+end
+
+local function petTabClick(Account, x, y)
+    for i, p in ipairs(MetaSys.PET_DEFS) do
+        local cx, cy, cw, ch = petCardRect(i)
+        if isInside(x, y, cx, cy, cw, ch) then HeroInv.petSel = p.id; return end
+    end
+    if not MetaSys.petsUnlocked(Account) then
+        if isInside(x, y, PET_BTN1.x, PET_BTN1.y, PET_BTN1.w + PET_BTN2.w + 12, PET_BTN1.h) then
+            setToast("펫은 영웅 Lv." .. MetaSys.PET_UNLOCK_HERO_LV .. "에 해금돼요!", { 1, 0.65, 0.45 }, 2.4)
+        end
+        return
+    end
+    local pid = selectedPetId(Account)
+    local prog = Account.pets[pid]
+    if not MetaSys.ownsAnyPet(Account) then
+        if isInside(x, y, PET_BTN1.x, PET_BTN1.y, PET_BTN1.w + PET_BTN2.w + 12, PET_BTN1.h) then
+            MetaSys.claimFreePet(Account, pid)
+            HeroInv.toastMsg = MetaSys.toastMsg or HeroInv.toastMsg
+            HeroInv.toastColor = MetaSys.toastColor or HeroInv.toastColor
+            HeroInv.toastTimer = 3.0
+        end
+        return
+    end
+    if prog and prog.owned then
+        if isInside(x, y, PET_BTN1.x, PET_BTN1.y, PET_BTN1.w, PET_BTN1.h) and Account.equippedPetId ~= pid then
+            MetaSys.equipPet(Account, pid)
+        elseif isInside(x, y, PET_BTN2.x, PET_BTN2.y, PET_BTN2.w, PET_BTN2.h) then
+            MetaSys.levelUpPet(Account, pid)
+        else
+            return
+        end
+        HeroInv.toastMsg = MetaSys.toastMsg or HeroInv.toastMsg
+        HeroInv.toastColor = MetaSys.toastColor or HeroInv.toastColor
+        HeroInv.toastTimer = 2.8
     end
 end
 
@@ -846,8 +1136,8 @@ local function drawSkillTab(Account, UI)
     local rows = {
         { icon = icons.aoe, name = "영웅 광역 마법", color = { 1.0, 0.82, 0.35 },
           desc = "전장 아무 곳이나 눌러 범위 피해\n피해 " .. (35 + hb.aoePower) .. " · 반경 " .. (120 + hb.aoeRadius) .. " · 재사용 " .. string.format("%.1f", math.max(9, 15 - hb.cdReduce)) .. "초" },
-        { icon = icons.king, name = "왕의 돌격", color = { 1.0, 0.55, 0.4 },
-          desc = "왕 출격(400G) 후 사용 · 왕 주변 아군 6초 광폭화\n공격 속도·이동 속도 증가 · 재사용 18초" },
+        { icon = icons.king, name = "영웅의 돌격", color = { 1.0, 0.55, 0.4 },
+          desc = "영웅 출격 후 사용 · 영웅 주변 아군 6초 광폭화\n공격 속도·이동 속도 증가 · 재사용 18초" },
         { icon = icons.fire, name = "마법사: 불 속성", color = { 1.0, 0.5, 0.25 },
           desc = "적중한 적에게 화상 지속 피해\n폭발 + 불꽃 이펙트" },
         { icon = icons.ice, name = "마법사: 물 속성", color = { 0.45, 0.8, 1.0 },
@@ -873,21 +1163,27 @@ local function drawChestTab(Account, UI)
     local chests = Account.pendingChests or 0
     UI.drawPanel(18, 136, 684, 340, 18, { 0.09, 0.12, 0.20, 0.96 }, { 1.0, 0.82, 0.25, 0.90 }, 2)
 
-    -- 상자 그래픽
-    local pulse = (chests > 0) and (0.25 + 0.15 * math.sin(love.timer.getTime() * 4)) or 0.08
+    -- 상자 그래픽 (우리 보물 상자 에셋: 닫힘 / 여는 중이면 열림)
+    local tnow = love.timer.getTime()
+    local pulse = (chests > 0) and (0.22 + 0.12 * math.sin(tnow * 4)) or 0.06
     love.graphics.setColor(1.0, 0.80, 0.20, pulse)
-    love.graphics.circle("fill", 360, 250, 82)
-    UI.drawPanel(284, 188, 152, 114, 14, { 0.56, 0.34, 0.12, 0.98 }, { 1.0, 0.84, 0.28, 1.0 }, 3)
-    love.graphics.setColor(1.0, 0.84, 0.26)
-    love.graphics.rectangle("fill", 284, 232, 152, 18)
-    love.graphics.rectangle("fill", 346, 224, 28, 34, 5)
-    love.graphics.setColor(0.20, 0.12, 0.02)
-    love.graphics.circle("fill", 360, 241, 6)
+    love.graphics.circle("fill", 360, 238, 92)
+    local cimg = LobbyUI.chestImg
+    if HeroInv.chestAnimTimer > 0 and LobbyUI.chestOpenImg then cimg = LobbyUI.chestOpenImg end
+    if cimg then
+        local iw = cimg:getWidth()
+        local sc = 170 / iw
+        local bob = (chests > 0 and HeroInv.chestAnimTimer <= 0) and (math.sin(tnow * 3) * 4) or 0
+        if HeroInv.chestAnimTimer > 0 then sc = sc * (1 + 0.12 * (HeroInv.chestAnimTimer / 0.65)) end
+        if chests > 0 or HeroInv.chestAnimTimer > 0 then love.graphics.setColor(1, 1, 1, 1)
+        else love.graphics.setColor(0.6, 0.6, 0.6, 1) end
+        love.graphics.draw(cimg, 360, 236 + bob, 0, sc, sc, iw / 2, cimg:getHeight() / 2)
+    end
 
     love.graphics.setColor(1.0, 0.92, 0.45)
     love.graphics.printf("보유 승리 보상 상자: " .. chests .. "개", 36, 318, 648 / 1.25, "center", 0, 1.25, 1.25)
     love.graphics.setColor(0.84, 0.92, 0.98)
-    love.graphics.printf("전투 승리 시 상자 1개 획득 · 개봉 시 5가지 보상(골드 + 영웅카드 + 유닛카드 2종 + 장비) 지급", 36, 356, 648, "center")
+    love.graphics.printf("승리하면 상자 1개 · 열면 골드 + 영웅카드 + 유닛카드 2종 + 부적", 36, 356, 648, "center")
 
     UI.drawButton(200, 396, 320, 62,
         chests > 0 and ("상자 열기 (5가지 보상 획득!)") or "보유 상자 없음 (전투 승리 필요)",
@@ -918,7 +1214,7 @@ local function drawChestTab(Account, UI)
         end
     else
         love.graphics.setColor(0.68, 0.78, 0.90)
-        love.graphics.printf("위의 [상자 열기] 버튼을 누르면\n골드 · 영웅 카드 · 유닛 카드 2종 · 장비 1개 등\n총 5가지 보상이 이곳에 공개됩니다!", 48, 780, 624, "center", 0, 1.1, 1.1)
+        love.graphics.printf("위의 [상자 열기] 버튼을 누르면\n골드 · 영웅 카드 · 유닛 카드 2종 · 부적 1개 등\n총 5가지 보상이 이곳에 공개됩니다!", 48, 780, 624, "center", 0, 1.1, 1.1)
     end
 end
 
@@ -927,7 +1223,9 @@ HeroInv.CS = 0.873
 HeroInv.CX = (720 - 720 * 0.873) / 2
 HeroInv.CY = 186
 function HeroInv.tabList(Account)
-    return { { id = "hero", label = "영웅 · 장비" }, { id = "chest", label = "보상 상자 (" .. (Account.pendingChests or 0) .. ")" } }
+    local petLabel = "펫"
+    if not MetaSys.petsUnlocked(Account) then petLabel = "펫 (Lv." .. MetaSys.PET_UNLOCK_HERO_LV .. ")" end
+    return { { id = "hero", label = "영웅 · 부적" }, { id = "pet", label = petLabel }, { id = "chest", label = "보상 상자 (" .. (Account.pendingChests or 0) .. ")" } }
 end
 
 function HeroInv.draw(Account, UI, Assets, PortraitW, PortraitH)
@@ -940,15 +1238,25 @@ function HeroInv.draw(Account, UI, Assets, PortraitW, PortraitH)
 
     -- v0.17: 군대 화면과 같은 바탕 · 위 바 · 탭 + 내용은 위 바와 하단 메뉴 사이에 맞춰 축소
     LobbyUI.drawScreenBg()
+    if HeroInv.migrateMsg then
+        setToast(HeroInv.migrateMsg, { 1.0, 0.88, 0.4 }, 4.0)
+        HeroInv.migrateMsg = nil
+    end
     UI.lobbyStyle = true
+    -- v0.18: 영웅 · 펫 탭은 화면 좌표로 바로 그림 (상자 탭만 예전 축소 좌표)
+    if HeroInv.activeTab == "hero" then
+        drawHeroGearTab(Account, UI, Assets)
+    elseif HeroInv.activeTab == "pet" then
+        drawPetTab(Account, UI)
+    end
     love.graphics.push()
     love.graphics.translate(HeroInv.CX, HeroInv.CY)
     love.graphics.scale(HeroInv.CS, HeroInv.CS)
     love.graphics.translate(0, -130)
     if HeroInv.activeTab == "select" then
         drawHeroSelectTab(Account, UI)
-    elseif HeroInv.activeTab == "hero" then
-        drawHeroGearTab(Account, UI, Assets)
+    elseif HeroInv.activeTab == "hero" or HeroInv.activeTab == "pet" then
+        -- 위에서 그림
     elseif HeroInv.activeTab == "units" then
         drawUnitsTab(Account, UI)
     elseif HeroInv.activeTab == "skill" then
@@ -959,7 +1267,9 @@ function HeroInv.draw(Account, UI, Assets, PortraitW, PortraitH)
     love.graphics.pop()
     UI.lobbyStyle = false
     LobbyUI.drawTopBar(Account)
-    LobbyUI.drawTabs(HeroInv.tabList(Account), (HeroInv.activeTab == "chest") and "chest" or "hero")
+    local at = HeroInv.activeTab
+    if at ~= "chest" and at ~= "pet" then at = "hero" end
+    LobbyUI.drawTabs(HeroInv.tabList(Account), at)
 
     -- 하단 안내 토스트 바
     if HeroInv.toastTimer > 0 then
@@ -985,6 +1295,8 @@ function HeroInv.mousepressed(x, y, button, Account)
     local t = LobbyUI.tabHit(HeroInv.tabList(Account), x, y)
     if t then HeroInv.activeTab = t; return end
     if y < LobbyUI.SCREEN_TOP then return end
+    if HeroInv.activeTab == "hero" then heroTabClick(Account, x, y); return end
+    if HeroInv.activeTab == "pet" then petTabClick(Account, x, y); return end
     x = (x - HeroInv.CX) / HeroInv.CS
     y = (y - HeroInv.CY) / HeroInv.CS + 130
 
@@ -999,81 +1311,6 @@ function HeroInv.mousepressed(x, y, button, Account)
                 else
                     setToast("미보유 영웅입니다. 하단 [상점 → 영웅 상점]에서 먼저 해금해 주세요!", { 1.0, 0.65, 0.45 }, 2.6)
                 end
-                return
-            end
-        end
-    elseif HeroInv.activeTab == "hero" then
-        -- 영웅 레벨업 버튼
-        if isInside(x, y, 370, 310, 214, 46) then
-            HeroInv.levelUpHero(Account)
-            return
-        end
-
-        -- 14개 장비 슬롯 클릭
-        for _, sd in ipairs(HeroInv.SLOT_DEFS) do
-            if isInside(x, y, sd.x, sd.y, sd.w, sd.h) then
-                HeroInv.selectedSlotKey = sd.key
-                HeroInv.selectedBagIndex = nil
-                return
-            end
-        end
-
-        -- 가방 필터 탭
-        local filterIds = { "all", "gear", "accessory", "talisman" }
-        for i, fid in ipairs(filterIds) do
-            local fx = 30 + (i - 1) * 118
-            if isInside(x, y, fx, 594, 110, 30) then
-                HeroInv.bagFilter = fid
-                HeroInv.bagPage = 1
-                return
-            end
-        end
-
-        -- 가방 페이지 이동
-        local filtered = getFilteredBag(Account)
-        local maxPage = math.max(1, math.ceil(#filtered / 15))
-        if isInside(x, y, 524, 594, 42, 30) and HeroInv.bagPage > 1 then
-            HeroInv.bagPage = HeroInv.bagPage - 1
-            return
-        end
-        if isInside(x, y, 644, 594, 42, 30) and HeroInv.bagPage < maxPage then
-            HeroInv.bagPage = HeroInv.bagPage + 1
-            return
-        end
-
-        -- 가방 5x3 셀 클릭
-        local startIdx = (HeroInv.bagPage - 1) * 15 + 1
-        for cell = 0, 14 do
-            local col = cell % 5
-            local row = math.floor(cell / 5)
-            local cx = 30 + col * 134
-            local cy = 636 + row * 104
-            if isInside(x, y, cx, cy, 124, 94) then
-                local entry = filtered[startIdx + cell]
-                if entry then
-                    HeroInv.selectedBagIndex = entry.bagIdx
-                    HeroInv.selectedSlotKey = nil
-                end
-                return
-            end
-        end
-
-        -- 하단 상세 패널 액션 버튼
-        local hasSlotItem = HeroInv.selectedSlotKey and Account.equipped[HeroInv.selectedSlotKey] ~= nil
-        local hasBagItem = HeroInv.selectedBagIndex and Account.inventory[HeroInv.selectedBagIndex] ~= nil
-        if hasSlotItem or hasBagItem then
-            if isInside(x, y, 36, 1112, 200, 58) then
-                if hasSlotItem then
-                    HeroInv.unequipSlot(Account, HeroInv.selectedSlotKey)
-                else
-                    HeroInv.equipFromBag(Account, HeroInv.selectedBagIndex)
-                end
-                return
-            elseif isInside(x, y, 254, 1112, 250, 58) then
-                HeroInv.upgradeSelectedItem(Account)
-                return
-            elseif hasBagItem and isInside(x, y, 522, 1112, 162, 58) then
-                HeroInv.sellSelectedBagItem(Account)
                 return
             end
         end

@@ -62,6 +62,31 @@ return {
     run = { path = "art/units/skyknight/{C}/Run.png", size = 256, frames = 4, footY = 182, cx = 128, bodyH = 130 },
     attack = { path = "art/units/skyknight/{C}/Attack.png", size = 256, frames = 6, footY = 182, cx = 128, bodyH = 130 },
   },
+  pet_mole = {
+    idle = { path = "art/units/pet_mole/{C}/Idle.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 64 },
+    run = { path = "art/units/pet_mole/{C}/Run.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 64 },
+    attack = { path = "art/units/pet_mole/{C}/Attack.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 64 },
+  },
+  pet_boar = {
+    idle = { path = "art/units/pet_boar/{C}/Idle.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 66 },
+    run = { path = "art/units/pet_boar/{C}/Run.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 66 },
+    attack = { path = "art/units/pet_boar/{C}/Attack.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 66 },
+  },
+  pet_fox = {
+    idle = { path = "art/units/pet_fox/{C}/Idle.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 62 },
+    run = { path = "art/units/pet_fox/{C}/Run.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 62 },
+    attack = { path = "art/units/pet_fox/{C}/Attack.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 62 },
+  },
+  pet_turtle = {
+    idle = { path = "art/units/pet_turtle/{C}/Idle.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 72 },
+    run = { path = "art/units/pet_turtle/{C}/Run.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 72 },
+    attack = { path = "art/units/pet_turtle/{C}/Attack.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 72 },
+  },
+  pet_owl = {
+    idle = { path = "art/units/pet_owl/{C}/Idle.png", size = 192, frames = 4, footY = 140, cx = 96, bodyH = 66 },
+    run = { path = "art/units/pet_owl/{C}/Run.png", size = 192, frames = 4, footY = 140, cx = 96, bodyH = 66 },
+    attack = { path = "art/units/pet_owl/{C}/Attack.png", size = 192, frames = 4, footY = 140, cx = 96, bodyH = 66 },
+  },
   pawn = {
     idle = { path = "Tiny Swords (Free Pack)/Tiny Swords (Free Pack)/Units/{C} Units/Pawn/Pawn_Idle.png", size = 192, frames = 8, footY = 128, cx = 95, bodyH = 64 },
     run = { path = "Tiny Swords (Free Pack)/Tiny Swords (Free Pack)/Units/{C} Units/Pawn/Pawn_Run.png", size = 192, frames = 6, footY = 129, cx = 101, bodyH = 69 },

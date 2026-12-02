@@ -36,7 +36,7 @@ ArmyUI.BOTTOM = 1126       -- 스크롤 영역 아래 (하단 내비)
 
 -- 건물: 레벨마다 건물 체력 +10% · 공격 +5% (방어 타워 공격 +8% · 캐슬 체력 +8%)
 ArmyUI.BUILDINGS = {
-    { id = "castle",        name = "캐슬",        art = "base",          hp = 1500, atk = 0,  hpPct = 8,  atkPct = 0, stat2 = "생산", stat2Desc = "왕 출격" },
+    { id = "castle",        name = "캐슬",        art = "base",          hp = 1500, atk = 38, hpPct = 8,  atkPct = 8, stat2 = "공격", stat2Desc = "화살 공격" },
     { id = "defense_tower", name = "방어 타워",   art = "defense_tower", hp = 650,  atk = 34, hpPct = 10, atkPct = 8 },
     { id = "barracks",      name = "병영",        art = "barracks",      hp = 1000, atk = 19, hpPct = 10, atkPct = 5 },
     { id = "archery",       name = "궁술장",      art = "archery",       hp = 900,  atk = 16, hpPct = 10, atkPct = 5 },
@@ -46,25 +46,23 @@ ArmyUI.BUILDINGS = {
 
 -- 유닛: 생산 건물 · 라인(출전 칸) · 기본 유닛 · 전직 · 승리 수 해금
 ArmyUI.UNITS = {
-    { id = "King",      bld = "castle",       line = "king",     basic = true, tags = { "근접", "오라" },
-      desc = "한 판에 한 번 출격하는 최종 유닛. 주변 아군의 공격과 방어를 높입니다." },
     { id = "Knight",    bld = "barracks",     line = "warrior",  basic = true, tags = { "근접", "지상" },
       desc = "병영의 주력 보병. 방패로 버티며 앞줄을 지킵니다." },
-    { id = "Swordsman", bld = "barracks",     line = "warrior",  from = "Knight", tags = { "근접", "방어형" },
+    { id = "Swordsman", bld = "barracks",     line = "warrior",  from = "Knight", lvl = 8, tags = { "근접", "방어형" },
       desc = "두꺼운 갑옷을 입은 전사의 전직. 오래 버티며 전선을 붙잡습니다." },
-    { id = "Berserker", bld = "barracks",     line = "warrior",  from = "Knight", tags = { "근접", "공격형" },
+    { id = "Berserker", bld = "barracks",     line = "warrior",  from = "Knight", lvl = 15, tags = { "근접", "공격형" },
       desc = "전사의 전직. 체력이 절반 아래로 떨어지면 공격력이 크게 오릅니다." },
     { id = "Lancer",    bld = "barracks",     line = "lancer",   tags = { "근접", "중거리" },
       desc = "긴 창으로 한 걸음 뒤에서 찌르는 보병." },
-    { id = "Horseman",  bld = "barracks",     line = "lancer",   from = "Lancer", tags = { "근접", "기병" },
+    { id = "Horseman",  bld = "barracks",     line = "lancer",   from = "Lancer", lvl = 20, tags = { "근접", "기병" },
       desc = "창병의 전직. 빠른 정예 기병으로 한 번에 두 명을 공격합니다." },
-    { id = "Special2",  bld = "barracks",     line = "special2", need = 10, tags = { "원거리", "공성" },
+    { id = "Special2",  bld = "barracks",     line = "special2", lvl = 7, tags = { "원거리", "공성" },
       desc = "건물과 본성에 큰 피해를 주는 공성 병기." },
     { id = "Archer",    bld = "archery",      line = "archer",   basic = true, tags = { "원거리", "대공" },
       desc = "멀리서 화살을 쏘는 사수. 공중 유닛도 맞힐 수 있습니다." },
-    { id = "Mage",      bld = "mage_tower",   line = "mage",     tags = { "원거리", "광역", "대공" },
+    { id = "Mage",      bld = "mage_tower",   line = "mage",     lvl = 7, tags = { "원거리", "광역", "대공" },
       desc = "불·물·바람 속성 마법으로 여러 적을 한 번에 공격합니다." },
-    { id = "Special1",  bld = "mage_tower",   line = "special1", need = 5, tags = { "원거리", "치유" },
+    { id = "Special1",  bld = "mage_tower",   line = "special1", lvl = 10, tags = { "원거리", "치유" },
       desc = "주변 아군의 체력을 주기적으로 회복합니다." },
     { id = "Griffin",   bld = "griffin_nest", line = "griffin",  tags = { "공중", "근접" },
       desc = "빠르게 날아가 발톱으로 할퀴는 공중 유닛. 근접 유닛은 그리폰을 공격할 수 없습니다." },
@@ -83,13 +81,13 @@ ArmyUI.PROMO = {
 }
 -- 빼면 안 되는 라인 (기본 유닛)
 ArmyUI.FIXED_LINE = { warrior = true, archer = true, king = true }
-ArmyUI.DEFAULT_DECK = { king = "King", warrior = "Knight", lancer = "Lancer", special2 = "Special2", archer = "Archer",
+ArmyUI.DEFAULT_DECK = { warrior = "Knight", lancer = "Lancer", special2 = "Special2", archer = "Archer",
                         mage = "Mage", special1 = "Special1", griffin = "Griffin" }
 
 -- 스킬 8종 (기본 2 + 새 스킬 6). need = 해금에 필요한 누적 승리 수
 ArmyUI.SKILLS = {
     { id = "aoe",       name = "광역 마법",  icon = "skill_aoe",       need = 0,  cd = 0,  desc = "영웅의 광역 마법으로 범위 피해" },
-    { id = "king",      name = "왕의 돌격",  icon = "skill_king",      need = 0,  cd = 0,  desc = "왕이 돌진해 적을 쓸어버림" },
+    { id = "king",      name = "영웅의 돌격",  icon = "skill_king",      need = 0,  cd = 0,  desc = "영웅이 돌진해 적을 쓸어버림" },
     { id = "meteor",    name = "메테오",     icon = "skill_meteor",    need = 1,  cd = 28, desc = "운석을 떨어뜨려 큰 범위 피해" },
     { id = "heal",      name = "치유의 빛",  icon = "skill_heal",      need = 3,  cd = 30, desc = "아군 전체 체력 22% 회복" },
     { id = "warcry",    name = "함성",       icon = "skill_warcry",    need = 5,  cd = 32, desc = "6초 동안 아군 공격력 +35%" },
@@ -143,6 +141,7 @@ local function wins(Account) return (Account.matchStats and Account.matchStats.w
 function ArmyUI.isOwned(Account, id)
     local u = ArmyUI.UNIT_BY_ID[id]
     if not u then return false end
+    if u.lvl then return ArmyUI.TEST_OPEN or (Account.level or 1) >= u.lvl end   -- v0.18: 플레이어 레벨 해금
     if u.from then
         if Account.promoted and Account.promoted[id] then return true end
         return false
@@ -541,7 +540,9 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
         love.graphics.rectangle("fill", x + 6, y + 6, w - 12, ph - 10, 10)
         LobbyUI.icon("lock", x + w / 2 - 28, y + ph * 0.24, 56)
         local txt
-        if u.from then
+        if u.lvl then
+            txt = "Lv." .. u.lvl .. "\n해금"
+        elseif u.from then
             local pr = ArmyUI.PROMO[id]
             txt = "전직\n" .. ArmyUI.unitName(u.from) .. " Lv." .. (pr and pr.lv or 5)
         else
@@ -551,7 +552,7 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
         love.graphics.setColor(0.06, 0.05, 0.08, 0.9)
         love.graphics.rectangle("fill", x + 14, by, w - 28, 28, 14)
         local fh = love.graphics.getFont():getHeight()
-        shadowText(u.from and "전직 가능" or "미획득", x + 14, by + 14 - fh / 2 - 1, w - 28, "center", 0.95, { 0.65, 0.65, 0.7 })
+        shadowText((u.from and not u.lvl) and "전직 가능" or "미획득", x + 14, by + 14 - fh / 2 - 1, w - 28, "center", 0.95, { 0.65, 0.65, 0.7 })
     end
     if ready and math.sin(love.timer.getTime() * 5) > 0 then
         love.graphics.setColor(0.4, 1, 0.5, 0.5)
@@ -628,7 +629,7 @@ local function drawBuildingPanel(Account, it, oy)
         local aNext = math.floor(b.atk * (1 + (ex + 1) * b.atkPct / 100) + 0.5)
         statLine(x + 168, y + 104, "공격", aNow, aNext)
     else
-        shadowText("본성 체력 · 왕 출격", x + 168, y + 106, 300, "left", 1.0, { 0.85, 0.85, 0.95 })
+        shadowText("본성 체력 · 화살 공격", x + 168, y + 106, 300, "left", 1.0, { 0.85, 0.85, 0.95 })
     end
     -- 카드 진행 + 업그레이드
     local bx = it.btn.x
@@ -790,7 +791,7 @@ local function detailRects(Account, id)
     }
     -- 전직 전 유닛: 전직 후보 (세 번째 버튼)
     for _, v in ipairs(ArmyUI.UNITS) do
-        if v.from == id then table.insert(r.promos, v.id) end
+        if v.from == id and not v.lvl then table.insert(r.promos, v.id) end
     end
     return r, u
 end
@@ -918,6 +919,8 @@ local function drawDetail(Account)
         if #r.promos > 0 then
             goldButton(r.b3.x, r.b3.y, r.b3.w, r.b3.h, "전직", "purple", true, 1.3)
         end
+    elseif u.lvl then
+        shadowText("플레이어 Lv." .. u.lvl .. "에 해금됩니다 (지금 Lv." .. (Account.level or 1) .. ")", DP.x, r.b2.y + 20, DP.w, "center", 1.2, { 1, 0.85, 0.5 })
     elseif u.from then
         local ps = ArmyUI.promoteState(Account, id)
         shadowText(ArmyUI.unitName(u.from) .. " Lv." .. ps.lv .. " 필요 (지금 Lv." .. ps.baseLv .. ")" .. (ArmyUI.TEST_OPEN and " · 테스트: 바로 전직" or ""),
@@ -969,7 +972,7 @@ local function detailClick(Account, x, y)
             end
             ArmyUI.openDetail(nextId)
         end
-    elseif u.from then
+    elseif u.from and not u.lvl then
         if inside(x, y, r.b2.x - 100, r.b2.y, r.b2.w + 200, r.b2.h) then
             ArmyUI.promote(Account, id)
         end

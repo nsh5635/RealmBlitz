@@ -18,7 +18,7 @@ local spawnSpriteFx -- 아래에서 정의 (건설 카드 적용 시 사용)
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.17.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.18.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -166,7 +166,7 @@ local UI = {
     introDevBtn = { x = PortraitW - 116, y = PortraitH - 122, w = 98, h = 38 },
     stageUpBtn  = { x = PortraitW / 2 - 115, y = 942, w = 230, h = 44 },
     deployBtn   = { x = PortraitW / 2 - 190, y = 1010, w = 380, h = 124 },  -- v0.15: Higgsfield 전투 버튼
-    armyBtns    = { { id = "hero", label = "영웅", sub = "장비 · 레벨 성장" }, { id = "units", label = "병사", sub = "유닛 영구 강화" }, { id = "skill", label = "스킬", sub = "광역 마법 · 왕의 돌격 · 속성" } },
+    armyBtns    = { { id = "hero", label = "영웅", sub = "부적 · 레벨 성장" }, { id = "units", label = "병사", sub = "유닛 영구 강화" }, { id = "skill", label = "스킬", sub = "광역 마법 · 영웅의 돌격 · 속성" } },
     drawBtn     = { x = 460, y = 616, w = 360, h = 96, cost = 80 },    -- v0.15: 크게    -- 아래 가운데 건설 버튼 (망치 · 골드/비용)
     emoteBtn    = { x = 1140, y = 82, w = 64, h = 56 },
     pauseBtn    = { x = 1210, y = 82, w = 64, h = 56 },
@@ -503,9 +503,12 @@ local function newTeamState()
         -- v0.16 출전 유닛 (군대 화면에서 고른 유닛만 전장 카드가 나옴)
         allow = { lancer = true, mage = true, special1 = true, special2 = true, griffin = true },
         prodMult = {},
+        uskill = {},           -- v0.18 유닛별 스킬 레벨
+        castleTimer = 0,
+        petTimer = 0,             -- v0.18 10단계 펫 재출격 대기
         hasArchery = false,          -- v0.9 궁술장 (궁수 생산)
         lancerUnlocked = false,      -- 병영 창병 훈련
-        lancerCap = 2,
+        lancerCap = 1,
         warriorClass = "Knight",     -- 전사 라인: Knight → Swordsman / Berserker (전직)
         lancerClass = "Lancer",      -- 창병 라인: Lancer → Horseman (전직)
         kingUsed = false,            -- 왕은 한 판에 1회
@@ -514,17 +517,17 @@ local function newTeamState()
         special1Unlocked = false,
         special2Unlocked = false,
         special3Unlocked = false,
-        special1Cap = 2,
-        special2Cap = 2,
+        special1Cap = 1,
+        special2Cap = 1,
         special3Cap = 1,
         special1Timer = 0,
         special2Timer = 0,
         special3Timer = 0,
-        knightCap = 2,               -- v0.15: 처음엔 2마리까지만 생산 (정원 추가로 늘어남)
-        archerCap = 2,
+        knightCap = 1,               -- v0.18: 처음엔 1마리씩 (정원 추가로 늘어남)
+        archerCap = 1,
         mageCap = 1,
         grandMasterCap = 1,
-        griffinCap = 2,
+        griffinCap = 1,
         knightSkillCount = 0,
         archerSkillCount = 0,
         gmSkillCount = 0,
@@ -733,7 +736,7 @@ local function spawnWorker(team, offsetX, offsetY)
         hp = 45,
         maxHp = 45,
         def = 0,
-        speed = 95,
+        speed = (team == "blue") and math.floor(95 * (1 + MetaSys.getPetBonuses(Account).workerSpeedPct / 100) + 0.5) or 95,
         slowTimer = 0,
         burnTimer = 0,
         burnDmg = 0,
@@ -768,6 +771,45 @@ local function getEnemyMults()
     local atkMult = 1.0 + math.min(1.2, tier * 0.045)
     local defBonus = math.min(8, math.floor(tier / 4))
     return hpMult, atkMult, defBonus
+end
+
+-- v0.18 유닛별 스킬 (전장 건설 카드로 Lv1~3)
+local UNIT_SKILLS = {
+    Knight    = { name = "방패 막기",  vals = { 0.12, 0.20, 0.28 }, fmt = "받는 피해 절반 막기 확률 %d%%" },
+    Lancer    = { name = "관통 찌르기", vals = { 1, 1, 2 },          fmt = "뒤의 적 +%d명 함께 찌르기 · 공격 +3" },
+    Swordsman = { name = "연속 베기",  vals = { 0.15, 0.25, 0.35 }, fmt = "치명타 확률 +%d%% (피해 1.5배)" },
+    Horseman  = { name = "기병 돌격",  vals = { 2.0, 2.5, 3.0 },    fmt = "5초마다 다음 공격 피해 %s배" },
+    Berserker = { name = "피의 분노",  vals = { 0.10, 0.15, 0.20 }, fmt = "준 피해의 %d%% 체력 회복" }
+}
+local UNIT_SKILL_MAX = 3
+local function unitSkillText(uType, lv)
+    local sk = UNIT_SKILLS[uType]
+    if not sk then return "" end
+    local v = sk.vals[math.max(1, math.min(UNIT_SKILL_MAX, lv))]
+    if uType == "Horseman" then return string.format(sk.fmt, tostring(v)) end
+    if uType == "Lancer" then return string.format(sk.fmt, v) end
+    return string.format(sk.fmt, math.floor(v * 100 + 0.5))
+end
+-- 유닛 한 명에 스킬 레벨 적용 (이미 적용된 레벨과의 차이만큼)
+local function applyUnitSkill(u, lv)
+    local sk = UNIT_SKILLS[u.type]
+    if not sk or lv <= 0 then return end
+    local prev = u.uskillLv or 0
+    if lv <= prev then return end
+    local v = sk.vals[math.min(UNIT_SKILL_MAX, lv)]
+    if u.type == "Knight" then
+        u.blockChance = v
+    elseif u.type == "Lancer" then
+        u.areaTargets = (u.baseArea or 1) + v
+        u.atk = u.atk + 3 * (lv - prev)
+    elseif u.type == "Swordsman" then
+        u.critChance = (u.baseCrit or 0) + v
+    elseif u.type == "Horseman" then
+        u.chargeMult = v
+    elseif u.type == "Berserker" then
+        u.lifesteal = v
+    end
+    u.uskillLv = lv
 end
 
 local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
@@ -826,12 +868,19 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
 
     -- 아군 영구 유닛 레벨 + 영웅 장착 장비 + 동행 펫 전투 반영
     local unitLv = math.max(1, 1 + math.floor(getEnemyTier() / 2))
+    local baseCrit = 0
     if team == "blue" then
         -- v0.16: 전직 유닛도 군대 화면에서 따로 성장 → 자기 유닛 레벨을 그대로 사용
         local ub = HeroInv.getUnitBonuses(Account, unitType)
         local pb = MetaSys.getPetBonuses(Account)
-        hp = math.floor(hp * (ub.hpMult + pb.armyHpPct / 100) + 0.5)
-        atk = math.floor((atk + ub.atkBonus) * (ub.atkMult + pb.armyAtkPct / 100) + 0.5)
+        -- v0.18 펫: 계열별 보너스
+        local pHp, pAtk = pb.armyHpPct, pb.armyAtkPct
+        if line == "warrior" or line == "lancer" then pHp = pHp + pb.meleeHpPct; pAtk = pAtk + pb.meleeAtkPct
+        elseif unitType == "Archer" or line == "griffin" then pAtk = pAtk + pb.rangedAtkPct
+        elseif unitType == "Mage" then pAtk = pAtk + pb.mageAtkPct end
+        if unitType == "Archer" then range = range * (1 + pb.archerRangePct / 100) end
+        hp = math.floor(hp * (ub.hpMult + pHp / 100) + 0.5)
+        atk = math.floor((atk + ub.atkBonus) * (ub.atkMult + pAtk / 100) + 0.5)
         def = def + ub.defBonus + pb.armyDef
         -- v0.13 건물 업그레이드: 생산 건물 레벨만큼 공격 +5%
         local bId = (line == "warrior" or line == "lancer") and "barracks" or ((unitType == "Archer") and "archery" or ((unitType == "Mage") and "mage_tower" or ((line == "griffin") and "griffin_nest" or nil)))
@@ -840,6 +889,7 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
             atk = math.floor(atk * bAtk + 0.5)
         end
         unitLv = ub.level or 1
+        baseCrit = (HeroInv.getHeroBonuses(Account).critChance or 0) / 100
     end
 
     table.insert(World.units, {
@@ -873,8 +923,19 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
         weakenTimer = 0,
         color = color,
         lv = unitLv,
-        bobOffset = math.random() * 6
+        bobOffset = math.random() * 6,
+        baseArea = areaTargets,
+        baseCrit = baseCrit,
+        critChance = baseCrit,
+        blockChance = 0,
+        chargeMult = 0,
+        chargeCd = 0,
+        lifesteal = 0,
+        uskillLv = 0
     })
+    local nu = World.units[#World.units]
+    local slv = st.uskill[unitType] or 0
+    if slv > 0 then applyUnitSkill(nu, slv) end
 end
 
 local function countAliveLine(slot, line)
@@ -1108,7 +1169,7 @@ local function resetGame(targetPhase)
     World.blueGold = World.blueGold + (mi.playerGoldBonus or 0)
     World.redGold = math.max(0, World.redGold + (mi.enemyGoldBonus or 0))
     if World.opponent and not World.opponent.strong then World.redGold = math.max(60, World.redGold - 20) end
-    World.baseHpMax = { blue = math.floor(World.BASE_HP_MAIN * ArmyUI.buildingMult(Account, "castle") + 0.5), red = math.floor(World.BASE_HP_MAIN * (mi.enemyBaseHpMult or 1.0) + 0.5) }
+    World.baseHpMax = { blue = math.floor(World.BASE_HP_MAIN * ArmyUI.buildingMult(Account, "castle") * (1 + MetaSys.getPetBonuses(Account).bldHpPct / 100) + 0.5), red = math.floor(World.BASE_HP_MAIN * (mi.enemyBaseHpMult or 1.0) + 0.5) }
     World.blueBaseHp = World.baseHpMax.blue
     World.redBaseHp = World.baseHpMax.red
     -- 양 (장식용으로 주변을 어슬렁거림)
@@ -1230,6 +1291,7 @@ local function getElementDetailCards(st, element)
 end
 
 local function getChoiceCost(choiceId)
+    if string.sub(choiceId, 1, 7) == "uskill_" then return 120 end
     return CHOICE_COSTS[choiceId] or 100
 end
 
@@ -1270,12 +1332,12 @@ local function generateThreeChoices(team, gold)
 
     -- 건물
     if canBuildMore and not st.hasBarracks then
-        add(card("build_barracks", "병영 건설", "체력 1000 / 전사 최대 3명 생산\n(창병 훈련·전직은 별도 카드)", { 0.25, 0.65, 0.95 }, 5, "Knight"))
+        add(card("build_barracks", "병영 건설", "체력 1000 / 전사 1명부터 생산\n다른 생산 건물의 필수 건물", { 0.25, 0.65, 0.95 }, 5, "Knight"))
     end
-    if canBuildMore and not st.hasArchery then
-        add(card("build_archery", "궁술장 건설", "체력 900 / 궁수 최대 2명 생산\n원거리 지원 사격", { 0.28, 0.78, 0.42 }, 4, "Archer"))
+    if canBuildMore and not st.hasArchery and st.hasBarracks then
+        add(card("build_archery", "궁술장 건설", "체력 900 / 궁수 1명부터 생산\n원거리 지원 사격", { 0.28, 0.78, 0.42 }, 4, "Archer"))
     end
-    if canBuildMore and not st.hasMageTower and st.allow.mage then
+    if canBuildMore and not st.hasMageTower and st.allow.mage and st.hasBarracks then
         add(card("build_mage_tower", "마법사 건물 건설", "체력 800 / 마법사 생산\n불·물·바람 속성 선택", { 0.60, 0.35, 0.90 }, 4, "Mage"))
     end
     if not st.hasDefenseTower and hasValidSpot(defSpot) then
@@ -1283,7 +1345,7 @@ local function generateThreeChoices(team, gold)
     end
     -- 최종 유닛: 왕 (한 판 1회 · 건물 2개 이상)
     if not st.kingUsed and countBuildings(team) >= 2 and gold >= getChoiceCost("summon_king") then
-        add(card("summon_king", "왕 출격 (최종 유닛)", "체력 480 · 공격 46 · 한 판 1회\n주변 아군 공격 +15% · 방어 +3", { 1.0, 0.80, 0.25 }, 6, "King"))
+        add(card("summon_king", "영웅 출격 (최종 유닛)", "체력 480 · 공격 46 · 한 판 1회\n주변 아군 공격 +15% · 방어 +3", { 1.0, 0.80, 0.25 }, 6, "King"))
     end
 
     -- 병영: 전사 라인 · 창병 라인
@@ -1292,14 +1354,21 @@ local function generateThreeChoices(team, gold)
             add(card("knight_cap_plus", U[st.warriorClass].name .. " 정원 추가",
                 "전사 라인 최대 정원 +1\n(현재 " .. st.knightCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 0.2, 0.75, 0.85 }, 2, st.warriorClass))
         end
-        if st.knightSkillCount < World.MAX_CLASS_SKILL_LEVEL then
-            add(card("knight_skill_def_atk", "근접 라인 강화",
-                "전사·창병 라인 방어 +4 · 공격 +5\n(강화 " .. st.knightSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. "회)", { 0.55, 0.62, 0.78 }, 3, st.warriorClass))
+        -- v0.18 유닛별 스킬 카드 (전사 · 검사 · 광전사 · 창병 · 기마병 각각 따로)
+        local skTypes = { st.warriorClass }
+        if st.lancerUnlocked then table.insert(skTypes, st.lancerClass) end
+        for _, ut in ipairs(skTypes) do
+            local sk = UNIT_SKILLS[ut]
+            local lvNow = st.uskill[ut] or 0
+            if sk and lvNow < UNIT_SKILL_MAX then
+                add(card("uskill_" .. ut, U[ut].name .. " 스킬: " .. sk.name,
+                    unitSkillText(ut, lvNow + 1) .. "\n(Lv." .. lvNow .. " → Lv." .. (lvNow + 1) .. " / 최대 " .. UNIT_SKILL_MAX .. ")", { 0.55, 0.70, 0.95 }, 3, ut))
+            end
         end
         -- v0.16: 전직은 군대 화면에서 (전장 전직 카드 없음)
         if not st.lancerUnlocked then
             if st.allow.lancer then
-                add(card("unlock_lancer", U[st.lancerClass].name .. " 훈련", "병영에서 " .. U[st.lancerClass].name .. " 생산 시작\n(최대 2명)", { 0.50, 0.66, 0.95 }, 4, st.lancerClass))
+                add(card("unlock_lancer", U[st.lancerClass].name .. " 훈련", "병영에서 " .. U[st.lancerClass].name .. " 생산 시작\n(1명부터 · 정원 추가로 늘어남)", { 0.50, 0.66, 0.95 }, 4, st.lancerClass))
             end
         else
             if st.lancerCap < World.MAX_CAP_LIMIT then
@@ -1322,17 +1391,17 @@ local function generateThreeChoices(team, gold)
     end
 
     -- 특수 유닛 해금 카드: 성직자 · 공성 투석기
-    if (st.hasBarracks or st.hasArchery) and not st.special1Unlocked and st.allow.special1 then
+    if st.hasBarracks and not st.special1Unlocked and st.allow.special1 then
         local sp1 = U.Special1
-        add(card("unlock_special1", sp1.name .. " 해금", (sp1.traitDesc or "특수 유닛") .. "\n(본성에서 생산 · 최대 2기)", sp1.color, 4, "Special1"))
+        add(card("unlock_special1", sp1.name .. " 해금", (sp1.traitDesc or "특수 유닛") .. "\n(본성에서 생산 · 1기부터)", sp1.color, 4, "Special1"))
     end
-    if (st.hasBarracks or st.hasMageTower) and not st.special2Unlocked and st.allow.special2 then
+    if st.hasBarracks and not st.special2Unlocked and st.allow.special2 then
         local sp2 = U.Special2
-        add(card("unlock_special2", sp2.name .. " 해금", (sp2.traitDesc or "특수 유닛") .. "\n(본성에서 생산 · 최대 2기)", sp2.color, 4, "Special2"))
+        add(card("unlock_special2", sp2.name .. " 해금", (sp2.traitDesc or "특수 유닛") .. "\n(본성에서 생산 · 1기부터)", sp2.color, 4, "Special2"))
     end
 
     -- v0.16 그리폰 둥지: 공중 유닛 (그리폰 / 하늘기사단장)
-    if canBuildMore and not st.hasGriffinNest and st.allow.griffin then
+    if canBuildMore and not st.hasGriffinNest and st.allow.griffin and st.hasBarracks then
         add(card("build_griffin_nest", "그리폰 둥지 건설", "체력 950 / " .. U[st.griffinClass].name .. " 생산\n공중 유닛 · 근접 유닛은 공격 불가", { 1.0, 0.82, 0.35 }, 4, st.griffinClass))
     end
     if st.hasGriffinNest then
@@ -1535,8 +1604,8 @@ local function applyChoice(team, choice)
             st.kingUsed = true
             spawnUnit(team, "King", basePos.x + fy * 110, basePos.y, nil)
             spawnSpriteFx("heal", basePos.x + fy * 110, basePos.y - 20, 0.9, 1.0)
-            banner("왕이 출격했습니다! 주변 아군 공격 +15% · 방어 +3 · [왕의 돌격] 사용 가능", { 1, 0.85, 0.3 })
-            spawnPopup(basePos.x + fy * 110, basePos.y - 60, "왕 출격!", { 1, 0.9, 0.3 })
+            banner("영웅이 출격했습니다! 주변 아군 공격 +15% · 방어 +3 · [영웅의 돌격] 사용 가능", { 1, 0.85, 0.3 })
+            spawnPopup(basePos.x + fy * 110, basePos.y - 60, "영웅 출격!", { 1, 0.9, 0.3 })
             done = true
         end
     elseif choice.id == "worker" then
@@ -1628,6 +1697,18 @@ local function applyChoice(team, choice)
     elseif choice.id == "upgrade_chosen_element_skill" then
         if isBlue and st.mageElement and st.mageSkillCount < World.MAX_CLASS_SKILL_LEVEL then UI.elementSkillModalOpen = true end
         return false
+    elseif string.sub(choice.id, 1, 7) == "uskill_" then
+        local ut = string.sub(choice.id, 8)
+        st.uskill = st.uskill or {}
+        local lvNow = st.uskill[ut] or 0
+        if UNIT_SKILLS[ut] and lvNow < UNIT_SKILL_MAX then
+            st.uskill[ut] = lvNow + 1
+            for _, u in ipairs(World.units) do
+                if u.team == team and u.type == ut and u.hp > 0 then applyUnitSkill(u, lvNow + 1) end
+            end
+            banner(HeroRoster.HEROES.human.units[ut].name .. " [" .. UNIT_SKILLS[ut].name .. "] Lv." .. (lvNow + 1) .. "! " .. unitSkillText(ut, lvNow + 1), { 0.75, 0.85, 1 })
+            done = true
+        end
     elseif choice.id == "knight_skill_def_atk" then
         if st.knightSkillCount < World.MAX_CLASS_SKILL_LEVEL then
             st.knightSkillCount = st.knightSkillCount + 1
@@ -1764,7 +1845,7 @@ local function updateWorkerRespawnQueue(team, dt)
             hp = 45,
             maxHp = 45,
             def = 0,
-            speed = 95,
+            speed = (team == "blue") and math.floor(95 * (1 + MetaSys.getPetBonuses(Account).workerSpeedPct / 100) + 0.5) or 95,
             slowTimer = 0,
             burnTimer = 0,
             burnDmg = 0,
@@ -3269,8 +3350,8 @@ function love.mousepressed(x, y, button)
                     if hero.skillTimer <= 0 then hero.targetingMode = not hero.targetingMode
                     else showBanner("[광역 마법] 재사용 대기 중 (" .. math.ceil(hero.skillTimer) .. "초)", { 1, 0.8, 0.5 }, 1.2) end
                 elseif sid == "king" then
-                    if not findKing("blue") then showBanner("왕이 전장에 없습니다 (왕 해금 카드로 소환)", { 1, 0.8, 0.5 }, 1.5)
-                    elseif not useKingCharge("blue") then showBanner("[왕의 돌격] 재사용 대기 중 (" .. math.ceil(blueState.kingChargeTimer) .. "초)", { 1, 0.8, 0.5 }, 1.5) end
+                    if not findKing("blue") then showBanner("영웅이 전장에 없습니다 (영웅 출격 카드로 소환)", { 1, 0.8, 0.5 }, 1.5)
+                    elseif not useKingCharge("blue") then showBanner("[영웅의 돌격] 재사용 대기 중 (" .. math.ceil(blueState.kingChargeTimer) .. "초)", { 1, 0.8, 0.5 }, 1.5) end
                 else
                     local sd = ArmyUI.skillById(sid)
                     local rem = 0
@@ -3497,7 +3578,7 @@ local function useKingCharge(team)
     end
     table.insert(World.areaEffects, { x = king.x, y = king.y, radius = 220, color = { 1.0, 0.78, 0.25 }, timer = 0.6, maxTimer = 0.6 })
     spawnSpriteFx("heal", king.x, king.y - 20, 0.9, 0.8)
-    spawnPopup(king.x, king.y - 50, "왕의 돌격! (" .. n .. "명 광폭화)", { 1, 0.85, 0.3 })
+    spawnPopup(king.x, king.y - 50, "영웅의 돌격! (" .. n .. "명 광폭화)", { 1, 0.85, 0.3 })
     if team == "blue" then SFX.play("skill") end
     return true
 end
@@ -3621,15 +3702,15 @@ local function updateBuildings(slots, team, dt)
         slot.isProducingArcher = false
         if slot.building and slot.hp > 0 then
             if slot.building == "mage_tower" then
-                if World.spawnEnabled then
+                if World.spawnEnabled and st.hasBarracks then
                     slot.isProducing = produce(slot, "spawnTimer", "spawnInterval", countAliveUnitsForSlotAndType(slot, "Mage"), st.mageCap, "Mage", 3.0)
                 end
             elseif slot.building == "griffin_nest" then
-                if World.spawnEnabled then
+                if World.spawnEnabled and st.hasBarracks then
                     slot.isProducing = produce(slot, "spawnTimer", "spawnInterval", countAliveLine(slot, "griffin"), st.griffinCap, st.griffinClass, (st.griffinClass == "SkyKnight") and 4.4 or 3.6)
                 end
             elseif slot.building == "archery" then
-                if World.spawnEnabled then
+                if World.spawnEnabled and st.hasBarracks then
                     slot.isProducing = produce(slot, "spawnTimer", "spawnInterval", countAliveUnitsForSlotAndType(slot, "Archer"), st.archerCap, "Archer", 3.0)
                 end
             elseif slot.building == "barracks" then
@@ -3665,7 +3746,7 @@ local function updateBuildings(slots, team, dt)
                         local towerDmg = 34 + ((team == "red") and math.min(30, getEnemyTier() * 2) or 0)
                         if team == "blue" then
                             local _, tAtk = ArmyUI.buildingMult(Account, "defense_tower")
-                            towerDmg = math.floor(towerDmg * tAtk + 0.5)
+                            towerDmg = math.floor(towerDmg * tAtk * (1 + MetaSys.getPetBonuses(Account).bldAtkPct / 100) + 0.5)
                         end
                         local dealtT = math.max(6, towerDmg - (bestEnemy.def or 0))
                         bestEnemy.hp = bestEnemy.hp - dealtT
@@ -3677,8 +3758,63 @@ local function updateBuildings(slots, team, dt)
         end
     end
 
-    -- 특수 유닛(성직자 · 공성 투석기): 해금 시 본성 전방에서 자동 생산
-    if World.spawnEnabled then
+    -- v0.18 캐슬 화살 공격 (방어 타워보다 조금 강함)
+    do
+        local basePos = (team == "blue") and World.blueBasePos or World.redBasePos
+        local hpKey = (team == "blue") and "blueBaseHp" or "redBaseHp"
+        st.castleTimer = (st.castleTimer or 0) + dt
+        local iv = 1.0 * (World.ATK_INTERVAL_MULT or 1)
+        if basePos and (World[hpKey] or 0) > 0 and st.castleTimer >= iv then
+            local bestEnemy, bestDist = nil, World.CASTLE_RANGE or 260
+            for _, u in ipairs(World.units) do
+                if u.team ~= team and u.hp > 0 then
+                    local d = distBetween(basePos.x, basePos.y, u.x, u.y)
+                    if d <= bestDist then bestDist = d; bestEnemy = u end
+                end
+            end
+            for _, w in ipairs(World.workers) do
+                if w.team ~= team and isWorkerAttackable(w) then
+                    local d = distBetween(basePos.x, basePos.y, w.x, w.y)
+                    if d <= bestDist then bestDist = d; bestEnemy = w end
+                end
+            end
+            if bestEnemy then
+                st.castleTimer = 0
+                local cDmg = 38 + ((team == "red") and math.min(30, getEnemyTier() * 2) or 0)
+                if team == "blue" then
+                    local _, cAtk = ArmyUI.buildingMult(Account, "castle")
+                    cDmg = math.floor(cDmg * cAtk * (1 + MetaSys.getPetBonuses(Account).bldAtkPct / 100) + 0.5)
+                end
+                local dealtC = math.max(6, cDmg - (bestEnemy.def or 0))
+                bestEnemy.hp = bestEnemy.hp - dealtC
+                onHit({ x = basePos.x, y = basePos.y, range = 260 }, bestEnemy, dealtC, "unit")
+                spawnProjectile("arrow", basePos.x, basePos.y - 70, bestEnemy.x, bestEnemy.y - 8, 0.24)
+            end
+        end
+    end
+
+    -- v0.18 10단계 펫: 전투에 직접 참여 (쓰러지면 20초 뒤 다시 출격)
+    if team == "blue" and World.spawnEnabled and MetaSys.petsUnlocked(Account) then
+        local pdef, pprog = MetaSys.getActivePetInfo(Account)
+        if pdef and pprog and (pprog.level or 1) >= MetaSys.PET_MAX then
+            local alive = false
+            for _, u in ipairs(World.units) do
+                if u.team == team and u.type == pdef.unit and u.hp > 0 then alive = true; break end
+            end
+            if not alive then
+                st.petTimer = st.petTimer - dt
+                if st.petTimer <= 0 then
+                    st.petTimer = 20
+                    local bp = World.blueBasePos
+                    spawnUnit(team, pdef.unit, bp.x + fy * 100, bp.y + 70, nil)
+                    spawnPopup(bp.x + fy * 100, bp.y + 20, pdef.name .. " 출격!", pdef.color)
+                end
+            end
+        end
+    end
+
+    -- 특수 유닛(성직자 · 공성 투석기): 해금 시 본성 전방에서 자동 생산 (v0.18: 병영이 있어야 생산)
+    if World.spawnEnabled and st.hasBarracks then
         local basePos = (team == "blue") and World.blueBasePos or World.redBasePos
         local spList = {
             { flag = st.special1Unlocked, tKey = "special1Timer", uType = "Special1", cap = st.special1Cap, iv = 4.2 },
@@ -3998,6 +4134,7 @@ function love.update(rawDt)
             if u.frenzyTimer and u.frenzyTimer > 0 then u.frenzyTimer = u.frenzyTimer - dt end
             if u.weakenTimer and u.weakenTimer > 0 then u.weakenTimer = u.weakenTimer - dt end
             if u.atkTimer > 0 then u.atkTimer = u.atkTimer - dt end
+            if u.chargeCd > 0 then u.chargeCd = u.chargeCd - dt end
             if u.movedT and u.movedT > 0 then u.movedT = u.movedT - dt end
             if u.atkAnimT and u.atkAnimT > 0 then u.atkAnimT = u.atkAnimT - dt end
             if u.lifeTimer then
@@ -4135,10 +4272,39 @@ function love.update(rawDt)
                                 if item.kind == "building" and (isSiege or u.trait == "bomber") then
                                     dmgBase = math.floor(dmgBase * 1.8)
                                 end
+                                -- v0.18 기병 돌격 · 치명타 · 방패 막기 · 흡혈
+                                local special = nil
+                                if u.chargeMult > 0 and u.chargeCd <= 0 and item.kind == "unit" then
+                                    dmgBase = math.floor(dmgBase * u.chargeMult + 0.5)
+                                    u.chargeCd = 5.0
+                                    special = "돌격!"
+                                end
+                                if u.critChance > 0 and math.random() < u.critChance then
+                                    dmgBase = math.floor(dmgBase * 1.5 + 0.5)
+                                    special = special or "치명타!"
+                                end
                                 local targetDef = (target.def or 0) + ((item.kind == "unit") and auraDefBonus or 0)
                                 local dealt = math.max(3, dmgBase - targetDef)
+                                local blocked = false
+                                if item.kind == "unit" and target.blockChance > 0 and math.random() < target.blockChance then
+                                    dealt = math.max(1, math.floor(dealt * 0.5))
+                                    blocked = true
+                                end
                                 target.hp = target.hp - dealt
                                 onHit(u, target, dealt, item.kind)
+                                if special or blocked then
+                                    local dn = World.dmgNums[#World.dmgNums]
+                                    if dn then
+                                        dn.col = blocked and { 0.6, 0.8, 1.0 } or { 1.0, 0.6, 0.15 }
+                                        dn.big = true
+                                    end
+                                    if #World.popups < 40 then
+                                        spawnPopup(target.x, target.y - 58, blocked and "막기!" or special, blocked and { 0.6, 0.8, 1.0 } or { 1.0, 0.7, 0.2 })
+                                    end
+                                end
+                                if u.lifesteal > 0 then
+                                    u.hp = math.min(u.maxHp, u.hp + math.floor(dealt * u.lifesteal + 0.5))
+                                end
                                 if u.type == "Mage" then
                                     -- 속성 이펙트: 불 = 폭발+불꽃 · 물 = 물보라 · 바람 = 먼지 회오리 · 속성 전 = 빛(치유 이펙트)
                                     -- v0.16: 힉스필드 속성 착탄 이펙트 (마법탄이 닿는 순간 터짐) + 속성 색 피해 숫자
@@ -4176,6 +4342,8 @@ function love.update(rawDt)
                                         applySlow(target, 2.5, 0.60)
                                     elseif u.trait == "flamer" then
                                         applyBurn(target, 3.0, 9)
+                                    elseif u.trait == "stun" then
+                                        applySlow(target, 1.0, 0.05)
                                     elseif u.trait == "lifesteal" then
                                         applyBurn(target, 2.5, 7)
                                         u.hp = math.min(u.maxHp, u.hp + 8)
@@ -4296,7 +4464,7 @@ function love.update(rawDt)
             if du.team == "red" then SFX.play("death", 0.2) end
             spawnSpriteFx("dead", du.x, du.y - 6, 0.55 * TeamArt.SIZE_MULT * 0.7, 1.1)
             if du.type == "King" then
-                spawnPopup(du.x, du.y - 40, (du.team == "blue") and "아군 왕 전사!" or "적 왕 쓰러짐!", { 1, 0.8, 0.3 })
+                spawnPopup(du.x, du.y - 40, (du.team == "blue") and "아군 영웅 전사!" or "적 영웅 쓰러짐!", { 1, 0.8, 0.3 })
             end
             table.remove(World.units, i)
         end
@@ -4574,8 +4742,8 @@ local MATCH_TIPS = {
     "상대가 갑옷 끈을 묶는 중...",
     "양 떼가 길을 막고 있습니다. 비켜 달라고 부탁하는 중...",
     "서버 탐색 중 · KR · CN · JP",
-    "비슷한 실력의 왕을 찾고 있습니다...",
-    "상대 왕이 왕관을 고쳐 쓰는 중...",
+    "비슷한 실력의 영웅을 찾고 있습니다...",
+    "상대 영웅이 투구를 고쳐 쓰는 중...",
 }
 local function playerPower()
     local sum, n = 0, 0
@@ -5330,7 +5498,7 @@ local function drawHeroAsKing(hObj, isBlue)
     local labelY = footY - (k.idle.footY or k.idle.size * 0.7) * sc * 0.62 - 18
     love.graphics.setColor(0, 0, 0, 0.55); love.graphics.rectangle("fill", hObj.x - 40, labelY, 80, 16, 4)
     love.graphics.setColor(c[1] * 0.5 + 0.5, c[2] * 0.5 + 0.5, c[3] * 0.5 + 0.5)
-    love.graphics.printf((isBlue and "왕 Lv." or "적 왕 Lv.") .. hObj.level, hObj.x - 40, labelY + 1, 80, "center")
+    love.graphics.printf((isBlue and "영웅 Lv." or "적 영웅 Lv.") .. hObj.level, hObj.x - 40, labelY + 1, 80, "center")
     return true
 end
 
@@ -5547,7 +5715,7 @@ local function drawHeroSkillIcon()
         love.graphics.setColor(0, 0, 0, 0.65)
         love.graphics.rectangle("fill", kx - 6, ky + ks + 4, ks + 12, 18, 5)
         love.graphics.setColor(1, 0.9, 0.5)
-        love.graphics.printf("왕의 돌격", kx - 6, ky + ks + 5, ks + 12, "center")
+        love.graphics.printf("영웅의 돌격", kx - 6, ky + ks + 5, ks + 12, "center")
     end
 end
 
@@ -5754,7 +5922,7 @@ local function drawSettingsModal()
         love.graphics.setColor(rgb[1], rgb[2], rgb[3]); love.graphics.rectangle("fill", R.x + 14, R.y + 14, 76, 76, 10)
     end
     love.graphics.setColor(1, 0.95, 0.75)
-    love.graphics.print("게임 캐릭터: " .. (TeamArt.NAMES[pc] or pc) .. " 왕", R.x + 112, R.y + 16, 0, 1.1, 1.1)
+    love.graphics.print("게임 캐릭터: " .. (TeamArt.NAMES[pc] or pc) .. " 영웅", R.x + 112, R.y + 16, 0, 1.1, 1.1)
     love.graphics.setColor(0.78, 0.86, 0.96)
     local nextEnemy = TeamArt.enemyColorFor(pc, Account.stage)
     love.graphics.print("내 군대: " .. (TeamArt.NAMES[pc] or pc), R.x + 112, R.y + 48)
