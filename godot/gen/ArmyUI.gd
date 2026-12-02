@@ -1,6 +1,7 @@
 extends Node
 ## army_ui.lua (LÖVE) 에서 lua2gd.py 로 변환. 2026-11-30 이후 이 GDScript 파일이 원본입니다
 
+var TEST_OPEN
 var open
 var tab
 var scroll
@@ -12,18 +13,32 @@ var dragged
 var selSlot
 var icons
 var loaded
+var detail
+var detailT
 var TOP
 var BOTTOM
 var BUILDINGS
+var UNITS
+var UNIT_BY_ID
+var PROMO
+var FIXED_LINE
+var DEFAULT_DECK
 var SKILLS
 var SPECIALS
 var BASIC
+var CARD_W
+var CARD_H
+var DP
+var PROD_IV
+var art
+var _q
 
 
 func _ready() -> void:
 	_lua_init()
 
 func _lua_init() -> void:
+	TEST_OPEN = true
 	open = false
 	tab = "units"
 	scroll = 0
@@ -35,12 +50,26 @@ func _lua_init() -> void:
 	selSlot = 1
 	icons = {}
 	loaded = false
-	TOP = 172
+	detail = null
+	detailT = 0
+	TOP = 176
 	BOTTOM = 1126
-	BUILDINGS = {1: {"id": "barracks", "name": "병영", "art": "barracks", "units": "전사 · 창병", "hp": 1000, "atk": 19, "hpPct": 10, "atkPct": 5}, 2: {"id": "archery", "name": "궁술장", "art": "archery", "units": "궁수", "hp": 900, "atk": 16, "hpPct": 10, "atkPct": 5}, 3: {"id": "mage_tower", "name": "마법사 건물", "art": "mage_tower", "units": "마법사", "hp": 800, "atk": 26, "hpPct": 10, "atkPct": 5}, 4: {"id": "defense_tower", "name": "방어 타워", "art": "defense_tower", "units": "타워 공격", "hp": 650, "atk": 34, "hpPct": 10, "atkPct": 8}, 5: {"id": "castle", "name": "캐슬", "art": "base", "units": "본성", "hp": 1500, "atk": 0, "hpPct": 8, "atkPct": 0}}
+	BUILDINGS = {1: {"id": "castle", "name": "캐슬", "art": "base", "hp": 1500, "atk": 0, "hpPct": 8, "atkPct": 0, "stat2": "생산", "stat2Desc": "왕 출격"}, 2: {"id": "defense_tower", "name": "방어 타워", "art": "defense_tower", "hp": 650, "atk": 34, "hpPct": 10, "atkPct": 8}, 3: {"id": "barracks", "name": "병영", "art": "barracks", "hp": 1000, "atk": 19, "hpPct": 10, "atkPct": 5}, 4: {"id": "archery", "name": "궁술장", "art": "archery", "hp": 900, "atk": 16, "hpPct": 10, "atkPct": 5}, 5: {"id": "mage_tower", "name": "마법사 건물", "art": "mage_tower", "hp": 800, "atk": 26, "hpPct": 10, "atkPct": 5}, 6: {"id": "griffin_nest", "name": "그리폰 둥지", "art": "griffin_nest", "hp": 950, "atk": 20, "hpPct": 10, "atkPct": 5}}
+	UNITS = {1: {"id": "King", "bld": "castle", "line": "king", "basic": true, "tags": {1: "근접", 2: "오라"}, "desc": "한 판에 한 번 출격하는 최종 유닛. 주변 아군의 공격과 방어를 높입니다."}, 2: {"id": "Knight", "bld": "barracks", "line": "warrior", "basic": true, "tags": {1: "근접", 2: "지상"}, "desc": "병영의 주력 보병. 방패로 버티며 앞줄을 지킵니다."}, 3: {"id": "Swordsman", "bld": "barracks", "line": "warrior", "from": "Knight", "tags": {1: "근접", 2: "방어형"}, "desc": "두꺼운 갑옷을 입은 전사의 전직. 오래 버티며 전선을 붙잡습니다."}, 4: {"id": "Berserker", "bld": "barracks", "line": "warrior", "from": "Knight", "tags": {1: "근접", 2: "공격형"}, "desc": "전사의 전직. 체력이 절반 아래로 떨어지면 공격력이 크게 오릅니다."}, 5: {"id": "Lancer", "bld": "barracks", "line": "lancer", "tags": {1: "근접", 2: "중거리"}, "desc": "긴 창으로 한 걸음 뒤에서 찌르는 보병."}, 6: {"id": "Horseman", "bld": "barracks", "line": "lancer", "from": "Lancer", "tags": {1: "근접", 2: "기병"}, "desc": "창병의 전직. 빠른 정예 기병으로 한 번에 두 명을 공격합니다."}, 7: {"id": "Special2", "bld": "barracks", "line": "special2", "need": 10, "tags": {1: "원거리", 2: "공성"}, "desc": "건물과 본성에 큰 피해를 주는 공성 병기."}, 8: {"id": "Archer", "bld": "archery", "line": "archer", "basic": true, "tags": {1: "원거리", 2: "대공"}, "desc": "멀리서 화살을 쏘는 사수. 공중 유닛도 맞힐 수 있습니다."}, 9: {"id": "Mage", "bld": "mage_tower", "line": "mage", "tags": {1: "원거리", 2: "광역", 3: "대공"}, "desc": "불·물·바람 속성 마법으로 여러 적을 한 번에 공격합니다."}, 10: {"id": "Special1", "bld": "mage_tower", "line": "special1", "need": 5, "tags": {1: "원거리", 2: "치유"}, "desc": "주변 아군의 체력을 주기적으로 회복합니다."}, 11: {"id": "Griffin", "bld": "griffin_nest", "line": "griffin", "tags": {1: "공중", 2: "근접"}, "desc": "빠르게 날아가 발톱으로 할퀴는 공중 유닛. 근접 유닛은 그리폰을 공격할 수 없습니다."}, 12: {"id": "SkyKnight", "bld": "griffin_nest", "line": "griffin", "from": "Griffin", "tags": {1: "공중", 2: "광역"}, "desc": "그리폰을 탄 왕실 기사. 하늘에서 창을 내리꽂아 충격파를 일으킵니다."}}
+	UNIT_BY_ID = {}
+	for _u in L.ipairs(UNITS):
+		var u = UNITS[_u]
+		UNIT_BY_ID[L.k(u.get("id"))] = u
+	PROMO = {"Swordsman": {"lv": 5, "gold": 1500}, "Berserker": {"lv": 5, "gold": 1500}, "Horseman": {"lv": 5, "gold": 1800}, "SkyKnight": {"lv": 5, "gold": 2000}}
+	FIXED_LINE = {"warrior": true, "archer": true, "king": true}
+	DEFAULT_DECK = {"king": "King", "warrior": "Knight", "lancer": "Lancer", "special2": "Special2", "archer": "Archer", "mage": "Mage", "special1": "Special1", "griffin": "Griffin"}
 	SKILLS = {1: {"id": "aoe", "name": "광역 마법", "icon": "skill_aoe", "need": 0, "cd": 0, "desc": "영웅의 광역 마법으로 범위 피해"}, 2: {"id": "king", "name": "왕의 돌격", "icon": "skill_king", "need": 0, "cd": 0, "desc": "왕이 돌진해 적을 쓸어버림"}, 3: {"id": "meteor", "name": "메테오", "icon": "skill_meteor", "need": 1, "cd": 28, "desc": "운석을 떨어뜨려 큰 범위 피해"}, 4: {"id": "heal", "name": "치유의 빛", "icon": "skill_heal", "need": 3, "cd": 30, "desc": "아군 전체 체력 22% 회복"}, 5: {"id": "warcry", "name": "함성", "icon": "skill_warcry", "need": 5, "cd": 32, "desc": "6초 동안 아군 공격력 +35%"}, 6: {"id": "freeze", "name": "빙결", "icon": "skill_freeze", "need": 8, "cd": 30, "desc": "범위 안의 적을 2초 동안 얼림"}, 7: {"id": "lightning", "name": "번개", "icon": "skill_lightning", "need": 12, "cd": 26, "desc": "적 5명에게 연쇄 번개"}, 8: {"id": "trap", "name": "덫", "icon": "skill_trap", "need": 16, "cd": 28, "desc": "가시 덫을 깔아 피해 + 이동 둔화"}}
 	SPECIALS = {1: {"id": "Special1", "need": 5}, 2: {"id": "Special2", "need": 10}}
-	BASIC = {"Knight": true, "Archer": true}
+	BASIC = {"Knight": true, "Archer": true, "King": true}
+	CARD_W = 158
+	CARD_H = 222
+	DP = {"x": 36, "y": 396, "w": 648, "h": 846}
+	PROD_IV = {"Knight": 3.0, "Swordsman": 3.0, "Berserker": 3.0, "Lancer": 3.2, "Horseman": 4.0, "Archer": 3.0, "Mage": 3.0, "Special1": 4.2, "Special2": 4.8, "Griffin": 3.6, "SkyKnight": 4.4}
 
 func img(path = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(LOV.filesystem_getInfo(path))):
@@ -49,12 +78,20 @@ func img(path = null, _x1 = null, _x2 = null, _x3 = null):
 	var ok = __m[0] if __m.size() > 0 else null
 	var i = __m[1] if __m.size() > 1 else null
 	if L.t(ok):
-		i.setFilter("nearest", "nearest")
+		i.setFilter("linear", "linear")
 		return i
 	return null
 
 func inside(px = null, py = null, x = null, y = null, w = null, h = null, _x1 = null, _x2 = null, _x3 = null):
 	return ((((px >= x) and (px <= (x + w))) and (py >= y)) and (py <= (y + h)))
+
+func shortNum(n = null, _x1 = null, _x2 = null, _x3 = null):
+	n = (n if L.t(n) else 0)
+	if (n >= 10000):
+		return L.format("%.1fk", [L.div(n, 1000)])
+	if (n >= 1000):
+		return L.format("%.2fk", [L.div(n, 1000)])
+	return L.tostring(L.floor_(n))
 
 func load_(_x1 = null, _x2 = null, _x3 = null):
 	if L.t(loaded):
@@ -63,6 +100,34 @@ func load_(_x1 = null, _x2 = null, _x3 = null):
 	for _u in L.ipairs(SKILLS):
 		var s = SKILLS[_u]
 		icons[L.k(s.get("id"))] = img(("art/ui/" + L.tostring(s.get("icon")) + ".png"))
+	art = {"panel": img("art/ui/army_panel.png"), "card": img("art/ui/army_card.png"), "atk": img("art/ui/st_atk.png"), "hp": img("art/ui/st_hp.png"), "def": img("art/ui/st_def.png"), "time": img("art/ui/st_time.png"), "thumbs": {}, "illus": {}}
+	for _u_2 in L.ipairs(UNITS):
+		var u = UNITS[_u_2]
+		art.get("thumbs")[L.k(u.get("id"))] = img(("art/units/thumbs/" + L.tostring(u.get("id")) + ".png"))
+		art.get("illus")[L.k(u.get("id"))] = img(("art/units/illust/" + L.tostring(u.get("id")) + ".png"))
+
+func wins(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	return (Account.get("matchStats").get("wins") if L.t(Account.get("matchStats")) else 0)
+
+func isOwned(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
+	var u = UNIT_BY_ID.get(L.k(id))
+	if (not L.t(u)):
+		return false
+	if L.t(u.get("from")):
+		if (L.t(Account.get("promoted")) and L.t(Account.get("promoted").get(L.k(id)))):
+			return true
+		return false
+	if L.t(u.get("need")):
+		return (TEST_OPEN if L.t(TEST_OPEN) else (wins(Account) >= u.get("need")))
+	return true
+
+func isDeployed(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
+	var u = UNIT_BY_ID.get(L.k(id))
+	return (((u != null) and (Account.get("armyDeck") != null)) and (Account.get("armyDeck").get(L.k(u.get("line"))) == id))
+
+func unitName(id = null, _x1 = null, _x2 = null, _x3 = null):
+	var spec = HeroRoster.HEROES.get("human").get("units").get(L.k(id))
+	return (spec.get("name") if L.t(spec) else id)
 
 func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	Account["buildings"] = (Account.get("buildings") if L.t(Account.get("buildings")) else {})
@@ -72,9 +137,111 @@ func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
 			Account.get("buildings")[L.k(b.get("id"))] = {"level": 1, "cards": 2}
 	if ((not L.t(Account.get("skillDeck"))) or (L.length(Account.get("skillDeck")) < 3)):
 		Account["skillDeck"] = {1: "aoe", 2: "king", 3: "meteor"}
+	Account["promoted"] = (Account.get("promoted") if L.t(Account.get("promoted")) else {})
+	Account["armyDeck"] = (Account.get("armyDeck") if L.t(Account.get("armyDeck")) else {})
+	for line in L.pairs(DEFAULT_DECK):
+		var id = DEFAULT_DECK[line]
+		if (Account.get("armyDeck").get(L.k(line)) == null):
+			Account.get("armyDeck")[L.k(line)] = id
+	var __it1 = Account.get("armyDeck")
+	for line_2 in L.pairs(__it1):
+		var id_2 = __it1[line_2]
+		if (L.type_(id_2) != "string"):
+			Account.get("armyDeck")[L.k(line_2)] = ""
+			id_2 = ""
+		if ((id_2 != "") and (not L.t(isOwned(Account, id_2)))):
+			var base = DEFAULT_DECK.get(L.k(line_2))
+			if (L.t(base) and L.t(isOwned(Account, base))):
+				Account.get("armyDeck")[L.k(line_2)] = base
+			else:
+				Account.get("armyDeck")[L.k(line_2)] = ""
+	HeroInv.init_(Account)
+	var owned = {}
+	for _u_2 in L.ipairs(UNITS):
+		var u = UNITS[_u_2]
+		if L.t(isOwned(Account, u.get("id"))):
+			L.tinsert(owned, u.get("id"))
+	Account["ownedUnits"] = owned
 
-func wins(Account = null, _x1 = null, _x2 = null, _x3 = null):
-	return (Account.get("matchStats").get("wins") if L.t(Account.get("matchStats")) else 0)
+func applyDeck(Account = null, st = null, _x1 = null, _x2 = null, _x3 = null):
+	init_(Account)
+	var d = Account.get("armyDeck")
+	var pick = func(line = null, fallback = null, _x1 = null, _x2 = null, _x3 = null):
+		var id = d.get(L.k(line))
+		if ((L.t(id) and (id != "")) and L.t(isOwned(Account, id))):
+			return id
+		return fallback
+	st["warriorClass"] = pick.call("warrior", "Knight")
+	var lancer = pick.call("lancer", null)
+	st["allow"] = (st.get("allow") if L.t(st.get("allow")) else {})
+	st.get("allow")["lancer"] = (lancer != null)
+	st["lancerClass"] = (lancer if L.t(lancer) else "Lancer")
+	st.get("allow")["mage"] = (pick.call("mage", null) != null)
+	st.get("allow")["special1"] = (pick.call("special1", null) != null)
+	st.get("allow")["special2"] = (pick.call("special2", null) != null)
+	var gr = pick.call("griffin", null)
+	st.get("allow")["griffin"] = (gr != null)
+	st["griffinClass"] = (gr if L.t(gr) else "Griffin")
+	st["prodMult"] = {}
+	for _u in L.ipairs(UNITS):
+		var u = UNITS[_u]
+		st.get("prodMult")[L.k(u.get("id"))] = (HeroInv.getUnitBonuses(Account, u.get("id")).get("prodMult") if L.t(HeroInv.getUnitBonuses(Account, u.get("id")).get("prodMult")) else 1)
+
+func applyRandomDeck(st = null, tier = null, _x1 = null, _x2 = null, _x3 = null):
+	var p = L.lmin(0.75, (0.15 + ((tier if L.t(tier) else 0) * 0.08)))
+	st["allow"] = {"lancer": true, "mage": true, "special1": true, "special2": true, "griffin": true}
+	st["warriorClass"] = (("Swordsman" if (L.random() < 0.5) else "Berserker") if (L.random() < p) else "Knight")
+	st["lancerClass"] = ("Horseman" if (L.random() < p) else "Lancer")
+	st["griffinClass"] = ("SkyKnight" if (L.random() < p) else "Griffin")
+	st["prodMult"] = {}
+
+func promoteState(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
+	var u = UNIT_BY_ID.get(L.k(id))
+	var pr = PROMO.get(L.k(id))
+	if (((not L.t(u)) or (not L.t(u.get("from")))) or (not L.t(pr))):
+		return null
+	var baseLv = 1
+	var bp = Account.get("unitProgress").get(L.k(u.get("from")))
+	if L.t(bp):
+		baseLv = (bp.get("level") if L.t(bp.get("level")) else 1)
+	var gold = (0 if L.t(TEST_OPEN) else pr.get("gold"))
+	return {"from": u.get("from"), "lv": pr.get("lv"), "gold": gold, "baseLv": baseLv, "ok": (TEST_OPEN if L.t(TEST_OPEN) else ((baseLv >= pr.get("lv")) and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= pr.get("gold"))))}
+
+func promote(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
+	var ps = promoteState(Account, id)
+	if (not L.t(ps)):
+		return false
+	if (not L.t(ps.get("ok"))):
+		if (ps.get("baseLv") < ps.get("lv")):
+			LobbyUI.toast((L.tostring(unitName(ps.get("from"))) + " Lv." + L.tostring(ps.get("lv")) + "이 되어야 전직할 수 있어요"))
+		else:
+			LobbyUI.toast(("골드가 부족합니다 (필요 " + L.tostring(ps.get("gold")) + "G)"))
+		return false
+	Account["gold"] = ((Account.get("gold") if L.t(Account.get("gold")) else 0) - ps.get("gold"))
+	Account.get("promoted")[L.k(id)] = true
+	var u = UNIT_BY_ID.get(L.k(id))
+	Account.get("armyDeck")[L.k(u.get("line"))] = id
+	init_(Account)
+	LobbyUI.toast(("전직 완료! " + L.tostring(unitName(id)) + "이(가) 출전합니다"))
+	SFX.play("coin")
+	SaveSystem.save(Account)
+	return true
+
+func toggleDeploy(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
+	var u = UNIT_BY_ID.get(L.k(id))
+	if ((not L.t(u)) or (not L.t(isOwned(Account, id)))):
+		return
+	if L.t(isDeployed(Account, id)):
+		if L.t(FIXED_LINE.get(L.k(u.get("line")))):
+			LobbyUI.toast("기본 유닛은 뺄 수 없어요 (같은 계열의 다른 유닛으로 바꿀 수 있어요)")
+			return
+		Account.get("armyDeck")[L.k(u.get("line"))] = ""
+		LobbyUI.toast((L.tostring(unitName(id)) + " 출전 해제"))
+	else:
+		Account.get("armyDeck")[L.k(u.get("line"))] = id
+		LobbyUI.toast((L.tostring(unitName(id)) + " 출전!"))
+	SFX.play("click")
+	SaveSystem.save(Account)
 
 func skillById(id = null, _x1 = null, _x2 = null, _x3 = null):
 	for _u in L.ipairs(SKILLS):
@@ -88,11 +255,7 @@ func skillUnlocked(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null
 	return ((s != null) and (wins(Account) >= s.get("need")))
 
 func specialUnlocked(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
-	for _u in L.ipairs(SPECIALS):
-		var sp = SPECIALS[_u]
-		if (sp.get("id") == id):
-			return (wins(Account) >= sp.get("need"))
-	return true
+	return isOwned(Account, id)
 
 func buildingCost(lv = null, _x1 = null, _x2 = null, _x3 = null):
 	return [(2 + (lv * 2)), (150 + (lv * 100))]
@@ -122,6 +285,7 @@ func openScreen(tab_2 = null, Account = null, _x1 = null, _x2 = null, _x3 = null
 	open = true
 	tab = (tab_2 if L.t(tab_2) else "units")
 	scroll = 0
+	detail = null
 
 func isOpen(_x1 = null, _x2 = null, _x3 = null):
 	return open
@@ -137,218 +301,354 @@ func countUpgradable(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		var g = __m[1] if __m.size() > 1 else null
 		if ((st.get("cards") >= c) and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= g)):
 			n = (n + 1)
-	var __it1 = HeroInv.UNIT_DEFS
-	for _u_2 in L.ipairs(__it1):
-		var ud = __it1[_u_2]
-		var p = Account.get("unitProgress").get(L.k(ud.get("id")))
-		var __m_2 = HeroInv.getUnitLevelUpCost(p)
-		var c_2 = __m_2[0] if __m_2.size() > 0 else null
-		var g_2 = __m_2[1] if __m_2.size() > 1 else null
-		if ((p.get("cards") >= c_2) and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= g_2)):
-			n = (n + 1)
+	for _u_2 in L.ipairs(UNITS):
+		var u = UNITS[_u_2]
+		var p = Account.get("unitProgress").get(L.k(u.get("id")))
+		if (L.t(p) and L.t(isOwned(Account, u.get("id")))):
+			var __m_2 = HeroInv.getUnitLevelUpCost(p)
+			var c_2 = __m_2[0] if __m_2.size() > 0 else null
+			var g_2 = __m_2[1] if __m_2.size() > 1 else null
+			if ((p.get("cards") >= c_2) and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= g_2)):
+				n = (n + 1)
 	return n
 
-func drawTopBar(Account = null, _x1 = null, _x2 = null, _x3 = null):
-	if L.t(UISkin.ready_):
-		LG.setColor(1, 1, 1)
-		UISkin.nine(UISkin.sheets.get("wood"), 0, 0, 720, 78, 0.5)
-	else:
-		LG.setColor(0.2, 0.13, 0.08)
-		LG.rectangle("fill", 0, 0, 720, 78)
-	var items = {1: {"x": 18, "w": 220, "ic": "gold", "txt": L.tostring((Account.get("gold") if L.t(Account.get("gold")) else 0)), "col": {1: 1, 2: 0.9, 3: 0.4}}, 2: {"x": 250, "w": 200, "ic": "gem", "txt": L.tostring((Account.get("gems") if L.t(Account.get("gems")) else 0)), "col": {1: 0.9, 2: 0.75, 3: 1}}, 3: {"x": 462, "w": 240, "ic": "medal", "txt": L.tostring((Account.get("vp") if L.t(Account.get("vp")) else 0)), "col": {1: 1, 2: 1, 3: 1}}}
-	for _u in L.ipairs(items):
-		var it = items[_u]
-		LG.setColor(0, 0, 0, 0.45)
-		LG.rectangle("fill", it.get("x"), 16, it.get("w"), 46, 12)
-		if (it.get("ic") == "gold"):
-			if L.t(UISkin.ready_):
-				LG.setColor(1, 1, 1)
-				UISkin.icon("gold", (it.get("x") + 4), 18, 42)
-		else:
-			LobbyUI.icon(it.get("ic"), (it.get("x") + 6), 20, 38)
-		LG.setColor(it.get("col").get(1), it.get("col").get(2), it.get("col").get(3))
-		LG.printf(it.get("txt"), (it.get("x") + 50), 27, (it.get("w") - 60), "center", 0, 1.0, 1.0)
+func frame(im = null, x = null, y = null, w = null, h = null, cs = null, d = null, _x1 = null, _x2 = null, _x3 = null):
+	if (not L.t(im)):
+		return false
+	var __m = im.getDimensions()
+	var iw = __m[0] if __m.size() > 0 else null
+	var ih = __m[1] if __m.size() > 1 else null
+	var c = L.floor_((L.lmin(iw, ih) * cs))
+	d = L.lmin(d, L.div(w, 2), L.div(h, 2))
+	var k = L.div(d, c)
+	var mw = (iw - (c * 2))
+	var mh = (ih - (c * 2))
+	var sx = L.div((w - (d * 2)), mw)
+	var sy = L.div((h - (d * 2)), mh)
+	var q = (_q if L.t(_q) else {})
+	_q = q
+	var key = (L.tostring(L.tostring(iw)) + "x" + L.tostring(L.tostring(ih)) + ":" + L.tostring(c))
+	if (not L.t(q.get(L.k(key)))):
+		var t = {}
+		var xs = {1: {1: 0, 2: c}, 2: {1: c, 2: mw}, 3: {1: (iw - c), 2: c}}
+		var ys = {1: {1: 0, 2: c}, 2: {1: c, 2: mh}, 3: {1: (ih - c), 2: c}}
+		for r in range(1, int(3) + 1):
+			t[r] = {}
+			for cc in range(1, int(3) + 1):
+				t.get(r)[cc] = LG.newQuad(xs.get(cc).get(1), ys.get(r).get(1), xs.get(cc).get(2), ys.get(r).get(2), iw, ih)
+		q[L.k(key)] = t
+	var t_2 = q.get(L.k(key))
+	var dx = {1: x, 2: (x + d), 3: ((x + w) - d)}
+	var dy = {1: y, 2: (y + d), 3: ((y + h) - d)}
+	var scx = {1: k, 2: sx, 3: k}
+	var scy = {1: k, 2: sy, 3: k}
+	for r_2 in range(1, int(3) + 1):
+		for cc_2 in range(1, int(3) + 1):
+			LG.draw(im, t_2.get(r_2).get(cc_2), dx.get(cc_2), dy.get(r_2), 0, scx.get(cc_2), scy.get(r_2))
+	return true
 
-func drawBuildingArt(art = null, color = null, x = null, y = null, size = null, _x1 = null, _x2 = null, _x3 = null):
+func shadowText(txt = null, x = null, y = null, w = null, align = null, sc = null, col = null, _x1 = null, _x2 = null, _x3 = null):
+	sc = (sc if L.t(sc) else 1)
+	LG.setColor(0, 0, 0, 0.75)
+	LG.printf(txt, (x + 2), (y + 2), L.div(w, sc), (align if L.t(align) else "left"), 0, sc, sc)
+	LG.setColor((col.get(1) if L.t(col) else 1), (col.get(2) if L.t(col) else 1), (col.get(3) if L.t(col) else 1), (col.get(4) if L.t(col) else 1))
+	LG.printf(txt, x, y, L.div(w, sc), (align if L.t(align) else "left"), 0, sc, sc)
+
+func bar(x = null, y = null, w = null, h = null, ratio = null, col = null, _x1 = null, _x2 = null, _x3 = null):
+	LG.setColor(0.05, 0.05, 0.1, 0.95)
+	LG.rectangle("fill", x, y, w, h, L.div(h, 2))
+	var r = L.lmax(0, L.lmin(1, ratio))
+	if (r > 0):
+		LG.setColor(col.get(1), col.get(2), col.get(3))
+		LG.rectangle("fill", (x + 2), (y + 2), L.lmax((h - 4), ((w - 4) * r)), (h - 4), L.div((h - 4), 2))
+		LG.setColor(1, 1, 1, 0.25)
+		LG.rectangle("fill", (x + 4), (y + 3), L.lmax(0, ((w - 8) * r)), ((h - 4) * 0.35), 3)
+
+func upArrow(x = null, y = null, s = null, ready = null, _x1 = null, _x2 = null, _x3 = null):
+	LG.setColor(0.05, 0.1, 0.2, 0.8)
+	LG.polygon("fill", (x + L.div(s, 2)), (y - 2), ((x + s) + 2), (y + (s * 0.58)), (x - 2), (y + (s * 0.58)))
+	LG.rectangle("fill", (x + (s * 0.27)), (y + (s * 0.5)), (s * 0.46), (s * 0.54))
+	if L.t(ready):
+		LG.setColor(0.35, 1, 0.45)
+	else:
+		LG.setColor(0.35, 0.7, 1)
+	LG.polygon("fill", (x + L.div(s, 2)), (y + 1), ((x + s) - 1), (y + (s * 0.55)), (x + 1), (y + (s * 0.55)))
+	LG.rectangle("fill", (x + (s * 0.31)), (y + (s * 0.5)), (s * 0.38), (s * 0.48))
+
+func goldButton(x = null, y = null, w = null, h = null, label = null, kind = null, enabled = null, sc = null, _x1 = null, _x2 = null, _x3 = null):
+	var cols = {"gold": {1: 1.0, 2: 0.76, 3: 0.2}, "green": {1: 0.3, 2: 0.78, 3: 0.32}, "gray": {1: 0.55, 2: 0.57, 3: 0.62}, "blue": {1: 0.28, 2: 0.58, 3: 0.95}, "purple": {1: 0.72, 2: 0.42, 3: 0.95}}
+	var c = (cols.get(L.k(kind)) if L.t(cols.get(L.k(kind))) else cols.get("gold"))
+	if (not L.t(enabled)):
+		c = {1: (c.get(1) * 0.55), 2: (c.get(2) * 0.55), 3: (c.get(3) * 0.55)}
+	var hov = (App.UI_isHovered(x, y, w, h, true) if L.t(enabled) else enabled)
+	var press = (LOV.mouse_isDown(1) if L.t(hov) else hov)
+	var oy = (3 if L.t(press) else 0)
+	LG.setColor(0, 0, 0, 0.45)
+	LG.rectangle("fill", (x + 2), (y + 6), w, h, 14)
+	LG.setColor((c.get(1) * 0.6), (c.get(2) * 0.6), (c.get(3) * 0.6))
+	LG.rectangle("fill", x, (y + oy), w, h, 14)
+	LG.setColor(c.get(1), c.get(2), c.get(3))
+	LG.rectangle("fill", (x + 3), ((y + 3) + oy), (w - 6), (h - 9), 12)
+	LG.setColor(1, 1, 1, (0.38 if L.t(hov) else 0.28))
+	LG.rectangle("fill", (x + 8), ((y + 6) + oy), (w - 16), ((h - 12) * 0.38), 8)
+	LG.setColor(0.25, 0.15, 0.05, 0.9)
+	LG.setLineWidth(2)
+	LG.rectangle("line", x, (y + oy), w, h, 14)
+	LG.setLineWidth(1)
+	var fh = LG.getFont().getHeight()
+	sc = (sc if L.t(sc) else 1.25)
+	var lines = 1
+	var nl = L.sfind(label, "\n", 1, true)[0]
+	if L.t(nl):
+		lines = 2
+	shadowText(label, x, ((((y + oy) + L.div(h, 2)) - L.div(((fh * sc) * lines), 2)) - 2), w, "center", sc, ({1: 1, 2: 1, 3: 1} if L.t(enabled) else {1: 0.85, 2: 0.85, 3: 0.85}))
+
+func chip(x = null, y = null, w = null, h = null, label = null, col = null, _x1 = null, _x2 = null, _x3 = null):
+	LG.setColor((col.get(1) * 0.55), (col.get(2) * 0.55), (col.get(3) * 0.55))
+	LG.rectangle("fill", x, (y + 3), w, h, L.div(h, 2))
+	LG.setColor(col.get(1), col.get(2), col.get(3))
+	LG.rectangle("fill", x, y, w, h, L.div(h, 2))
+	var fh = LG.getFont().getHeight()
+	shadowText(label, x, (((y + L.div(h, 2)) - L.div(fh, 2)) - 1), w, "center", 1.0)
+
+func drawBuildingArt(art_2 = null, color = null, x = null, y = null, size = null, _x1 = null, _x2 = null, _x3 = null):
 	var set = TeamArt.get_((color if L.t(color) else "Blue"))
-	var b = (set.get("buildings").get(L.k(art)) if L.t(set) else set)
+	var b = (set.get("buildings").get(L.k(art_2)) if L.t(set) else set)
 	if L.t(b):
 		LG.setColor(1, 1, 1)
 		var k = L.div(size, L.lmax(b.get("img").getWidth(), b.get("img").getHeight()))
 		LG.draw(b.get("img"), (x + L.div(size, 2)), (y + size), 0, k, k, L.div(b.get("img").getWidth(), 2), b.get("img").getHeight())
 
-func statLine(x = null, y = null, label = null, cur = null, nxt = null, _x1 = null, _x2 = null, _x3 = null):
-	LG.setColor(0.75, 0.82, 0.95)
-	LG.lprint(label, x, y)
-	LG.setColor(1, 1, 1)
-	LG.lprint(L.tostring(cur), (x + 62), y)
-	LG.setColor(0.35, 1, 0.45)
-	LG.lprint(("▶ " + L.tostring(nxt)), (x + 140), y)
-
-func bar(x = null, y = null, w = null, h = null, ratio = null, col = null, _x1 = null, _x2 = null, _x3 = null):
-	LG.setColor(0.04, 0.05, 0.1)
-	LG.rectangle("fill", x, y, w, h, L.div(h, 2))
-	LG.setColor(col.get(1), col.get(2), col.get(3))
-	LG.rectangle("fill", x, y, (w * L.lmax(0, L.lmin(1, ratio))), h, L.div(h, 2))
-
-func drawUnitSprite(unitId = null, color = null, cx = null, cy = null, sc = null, trait_ = null, _x1 = null, _x2 = null, _x3 = null):
-	var set = TeamArt.get_((color if L.t(color) else "Blue"))
+func drawThumb(id = null, x = null, y = null, w = null, h = null, Account = null, dim = null, _x1 = null, _x2 = null, _x3 = null):
+	var th = (art.get("thumbs").get(L.k(id)) if L.t(art) else art)
+	if L.t(dim):
+		LG.setColor(0.32, 0.32, 0.38)
+	else:
+		LG.setColor(1, 1, 1)
+	if L.t(th):
+		var k = L.lmax(L.div(w, th.getWidth()), L.div(h, th.getHeight()))
+		LG.draw(th, (x + L.div(w, 2)), (y + h), 0, k, k, L.div(th.getWidth(), 2), th.getHeight())
+		return
+	var set = TeamArt.get_((Account.get("playerColor") if L.t(Account.get("playerColor")) else "Blue"))
 	if (not L.t(set)):
 		return
-	var kind = TeamArt.unitKind(unitId, trait_)
+	var spec = HeroRoster.HEROES.get("human").get("units").get(L.k(id))
+	var kind = TeamArt.unitKind(id, (spec.get("trait") if L.t(spec) else spec))
 	var u = set.get("units").get(L.k(kind))
 	var anim = ((u.get("idle") if L.t(u.get("idle")) else u.get("run")) if L.t(u) else u)
 	if L.t(anim):
+		TeamArt.drawAnim(anim, (x + L.div(w, 2)), ((y + h) - 8), 1, (TeamArt.kindScale(kind) * 0.8), LOV.timer_getTime(), 7)
+
+func cardState(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
+	var owned = isOwned(Account, id)
+	var deployed = (isDeployed(Account, id) if L.t(owned) else owned)
+	var p = (Account.get("unitProgress").get(L.k(id)) if L.t(Account.get("unitProgress").get(L.k(id))) else {"level": 1, "cards": 0})
+	var __m = HeroInv.getUnitLevelUpCost(p)
+	var needC = __m[0] if __m.size() > 0 else null
+	var needG = __m[1] if __m.size() > 1 else null
+	var ready = (((Account.get("gold") if L.t(Account.get("gold")) else 0) >= needG) if (L.t(owned) and (p.get("cards") >= needC)) else ((p.get("cards") >= needC) if L.t(owned) else owned))
+	return [owned, deployed, p, needC, needG, ready]
+
+func drawUnitCard(Account = null, id = null, x = null, y = null, w = null, h = null, big = null, _x1 = null, _x2 = null, _x3 = null):
+	var u = UNIT_BY_ID.get(L.k(id))
+	var __m = cardState(Account, id)
+	var owned = __m[0] if __m.size() > 0 else null
+	var deployed = __m[1] if __m.size() > 1 else null
+	var p = __m[2] if __m.size() > 2 else null
+	var needC = __m[3] if __m.size() > 3 else null
+	var needG = __m[4] if __m.size() > 4 else null
+	var ready = __m[5] if __m.size() > 5 else null
+	var ph = (h - 44)
+	var bg = ({1: 0.22, 2: 0.62, 3: 0.28} if L.t(deployed) else ({1: 0.22, 2: 0.42, 3: 0.78} if L.t(owned) else {1: 0.2, 2: 0.18, 3: 0.3}))
+	LG.setColor(0, 0, 0, 0.45)
+	LG.rectangle("fill", (x + 3), (y + 6), w, h, 14)
+	LG.setColor(0.1, 0.08, 0.12)
+	LG.rectangle("fill", x, y, w, h, 14)
+	LG.setColor(bg.get(1), bg.get(2), bg.get(3))
+	LG.rectangle("fill", (x + 6), (y + 6), (w - 12), (ph - 10), 10)
+	LG.setColor(1, 1, 1, 0.12)
+	LG.circle("fill", (x + L.div(w, 2)), (y + (ph * 0.42)), (w * 0.38))
+	drawThumb(id, (x + 6), (y + 6), (w - 12), (ph - 10), Account, (not L.t(owned)))
+	LG.setColor(1, 1, 1)
+	if (not L.t(frame((art.get("card") if L.t(art) else art), x, y, w, ph, 0.16, 20))):
+		LG.setColor(1, 0.8, 0.3)
+		LG.setLineWidth(3)
+		LG.rectangle("line", x, y, w, ph, 12)
+		LG.setLineWidth(1)
+	var sc = (1.25 if L.t(big) else 1.05)
+	shadowText(("Lv." + L.tostring(p.get("level"))), (x + 14), (y + 12), 90, "left", sc, ({1: 1, 2: 1, 3: 1} if L.t(owned) else {1: 0.6, 2: 0.6, 3: 0.65}))
+	shadowText(unitName(id), x, ((y + ph) - 40), w, "center", (1.2 if L.t(big) else 1.0), ({1: 1, 2: 1, 3: 1} if L.t(owned) else {1: 0.7, 2: 0.7, 3: 0.75}))
+	if L.t(deployed):
+		LG.setColor(0.1, 0.3, 0.1)
+		LG.circle("fill", ((x + w) - 14), (y + 10), 19)
+		LG.setColor(0.35, 0.95, 0.4)
+		LG.circle("fill", ((x + w) - 14), (y + 8), 17)
 		LG.setColor(1, 1, 1)
-		TeamArt.drawAnim(anim, cx, cy, 1, (TeamArt.kindScale(kind) * sc), LOV.timer_getTime(), 7)
+		LG.setLineWidth(5)
+		LG.line(((x + w) - 23), (y + 8), ((x + w) - 16), (y + 15), ((x + w) - 5), (y + 0))
+		LG.setLineWidth(1)
+	if (L.t(u) and L.t(u.get("basic"))):
+		LG.setColor(0.35, 0.22, 0.05)
+		LG.rectangle("fill", ((x + L.div(w, 2)) - 34), (y - 12), 68, 28, 14)
+		LG.setColor(1, 0.86, 0.35)
+		LG.rectangle("fill", ((x + L.div(w, 2)) - 32), (y - 10), 64, 24, 12)
+		var fh = LG.getFont().getHeight()
+		LG.setColor(0.4, 0.2, 0.02)
+		LG.printf("기본", ((x + L.div(w, 2)) - 32), ((y + 2) - L.div(fh, 2)), 64, "center")
+	var by = ((y + ph) + 8)
+	if L.t(owned):
+		bar((x + 34), by, (w - 42), 28, L.div(p.get("cards"), needC), ({1: 0.35, 2: 0.95, 3: 0.4} if L.t(ready) else {1: 0.3, 2: 0.62, 3: 1.0}))
+		upArrow((x + 6), (by - 4), 32, ready)
+		var fh_2 = LG.getFont().getHeight()
+		shadowText((L.tostring(p.get("cards")) + "/" + L.tostring(needC)), (x + 34), (((by + 14) - L.div(fh_2, 2)) - 1), (w - 42), "center", 1.0)
+	else:
+		LG.setColor(0, 0, 0, 0.5)
+		LG.rectangle("fill", (x + 6), (y + 6), (w - 12), (ph - 10), 10)
+		LobbyUI.icon("lock", ((x + L.div(w, 2)) - 28), (y + (ph * 0.24)), 56)
+		var txt = null
+		if L.t(u.get("from")):
+			var pr = PROMO.get(L.k(id))
+			txt = ("전직\n" + L.tostring(unitName(u.get("from"))) + " Lv." + L.tostring((pr.get("lv") if L.t(pr) else 5)))
+		else:
+			txt = (L.tostring((u.get("need") if L.t(u.get("need")) else 0)) + "승\n해금")
+		shadowText(txt, x, ((y + (ph * 0.24)) + 58), w, "center", 1.05, {1: 1, 2: 0.88, 3: 0.5})
+		LG.setColor(0.06, 0.05, 0.08, 0.9)
+		LG.rectangle("fill", (x + 14), by, (w - 28), 28, 14)
+		var fh_3 = LG.getFont().getHeight()
+		shadowText(("전직 가능" if L.t(u.get("from")) else "미획득"), (x + 14), (((by + 14) - L.div(fh_3, 2)) - 1), (w - 28), "center", 0.95, {1: 0.65, 2: 0.65, 3: 0.7})
+	if (L.t(ready) and (sin((LOV.timer_getTime() * 5)) > 0)):
+		LG.setColor(0.4, 1, 0.5, 0.5)
+		LG.setLineWidth(3)
+		LG.rectangle("line", (x - 2), (y - 2), (w + 4), (h + 4), 15)
+		LG.setLineWidth(1)
 
-func buildingRect(i = null, _x1 = null, _x2 = null, _x3 = null):
-	return [18, (((i - 1) * 168) + 52), 684, 156]
+func unitsOf(bid = null, _x1 = null, _x2 = null, _x3 = null):
+	var list = {}
+	for _u in L.ipairs(UNITS):
+		var u = UNITS[_u]
+		if (u.get("bld") == bid):
+			L.tinsert(list, u)
+	return list
 
-func unitRect(i = null, _x1 = null, _x2 = null, _x3 = null):
-	var col = L.mod((i - 1), 3)
-	var row = L.floor_(L.div((i - 1), 3))
-	return [(18 + (col * 232)), (((5 * 168) + 110) + (row * 316)), 220, 300]
-
-func drawUnitsTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null):
-	LG.setColor(1, 0.9, 0.55)
-	LG.lprint("건물", 24, (oy + 10), 0, 1.3, 1.3)
-	LG.setColor(0.7, 0.78, 0.9)
-	LG.lprint("골드와 건물 카드로 업그레이드 · 전장 건물이 강해집니다", 110, (oy + 16))
+func layoutUnits(_x1 = null, _x2 = null, _x3 = null):
+	var items = {}
+	var y = 22
 	for i in L.ipairs(BUILDINGS):
 		var b = BUILDINGS[i]
-		var __m = buildingRect(i)
-		var x = __m[0] if __m.size() > 0 else null
-		var y = __m[1] if __m.size() > 1 else null
-		var w = __m[2] if __m.size() > 2 else null
-		var h = __m[3] if __m.size() > 3 else null
-		y = (y + oy)
-		var st = Account.get("buildings").get(L.k(b.get("id")))
-		var lv = st.get("level")
-		var __m_2 = buildingCost(lv)
-		var needC = __m_2[0] if __m_2.size() > 0 else null
-		var needG = __m_2[1] if __m_2.size() > 1 else null
-		var can = ((st.get("cards") >= needC) and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= needG))
-		App.UI_drawPanel(x, y, w, h, 16, {1: 0.08, 2: 0.11, 3: 0.18, 4: 0.96}, ({1: 0.4, 2: 1, 3: 0.5, 4: 0.9} if L.t(can) else {1: 0.95, 2: 0.78, 3: 0.28, 4: 0.7}), 2)
-		LG.setColor(0.14, 0.22, 0.34)
-		LG.rectangle("fill", (x + 14), (y + 14), 128, 128, 12)
-		drawBuildingArt(b.get("art"), Account.get("playerColor"), (x + 18), (y + 14), 118)
-		LG.setColor(0.1, 0.1, 0.15, 0.85)
-		LG.rectangle("fill", (x + 14), (y + 112), 60, 30, 8)
-		LG.setColor(1, 0.9, 0.4)
-		LG.lprint(("Lv." + L.tostring(lv)), (x + 20), (y + 118))
+		L.tinsert(items, {"kind": "bld", "b": b, "x": 16, "y": y, "w": 688, "h": 168, "btn": {"x": 476, "y": (y + 82), "w": 208, "h": 70}})
+		y = (y + 182)
+		var us = unitsOf(b.get("id"))
+		for k in L.ipairs(us):
+			var u = us[k]
+			var c = L.mod((k - 1), 4)
+			var r = L.floor_(L.div((k - 1), 4))
+			L.tinsert(items, {"kind": "unit", "id": u.get("id"), "x": (20 + (c * 172)), "y": ((y + 10) + (r * 246)), "w": CARD_W, "h": CARD_H})
+		if (L.length(us) > 0):
+			y = ((y + (L.ceil_(L.div(L.length(us), 4)) * 246)) + 6)
+		if (i < L.length(BUILDINGS)):
+			L.tinsert(items, {"kind": "line", "y": (y + 4)})
+			y = (y + 26)
+	return [items, (y + 24)]
+
+func statLine(x = null, y = null, label = null, cur = null, nxt = null, _x1 = null, _x2 = null, _x3 = null):
+	shadowText(label, x, y, 80, "left", 1.15, {1: 1, 2: 0.92, 3: 0.7})
+	shadowText(L.tostring(cur), (x + 70), y, 110, "left", 1.15)
+	LG.setColor(0.35, 0.95, 0.4)
+	LG.polygon("fill", (x + 172), (y + 3), (x + 172), (y + 21), (x + 186), (y + 12))
+	shadowText(L.tostring(nxt), (x + 192), y, 110, "left", 1.15, {1: 0.45, 2: 1, 3: 0.5})
+
+func drawBuildingPanel(Account = null, it = null, oy = null, _x1 = null, _x2 = null, _x3 = null):
+	var b = it.get("b")
+	var x = it.get("x")
+	var y = (it.get("y") + oy)
+	var w = it.get("w")
+	var h = it.get("h")
+	var st = Account.get("buildings").get(L.k(b.get("id")))
+	var lv = st.get("level")
+	var __m = buildingCost(lv)
+	var needC = __m[0] if __m.size() > 0 else null
+	var needG = __m[1] if __m.size() > 1 else null
+	var can = ((st.get("cards") >= needC) and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= needG))
+	var producer = ((L.length(unitsOf(b.get("id"))) > 0) and (b.get("id") != "castle"))
+	LG.setColor(0, 0, 0, 0.4)
+	LG.rectangle("fill", (x + 3), (y + 8), w, h, 18)
+	if L.t(producer):
 		LG.setColor(1, 1, 1)
-		LG.lprint(b.get("name"), (x + 158), (y + 14), 0, 1.25, 1.25)
-		LG.setColor(0.65, 0.75, 0.9)
-		LG.lprint(b.get("units"), (x + 300), (y + 20))
-		var ex = (lv - 1)
-		var hpNow = L.floor_((b.get("hp") * (1 + L.div((ex * b.get("hpPct")), 100))))
-		var hpNext = L.floor_((b.get("hp") * (1 + L.div(((ex + 1) * b.get("hpPct")), 100))))
-		statLine((x + 158), (y + 52), "체력", hpNow, hpNext)
-		if (b.get("atk") > 0):
-			var aNow = L.floor_(((b.get("atk") * (1 + L.div((ex * b.get("atkPct")), 100))) + 0.5))
-			var aNext = L.floor_(((b.get("atk") * (1 + L.div(((ex + 1) * b.get("atkPct")), 100))) + 0.5))
-			statLine((x + 158), (y + 80), "공격", aNow, aNext)
-		else:
-			LG.setColor(0.75, 0.82, 0.95)
-			LG.lprint("본성 체력이 오릅니다", (x + 158), (y + 80))
-		bar((x + 158), (y + 114), 250, 24, L.div(st.get("cards"), needC), {1: 0.35, 2: 0.75, 3: 1})
-		LG.setColor(1, 1, 1)
-		LG.printf((L.tostring(st.get("cards")) + " / " + L.tostring(needC)), (x + 158), (y + 117), 250, "center")
-		var bx = (x + 428)
-		var by = (y + 46)
-		App.UI_drawButton(bx, by, 238, 88, ("업그레이드\n" + L.tostring(needG) + "G"), ({1: 0.2, 2: 0.62, 3: 0.3} if L.t(can) else {1: 0.25, 2: 0.3, 3: 0.4}), {1: 1, 2: 1, 3: 1}, (App.UI_isHovered(bx, by, 238, 88, true) if L.t(can) else can), (not L.t(can)), 12, 1.0)
-	var hy = ((oy + (5 * 168)) + 62)
-	LG.setColor(1, 0.9, 0.55)
-	LG.lprint("덱 · 유닛", 24, hy, 0, 1.3, 1.3)
-	LG.setColor(0.7, 0.78, 0.9)
-	LG.lprint("카드를 눌러 레벨업 (카드 + 골드)", 160, (hy + 6))
-	var list = {}
-	var __it2 = HeroInv.UNIT_DEFS
-	for _u in L.ipairs(__it2):
-		var ud = __it2[_u]
-		L.tinsert(list, {"id": ud.get("id"), "ud": ud})
-	for _u_2 in L.ipairs(SPECIALS):
-		var sp = SPECIALS[_u_2]
-		L.tinsert(list, {"id": sp.get("id"), "special": sp})
-	var heroDef = HeroRoster.getSelectedHero(Account)
-	for i_2 in L.ipairs(list):
-		var it = list[i_2]
-		var __m_3 = unitRect(i_2)
-		var x_2 = __m_3[0] if __m_3.size() > 0 else null
-		var y_2 = __m_3[1] if __m_3.size() > 1 else null
-		var w_2 = __m_3[2] if __m_3.size() > 2 else null
-		var h_2 = __m_3[3] if __m_3.size() > 3 else null
-		y_2 = (y_2 + oy)
-		var spec = heroDef.get("units").get(L.k(it.get("id")))
-		var nm = (spec.get("name") if L.t(spec) else it.get("id"))
-		if L.t(it.get("ud")):
-			var p = Account.get("unitProgress").get(L.k(it.get("id")))
-			var __m_4 = HeroInv.getUnitLevelUpCost(p)
-			var needC_2 = __m_4[0] if __m_4.size() > 0 else null
-			var needG_2 = __m_4[1] if __m_4.size() > 1 else null
-			var can_2 = ((p.get("cards") >= needC_2) and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= needG_2))
-			App.UI_drawPanel(x_2, y_2, w_2, h_2, 14, {1: 0.1, 2: 0.12, 3: 0.22, 4: 0.96}, ({1: 0.4, 2: 1, 3: 0.5, 4: 1} if L.t(can_2) else {1: it.get("ud").get("color").get(1), 2: it.get("ud").get("color").get(2), 3: it.get("ud").get("color").get(3), 4: 0.8}), 2)
-			LG.setColor((it.get("ud").get("color").get(1) * 0.35), (it.get("ud").get("color").get(2) * 0.35), (it.get("ud").get("color").get(3) * 0.35), 0.9)
-			LG.rectangle("fill", (x_2 + 10), (y_2 + 40), (w_2 - 20), 160, 10)
-			drawUnitSprite(it.get("id"), Account.get("playerColor"), (x_2 + L.div(w_2, 2)), (y_2 + 186), 1.0, (spec.get("trait") if L.t(spec) else spec))
-			LG.setColor(0.1, 0.1, 0.15, 0.9)
-			LG.rectangle("fill", (x_2 + 10), (y_2 + 8), 76, 28, 8)
-			LG.setColor(1, 0.9, 0.4)
-			LG.lprint(("Lv." + L.tostring(p.get("level"))), (x_2 + 18), (y_2 + 13))
-			LobbyUI.icon("check", ((x_2 + w_2) - 44), (y_2 + 4), 36)
-			if L.t(BASIC.get(L.k(it.get("id")))):
-				LG.setColor(0.25, 0.45, 0.75)
-				LG.rectangle("fill", (x_2 + 92), (y_2 + 8), 62, 28, 8)
-				LG.setColor(1, 1, 1)
-				LG.printf("기본", (x_2 + 92), (y_2 + 13), 62, "center")
-			LG.setColor(1, 1, 1)
-			LG.printf(nm, x_2, (y_2 + 210), w_2, "center", 0, 1.0, 1.0)
-			bar((x_2 + 14), (y_2 + 240), (w_2 - 28), 22, L.div(p.get("cards"), needC_2), ({1: 0.4, 2: 1, 3: 0.5} if L.t(can_2) else {1: 0.35, 2: 0.75, 3: 1}))
-			LG.setColor(1, 1, 1)
-			LG.printf((L.tostring(p.get("cards")) + "/" + L.tostring(needC_2)), (x_2 + 14), (y_2 + 243), (w_2 - 28), "center")
-			LG.setColor((0.5 if L.t(can_2) else 0.7), (1 if L.t(can_2) else 0.75), (0.6 if L.t(can_2) else 0.85))
-			LG.printf((("레벨업 " + L.tostring(needG_2) + "G") if L.t(can_2) else ("다음 " + L.tostring(needG_2) + "G")), x_2, (y_2 + 270), w_2, "center")
-		else:
-			var open_2 = specialUnlocked(Account, it.get("id"))
-			App.UI_drawPanel(x_2, y_2, w_2, h_2, 14, {1: 0.08, 2: 0.09, 3: 0.14, 4: 0.96}, ({1: 0.95, 2: 0.78, 3: 0.28, 4: 0.8} if L.t(open_2) else {1: 0.4, 2: 0.42, 3: 0.5, 4: 0.7}), 2)
-			LG.setColor(0.12, 0.13, 0.2)
-			LG.rectangle("fill", (x_2 + 10), (y_2 + 40), (w_2 - 20), 160, 10)
-			drawUnitSprite(it.get("id"), (Account.get("playerColor") if L.t(open_2) else "Black"), (x_2 + L.div(w_2, 2)), (y_2 + 186), 1.0, (spec.get("trait") if L.t(spec) else spec))
-			LG.setColor(1, 1, 1)
-			LG.printf(nm, x_2, (y_2 + 210), w_2, "center")
-			if L.t(open_2):
-				LG.setColor(0.6, 1, 0.7)
-				LG.printf("해금됨 · 전장 카드로 생산", (x_2 + 6), (y_2 + 244), (w_2 - 12), "center", 0, 0.9, 0.9)
-			else:
-				LG.setColor(0, 0, 0, 0.55)
-				LG.rectangle("fill", (x_2 + 10), (y_2 + 40), (w_2 - 20), 160, 10)
-				LobbyUI.icon("lock", ((x_2 + L.div(w_2, 2)) - 28), (y_2 + 80), 56)
-				LG.setColor(1, 0.85, 0.5)
-				LG.printf(("미획득 · " + L.tostring(it.get("special").get("need")) + "승 해금"), x_2, (y_2 + 248), w_2, "center")
-	var rows = L.ceil_(L.div(L.length(list), 3))
-	return ((((5 * 168) + 110) + (rows * 316)) + 20)
+	else:
+		LG.setColor(0.82, 0.78, 0.92)
+	if (not L.t(frame((art.get("panel") if L.t(art) else art), x, y, w, h, 0.22, 46))):
+		App.UI_drawPanel(x, y, w, h, 16, {1: 0.25, 2: 0.16, 3: 0.08, 4: 0.96}, {1: 0.95, 2: 0.78, 3: 0.28, 4: 0.9}, 2)
+	drawBuildingArt(b.get("art"), Account.get("playerColor"), (x + 8), (y - 22), 158)
+	LG.setColor(0, 0, 0, 0.55)
+	LG.rectangle("fill", (x + 22), ((y + h) - 46), 78, 32, 10)
+	shadowText(("Lv." + L.tostring(lv)), (x + 22), ((y + h) - 42), 78, "center", 1.2, {1: 1, 2: 0.9, 3: 0.4})
+	shadowText(b.get("name"), (x + 168), (y + 22), 300, "left", 1.4, {1: 1, 2: 0.95, 3: 0.8})
+	var ex = (lv - 1)
+	var hpNow = L.floor_((b.get("hp") * (1 + L.div((ex * b.get("hpPct")), 100))))
+	var hpNext = L.floor_((b.get("hp") * (1 + L.div(((ex + 1) * b.get("hpPct")), 100))))
+	statLine((x + 168), (y + 66), "HP", shortNum(hpNow), shortNum(hpNext))
+	if (b.get("atk") > 0):
+		var aNow = L.floor_(((b.get("atk") * (1 + L.div((ex * b.get("atkPct")), 100))) + 0.5))
+		var aNext = L.floor_(((b.get("atk") * (1 + L.div(((ex + 1) * b.get("atkPct")), 100))) + 0.5))
+		statLine((x + 168), (y + 104), "공격", aNow, aNext)
+	else:
+		shadowText("본성 체력 · 왕 출격", (x + 168), (y + 106), 300, "left", 1.0, {1: 0.85, 2: 0.85, 3: 0.95})
+	var bx = it.get("btn").get("x")
+	LG.setColor(1, 1, 1)
+	LobbyUI.icon("card", (bx - 6), (y + 22), 44)
+	bar((bx + 36), (y + 30), (it.get("btn").get("w") - 36), 30, L.div(st.get("cards"), needC), ({1: 0.35, 2: 0.95, 3: 0.4} if L.t(can) else {1: 0.3, 2: 0.75, 3: 1}))
+	var fh = LG.getFont().getHeight()
+	shadowText((L.tostring(st.get("cards")) + "/" + L.tostring(needC)), (bx + 36), (((y + 45) - L.div(fh, 2)) - 1), (it.get("btn").get("w") - 36), "center", 1.0)
+	goldButton(bx, (it.get("btn").get("y") + oy), it.get("btn").get("w"), it.get("btn").get("h"), ("업그레이드\n" + L.tostring(shortNum(needG)) + "G"), "gold", can, 1.05)
+
+func drawUnitsTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null):
+	var __m = layoutUnits()
+	var items = __m[0] if __m.size() > 0 else null
+	var total = __m[1] if __m.size() > 1 else null
+	for _u in L.ipairs(items):
+		var it = items[_u]
+		var y = (it.get("y") + oy)
+		if (((y + (it.get("h") if L.t(it.get("h")) else 10)) > (TOP - 40)) and (y < (BOTTOM + 40))):
+			if (it.get("kind") == "bld"):
+				drawBuildingPanel(Account, it, oy)
+			elif (it.get("kind") == "unit"):
+				drawUnitCard(Account, it.get("id"), it.get("x"), y, it.get("w"), it.get("h"))
+			elif (it.get("kind") == "line"):
+				LG.setColor(1, 0.85, 0.4, 0.35)
+				LG.rectangle("fill", 40, y, 640, 4, 2)
+	return total
 
 func skillCard(s = null, x = null, y = null, w = null, h = null, state = null, Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var ic = icons.get(L.k(s.get("id")))
-	App.UI_drawPanel(x, y, w, h, 14, {1: 0.1, 2: 0.12, 3: 0.22, 4: 0.96}, ({1: 0.4, 2: 0.42, 3: 0.5, 4: 0.7} if (state == "lock") else {1: 0.95, 2: 0.78, 3: 0.28, 4: 0.9}), 2)
+	LG.setColor(0, 0, 0, 0.45)
+	LG.rectangle("fill", (x + 3), (y + 6), w, h, 14)
+	LG.setColor(0.1, 0.08, 0.12)
+	LG.rectangle("fill", x, y, w, h, 14)
+	var bg = ({1: 0.22, 2: 0.62, 3: 0.28} if (state == "deck") else ({1: 0.22, 2: 0.42, 3: 0.78} if (state == "own") else {1: 0.2, 2: 0.18, 3: 0.3}))
+	LG.setColor(bg.get(1), bg.get(2), bg.get(3))
+	LG.rectangle("fill", (x + 6), (y + 6), (w - 12), (w - 12), 10)
 	if L.t(ic):
-		LG.setColor(1, 1, 1, (0.45 if (state == "lock") else 1))
+		LG.setColor(1, 1, 1, (0.4 if (state == "lock") else 1))
 		var k = L.div((w - 40), ic.getWidth())
-		LG.draw(ic, (x + 20), (y + 16), 0, k, k)
-	LG.setColor(1, 1, 1, (0.7 if (state == "lock") else 1))
-	LG.printf(s.get("name"), x, ((y + w) - 14), w, "center")
-	LG.setColor(0.75, 0.82, 0.95, (0.6 if (state == "lock") else 1))
-	LG.printf(s.get("desc"), (x + 8), ((y + w) + 14), L.div((w - 16), 0.8), "center", 0, 0.8, 0.8)
+		LG.draw(ic, (x + 20), (y + 20), 0, k, k)
+	LG.setColor(1, 1, 1)
+	frame((art.get("card") if L.t(art) else art), x, y, w, w, 0.16, 20)
+	shadowText(s.get("name"), x, ((y + w) + 4), w, "center", 1.1, ({1: 0.7, 2: 0.7, 3: 0.75} if (state == "lock") else {1: 1, 2: 1, 3: 1}))
+	LG.setColor(0.8, 0.85, 0.95, (0.6 if (state == "lock") else 1))
+	LG.printf(s.get("desc"), (x + 8), ((y + w) + 34), L.div((w - 16), 0.85), "center", 0, 0.85, 0.85)
 	if (state == "lock"):
 		LobbyUI.icon("lock", ((x + L.div(w, 2)) - 26), (y + 40), 52)
-		LG.setColor(1, 0.85, 0.5)
-		LG.printf((L.tostring(s.get("need")) + "승 해금"), x, ((y + h) - 30), w, "center")
+		shadowText((L.tostring(s.get("need")) + "승 해금"), x, ((y + h) - 30), w, "center", 1.0, {1: 1, 2: 0.85, 3: 0.5})
 	elif (state == "deck"):
-		LobbyUI.icon("check", ((x + w) - 40), (y + 4), 34)
+		LG.setColor(0.35, 0.95, 0.4)
+		LG.circle("fill", ((x + w) - 14), (y + 8), 17)
+		LG.setColor(1, 1, 1)
+		LG.setLineWidth(5)
+		LG.line(((x + w) - 23), (y + 8), ((x + w) - 16), (y + 15), ((x + w) - 5), (y + 0))
+		LG.setLineWidth(1)
 
 func deckRect(i = null, _x1 = null, _x2 = null, _x3 = null):
-	return [(30 + ((i - 1) * 226)), 52, 208, 300]
+	return [(30 + ((i - 1) * 226)), 62, 208, 300]
 
 func cardRect(i = null, top = null, _x1 = null, _x2 = null, _x3 = null):
 	var col = L.mod((i - 1), 3)
@@ -361,9 +661,9 @@ func skillLists(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	for _u in L.ipairs(SKILLS):
 		var s = SKILLS[_u]
 		var inDeck = false
-		var __it3 = Account.get("skillDeck")
-		for _u_2 in L.ipairs(__it3):
-			var d = __it3[_u_2]
+		var __it2 = Account.get("skillDeck")
+		for _u_2 in L.ipairs(__it2):
+			var d = __it2[_u_2]
 			if (d == s.get("id")):
 				inDeck = true
 		if (not L.t(inDeck)):
@@ -373,11 +673,16 @@ func skillLists(Account = null, _x1 = null, _x2 = null, _x3 = null):
 				L.tinsert(lock, s)
 	return [own, lock]
 
+func sectionTitle(txt = null, y = null, sub = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(UISkin.ready_):
+		LG.setColor(1, 1, 1)
+		UISkin.ribbon(20, (y - 8), 240, 54, 3)
+	shadowText(txt, 20, (y + 4), 240, "center", 1.3)
+	if L.t(sub):
+		shadowText(sub, 280, (y + 10), 420, "left", 0.95, {1: 0.85, 2: 0.88, 3: 0.95})
+
 func drawSkillsTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null):
-	LG.setColor(1, 0.9, 0.55)
-	LG.lprint("덱 (3칸)", 24, (oy + 10), 0, 1.3, 1.3)
-	LG.setColor(0.7, 0.78, 0.9)
-	LG.lprint("칸을 고른 뒤 아래 카드를 눌러 바꾸기", 170, (oy + 16))
+	sectionTitle("덱 (3칸)", (oy + 8), "칸을 고른 뒤 아래 카드를 눌러 바꾸기")
 	for i in range(1, int(3) + 1):
 		var __m = deckRect(i)
 		var x = __m[0] if __m.size() > 0 else null
@@ -391,14 +696,11 @@ func drawSkillsTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null
 			LG.rectangle("fill", (x - 6), (y - 6), (w + 12), (h + 12), 18)
 		if L.t(s):
 			skillCard(s, x, y, w, h, "deck", Account)
-		else:
-			App.UI_drawPanel(x, y, w, h, 14, {1: 0.06, 2: 0.07, 3: 0.1, 4: 0.9}, {1: 0.4, 2: 0.4, 3: 0.5, 4: 0.6}, 2)
 	var __m_2 = skillLists(Account)
 	var own = __m_2[0] if __m_2.size() > 0 else null
 	var lock = __m_2[1] if __m_2.size() > 1 else null
-	var top = ((52 + 300) + 70)
-	LG.setColor(1, 0.9, 0.55)
-	LG.lprint("카드", 24, ((oy + top) - 46), 0, 1.3, 1.3)
+	var top = ((62 + 300) + 80)
+	sectionTitle("카드", ((oy + top) - 56))
 	for i_2 in L.ipairs(own):
 		var s_2 = own[i_2]
 		var __m_3 = cardRect(i_2, top)
@@ -408,11 +710,10 @@ func drawSkillsTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null
 		var h_2 = __m_3[3] if __m_3.size() > 3 else null
 		skillCard(s_2, x_2, (y_2 + oy), w_2, h_2, "own", Account)
 	if (L.length(own) == 0):
-		LG.setColor(0.7, 0.75, 0.85)
-		LG.lprint("덱에 넣지 않은 스킬이 없습니다", 30, ((oy + top) + 10))
-	var top2 = ((top + (L.lmax(1, L.ceil_(L.div(L.length(own), 3))) * 316)) + 70)
-	LG.setColor(1, 0.9, 0.55)
-	LG.lprint("미해금", 24, ((oy + top2) - 46), 0, 1.3, 1.3)
+		shadowText("덱에 넣지 않은 스킬이 없습니다", 30, ((oy + top) + 10), 600, "left", 1.0, {1: 0.75, 2: 0.8, 3: 0.9})
+	var top2 = ((top + (L.lmax(1, L.ceil_(L.div(L.length(own), 3))) * 316)) + 80)
+	if (L.length(lock) > 0):
+		sectionTitle("미해금", ((oy + top2) - 56))
 	for i_3 in L.ipairs(lock):
 		var s_3 = lock[i_3]
 		var __m_4 = cardRect(i_3, top2)
@@ -423,15 +724,229 @@ func drawSkillsTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null
 		skillCard(s_3, x_3, (y_3 + oy), w_3, h_3, "lock", Account)
 	return ((top2 + (L.ceil_(L.div(L.length(lock), 3)) * 316)) + 20)
 
+func drawTopBar(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	var U = (LobbyUI.ui if L.t(LobbyUI.ui) else {})
+	LG.setColor(1, 1, 1)
+	if L.t(U.get("barTop")):
+		LG.draw(U.get("barTop"), 0, (-4), 0, L.div(720, U.get("barTop").getWidth()), L.div(104, U.get("barTop").getHeight()))
+	elif L.t(UISkin.ready_):
+		UISkin.nine(UISkin.sheets.get("wood"), 0, 0, 720, 100, 0.5)
+	var fh = LG.getFont().getHeight()
+	if L.t(U.get("level")):
+		LG.setColor(1, 1, 1)
+		LG.draw(U.get("level"), 12, 14, 0, L.div(66, U.get("level").getWidth()), L.div(66, U.get("level").getHeight()))
+	shadowText(L.tostring((Account.get("level") if L.t(Account.get("level")) else 1)), 12, ((14 + 33) - L.div((fh * 1.2), 2)), 66, "center", 1.2)
+	var pill = func(px = null, icon = null, txt = null, col = null, _x1 = null, _x2 = null, _x3 = null):
+		var w = 228
+		var h = 62
+		LG.setColor(1, 1, 1)
+		if L.t(U.get("pill")):
+			LG.draw(U.get("pill"), px, 16, 0, L.div(w, U.get("pill").getWidth()), L.div(h, U.get("pill").getHeight()))
+		else:
+			App.UI_drawPanel(px, 16, w, h, 20, {1: 0.12, 2: 0.09, 3: 0.08, 4: 0.95}, {1: 0.95, 2: 0.78, 3: 0.3, 4: 1}, 2)
+		if L.t(icon):
+			LG.draw(icon, (px - 2), 12, 0, L.div(70, icon.getWidth()), L.div(70, icon.getHeight()))
+		shadowText(txt, (px + (w * 0.22)), ((16 + L.div(h, 2)) - L.div((fh * 1.15), 2)), (w * 0.58), "center", 1.15, col)
+	pill.call(150, U.get("gold"), shortNum((Account.get("gold") if L.t(Account.get("gold")) else 0)), {1: 1.0, 2: 0.9, 3: 0.4})
+	pill.call(440, U.get("gem"), L.tostring((Account.get("gems") if L.t(Account.get("gems")) else 0)), {1: 0.92, 2: 0.78, 3: 1.0})
+
+func detailRects(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
+	var u = UNIT_BY_ID.get(L.k(id))
+	var r = {"close": {"x": ((DP.get("x") + DP.get("w")) - 58), "y": (DP.get("y") - 24), "w": 72, "h": 72}, "b1": {"x": (DP.get("x") + 30), "y": ((DP.get("y") + DP.get("h")) - 100), "w": 180, "h": 76}, "b2": {"x": (DP.get("x") + 228), "y": ((DP.get("y") + DP.get("h")) - 100), "w": 236, "h": 76}, "b3": {"x": (DP.get("x") + 482), "y": ((DP.get("y") + DP.get("h")) - 100), "w": 136, "h": 76}, "promos": {}}
+	for _u in L.ipairs(UNITS):
+		var v = UNITS[_u]
+		if (v.get("from") == id):
+			L.tinsert(r.get("promos"), v.get("id"))
+	return [r, u]
+
+func unitStats(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
+	var spec = (HeroRoster.HEROES.get("human").get("units").get(L.k(id)) if L.t(HeroRoster.HEROES.get("human").get("units").get(L.k(id))) else {})
+	var ub = HeroInv.getUnitBonuses(Account, id)
+	var p = (Account.get("unitProgress").get(L.k(id)) if L.t(Account.get("unitProgress").get(L.k(id))) else {"level": 1})
+	var ud = HeroInv.UNIT_BY_ID.get(L.k(id))
+	var atk = L.floor_(((((spec.get("atk") if L.t(spec.get("atk")) else 0) + ub.get("atkBonus")) * ub.get("atkMult")) + 0.5))
+	var hp = L.floor_((((spec.get("hp") if L.t(spec.get("hp")) else 0) * ub.get("hpMult")) + 0.5))
+	var def = ((spec.get("def") if L.t(spec.get("def")) else 0) + ub.get("defBonus"))
+	var ivBase = PROD_IV.get(L.k(id))
+	var iv = ((ivBase * (ub.get("prodMult") if L.t(ub.get("prodMult")) else 1)) if L.t(ivBase) else null)
+	var nAtk = L.floor_((((ud.get("atkPerLv") if L.t(ud) else 2) * ub.get("atkMult")) + 0.5))
+	var nHp = L.floor_((L.div(((spec.get("hp") if L.t(spec.get("hp")) else 0) * (ud.get("hpPctPerLv") if L.t(ud) else 7)), 100) + 0.5))
+	return {"atk": atk, "hp": hp, "def": def, "iv": iv, "nAtk": nAtk, "nHp": nHp, "nDef": (ud.get("defPerLv") if L.t(ud) else 0), "level": p.get("level")}
+
+func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	var id = detail
+	if (not L.t(id)):
+		return
+	var __m = detailRects(Account, id)
+	var r = __m[0] if __m.size() > 0 else null
+	var u = __m[1] if __m.size() > 1 else null
+	var __m_2 = cardState(Account, id)
+	var owned = __m_2[0] if __m_2.size() > 0 else null
+	var deployed = __m_2[1] if __m_2.size() > 1 else null
+	var p = __m_2[2] if __m_2.size() > 2 else null
+	var needC = __m_2[3] if __m_2.size() > 3 else null
+	var needG = __m_2[4] if __m_2.size() > 4 else null
+	var ready = __m_2[5] if __m_2.size() > 5 else null
+	var appear = L.lmin(1, L.div(detailT, 0.18))
+	LG.setColor(0.02, 0.02, 0.06, (0.78 * appear))
+	LG.rectangle("fill", 0, 0, 720, 1280)
+	var il = (art.get("illus").get(L.k(id)) if L.t(art) else art)
+	var glow = (0.5 + (0.5 * sin((LOV.timer_getTime() * 2))))
+	LG.setColor(1, 0.85, 0.4, (0.18 + (0.08 * glow)))
+	LG.circle("fill", 360, 300, 230)
+	if L.t(il):
+		var s = L.div(470, L.lmax(il.getWidth(), il.getHeight()))
+		var bob = (sin((LOV.timer_getTime() * 2)) * 4)
+		if L.t(owned):
+			LG.setColor(1, 1, 1, appear)
+		else:
+			LG.setColor(0.35, 0.35, 0.42, appear)
+		LG.draw(il, 360, ((DP.get("y") + 40) + bob), 0, (s * (0.9 + (0.1 * appear))), (s * (0.9 + (0.1 * appear))), L.div(il.getWidth(), 2), il.getHeight())
+	LG.setColor(1, 1, 1)
+	if (not L.t(frame((art.get("panel") if L.t(art) else art), DP.get("x"), DP.get("y"), DP.get("w"), DP.get("h"), 0.22, 56))):
+		App.UI_drawPanel(DP.get("x"), DP.get("y"), DP.get("w"), DP.get("h"), 20, {1: 0.25, 2: 0.16, 3: 0.08, 4: 0.97}, {1: 0.95, 2: 0.78, 3: 0.28, 4: 1}, 3)
+	drawUnitCard(Account, id, (DP.get("x") + 34), (DP.get("y") + 40), 176, 246, true)
+	var nx = (DP.get("x") + 232)
+	var ny = (DP.get("y") + 40)
+	var nw = (DP.get("w") - 266)
+	LG.setColor(0.18, 0.1, 0.28, 0.95)
+	LG.rectangle("fill", nx, ny, nw, 60, 14)
+	LG.setColor(1, 0.82, 0.35)
+	LG.setLineWidth(3)
+	LG.rectangle("line", nx, ny, nw, 60, 14)
+	LG.setLineWidth(1)
+	var fh = LG.getFont().getHeight()
+	shadowText(unitName(id), nx, ((ny + 30) - L.div((fh * 1.5), 2)), nw, "center", 1.5, {1: 1, 2: 0.95, 3: 0.75})
+	LG.setColor(0.08, 0.06, 0.12, 0.75)
+	LG.rectangle("fill", nx, (ny + 72), nw, 174, 12)
+	LG.setColor(1, 1, 1)
+	LG.printf((u.get("desc") if L.t(u.get("desc")) else ""), (nx + 14), (ny + 84), L.div((nw - 28), 1.05), "left", 0, 1.05, 1.05)
+	var tx = (nx + 14)
+	var TAGC = {"공중": {1: 0.62, 2: 0.4, 3: 0.95}, "지상": {1: 0.25, 2: 0.68, 3: 0.3}, "근접": {1: 0.85, 2: 0.45, 3: 0.25}, "원거리": {1: 0.25, 2: 0.62, 3: 0.9}, "광역": {1: 0.9, 2: 0.55, 3: 0.15}, "치유": {1: 0.3, 2: 0.78, 3: 0.55}, "공성": {1: 0.65, 2: 0.48, 3: 0.3}, "대공": {1: 0.35, 2: 0.55, 3: 0.95}}
+	var __it3 = (u.get("tags") if L.t(u.get("tags")) else {})
+	for _u in L.ipairs(__it3):
+		var tg = __it3[_u]
+		var tw = (30 + LG.getFont().getWidth(tg))
+		chip(tx, (ny + 200), tw, 34, tg, (TAGC.get(L.k(tg)) if L.t(TAGC.get(L.k(tg))) else {1: 0.5, 2: 0.5, 3: 0.6}))
+		tx = ((tx + tw) + 10)
+	var s_2 = unitStats(Account, id)
+	var cells = {1: {"ic": "atk", "label": "공격", "v": s_2.get("atk"), "n": s_2.get("nAtk")}, 2: {"ic": "hp", "label": "HP", "v": s_2.get("hp"), "n": s_2.get("nHp")}, 3: {"ic": "def", "label": "방어", "v": s_2.get("def"), "n": s_2.get("nDef")}, 4: {"ic": "time", "label": "생산 시간", "v": (L.format("%.1f초", [s_2.get("iv")]) if L.t(s_2.get("iv")) else "1회"), "n": null}}
+	var sy = (DP.get("y") + 300)
+	LG.setColor(0.08, 0.06, 0.12, 0.7)
+	LG.rectangle("fill", (DP.get("x") + 28), sy, (DP.get("w") - 56), 196, 14)
+	for i in L.ipairs(cells):
+		var c = cells[i]
+		var cx = ((DP.get("x") + 40) + (L.mod((i - 1), 2) * 292))
+		var cy = ((sy + 12) + (L.floor_(L.div((i - 1), 2)) * 92))
+		LG.setColor(0.16, 0.13, 0.22)
+		LG.rectangle("fill", cx, cy, 280, 80, 12)
+		LG.setColor(0.25, 0.55, 0.95)
+		LG.rectangle("fill", (cx + 4), (cy + 4), 72, 72, 10)
+		var im = (art.get(L.k(c.get("ic"))) if L.t(art) else art)
+		if L.t(im):
+			LG.setColor(1, 1, 1)
+			LG.draw(im, (cx + 8), (cy + 8), 0, L.div(64, im.getWidth()), L.div(64, im.getHeight()))
+		shadowText(c.get("label"), (cx + 88), (cy + 10), 180, "left", 1.1, {1: 1, 2: 0.92, 3: 0.7})
+		shadowText(L.tostring(c.get("v")), (cx + 88), (cy + 42), 100, "left", 1.25)
+		if ((L.t(c.get("n")) and (c.get("n") > 0)) and L.t(owned)):
+			shadowText(("+" + L.tostring(c.get("n"))), (((cx + 88) + (LG.getFont().getWidth(L.tostring(c.get("v"))) * 1.25)) + 10), (cy + 42), 100, "left", 1.25, {1: 0.45, 2: 1, 3: 0.5})
+	var ky = (sy + 212)
+	shadowText("스킬", DP.get("x"), ky, DP.get("w"), "center", 1.35, {1: 1, 2: 0.9, 3: 0.55})
+	var __it4 = HeroInv.PERKS
+	for i_2 in L.ipairs(__it4):
+		var pk = __it4[i_2]
+		var ry = ((ky + 36) + ((i_2 - 1) * 60))
+		var on = (owned if (p.get("level") >= pk.get("lv")) else (p.get("level") >= pk.get("lv")))
+		LG.setColor(0.16, 0.13, 0.22, (1 if L.t(on) else 0.7))
+		LG.rectangle("fill", (DP.get("x") + 28), ry, (DP.get("w") - 56), 54, 10)
+		var im_2 = (art.get(L.k(("time" if (pk.get("key") == "prod") else ("atk" if (pk.get("key") == "atk") else "hp")))) if L.t(art) else art)
+		if L.t(im_2):
+			if L.t(on):
+				LG.setColor(1, 1, 1)
+			else:
+				LG.setColor(0.4, 0.4, 0.45)
+			LG.draw(im_2, (DP.get("x") + 36), (ry + 4), 0, L.div(46, im_2.getWidth()), L.div(46, im_2.getHeight()))
+		var txt = (L.tostring(unitName(id)) + " " + L.tostring(pk.get("label")) + ": " + L.tostring(pk.get("desc")) + " +" + L.tostring(pk.get("pct")) + "%")
+		shadowText(txt, (DP.get("x") + 92), ((ry + 27) - L.div(fh, 2)), (DP.get("w") - 140), "left", 1.0, ({1: 1, 2: 1, 3: 1} if L.t(on) else {1: 0.55, 2: 0.55, 3: 0.6}))
+		if (not L.t(on)):
+			LG.setColor(0, 0, 0, 0.45)
+			LG.rectangle("fill", (DP.get("x") + 28), ry, (DP.get("w") - 56), 54, 10)
+			shadowText(("레벨 " + L.tostring(pk.get("lv"))), (DP.get("x") + 28), ((ry + 27) - L.div((fh * 1.3), 2)), (DP.get("w") - 56), "center", 1.3)
+	if L.t(owned):
+		if L.t(deployed):
+			goldButton(r.get("b1").get("x"), r.get("b1").get("y"), r.get("b1").get("w"), r.get("b1").get("h"), "해제", "gray", (not L.t(FIXED_LINE.get(L.k(u.get("line"))))), 1.3)
+		else:
+			goldButton(r.get("b1").get("x"), r.get("b1").get("y"), r.get("b1").get("w"), r.get("b1").get("h"), "출전", "blue", true, 1.3)
+		var canUp = ((p.get("cards") >= needC) and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= needG))
+		goldButton(r.get("b2").get("x"), r.get("b2").get("y"), r.get("b2").get("w"), r.get("b2").get("h"), (L.tostring(shortNum(needG)) + "G\n업그레이드"), "green", canUp, 1.15)
+		if (L.length(r.get("promos")) > 0):
+			goldButton(r.get("b3").get("x"), r.get("b3").get("y"), r.get("b3").get("w"), r.get("b3").get("h"), "전직", "purple", true, 1.3)
+	elif L.t(u.get("from")):
+		var ps = promoteState(Account, id)
+		shadowText((L.tostring(unitName(u.get("from"))) + " Lv." + L.tostring(ps.get("lv")) + " 필요 (지금 Lv." + L.tostring(ps.get("baseLv")) + ")" + L.tostring((" · 테스트: 바로 전직" if L.t(TEST_OPEN) else ""))), DP.get("x"), (r.get("b2").get("y") - 40), DP.get("w"), "center", 1.0, {1: 1, 2: 0.85, 3: 0.5})
+		goldButton((r.get("b2").get("x") - 100), r.get("b2").get("y"), (r.get("b2").get("w") + 200), r.get("b2").get("h"), ("전직하기" + L.tostring((("  " + L.tostring(shortNum(ps.get("gold"))) + "G") if (ps.get("gold") > 0) else ""))), "purple", ps.get("ok"), 1.3)
+	else:
+		shadowText((L.tostring((u.get("need") if L.t(u.get("need")) else 0)) + "승을 달성하면 해금됩니다"), DP.get("x"), (r.get("b2").get("y") + 20), DP.get("w"), "center", 1.2, {1: 1, 2: 0.85, 3: 0.5})
+	var c_2 = r.get("close")
+	LG.setColor(0.35, 0.05, 0.05)
+	LG.circle("fill", (c_2.get("x") + L.div(c_2.get("w"), 2)), ((c_2.get("y") + L.div(c_2.get("h"), 2)) + 3), L.div(c_2.get("w"), 2))
+	LG.setColor(0.92, 0.25, 0.22)
+	LG.circle("fill", (c_2.get("x") + L.div(c_2.get("w"), 2)), (c_2.get("y") + L.div(c_2.get("h"), 2)), (L.div(c_2.get("w"), 2) - 3))
+	LG.setColor(1, 1, 1)
+	LG.setLineWidth(7)
+	LG.line((c_2.get("x") + 22), (c_2.get("y") + 22), ((c_2.get("x") + c_2.get("w")) - 22), ((c_2.get("y") + c_2.get("h")) - 22))
+	LG.line(((c_2.get("x") + c_2.get("w")) - 22), (c_2.get("y") + 22), (c_2.get("x") + 22), ((c_2.get("y") + c_2.get("h")) - 22))
+	LG.setLineWidth(1)
+
+func openDetail(id = null, _x1 = null, _x2 = null, _x3 = null):
+	detail = id
+	detailT = 0
+	SFX.play("click")
+
+func detailClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
+	var id = detail
+	var __m = detailRects(Account, id)
+	var r = __m[0] if __m.size() > 0 else null
+	var u = __m[1] if __m.size() > 1 else null
+	if (L.t(inside(x, y, r.get("close").get("x"), r.get("close").get("y"), r.get("close").get("w"), r.get("close").get("h"))) or (not L.t(inside(x, y, DP.get("x"), (DP.get("y") - 380), DP.get("w"), (DP.get("h") + 380))))):
+		detail = null
+		SFX.play("click")
+		return
+	var owned = isOwned(Account, id)
+	if L.t(owned):
+		if L.t(inside(x, y, r.get("b1").get("x"), r.get("b1").get("y"), r.get("b1").get("w"), r.get("b1").get("h"))):
+			toggleDeploy(Account, id)
+		elif L.t(inside(x, y, r.get("b2").get("x"), r.get("b2").get("y"), r.get("b2").get("w"), r.get("b2").get("h"))):
+			var ok = HeroInv.levelUpUnit(Account, id)
+			LobbyUI.toast(HeroInv.toastMsg)
+			if L.t(ok):
+				SFX.play("coin")
+				SaveSystem.save(Account)
+		elif ((L.length(r.get("promos")) > 0) and L.t(inside(x, y, r.get("b3").get("x"), r.get("b3").get("y"), r.get("b3").get("w"), r.get("b3").get("h")))):
+			var nextId = r.get("promos").get(1)
+			var __it5 = r.get("promos")
+			for _u in L.ipairs(__it5):
+				var pid = __it5[_u]
+				if (not L.t(isOwned(Account, pid))):
+					nextId = pid
+					break
+			openDetail(nextId)
+	elif L.t(u.get("from")):
+		if L.t(inside(x, y, (r.get("b2").get("x") - 100), r.get("b2").get("y"), (r.get("b2").get("w") + 200), r.get("b2").get("h"))):
+			promote(Account, id)
+
 func draw_(Account = null, PortraitW = null, PortraitH = null, _x1 = null, _x2 = null, _x3 = null):
 	var sx = L.div(LG.getWidth(), PortraitW)
 	var sy = L.div(LG.getHeight(), PortraitH)
 	LG.push()
 	LG.scale(sx, sy)
-	LG.clear(0.1, 0.13, 0.22)
+	LG.clear(0.14, 0.11, 0.2)
 	for i in range(0, int(15) + 1):
-		LG.setColor((0.13 + (i * 0.004)), (0.17 + (i * 0.004)), 0.28, 1)
+		LG.setColor((0.16 + (i * 0.003)), (0.13 + (i * 0.003)), (0.24 + (i * 0.002)), 1)
 		LG.rectangle("fill", 0, (i * 80), 720, 81)
+	LG.setColor(1, 1, 1, 0.035)
+	for i_2 in L.irange((-6), 18, 1):
+		LG.polygon("fill", (i_2 * 90), 0, ((i_2 * 90) + 40), 0, ((i_2 * 90) - 600), 1280, ((i_2 * 90) - 640), 1280)
 	LG.setScissor(0, (TOP * sy), LG.getWidth(), ((BOTTOM - TOP) * sy))
 	var oy = (TOP - scroll)
 	var contentH = null
@@ -441,28 +956,35 @@ func draw_(Account = null, PortraitW = null, PortraitH = null, _x1 = null, _x2 =
 		contentH = drawSkillsTab(Account, oy)
 	LG.setScissor()
 	maxScroll = L.lmax(0, (contentH - (BOTTOM - TOP)))
+	LG.setColor(0.1, 0.07, 0.14, 0.96)
+	LG.rectangle("fill", 0, 96, 720, (TOP - 96))
+	LG.setColor(1, 0.8, 0.35, 0.5)
+	LG.rectangle("fill", 0, (TOP - 4), 720, 4)
 	drawTopBar(Account)
-	LG.setColor(0.08, 0.1, 0.17, 0.97)
-	LG.rectangle("fill", 0, 78, 720, 94)
 	var tabs = {1: {"id": "units", "label": "병사"}, 2: {"id": "skills", "label": "스킬"}}
-	for i_2 in L.ipairs(tabs):
-		var tb = tabs[i_2]
-		var tx = (24 + ((i_2 - 1) * 236))
+	for i_3 in L.ipairs(tabs):
+		var tb = tabs[i_3]
+		var tx = (80 + ((i_3 - 1) * 290))
 		var on = (tab == tb.get("id"))
-		App.UI_drawButton(tx, 92, 224, 66, tb.get("label"), ({1: 0.95, 2: 0.7, 3: 0.15} if L.t(on) else {1: 0.18, 2: 0.26, 3: 0.42}), ({1: 0.2, 2: 0.1, 3: 0} if L.t(on) else {1: 1, 2: 1, 3: 1}), App.UI_isHovered(tx, 92, 224, 66, true), false, 10, 1.25)
-	LG.setColor(1, 0.92, 0.6)
-	LG.printf("덱", 520, 104, L.div(180, 1.6), "center", 0, 1.6, 1.6)
+		goldButton(tx, 104, 270, 62, tb.get("label"), ("gold" if L.t(on) else "blue"), true, 1.4)
+		if (not L.t(on)):
+			LG.setColor(0, 0, 0, 0.25)
+			LG.rectangle("fill", tx, 104, 270, 62, 14)
 	if (maxScroll > 0):
 		var trackH = ((BOTTOM - TOP) - 20)
 		var thumb = L.lmax(60, L.div((trackH * (BOTTOM - TOP)), ((BOTTOM - TOP) + maxScroll)))
 		var ty = ((TOP + 10) + L.div(((trackH - thumb) * scroll), maxScroll))
 		LG.setColor(1, 1, 1, 0.25)
-		LG.rectangle("fill", 708, ty, 6, thumb, 3)
+		LG.rectangle("fill", 710, ty, 6, thumb, 3)
 	LobbyUI.drawNav("army", {"army": countUpgradable(Account)})
+	if L.t(detail):
+		drawDetail(Account)
 	LobbyUI.drawToast(720, 1280)
 	LG.pop()
 
 func update_(dt = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(detail):
+		detailT = (detailT + dt)
 	if ((pressY >= 0) and L.t(LOV.mouse_isDown(1))):
 		var my = (LOV.mouse_getY() * L.div(1280, L.lmax(1, LG.getHeight())))
 		var d = (pressY - my)
@@ -472,9 +994,14 @@ func update_(dt = null, _x1 = null, _x2 = null, _x3 = null):
 			scroll = L.lmax(0, L.lmin(maxScroll, (pressScroll + d)))
 
 func wheel(dy = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(detail):
+		return
 	scroll = L.lmax(0, L.lmin(maxScroll, (scroll - (dy * 80))))
 
 func mousepressed(x = null, y = null, Account = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(detail):
+		detailClick(Account, x, y)
+		return null
 	if (y >= LobbyUI.NAV_HIT):
 		var nav = LobbyUI.navClick(x, y)
 		if (L.t(nav) and (nav != "army")):
@@ -483,38 +1010,35 @@ func mousepressed(x = null, y = null, Account = null, _x1 = null, _x2 = null, _x
 		if (nav == "army"):
 			open = false
 		return null
-	var __it4 = {1: "units", 2: "skills"}
-	for i in L.ipairs(__it4):
-		var id = __it4[i]
-		if L.t(inside(x, y, (24 + ((i - 1) * 236)), 92, 224, 66)):
+	var __it6 = {1: "units", 2: "skills"}
+	for i in L.ipairs(__it6):
+		var id = __it6[i]
+		if L.t(inside(x, y, (80 + ((i - 1) * 290)), 104, 270, 62)):
 			tab = id
 			scroll = 0
 			SFX.play("click")
 			return null
 	if ((y >= TOP) and (y <= BOTTOM)):
-		var __a5 = x
-		var __a6 = y
-		var __a7 = scroll
-		var __a8 = false
-		pressX = __a5
-		pressY = __a6
-		pressScroll = __a7
-		dragged = __a8
+		var __a7 = x
+		var __a8 = y
+		var __a9 = scroll
+		var __a10 = false
+		pressX = __a7
+		pressY = __a8
+		pressScroll = __a9
+		dragged = __a10
 	return null
 
 func tapUnits(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
-	for i in L.ipairs(BUILDINGS):
-		var b = BUILDINGS[i]
-		var __m = buildingRect(i)
-		var bx = __m[0] if __m.size() > 0 else null
-		var by = __m[1] if __m.size() > 1 else null
-		var bw = __m[2] if __m.size() > 2 else null
-		var bh = __m[3] if __m.size() > 3 else null
-		if L.t(inside(x, y, (bx + 428), (by + 46), 238, 88)):
+	var items = layoutUnits()[0]
+	for _u in L.ipairs(items):
+		var it = items[_u]
+		if ((it.get("kind") == "bld") and L.t(inside(x, y, it.get("btn").get("x"), it.get("btn").get("y"), it.get("btn").get("w"), it.get("btn").get("h")))):
+			var b = it.get("b")
 			var st = Account.get("buildings").get(L.k(b.get("id")))
-			var __m_2 = buildingCost(st.get("level"))
-			var c = __m_2[0] if __m_2.size() > 0 else null
-			var g = __m_2[1] if __m_2.size() > 1 else null
+			var __m = buildingCost(st.get("level"))
+			var c = __m[0] if __m.size() > 0 else null
+			var g = __m[1] if __m.size() > 1 else null
 			if (st.get("cards") < c):
 				LobbyUI.toast((L.tostring(b.get("name")) + " 카드가 부족합니다 (" + L.tostring(st.get("cards")) + "/" + L.tostring(c) + ")"))
 			elif ((Account.get("gold") if L.t(Account.get("gold")) else 0) < g):
@@ -527,33 +1051,8 @@ func tapUnits(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = 
 				SFX.play("coin")
 				SaveSystem.save(Account)
 			return
-	var __it9 = HeroInv.UNIT_DEFS
-	for i_2 in L.ipairs(__it9):
-		var ud = __it9[i_2]
-		var __m_3 = unitRect(i_2)
-		var ux = __m_3[0] if __m_3.size() > 0 else null
-		var uy = __m_3[1] if __m_3.size() > 1 else null
-		var uw = __m_3[2] if __m_3.size() > 2 else null
-		var uh = __m_3[3] if __m_3.size() > 3 else null
-		if L.t(inside(x, y, ux, uy, uw, uh)):
-			var ok = HeroInv.levelUpUnit(Account, ud.get("id"))
-			LobbyUI.toast(HeroInv.toastMsg)
-			if L.t(ok):
-				SFX.play("coin")
-				SaveSystem.save(Account)
-			return
-	for k in L.ipairs(SPECIALS):
-		var sp = SPECIALS[k]
-		var __m_4 = unitRect((L.length(HeroInv.UNIT_DEFS) + k))
-		var ux_2 = __m_4[0] if __m_4.size() > 0 else null
-		var uy_2 = __m_4[1] if __m_4.size() > 1 else null
-		var uw_2 = __m_4[2] if __m_4.size() > 2 else null
-		var uh_2 = __m_4[3] if __m_4.size() > 3 else null
-		if L.t(inside(x, y, ux_2, uy_2, uw_2, uh_2)):
-			if L.t(specialUnlocked(Account, sp.get("id"))):
-				LobbyUI.toast("전장에서 해금 카드를 고르면 생산할 수 있어요")
-			else:
-				LobbyUI.toast((L.tostring(sp.get("need")) + "승을 달성하면 해금됩니다"))
+		elif ((it.get("kind") == "unit") and L.t(inside(x, y, it.get("x"), it.get("y"), it.get("w"), it.get("h")))):
+			openDetail(it.get("id"))
 			return
 
 func tapSkills(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
@@ -570,7 +1069,7 @@ func tapSkills(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 =
 	var __m_2 = skillLists(Account)
 	var own = __m_2[0] if __m_2.size() > 0 else null
 	var lock = __m_2[1] if __m_2.size() > 1 else null
-	var top = ((52 + 300) + 70)
+	var top = ((62 + 300) + 80)
 	for i_2 in L.ipairs(own):
 		var s = own[i_2]
 		var __m_3 = cardRect(i_2, top)
@@ -584,7 +1083,7 @@ func tapSkills(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 =
 			SFX.play("click")
 			SaveSystem.save(Account)
 			return
-	var top2 = ((top + (L.lmax(1, L.ceil_(L.div(L.length(own), 3))) * 316)) + 70)
+	var top2 = ((top + (L.lmax(1, L.ceil_(L.div(L.length(own), 3))) * 316)) + 80)
 	for i_3 in L.ipairs(lock):
 		var s_2 = lock[i_3]
 		var __m_4 = cardRect(i_3, top2)
@@ -602,7 +1101,7 @@ func mousereleased(x = null, y = null, Account = null, _x1 = null, _x2 = null, _
 	var wasDrag = dragged
 	pressY = (-1)
 	dragged = false
-	if L.t(wasDrag):
+	if (L.t(wasDrag) or L.t(detail)):
 		return
 	var cy = ((y - TOP) + scroll)
 	if (tab == "units"):

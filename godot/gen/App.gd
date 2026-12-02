@@ -40,7 +40,7 @@ var DECK_R
 
 func _lua_init() -> void:
 	StageMaps.setParser(SaveSystem.parse)
-	GAME_VERSION = "v0.15.0"
+	GAME_VERSION = "v0.16.0"
 	BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 	DEV_MODE = false
 	Assets = {"spriteSheet": null, "frames": {}, "currentFrame": 1, "animTimer": 0, "baseBlue": null, "baseRed": null, "mine": null, "treeImg": null, "treeQuad": null, "rockImg": null, "bushImg": null, "workerBlueImg": null, "workerRedImg": null, "workerQuads": {}, "towerBlueImg": null, "barracksBlueImg": null, "towerRedImg": null, "barracksRedImg": null}
@@ -50,13 +50,13 @@ func _lua_init() -> void:
 	PortraitWindowScale = 1.0
 	LandscapeW = 1280
 	LandscapeH = 720
-	World = {"winW": PortraitW, "winH": PortraitH, "mapW": 1400, "mapH": 720, "UNIT_SPEED_SCALE": 0.8, "ATK_INTERVAL_MULT": 1.5, "UNIT_ATK_MULT": 0.85, "weather": "clear", "weatherFx": null, "shake": 0, "hitstop": 0, "dmgNums": {}, "HERO_FIXED": true, "bgPath": null, "bgScale": 1, "camX": 0, "isDragging": false, "gameTimer": 300, "spawnEnabled": true, "gamePhase": "title", "winner": null, "heroDeathAnim": {"active": false, "team": null, "timer": 0, "duration": 1.4}, "BASE_HP_MAIN": 1500, "BUILDING_HP": {"barracks": 1000, "mage_tower": 800, "archery": 900, "defense_tower": 650, "gm_tower": 900, "royal_guard_post": 1000}, "ROYAL_POST_COST": 250, "GM_TOWER_COST": 300, "blueBaseHp": 1500, "redBaseHp": 1500, "MAX_BUILDINGS": 5, "MAX_CAP_LIMIT": 6, "MAX_WORKERS": 6, "INITIAL_AUTO_WORKERS": 3, "WORKER_RESPAWN_DELAY": 9.0, "WORKER_AUTO_PRODUCE_INTERVAL": 11.0, "MINE_DURATION": 2.0, "MAX_CLASS_SKILL_LEVEL": 3, "MAX_HERO_SKILL_UP": 1, "blueWorkerChance": 20, "redWorkerChance": 20, "blueWorkerProduceTimer": 8.0, "redWorkerProduceTimer": 8.0, "START_GOLD": 150, "blueGold": 150, "redGold": 150, "blueAiTimer": 1.6, "redAiTimer": 2.2, "redHeroId": "human", "blueBasePos": {"x": 110, "y": 400}, "blueMinePos": {"x": 120, "y": 175}, "redBasePos": {"x": 1290, "y": 400}, "redMinePos": {"x": 1280, "y": 175}, "goldMineSpots": {}, "blueSlots": {}, "redSlots": {}, "blueDefenseSpot": {"x": 455, "y": 390}, "redDefenseSpot": {"x": 945, "y": 390}, "trees": {}, "rocks": {}, "bushes": {}, "rivers": {}, "grassPatches": {}, "ponds": {}, "decos": {}, "sheep": {}, "clouds": {}, "tileColor": 1, "mapInfo": null, "cliffs": {}, "groundSpec": null, "groundCanvas": null, "groundCanvasSpec": null, "baseHpMax": {"blue": 1500, "red": 1500}, "workers": {}, "units": {}, "popups": {}, "attackLines": {}, "areaEffects": {}, "projectiles": {}, "spriteFx": {}, "blueWorkerRespawnQueue": {}, "redWorkerRespawnQueue": {}}
+	World = {"winW": PortraitW, "winH": PortraitH, "mapW": 1400, "mapH": 720, "UNIT_SPEED_SCALE": 0.8, "ATK_INTERVAL_MULT": 1.5, "UNIT_ATK_MULT": 0.85, "weather": "clear", "weatherFx": null, "shake": 0, "hitstop": 0, "dmgNums": {}, "HERO_FIXED": true, "bgPath": null, "bgScale": 1, "camX": 0, "isDragging": false, "gameTimer": 300, "spawnEnabled": true, "gamePhase": "title", "winner": null, "heroDeathAnim": {"active": false, "team": null, "timer": 0, "duration": 1.4}, "BASE_HP_MAIN": 1500, "BUILDING_HP": {"barracks": 1000, "mage_tower": 800, "archery": 900, "defense_tower": 650, "gm_tower": 900, "royal_guard_post": 1000, "griffin_nest": 950}, "ROYAL_POST_COST": 250, "GM_TOWER_COST": 300, "blueBaseHp": 1500, "redBaseHp": 1500, "MAX_BUILDINGS": 5, "MAX_CAP_LIMIT": 6, "MAX_WORKERS": 6, "INITIAL_AUTO_WORKERS": 3, "WORKER_RESPAWN_DELAY": 9.0, "WORKER_AUTO_PRODUCE_INTERVAL": 11.0, "MINE_DURATION": 2.0, "MAX_CLASS_SKILL_LEVEL": 3, "MAX_HERO_SKILL_UP": 1, "blueWorkerChance": 20, "redWorkerChance": 20, "blueWorkerProduceTimer": 8.0, "redWorkerProduceTimer": 8.0, "START_GOLD": 150, "blueGold": 150, "redGold": 150, "blueAiTimer": 1.6, "redAiTimer": 2.2, "redHeroId": "human", "blueBasePos": {"x": 110, "y": 400}, "blueMinePos": {"x": 120, "y": 175}, "redBasePos": {"x": 1290, "y": 400}, "redMinePos": {"x": 1280, "y": 175}, "goldMineSpots": {}, "blueSlots": {}, "redSlots": {}, "blueDefenseSpot": {"x": 455, "y": 390}, "redDefenseSpot": {"x": 945, "y": 390}, "trees": {}, "rocks": {}, "bushes": {}, "rivers": {}, "grassPatches": {}, "ponds": {}, "decos": {}, "sheep": {}, "clouds": {}, "tileColor": 1, "mapInfo": null, "cliffs": {}, "groundSpec": null, "groundCanvas": null, "groundCanvasSpec": null, "baseHpMax": {"blue": 1500, "red": 1500}, "workers": {}, "units": {}, "popups": {}, "attackLines": {}, "areaEffects": {}, "projectiles": {}, "spriteFx": {}, "blueWorkerRespawnQueue": {}, "redWorkerRespawnQueue": {}}
 	DevMenu = {"open": false, "activeSubView": null, "items": {1: {"id": "users", "label": "1. 전체사용자 조회"}, 2: {"id": "editor", "label": "2. 맵에디터"}, 3: {"id": "ai", "label": "3. AI레벨 강화"}, 4: {"id": "board", "label": "4. 게시판"}, 5: {"id": "google", "label": "5. 구글스토어 연동"}, 6: {"id": "apple", "label": "6. 애플스토어 연동"}}}
 	DevEditor = {"active": false, "requiredBlueSlots": 5, "requiredRedSlots": 5, "requiredBlueDef": 1, "requiredRedDef": 1, "maxGoldMines": 1, "snapToGrid": true, "gridSize": 32, "removeMode": false, "saveModalOpen": false, "mapNameInput": "custom_stage", "lastSavedMapName": "custom_stage", "isPainting": false, "isErasing": false, "toolIndex": 1, "saveFile": "map_custom.lua", "msg": "가로형 맵에디터 — 아군/적군 슬롯 각 5개 + 아군/적군 방어탑 각 1개 필수 · 본성 위치 지정 지원", "msgTimer": 4.5, "tools": {1: {"id": "blue_slot", "label": "아군 건물슬롯", "color": {1: 0.25, 2: 0.75, 3: 1.0}}, 2: {"id": "red_slot", "label": "적군 건물슬롯", "color": {1: 1.0, 2: 0.4, 3: 0.4}}, 3: {"id": "base_pos", "label": "본성 위치", "color": {1: 0.96, 2: 0.86, 3: 0.35}}, 4: {"id": "gold_mine", "label": "금광(진영별1)", "color": {1: 0.98, 2: 0.8, 3: 0.18}}, 5: {"id": "blue_def", "label": "아군 방어탑", "color": {1: 0.35, 2: 0.88, 3: 0.58}}, 6: {"id": "red_def", "label": "적군 방어탑", "color": {1: 0.95, 2: 0.45, 3: 0.65}}, 7: {"id": "tree", "label": "나무(통과불가)", "color": {1: 0.18, 2: 0.52, 3: 0.22}}, 8: {"id": "rock", "label": "바위(통과불가)", "color": {1: 0.55, 2: 0.58, 3: 0.62}}, 9: {"id": "bush", "label": "덤불(속도-15%)", "color": {1: 0.28, 2: 0.66, 3: 0.3}}, 10: {"id": "river", "label": "강가(속도-30%)", "color": {1: 0.22, 2: 0.58, 3: 0.96}}}}
 	UI = {"settingsBtn": {"x": (PortraitW - 96), "y": 118, "w": 82, "h": 82}, "introHeroCard": {"x": 12, "y": 106, "w": 452, "h": 187}, "introChestBtn": {"x": 30, "y": 1012, "w": 110, "h": 110}, "pillLevel": {"x": 8, "y": 16, "w": 228, "h": 62}, "pillGold": {"x": 246, "y": 16, "w": 228, "h": 62}, "pillGem": {"x": 484, "y": 16, "w": 228, "h": 62}, "introDevBtn": {"x": (PortraitW - 116), "y": (PortraitH - 122), "w": 98, "h": 38}, "stageUpBtn": {"x": (L.div(PortraitW, 2) - 115), "y": 942, "w": 230, "h": 44}, "deployBtn": {"x": (L.div(PortraitW, 2) - 190), "y": 1010, "w": 380, "h": 124}, "armyBtns": {1: {"id": "hero", "label": "영웅", "sub": "장비 · 레벨 성장"}, 2: {"id": "units", "label": "병사", "sub": "유닛 영구 강화"}, 3: {"id": "skill", "label": "스킬", "sub": "광역 마법 · 왕의 돌격 · 속성"}}, "drawBtn": {"x": 460, "y": 616, "w": 360, "h": 96, "cost": 80}, "emoteBtn": {"x": 1140, "y": 82, "w": 64, "h": 56}, "pauseBtn": {"x": 1210, "y": 82, "w": 64, "h": 56}, "pauseResumeBtn": {"x": (640 - 160), "y": (360 - 50), "w": 320, "h": 66}, "pauseQuitBtn": {"x": (640 - 160), "y": (360 + 40), "w": 320, "h": 66}, "emoteOpen": false, "heroSkillIcon": {"x": 330, "y": 612, "size": 76}, "kingSkillIcon": {"x": 418, "y": 612, "size": 76}, "surrenderBtn": {"x": 1176, "y": 84, "w": 90, "h": 40}, "autoBattleBtn": {"x": 14, "y": 84, "w": 190, "h": 40}, "armyMenuOpen": false, "matching": null, "matchCancelBtn": {"x": (L.div(PortraitW, 2) - 120), "y": 1136, "w": 240, "h": 56}, "autoBattle": false, "settingsModalOpen": false, "surrenderConfirmOpen": false, "choiceModalOpen": false, "elementModalOpen": false, "elementSkillModalOpen": false, "currentChoices": {}, "pendingChoices": null, "REROLL_COST": 30, "drawBanner": {"text": "", "timer": 0, "color": {1: 1, 2: 1, 3: 1}}}
 	SETTINGS = {"panel": {"x": 95, "y": 270, "w": 530, "h": 560}, "charRow": {"x": 140, "y": 350, "w": 440, "h": 104}, "prev": {"x": 452, "y": 380, "w": 52, "h": 46}, "nextB": {"x": 516, "y": 380, "w": 52, "h": 46}, "account": {"x": 140, "y": 474, "w": 440, "h": 56}, "graphics": {"x": 140, "y": 544, "w": 440, "h": 56}, "sound": {"x": 140, "y": 614, "w": 440, "h": 56}, "close": {"x": 220, "y": 700, "w": 280, "h": 52}}
 	Screen = {"scale": 1, "ox": 0, "oy": 0}
-	CHOICE_COSTS = {"worker": 100, "build_barracks": 100, "build_archery": 110, "unlock_lancer": 90, "lancer_cap_plus": 80, "promote_swordsman": 150, "promote_berserker": 150, "promote_horseman": 180, "summon_king": 400, "build_mage_tower": 120, "build_defense_tower": 120, "build_royal_guard_post": 250, "build_gm_tower": 300, "tower_cap_plus": 90, "knight_cap_plus": 80, "archer_cap_plus": 80, "unlock_archer": 80, "knight_skill_def_atk": 110, "archer_skill_range_area": 110, "gm_skill_up": 130, "griffin_skill_up": 120, "unlock_special1": 120, "unlock_special2": 120, "unlock_special3": 160, "select_mage_element": 100, "upgrade_chosen_element_skill": 100, "hero_aoe_skill": 150}
+	CHOICE_COSTS = {"worker": 100, "build_barracks": 100, "build_archery": 110, "unlock_lancer": 90, "lancer_cap_plus": 80, "promote_swordsman": 150, "promote_berserker": 150, "promote_horseman": 180, "summon_king": 400, "build_mage_tower": 120, "build_defense_tower": 120, "build_royal_guard_post": 250, "build_griffin_nest": 140, "griffin_cap_plus": 90, "build_gm_tower": 300, "tower_cap_plus": 90, "knight_cap_plus": 80, "archer_cap_plus": 80, "unlock_archer": 80, "knight_skill_def_atk": 110, "archer_skill_range_area": 110, "gm_skill_up": 130, "griffin_skill_up": 120, "unlock_special1": 120, "unlock_special2": 120, "unlock_special3": 160, "select_mage_element": 100, "upgrade_chosen_element_skill": 100, "hero_aoe_skill": 150}
 	World["teamColor"] = {"blue": "Blue", "red": "Red"}
 	HERO_BASE_AOE_POWER = 28
 	HERO_BASE_AOE_RADIUS = 120
@@ -269,7 +269,7 @@ func syncWindowOrientationForPhase(phase = null, _x1 = null, _x2 = null, _x3 = n
 	Screen_updateLandscape()
 
 func newTeamState(_x1 = null, _x2 = null, _x3 = null):
-	return {"hasBarracks": false, "hasMageTower": false, "hasGrandMasterTower": false, "hasDefenseTower": false, "hasRoyalGuardPost": false, "hasArchery": false, "lancerUnlocked": false, "lancerCap": 2, "warriorClass": "Knight", "lancerClass": "Lancer", "kingUsed": false, "kingChargeTimer": 18, "archerUnlocked": false, "special1Unlocked": false, "special2Unlocked": false, "special3Unlocked": false, "special1Cap": 2, "special2Cap": 2, "special3Cap": 1, "special1Timer": 0, "special2Timer": 0, "special3Timer": 0, "knightCap": 2, "archerCap": 2, "mageCap": 1, "grandMasterCap": 1, "griffinCap": 2, "knightSkillCount": 0, "archerSkillCount": 0, "gmSkillCount": 0, "griffinSkillCount": 0, "mageSkillCount": 0, "heroSkillUpCount": 0, "learnedElementSkills": {}, "knightBonusAtk": 0, "knightBonusDef": 0, "archerBonusAtk": 0, "archerRangeMult": 1.0, "archerAreaMult": 1.0, "gmBonusAtk": 0, "gmBonusDef": 0, "griffinBonusAtk": 0, "griffinBonusRange": 0, "griffinAreaTargets": 2, "mageElement": null, "mageBonusAtk": 0, "mageBonusRange": 0, "mageBonusArea": 0, "fireDotBonus": 0, "iceSlowBonus": 0, "windPowerBonus": 0, "heroBonusPower": 0, "heroBonusRadius": 0}
+	return {"hasBarracks": false, "hasMageTower": false, "hasGrandMasterTower": false, "hasDefenseTower": false, "hasRoyalGuardPost": false, "hasGriffinNest": false, "griffinClass": "Griffin", "griffinTimer": 0, "allow": {"lancer": true, "mage": true, "special1": true, "special2": true, "griffin": true}, "prodMult": {}, "hasArchery": false, "lancerUnlocked": false, "lancerCap": 2, "warriorClass": "Knight", "lancerClass": "Lancer", "kingUsed": false, "kingChargeTimer": 18, "archerUnlocked": false, "special1Unlocked": false, "special2Unlocked": false, "special3Unlocked": false, "special1Cap": 2, "special2Cap": 2, "special3Cap": 1, "special1Timer": 0, "special2Timer": 0, "special3Timer": 0, "knightCap": 2, "archerCap": 2, "mageCap": 1, "grandMasterCap": 1, "griffinCap": 2, "knightSkillCount": 0, "archerSkillCount": 0, "gmSkillCount": 0, "griffinSkillCount": 0, "mageSkillCount": 0, "heroSkillUpCount": 0, "learnedElementSkills": {}, "knightBonusAtk": 0, "knightBonusDef": 0, "archerBonusAtk": 0, "archerRangeMult": 1.0, "archerAreaMult": 1.0, "gmBonusAtk": 0, "gmBonusDef": 0, "griffinBonusAtk": 0, "griffinBonusRange": 0, "griffinAreaTargets": 2, "mageElement": null, "mageBonusAtk": 0, "mageBonusRange": 0, "mageBonusArea": 0, "fireDotBonus": 0, "iceSlowBonus": 0, "windPowerBonus": 0, "heroBonusPower": 0, "heroBonusRadius": 0}
 
 func loadKoreanFont(_x1 = null, _x2 = null, _x3 = null):
 	var fontPath = "Galmuri11-Bold.ttf"
@@ -515,19 +515,18 @@ func spawnUnit(team = null, unitType = null, customX = null, customY = null, own
 	elif (unitType == "GrandMaster"):
 		atk = (atk + st.get("gmBonusAtk"))
 		def = (def + st.get("gmBonusDef"))
-	elif (unitType == "RoyalGriffin"):
+	elif (line == "griffin"):
 		atk = (atk + st.get("griffinBonusAtk"))
 		range_ = (range_ + st.get("griffinBonusRange"))
 		areaTargets = L.lmin(3, st.get("griffinAreaTargets"))
 	var unitLv = L.lmax(1, (1 + L.floor_(L.div(getEnemyTier(), 2))))
 	if (team == "blue"):
-		var lineBase = (HeroRoster.LINE_BASE.get(L.k(line)) if (L.t(line) and L.t(HeroRoster.LINE_BASE)) else (HeroRoster.LINE_BASE if L.t(line) else line))
-		var ub = HeroInv.getUnitBonuses(Account, (lineBase if L.t(lineBase) else unitType))
+		var ub = HeroInv.getUnitBonuses(Account, unitType)
 		var pb = MetaSys.getPetBonuses(Account)
 		hp = L.floor_(((hp * (ub.get("hpMult") + L.div(pb.get("armyHpPct"), 100))) + 0.5))
 		atk = L.floor_((((atk + ub.get("atkBonus")) * (ub.get("atkMult") + L.div(pb.get("armyAtkPct"), 100))) + 0.5))
 		def = ((def + ub.get("defBonus")) + pb.get("armyDef"))
-		var bId = ("barracks" if ((line == "warrior") or (line == "lancer")) else ("archery" if (unitType == "Archer") else ("mage_tower" if (unitType == "Mage") else null)))
+		var bId = ("barracks" if ((line == "warrior") or (line == "lancer")) else ("archery" if (unitType == "Archer") else ("mage_tower" if (unitType == "Mage") else ("griffin_nest" if (line == "griffin") else null))))
 		if L.t(bId):
 			var __m = ArmyUI.buildingMult(Account, bId)
 			var _u = __m[0] if __m.size() > 0 else null
@@ -705,6 +704,8 @@ func resetGame(targetPhase = null, _x1 = null, _x2 = null, _x3 = null):
 	World["areaEffects"] = {}
 	blueState = newTeamState()
 	redState = newTeamState()
+	ArmyUI.applyDeck(Account, blueState)
+	ArmyUI.applyRandomDeck(redState, getEnemyTier())
 	hero = {"x": 430, "y": 400, "speed": 260, "facing": 1, "isMoving": false, "level": 1, "aoePower": HERO_BASE_AOE_POWER, "aoeRadius": HERO_BASE_AOE_RADIUS, "skillCd": HERO_SKILL_CD, "skillTimer": HERO_SKILL_CD, "targetingMode": false}
 	redHero = {"x": 970, "y": 400, "facing": (-1), "level": 1, "aoePower": HERO_BASE_AOE_POWER, "aoeRadius": HERO_BASE_AOE_RADIUS, "skillCd": HERO_SKILL_CD, "skillTimer": 5.0}
 	syncHeroStats()
@@ -880,7 +881,7 @@ func generateThreeChoices(team = null, gold = null, _x1 = null, _x2 = null, _x3 
 		add.call(card.call("build_barracks", "병영 건설", "체력 1000 / 전사 최대 3명 생산\n(창병 훈련·전직은 별도 카드)", {1: 0.25, 2: 0.65, 3: 0.95}, 5, "Knight"))
 	if (L.t(canBuildMore) and (not L.t(st.get("hasArchery")))):
 		add.call(card.call("build_archery", "궁술장 건설", "체력 900 / 궁수 최대 2명 생산\n원거리 지원 사격", {1: 0.28, 2: 0.78, 3: 0.42}, 4, "Archer"))
-	if (L.t(canBuildMore) and (not L.t(st.get("hasMageTower")))):
+	if ((L.t(canBuildMore) and (not L.t(st.get("hasMageTower")))) and L.t(st.get("allow").get("mage"))):
 		add.call(card.call("build_mage_tower", "마법사 건물 건설", "체력 800 / 마법사 생산\n불·물·바람 속성 선택", {1: 0.6, 2: 0.35, 3: 0.9}, 4, "Mage"))
 	if ((not L.t(st.get("hasDefenseTower"))) and L.t(hasValidSpot(defSpot))):
 		add.call(card.call("build_defense_tower", "방어 타워 건설", "체력 650 / 사거리 250\n자동 사격 (전용 자리)", {1: 0.35, 2: 0.72, 3: 0.55}, 3, "tower"))
@@ -891,27 +892,30 @@ func generateThreeChoices(team = null, gold = null, _x1 = null, _x2 = null, _x3 
 			add.call(card.call("knight_cap_plus", (L.tostring(U.get(L.k(st.get("warriorClass"))).get("name")) + " 정원 추가"), ("전사 라인 최대 정원 +1\n(현재 " + L.tostring(st.get("knightCap")) + "/" + L.tostring(World.get("MAX_CAP_LIMIT")) + "명)"), {1: 0.2, 2: 0.75, 3: 0.85}, 2, st.get("warriorClass")))
 		if (st.get("knightSkillCount") < World.get("MAX_CLASS_SKILL_LEVEL")):
 			add.call(card.call("knight_skill_def_atk", "근접 라인 강화", ("전사·창병 라인 방어 +4 · 공격 +5\n(강화 " + L.tostring(st.get("knightSkillCount")) + "/" + L.tostring(World.get("MAX_CLASS_SKILL_LEVEL")) + "회)"), {1: 0.55, 2: 0.62, 3: 0.78}, 3, st.get("warriorClass")))
-		if (st.get("warriorClass") == "Knight"):
-			add.call(card.call("promote_swordsman", "전직: 검사", "전사 → 검사 (체력 262 · 방어 8)\n단단한 방어형 근접", {1: 0.55, 2: 0.7, 3: 1.0}, 4, "Swordsman"))
-			add.call(card.call("promote_berserker", "전직: 광전사", "전사 → 광전사 (공격 30)\n체력 50% 이하 공격 +45%", {1: 0.95, 2: 0.45, 3: 0.35}, 4, "Berserker"))
 		if (not L.t(st.get("lancerUnlocked"))):
-			add.call(card.call("unlock_lancer", "창병 훈련", "병영에서 창병 생산 시작\n(창병 최대 2명 · 사거리 50)", {1: 0.5, 2: 0.66, 3: 0.95}, 4, "Lancer"))
+			if L.t(st.get("allow").get("lancer")):
+				add.call(card.call("unlock_lancer", (L.tostring(U.get(L.k(st.get("lancerClass"))).get("name")) + " 훈련"), ("병영에서 " + L.tostring(U.get(L.k(st.get("lancerClass"))).get("name")) + " 생산 시작\n(최대 2명)"), {1: 0.5, 2: 0.66, 3: 0.95}, 4, st.get("lancerClass")))
 		else:
 			if (st.get("lancerCap") < World.get("MAX_CAP_LIMIT")):
 				add.call(card.call("lancer_cap_plus", (L.tostring(U.get(L.k(st.get("lancerClass"))).get("name")) + " 정원 추가"), ("창병 라인 최대 정원 +1\n(현재 " + L.tostring(st.get("lancerCap")) + "/" + L.tostring(World.get("MAX_CAP_LIMIT")) + "명)"), {1: 0.45, 2: 0.62, 3: 0.92}, 2, st.get("lancerClass")))
-			if (st.get("lancerClass") == "Lancer"):
-				add.call(card.call("promote_horseman", "전직: 기마병", "창병 → 기마병 (체력 300 · 속도 100)\n빠른 정예 기병 · 2명 동시 공격", {1: 1.0, 2: 0.78, 3: 0.3}, 5, "Horseman"))
 	if L.t(st.get("hasArchery")):
 		if (st.get("archerCap") < World.get("MAX_CAP_LIMIT")):
 			add.call(card.call("archer_cap_plus", "궁수 정원 추가", ("궁수 최대 정원 +1\n(현재 " + L.tostring(st.get("archerCap")) + "/" + L.tostring(World.get("MAX_CAP_LIMIT")) + "명)"), {1: 0.22, 2: 0.8, 3: 0.55}, 2, "Archer"))
 		if (st.get("archerSkillCount") < World.get("MAX_CLASS_SKILL_LEVEL")):
 			add.call(card.call("archer_skill_range_area", "궁수 스킬 강화", ("사거리 +20% · 3인 관통 · 공격력 +5\n(강화 " + L.tostring(st.get("archerSkillCount")) + "/" + L.tostring(World.get("MAX_CLASS_SKILL_LEVEL")) + "회)"), {1: 0.35, 2: 0.88, 3: 0.52}, 3, "Archer"))
-	if (((L.t(st.get("hasBarracks")) or L.t(st.get("hasArchery"))) and (not L.t(st.get("special1Unlocked")))) and ((team != "blue") or L.t(ArmyUI.specialUnlocked(Account, "Special1")))):
+	if (((L.t(st.get("hasBarracks")) or L.t(st.get("hasArchery"))) and (not L.t(st.get("special1Unlocked")))) and L.t(st.get("allow").get("special1"))):
 		var sp1 = U.get("Special1")
 		add.call(card.call("unlock_special1", (L.tostring(sp1.get("name")) + " 해금"), (L.tostring((sp1.get("traitDesc") if L.t(sp1.get("traitDesc")) else "특수 유닛")) + "\n(본성에서 생산 · 최대 2기)"), sp1.get("color"), 4, "Special1"))
-	if (((L.t(st.get("hasBarracks")) or L.t(st.get("hasMageTower"))) and (not L.t(st.get("special2Unlocked")))) and ((team != "blue") or L.t(ArmyUI.specialUnlocked(Account, "Special2")))):
+	if (((L.t(st.get("hasBarracks")) or L.t(st.get("hasMageTower"))) and (not L.t(st.get("special2Unlocked")))) and L.t(st.get("allow").get("special2"))):
 		var sp2 = U.get("Special2")
 		add.call(card.call("unlock_special2", (L.tostring(sp2.get("name")) + " 해금"), (L.tostring((sp2.get("traitDesc") if L.t(sp2.get("traitDesc")) else "특수 유닛")) + "\n(본성에서 생산 · 최대 2기)"), sp2.get("color"), 4, "Special2"))
+	if ((L.t(canBuildMore) and (not L.t(st.get("hasGriffinNest")))) and L.t(st.get("allow").get("griffin"))):
+		add.call(card.call("build_griffin_nest", "그리폰 둥지 건설", ("체력 950 / " + L.tostring(U.get(L.k(st.get("griffinClass"))).get("name")) + " 생산\n공중 유닛 · 근접 유닛은 공격 불가"), {1: 1.0, 2: 0.82, 3: 0.35}, 4, st.get("griffinClass")))
+	if L.t(st.get("hasGriffinNest")):
+		if (st.get("griffinCap") < World.get("MAX_CAP_LIMIT")):
+			add.call(card.call("griffin_cap_plus", (L.tostring(U.get(L.k(st.get("griffinClass"))).get("name")) + " 정원 추가"), ("공중 유닛 정원 +1\n(현재 " + L.tostring(st.get("griffinCap")) + "/" + L.tostring(World.get("MAX_CAP_LIMIT")) + "명)"), {1: 1.0, 2: 0.85, 3: 0.4}, 2, st.get("griffinClass")))
+		if (st.get("griffinSkillCount") < World.get("MAX_CLASS_SKILL_LEVEL")):
+			add.call(card.call("griffin_skill_up", "공중 유닛 강화", ("공격 +6 · 사거리 +15\n(강화 " + L.tostring(st.get("griffinSkillCount")) + "/" + L.tostring(World.get("MAX_CLASS_SKILL_LEVEL")) + "회)"), {1: 1.0, 2: 0.9, 3: 0.45}, 3, st.get("griffinClass")))
 	if L.t(st.get("hasMageTower")):
 		if (not L.t(st.get("mageElement"))):
 			add.call(card.call("select_mage_element", "마법사 속성 선택", "불 / 물 / 바람 속성 확정 후\n다음 선택에서 기술 강화 가능", {1: 0.75, 2: 0.45, 3: 1.0}, 4, "Mage"))
@@ -1122,6 +1126,13 @@ func applyChoice(team = null, choice = null, _x1 = null, _x2 = null, _x3 = null)
 		done = buildAt.call("barracks", "hasBarracks", "병영 건설(체력 1000)! 전사(최대 3명) 생산", {1: 0.4, 2: 0.9, 3: 1}, "병영 건설!")
 	elif (choice.get("id") == "build_mage_tower"):
 		done = buildAt.call("mage_tower", "hasMageTower", "마법사 건물 건설(체력 800)! 마법사 생산", {1: 0.8, 2: 0.55, 3: 1}, "마법사 건물!")
+	elif (choice.get("id") == "build_griffin_nest"):
+		done = buildAt.call("griffin_nest", "hasGriffinNest", ("그리폰 둥지 건설! " + L.tostring(U.get(L.k(st.get("griffinClass"))).get("name")) + " 생산 (공중)"), {1: 1.0, 2: 0.85, 3: 0.35}, "그리폰 둥지!")
+	elif (choice.get("id") == "griffin_cap_plus"):
+		if (L.t(st.get("hasGriffinNest")) and (st.get("griffinCap") < World.get("MAX_CAP_LIMIT"))):
+			st["griffinCap"] = (st.get("griffinCap") + 1)
+			banner.call(("공중 유닛 정원 추가! (현재 " + L.tostring(st.get("griffinCap")) + "/" + L.tostring(World.get("MAX_CAP_LIMIT")) + "명)"), {1: 1.0, 2: 0.85, 3: 0.4})
+			done = true
 	elif (choice.get("id") == "build_royal_guard_post"):
 		done = buildAt.call("royal_guard_post", "hasRoyalGuardPost", "왕실 근위소 건설! 공중 유닛 소환", {1: 1.0, 2: 0.85, 3: 0.25}, "왕실 근위소!")
 	elif (choice.get("id") == "build_gm_tower"):
@@ -1136,7 +1147,7 @@ func applyChoice(team = null, choice = null, _x1 = null, _x2 = null, _x3 = null)
 			spawnPopup(spot.get("x"), (spot.get("y") - 40), "방어 타워!", {1: 0.5, 2: 1, 3: 0.75})
 			done = true
 	elif (choice.get("id") == "griffin_skill_up"):
-		if (L.t(st.get("hasRoyalGuardPost")) and (st.get("griffinSkillCount") < World.get("MAX_CLASS_SKILL_LEVEL"))):
+		if (L.t(st.get("hasGriffinNest")) and (st.get("griffinSkillCount") < World.get("MAX_CLASS_SKILL_LEVEL"))):
 			st["griffinSkillCount"] = (st.get("griffinSkillCount") + 1)
 			st["griffinBonusAtk"] = (st.get("griffinBonusAtk") + 6)
 			st["griffinBonusRange"] = (st.get("griffinBonusRange") + 15)
@@ -1145,7 +1156,7 @@ func applyChoice(team = null, choice = null, _x1 = null, _x2 = null, _x3 = null)
 			var __it45 = World.get("units")
 			for _u_2 in L.ipairs(__it45):
 				var u = __it45[_u_2]
-				if (((u.get("team") == team) and (u.get("type") == "RoyalGriffin")) and (u.get("hp") > 0)):
+				if (((u.get("team") == team) and (u.get("line") == "griffin")) and (u.get("hp") > 0)):
 					u["atk"] = (u.get("atk") + 6)
 					u["range"] = ((u.get("baseRange") if L.t(u.get("baseRange")) else 130) + st.get("griffinBonusRange"))
 					u["areaTargets"] = L.lmin(3, st.get("griffinAreaTargets"))
@@ -2948,6 +2959,9 @@ func updateBuildings(slots = null, team = null, dt = null, _x1 = null, _x2 = nul
 	var st = getTeamState(team)
 	var fy = fwdY(team)
 	var produce = func(slot = null, timerKey = null, intervalKey = null, alive = null, cap = null, unitType = null, iv = null, xOff = null, _x1 = null, _x2 = null, _x3 = null):
+		var pm = st.get("prodMult").get(L.k(unitType))
+		if L.t(pm):
+			iv = (iv * pm)
 		if (alive < cap):
 			slot[L.k(intervalKey)] = iv
 			slot[L.k(timerKey)] = ((slot.get(L.k(timerKey)) if L.t(slot.get(L.k(timerKey))) else 0) + dt)
@@ -2966,6 +2980,9 @@ func updateBuildings(slots = null, team = null, dt = null, _x1 = null, _x2 = nul
 			if (slot.get("building") == "mage_tower"):
 				if L.t(World.get("spawnEnabled")):
 					slot["isProducing"] = produce.call(slot, "spawnTimer", "spawnInterval", countAliveUnitsForSlotAndType(slot, "Mage"), st.get("mageCap"), "Mage", 3.0)
+			elif (slot.get("building") == "griffin_nest"):
+				if L.t(World.get("spawnEnabled")):
+					slot["isProducing"] = produce.call(slot, "spawnTimer", "spawnInterval", countAliveLine(slot, "griffin"), st.get("griffinCap"), st.get("griffinClass"), (4.4 if (st.get("griffinClass") == "SkyKnight") else 3.6))
 			elif (slot.get("building") == "archery"):
 				if L.t(World.get("spawnEnabled")):
 					slot["isProducing"] = produce.call(slot, "spawnTimer", "spawnInterval", countAliveUnitsForSlotAndType(slot, "Archer"), st.get("archerCap"), "Archer", 3.0)
@@ -3025,7 +3042,8 @@ func updateBuildings(slots = null, team = null, dt = null, _x1 = null, _x2 = nul
 						alive = (alive + 1)
 				if (alive < sp.get("cap")):
 					st[L.k(sp.get("tKey"))] = ((st.get(L.k(sp.get("tKey"))) if L.t(st.get(L.k(sp.get("tKey")))) else 0) + dt)
-					if (st.get(L.k(sp.get("tKey"))) >= sp.get("iv")):
+					var spm = (st.get("prodMult").get(L.k(sp.get("uType"))) if L.t(st.get("prodMult").get(L.k(sp.get("uType")))) else 1)
+					if (st.get(L.k(sp.get("tKey"))) >= (sp.get("iv") * spm)):
 						st[L.k(sp.get("tKey"))] = 0
 						spawnUnit(team, sp.get("uType"), (basePos.get("x") + (fy * 120)), (basePos.get("y") + L.random((-48), 48)), null)
 				else:
@@ -3057,6 +3075,12 @@ func cleanupDestroyedBuildings(slots = null, team = null, _x1 = null, _x2 = null
 				sl["archerSpawnTimer"] = 0
 				sl["isProducingKnight"] = false
 				sl["isProducingArcher"] = false
+			elif (sl.get("building") == "griffin_nest"):
+				st["hasGriffinNest"] = false
+				sl["building"] = null
+				sl["hp"] = 0
+				sl["maxHp"] = 0
+				sl["isProducing"] = false
 			elif (sl.get("building") == "royal_guard_post"):
 				st["hasRoyalGuardPost"] = false
 				sl["building"] = null
@@ -3521,15 +3545,20 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 								onHit(u_2, target, dealt, item.get("kind"))
 								if (u_2.get("type") == "Mage"):
 									var el = st.get("mageElement")
-									if (el == "fire"):
-										spawnSpriteFx("explosion_small", target.get("x"), (target.get("y") - 10), 0.8, 0.45)
-										spawnSpriteFx("fire2", target.get("x"), (target.get("y") - 6), 0.7, 0.6)
-									elif (el == "ice"):
-										spawnSpriteFx("water", target.get("x"), (target.get("y") - 8), 0.85, 0.5)
-									elif (el == "wind"):
-										spawnSpriteFx("dust", target.get("x"), (target.get("y") - 8), 1.0, 0.5)
+									var fxKind = ("m_fire" if (el == "fire") else ("m_water" if (el == "ice") else ("m_wind" if (el == "wind") else "m_water")))
+									if (L.length(World.get("spriteFx")) < 70):
+										spawnSpriteFx(fxKind, target.get("x"), (target.get("y") - 24), (1.05 if (el == "wind") else 0.95), 0.5, 0.18)
+									SFX.play(fxKind, 0.15)
+									var dn = World.get("dmgNums").get(L.length(World.get("dmgNums")))
+									if L.t(dn):
+										dn["col"] = ({1: 1.0, 2: 0.55, 3: 0.2} if (el == "fire") else ({1: 0.45, 2: 0.85, 3: 1.0} if (el == "ice") else ({1: 0.5, 2: 1.0, 3: 0.7} if (el == "wind") else {1: 0.85, 2: 0.65, 3: 1.0})))
+										dn["big"] = true
+								elif (u_2.get("line") == "griffin"):
+									if (u_2.get("type") == "SkyKnight"):
+										spawnSpriteFx("sky_lance", target.get("x"), (target.get("y") - 30), 1.0, 0.55, 0.05)
+										World["shake"] = L.lmax((World.get("shake") if L.t(World.get("shake")) else 0), 3)
 									else:
-										spawnSpriteFx("heal", target.get("x"), (target.get("y") - 10), 0.5, 0.45)
+										spawnSpriteFx("griffin_claw", target.get("x"), (target.get("y") - 26), 0.8, 0.4)
 								elif (u_2.get("artKind") == "catapult"):
 									spawnSpriteFx("stone_hit", target.get("x"), (target.get("y") - 6), 0.95, 0.45, 0.45)
 									spawnSpriteFx("explosion_small", target.get("x"), (target.get("y") - 8), 0.5, 0.4, 0.45)
@@ -3559,6 +3588,13 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 									spawnProjectile("arrow", u_2.get("x"), (u_2.get("y") - 10), first.get("x"), (first.get("y") - 8), 0.22)
 								elif (kind == "catapult"):
 									spawnProjectile("stone", u_2.get("x"), (u_2.get("y") - 20), first.get("x"), (first.get("y") - 4), 0.45)
+								elif (u_2.get("type") == "Mage"):
+									var mst = getTeamState(u_2.get("team"))
+									var el_2 = mst.get("mageElement")
+									var pk = ("p_fire" if (el_2 == "fire") else ("p_water" if (el_2 == "ice") else ("p_wind" if (el_2 == "wind") else "p_arcane")))
+									var fx = (u_2.get("facing") if L.t(u_2.get("facing")) else 1)
+									spawnSpriteFx(("c_fire" if (el_2 == "fire") else ("c_wind" if (el_2 == "wind") else "c_water")), (u_2.get("x") + (fx * 22)), (u_2.get("y") - 64), 0.55, 0.3)
+									spawnProjectile(pk, (u_2.get("x") + (fx * 22)), (u_2.get("y") - 62), first.get("x"), (first.get("y") - 24), 0.2)
 								SFX.play("hit", 0.25)
 							if ((u_2.get("trait") == "bomber") and (hits > 0)):
 								L.tinsert(World.get("areaEffects"), {"x": u_2.get("x"), "y": u_2.get("y"), "radius": 64, "color": {1: 1.0, 2: 0.52, 3: 0.14}, "timer": 0.35, "maxTimer": 0.35})
@@ -4257,12 +4293,18 @@ func drawBuildingLabels(slot = null, team = null, st = null, _x1 = null, _x2 = n
 		LG.rectangle("fill", (slot.get("x") - 28), (slot.get("y") + 34), 56, 16, 3)
 		LG.setColor(0.6, 1, 0.7)
 		LG.printf(("궁 " + L.tostring(aAlive) + "/" + L.tostring(st.get("archerCap"))), (slot.get("x") - 28), (slot.get("y") + 35), 56, "center")
-	elif (slot.get("building") == "royal_guard_post"):
-		var gAlive = countAliveUnitsForSlotAndType(slot, "RoyalGriffin")
+	elif (slot.get("building") == "griffin_nest"):
+		var gAlive = countAliveLine(slot, "griffin")
 		LG.setColor(0, 0, 0, 0.7)
 		LG.rectangle("fill", (slot.get("x") - 32), (slot.get("y") + 34), 64, 16, 3)
 		LG.setColor(1.0, 0.9, 0.45)
 		LG.printf(("공중 " + L.tostring(gAlive) + "/" + L.tostring(st.get("griffinCap"))), (slot.get("x") - 32), (slot.get("y") + 35), 64, "center")
+	elif (slot.get("building") == "royal_guard_post"):
+		var gAlive_2 = countAliveUnitsForSlotAndType(slot, "RoyalGriffin")
+		LG.setColor(0, 0, 0, 0.7)
+		LG.rectangle("fill", (slot.get("x") - 32), (slot.get("y") + 34), 64, 16, 3)
+		LG.setColor(1.0, 0.9, 0.45)
+		LG.printf(("공중 " + L.tostring(gAlive_2) + "/" + L.tostring(st.get("griffinCap"))), (slot.get("x") - 32), (slot.get("y") + 35), 64, "center")
 	elif (slot.get("building") == "gm_tower"):
 		var gmAlive = countAliveUnitsForSlotAndType(slot, "GrandMaster")
 		LG.setColor(0, 0, 0, 0.7)
@@ -4522,13 +4564,30 @@ func drawProjectilesAndFx(_x1 = null, _x2 = null, _x3 = null):
 		var p = __it166[_u]
 		var t = L.lmin(1, L.div(p.get("t"), p.get("dur")))
 		var x = (p.get("x1") + ((p.get("x2") - p.get("x1")) * t))
-		var arc = (70 if (p.get("kind") == "stone") else 18)
+		var arc = (70 if (p.get("kind") == "stone") else (8 if (L.ssub(p.get("kind"), 1, 2) == "p_") else 18))
 		var y = ((p.get("y1") + ((p.get("y2") - p.get("y1")) * t)) - (sin((t * PI)) * arc))
 		LG.setColor(1, 1, 1)
 		if (((p.get("kind") == "arrow") and L.t(sh)) and L.t(sh.get("arrow"))):
 			var dy = ((p.get("y2") - p.get("y1")) - ((cos((t * PI)) * PI) * arc))
 			var ang = atan2(dy, (p.get("x2") - p.get("x1")))
 			LG.draw(sh.get("arrow"), x, y, ang, 0.5, 0.5, 32, 32)
+		elif ((L.t(sh) and L.t(sh.get("proj"))) and L.t(sh.get("proj").get(L.k(p.get("kind"))))):
+			var im = sh.get("proj").get(L.k(p.get("kind")))
+			var ang_2 = atan2((p.get("y2") - p.get("y1")), (p.get("x2") - p.get("x1")))
+			if (p.get("kind") == "p_wind"):
+				ang_2 = (p.get("t") * 18)
+			if (p.get("kind") == "p_arcane"):
+				LG.setColor(0.85, 0.6, 1)
+			var k = L.div(54, L.lmax(im.getWidth(), im.getHeight()))
+			LG.setBlendMode("add")
+			LG.setColor(1, 1, 1, 0.35)
+			LG.draw(im, x, y, ang_2, (k * 1.35), (k * 1.35), L.div(im.getWidth(), 2), L.div(im.getHeight(), 2))
+			LG.setBlendMode("alpha")
+			if (p.get("kind") == "p_arcane"):
+				LG.setColor(0.85, 0.6, 1)
+			else:
+				LG.setColor(1, 1, 1)
+			LG.draw(im, x, y, ang_2, k, k, L.div(im.getWidth(), 2), L.div(im.getHeight(), 2))
 		elif (((p.get("kind") == "stone") and L.t(sh)) and L.t(sh.get("stone"))):
 			var idx = (L.mod(L.floor_((p.get("t") * 12)), L.length(sh.get("stone").get("quads"))) + 1)
 			LG.draw(sh.get("stone").get("img"), sh.get("stone").get("quads").get(L.k(idx)), x, y, 0, 0.35, 0.35, L.div(sh.get("stone").get("size"), 2), L.div(sh.get("stone").get("size"), 2))
@@ -5842,7 +5901,9 @@ func drawBattleScreen(_x1 = null, _x2 = null, _x3 = null):
 		var txt = L.tostring(L.floor_(d_2.get("v")))
 		LG.setColor(0, 0, 0, (0.7 * a))
 		LG.printf(txt, ((d_2.get("x") - 40) + 1), (yy + 1), L.div(80, sc), "center", 0, sc, sc)
-		if L.t(d_2.get("red")):
+		if L.t(d_2.get("col")):
+			LG.setColor(d_2.get("col").get(1), d_2.get("col").get(2), d_2.get("col").get(3), a)
+		elif L.t(d_2.get("red")):
 			LG.setColor(1, 0.38, 0.32, a)
 		else:
 			LG.setColor(1, 0.96, 0.55, a)

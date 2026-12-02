@@ -46,6 +46,22 @@ return {
     run = { path = "Tiny Swords (Free Pack)/Tiny Swords (Free Pack)/Units/{C} Units/Lancer/Lancer_Run.png", size = 320, frames = 6, footY = 197, cx = 148, bodyH = 143 },
     attack = { path = "Tiny Swords (Free Pack)/Tiny Swords (Free Pack)/Units/{C} Units/Lancer/Lancer_Right_Attack.png", size = 320, frames = 3, footY = 193, cx = 226, bodyH = 68 },
   },
+  -- v0.16 힉스필드 신규 유닛 (art/units/종류/팀색/)
+  mage = {
+    idle = { path = "art/units/mage/{C}/Idle.png", size = 192, frames = 4, footY = 134, cx = 96, bodyH = 74 },
+    run = { path = "art/units/mage/{C}/Run.png", size = 192, frames = 4, footY = 134, cx = 96, bodyH = 74 },
+    attack = { path = "art/units/mage/{C}/Attack.png", size = 192, frames = 6, footY = 134, cx = 96, bodyH = 74 },
+  },
+  griffin = {
+    idle = { path = "art/units/griffin/{C}/Idle.png", size = 256, frames = 4, footY = 178, cx = 128, bodyH = 110 },
+    run = { path = "art/units/griffin/{C}/Run.png", size = 256, frames = 4, footY = 178, cx = 128, bodyH = 110 },
+    attack = { path = "art/units/griffin/{C}/Attack.png", size = 256, frames = 6, footY = 178, cx = 128, bodyH = 110 },
+  },
+  skyknight = {
+    idle = { path = "art/units/skyknight/{C}/Idle.png", size = 256, frames = 4, footY = 182, cx = 128, bodyH = 130 },
+    run = { path = "art/units/skyknight/{C}/Run.png", size = 256, frames = 4, footY = 182, cx = 128, bodyH = 130 },
+    attack = { path = "art/units/skyknight/{C}/Attack.png", size = 256, frames = 6, footY = 182, cx = 128, bodyH = 130 },
+  },
   pawn = {
     idle = { path = "Tiny Swords (Free Pack)/Tiny Swords (Free Pack)/Units/{C} Units/Pawn/Pawn_Idle.png", size = 192, frames = 8, footY = 128, cx = 95, bodyH = 64 },
     run = { path = "Tiny Swords (Free Pack)/Tiny Swords (Free Pack)/Units/{C} Units/Pawn/Pawn_Run.png", size = 192, frames = 6, footY = 129, cx = 101, bodyH = 69 },

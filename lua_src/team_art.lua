@@ -27,12 +27,14 @@ TeamArt.BUILDINGS = {
     barracks      = { file = "Barracks",  width = 160 },
     archery       = { file = "Archery",   width = 160 },
     mage_tower    = { file = "Monastery", width = 132 },
-    defense_tower = { file = "Tower",     width = 112 }
+    defense_tower = { file = "Tower",     width = 112 },
+    griffin_nest  = { path = "art/buildings/griffin_nest/{C}.png", width = 150 }   -- v0.16 힉스필드
 }
 
 -- 유닛 종류 → 스프라이트 (에셋 1종 = 유닛 1종)
 local TYPE_KIND = {
-    Knight = "warrior", Lancer = "lancer", Archer = "archer", Mage = "monk",
+    Knight = "warrior", Lancer = "lancer", Archer = "archer", Mage = "mage",
+    Griffin = "griffin", SkyKnight = "skyknight",
     Swordsman = "swordsman", Berserker = "berserker", Horseman = "horseman", King = "king",
     Special1 = "monk", Special2 = "catapult"
 }
@@ -46,7 +48,7 @@ end
 -- 전체 유닛 크기 배율 (1.5 = 기존의 1.5배)
 TeamArt.SIZE_MULT = 3.0    -- v0.15: 기본(1.5)의 2배
 TeamArt.UNIT_SCALE = 0.48
-TeamArt.KIND_SCALE = { king = 0.62, pawn = 0.42, catapult = 0.42, horseman = 0.46, lancer = 0.46, swordsman = 0.44 }
+TeamArt.KIND_SCALE = { king = 0.62, pawn = 0.42, catapult = 0.42, horseman = 0.46, lancer = 0.46, swordsman = 0.44, griffin = 0.30, skyknight = 0.31 }
 
 local cache = {}
 local shared = nil
@@ -96,7 +98,13 @@ function TeamArt.get(color)
         if next(k) then set.units[kind] = k end
     end
     for key, b in pairs(TeamArt.BUILDINGS) do
-        local img = loadImage(TS .. "Buildings/" .. color .. " Buildings/" .. b.file .. ".png")
+        local img
+        if b.path then
+            local bpath = b.path:gsub("{C}", color)
+            img = loadImage(bpath)
+        else
+            img = loadImage(TS .. "Buildings/" .. color .. " Buildings/" .. b.file .. ".png")
+        end
         if img then
             set.buildings[key] = { img = img, scale = b.width / img:getWidth() }
             set.any = true
@@ -199,6 +207,23 @@ function TeamArt.shared()
     fx("fire", "Fire_01"); fx("fire2", "Fire_02"); fx("fire3", "Fire_03")
     fx("dust", "Dust_02")              -- 마법사 바람 속성 이펙트 (사용자 지정)
     fx("water", "Water Splash")        -- 마법사 물 속성 이펙트 (사용자 지정)
+    -- v0.16 힉스필드 이펙트: 마법사 속성 착탄 · 그리폰 · 하늘기사단장 (가로 스트립 · 정사각 칸)
+    local function fx2(name, file)
+        local img = loadImage("art/fx/" .. file .. ".png")
+        if img then s.fx[name] = { img = img, quads = stripQuads(img, img:getHeight()), size = img:getHeight() } end
+    end
+    fx2("m_fire", "mage_fire"); fx2("m_wind", "mage_wind"); fx2("m_water", "mage_water")
+    fx2("griffin_claw", "griffin_claw"); fx2("sky_lance", "sky_lance")
+    -- 시전 빛 (한 장짜리)
+    local function one(name, file)
+        local img = loadImage("art/fx/" .. file .. ".png")
+        if img then s.fx[name] = { img = img, quads = { love.graphics.newQuad(0, 0, img:getWidth(), img:getHeight(), img:getWidth(), img:getHeight()) }, size = img:getHeight() } end
+    end
+    one("c_fire", "cast_fire"); one("c_wind", "cast_wind"); one("c_water", "cast_water")
+    s.proj = {
+        p_fire = loadImage("art/fx/proj_fire.png"), p_wind = loadImage("art/fx/proj_wind.png"),
+        p_water = loadImage("art/fx/proj_water.png"), p_arcane = loadImage("art/fx/proj_water.png")
+    }
     local heal = loadImage(TS .. "Units/Blue Units/Monk/Heal_Effect.png")
     if heal then s.fx.heal = { img = heal, quads = stripQuads(heal, heal:getHeight()), size = heal:getHeight() } end
     s.arrow = loadImage(TS .. "Units/Blue Units/Archer/Arrow.png")

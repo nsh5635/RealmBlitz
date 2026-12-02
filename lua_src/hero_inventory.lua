@@ -84,10 +84,25 @@ HeroInv.UNIT_DEFS = {
     { id = "King",   name = "왕",                role = "최종 유닛 · 아군 오라",  color = { 1.00, 0.84, 0.28 }, hpPctPerLv = 9, atkPerLv = 4, defPerLv = 1 }
 }
 
+-- v0.16: 군대 화면에서 따로 성장하는 유닛 (전직 유닛 · 특수 유닛 · 그리폰 라인)
+HeroInv.EXTRA_UNITS = {
+    { id = "Swordsman", name = "검사",        role = "방어형 근접 · 전사 전직",   color = { 0.55, 0.70, 1.00 }, hpPctPerLv = 8, atkPerLv = 2, defPerLv = 1 },
+    { id = "Berserker", name = "광전사",      role = "공격형 근접 · 전사 전직",   color = { 0.95, 0.45, 0.35 }, hpPctPerLv = 7, atkPerLv = 3, defPerLv = 0 },
+    { id = "Horseman",  name = "기마병",      role = "정예 기병 · 창병 전직",     color = { 1.00, 0.78, 0.30 }, hpPctPerLv = 8, atkPerLv = 3, defPerLv = 1 },
+    { id = "Special1",  name = "성직자",      role = "아군 치유",                color = { 1.00, 0.96, 0.70 }, hpPctPerLv = 7, atkPerLv = 1, defPerLv = 0 },
+    { id = "Special2",  name = "공성 투석기", role = "건물 공성",                color = { 0.76, 0.56, 0.34 }, hpPctPerLv = 7, atkPerLv = 3, defPerLv = 0 },
+    { id = "Griffin",   name = "그리폰",      role = "공중 돌격",                color = { 1.00, 0.86, 0.45 }, hpPctPerLv = 8, atkPerLv = 2, defPerLv = 0 },
+    { id = "SkyKnight", name = "하늘기사단장", role = "공중 창 돌격 · 그리폰 전직", color = { 0.45, 0.75, 1.00 }, hpPctPerLv = 8, atkPerLv = 3, defPerLv = 1 }
+}
+
 HeroInv.UNIT_BY_ID = {}
 for _, ud in ipairs(HeroInv.UNIT_DEFS) do
     HeroInv.UNIT_BY_ID[ud.id] = ud
 end
+for _, ud in ipairs(HeroInv.EXTRA_UNITS) do
+    HeroInv.UNIT_BY_ID[ud.id] = ud
+end
+-- 상자에서 카드가 나오는 유닛: Account.ownedUnits (군대 화면이 보유 유닛 id 목록을 채움)
 
 local function isInside(px, py, rx, ry, rw, rh)
     return px >= rx and px <= rx + rw and py >= ry and py <= ry + rh
@@ -148,6 +163,9 @@ function HeroInv.init(Account)
     for _, ud in ipairs(HeroInv.UNIT_DEFS) do
         if not Account.unitProgress[ud.id] then Account.unitProgress[ud.id] = { level = 1, cards = 5 } end
     end
+    for _, ud in ipairs(HeroInv.EXTRA_UNITS) do
+        if not Account.unitProgress[ud.id] then Account.unitProgress[ud.id] = { level = 1, cards = 0 } end
+    end
     if Account.heroInventoryInitialized then return end
     Account.heroInventoryInitialized = true
     Account.heroLevel = Account.heroLevel or 1
@@ -199,6 +217,13 @@ function HeroInv.getHeroBonuses(Account)
     return b
 end
 
+-- v0.16: 유닛 레벨 보너스 (해당 레벨에 도달하면 영구 적용)
+HeroInv.PERKS = {
+    { lv = 3, key = "prod", pct = 15, label = "생산", desc = "생산 속도" },
+    { lv = 6, key = "atk",  pct = 15, label = "힘",   desc = "공격 피해" },
+    { lv = 9, key = "hp",   pct = 20, label = "체력", desc = "HP" }
+}
+
 function HeroInv.getUnitBonuses(Account, unitType)
     HeroInv.init(Account)
     local ud = HeroInv.UNIT_BY_ID[unitType]
@@ -209,12 +234,21 @@ function HeroInv.getUnitBonuses(Account, unitType)
     local hpPct = extraLv * (ud and ud.hpPctPerLv or 7) + hb.armyHpPct
     local atkBonus = extraLv * (ud and ud.atkPerLv or 2)
     local defBonus = extraLv * (ud and ud.defPerLv or 0) + hb.armyDef
+    local prodMult, atkPerk = 1.0, 0
+    for _, pk in ipairs(HeroInv.PERKS) do
+        if lv >= pk.lv then
+            if pk.key == "prod" then prodMult = prodMult / (1 + pk.pct / 100)
+            elseif pk.key == "atk" then atkPerk = atkPerk + pk.pct
+            elseif pk.key == "hp" then hpPct = hpPct + pk.pct end
+        end
+    end
     return {
         level = lv,
         hpMult = 1.0 + hpPct / 100,
-        atkMult = 1.0 + hb.armyAtkPct / 100,
+        atkMult = (1.0 + hb.armyAtkPct / 100) * (1 + atkPerk / 100),
         atkBonus = atkBonus,
-        defBonus = defBonus
+        defBonus = defBonus,
+        prodMult = prodMult
     }
 end
 
@@ -255,10 +289,15 @@ function HeroInv.openOneChest(Account)
     Account.heroCards = (Account.heroCards or 0) + heroCardReward
 
     -- 3~4) 유닛 업그레이드 카드 2종 (기사/궁수/매지션/그랜드마스터/그리핀 중 서로 다른 2종)
-    local uIdx1 = math.random(1, #HeroInv.UNIT_DEFS)
-    local uIdx2 = math.random(1, #HeroInv.UNIT_DEFS - 1)
+    local pool = {}
+    for _, uid in ipairs(Account.ownedUnits or {}) do
+        if HeroInv.UNIT_BY_ID[uid] and Account.unitProgress[uid] then table.insert(pool, HeroInv.UNIT_BY_ID[uid]) end
+    end
+    if #pool < 2 then pool = HeroInv.UNIT_DEFS end
+    local uIdx1 = math.random(1, #pool)
+    local uIdx2 = math.random(1, #pool - 1)
     if uIdx2 >= uIdx1 then uIdx2 = uIdx2 + 1 end
-    local ud1, ud2 = HeroInv.UNIT_DEFS[uIdx1], HeroInv.UNIT_DEFS[uIdx2]
+    local ud1, ud2 = pool[uIdx1], pool[uIdx2]
     local uCnt1 = math.random(3, 6)
     local uCnt2 = math.random(3, 6)
     Account.unitProgress[ud1.id].cards = Account.unitProgress[ud1.id].cards + uCnt1

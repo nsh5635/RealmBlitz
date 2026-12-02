@@ -17,7 +17,7 @@ SFX.FILES = {
 }
 
 -- 최소 재생 간격 (같은 효과음이 프레임마다 겹쳐 시끄러워지는 것 방지)
-SFX.MIN_GAP = { hit = 0.07, coin = 0.12, death = 0.08, boom = 0.12 }
+SFX.MIN_GAP = { hit = 0.07, coin = 0.12, death = 0.08, boom = 0.12, m_fire = 0.1, m_wind = 0.1, m_water = 0.1 }
 
 local RATE = 22050
 
@@ -69,6 +69,29 @@ local function makeDefaults()
         boom = function()
             return synth(0.40, function(t, p)
                 return ((math.random() * 2 - 1) * 0.8 + math.sin(twoPi * 55 * t) * 0.5) * (1 - p) ^ 2
+            end)
+        end,
+        -- v0.16 마법사 속성 타격음
+        m_fire = function()
+            return synth(0.30, function(t, p)
+                local crack = (math.random() * 2 - 1) * (1 - p) ^ 1.5 * 0.6
+                local body = math.sin(twoPi * (90 - 40 * p) * t) * (1 - p) * 0.45
+                return crack + body
+            end)
+        end,
+        m_wind = function()
+            local f = { lp = 0 }
+            return synth(0.32, function(t, p)
+                local n = math.random() * 2 - 1
+                local a = 0.08 + 0.5 * math.sin(math.pi * p)
+                f.lp = f.lp + (n - f.lp) * a
+                return f.lp * math.sin(math.pi * p) * 0.9
+            end)
+        end,
+        m_water = function()
+            return synth(0.28, function(t, p)
+                local f = 300 + 900 * (1 - p) + math.sin(twoPi * 22 * t) * 180
+                return math.sin(twoPi * f * t) * (1 - p) ^ 2 * 0.35 + (math.random() * 2 - 1) * (1 - p) ^ 3 * 0.25
             end)
         end,
         death = function()

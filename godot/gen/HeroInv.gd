@@ -21,7 +21,9 @@ var BONUS_CAPS
 var KIND_ORDER
 var RARITY
 var UNIT_DEFS
+var EXTRA_UNITS
 var UNIT_BY_ID
+var PERKS
 var _assets
 var skillIcons
 
@@ -53,10 +55,15 @@ func _lua_init() -> void:
 	KIND_ORDER = {1: "helmet", 2: "armor", 3: "gloves", 4: "pants", 5: "boots", 6: "weapon", 7: "shield", 8: "earring", 9: "ring", 10: "talisman"}
 	RARITY = {"common": {"label": "일반", "mult": 1.0, "color": {1: 0.65, 2: 0.72, 3: 0.8}, "bg": {1: 0.14, 2: 0.17, 3: 0.24}, "sell": 40}, "rare": {"label": "희귀", "mult": 1.25, "color": {1: 0.32, 2: 0.72, 3: 1.0}, "bg": {1: 0.1, 2: 0.2, 3: 0.34}, "sell": 85}, "epic": {"label": "영웅", "mult": 1.55, "color": {1: 0.78, 2: 0.44, 3: 1.0}, "bg": {1: 0.2, 2: 0.12, 3: 0.32}, "sell": 150}, "legendary": {"label": "전설", "mult": 1.9, "color": {1: 1.0, 2: 0.82, 3: 0.22}, "bg": {1: 0.28, 2: 0.2, 3: 0.08}, "sell": 280}}
 	UNIT_DEFS = {1: {"id": "Knight", "name": "전사 (검사·광전사)", "role": "근접 전위 · 전직 가능", "color": {1: 0.42, 2: 0.78, 3: 1.0}, "hpPctPerLv": 8, "atkPerLv": 2, "defPerLv": 1}, 2: {"id": "Lancer", "name": "창병 (기마병)", "role": "중거리 근접 · 전직 가능", "color": {1: 0.6, 2: 0.72, 3: 0.98}, "hpPctPerLv": 8, "atkPerLv": 3, "defPerLv": 1}, 3: {"id": "Archer", "name": "궁수", "role": "원거리 사수", "color": {1: 0.34, 2: 0.9, 3: 0.5}, "hpPctPerLv": 7, "atkPerLv": 2, "defPerLv": 0}, 4: {"id": "Mage", "name": "마법사", "role": "속성 광역 마법", "color": {1: 0.78, 2: 0.48, 3: 1.0}, "hpPctPerLv": 7, "atkPerLv": 3, "defPerLv": 0}, 5: {"id": "King", "name": "왕", "role": "최종 유닛 · 아군 오라", "color": {1: 1.0, 2: 0.84, 3: 0.28}, "hpPctPerLv": 9, "atkPerLv": 4, "defPerLv": 1}}
+	EXTRA_UNITS = {1: {"id": "Swordsman", "name": "검사", "role": "방어형 근접 · 전사 전직", "color": {1: 0.55, 2: 0.7, 3: 1.0}, "hpPctPerLv": 8, "atkPerLv": 2, "defPerLv": 1}, 2: {"id": "Berserker", "name": "광전사", "role": "공격형 근접 · 전사 전직", "color": {1: 0.95, 2: 0.45, 3: 0.35}, "hpPctPerLv": 7, "atkPerLv": 3, "defPerLv": 0}, 3: {"id": "Horseman", "name": "기마병", "role": "정예 기병 · 창병 전직", "color": {1: 1.0, 2: 0.78, 3: 0.3}, "hpPctPerLv": 8, "atkPerLv": 3, "defPerLv": 1}, 4: {"id": "Special1", "name": "성직자", "role": "아군 치유", "color": {1: 1.0, 2: 0.96, 3: 0.7}, "hpPctPerLv": 7, "atkPerLv": 1, "defPerLv": 0}, 5: {"id": "Special2", "name": "공성 투석기", "role": "건물 공성", "color": {1: 0.76, 2: 0.56, 3: 0.34}, "hpPctPerLv": 7, "atkPerLv": 3, "defPerLv": 0}, 6: {"id": "Griffin", "name": "그리폰", "role": "공중 돌격", "color": {1: 1.0, 2: 0.86, 3: 0.45}, "hpPctPerLv": 8, "atkPerLv": 2, "defPerLv": 0}, 7: {"id": "SkyKnight", "name": "하늘기사단장", "role": "공중 창 돌격 · 그리폰 전직", "color": {1: 0.45, 2: 0.75, 3: 1.0}, "hpPctPerLv": 8, "atkPerLv": 3, "defPerLv": 1}}
 	UNIT_BY_ID = {}
 	for _u_2 in L.ipairs(UNIT_DEFS):
 		var ud = UNIT_DEFS[_u_2]
 		UNIT_BY_ID[L.k(ud.get("id"))] = ud
+	for _u_3 in L.ipairs(EXTRA_UNITS):
+		var ud_2 = EXTRA_UNITS[_u_3]
+		UNIT_BY_ID[L.k(ud_2.get("id"))] = ud_2
+	PERKS = {1: {"lv": 3, "key": "prod", "pct": 15, "label": "생산", "desc": "생산 속도"}, 2: {"lv": 6, "key": "atk", "pct": 15, "label": "힘", "desc": "공격 피해"}, 3: {"lv": 9, "key": "hp", "pct": 20, "label": "체력", "desc": "HP"}}
 
 func isInside(px = null, py = null, rx = null, ry = null, rw = null, rh = null, _x1 = null, _x2 = null, _x3 = null):
 	return ((((px >= rx) and (px <= (rx + rw))) and (py >= ry)) and (py <= (ry + rh)))
@@ -106,6 +113,10 @@ func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		var ud = UNIT_DEFS[_u]
 		if (not L.t(Account.get("unitProgress").get(L.k(ud.get("id"))))):
 			Account.get("unitProgress")[L.k(ud.get("id"))] = {"level": 1, "cards": 5}
+	for _u_2 in L.ipairs(EXTRA_UNITS):
+		var ud_2 = EXTRA_UNITS[_u_2]
+		if (not L.t(Account.get("unitProgress").get(L.k(ud_2.get("id"))))):
+			Account.get("unitProgress")[L.k(ud_2.get("id"))] = {"level": 1, "cards": 0}
 	if L.t(Account.get("heroInventoryInitialized")):
 		return
 	Account["heroInventoryInitialized"] = true
@@ -152,7 +163,18 @@ func getUnitBonuses(Account = null, unitType = null, _x1 = null, _x2 = null, _x3
 	var hpPct = ((extraLv * (ud.get("hpPctPerLv") if L.t(ud) else 7)) + hb.get("armyHpPct"))
 	var atkBonus = (extraLv * (ud.get("atkPerLv") if L.t(ud) else 2))
 	var defBonus = ((extraLv * (ud.get("defPerLv") if L.t(ud) else 0)) + hb.get("armyDef"))
-	return {"level": lv, "hpMult": (1.0 + L.div(hpPct, 100)), "atkMult": (1.0 + L.div(hb.get("armyAtkPct"), 100)), "atkBonus": atkBonus, "defBonus": defBonus}
+	var prodMult = 1.0
+	var atkPerk = 0
+	for _u in L.ipairs(PERKS):
+		var pk = PERKS[_u]
+		if (lv >= pk.get("lv")):
+			if (pk.get("key") == "prod"):
+				prodMult = L.div(prodMult, (1 + L.div(pk.get("pct"), 100)))
+			elif (pk.get("key") == "atk"):
+				atkPerk = (atkPerk + pk.get("pct"))
+			elif (pk.get("key") == "hp"):
+				hpPct = (hpPct + pk.get("pct"))
+	return {"level": lv, "hpMult": (1.0 + L.div(hpPct, 100)), "atkMult": ((1.0 + L.div(hb.get("armyAtkPct"), 100)) * (1 + L.div(atkPerk, 100))), "atkBonus": atkBonus, "defBonus": defBonus, "prodMult": prodMult}
 
 func grantVictoryChest(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	init_(Account)
@@ -184,12 +206,20 @@ func openOneChest(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	Account["gold"] = ((Account.get("gold") if L.t(Account.get("gold")) else 0) + goldReward)
 	var heroCardReward = (L.random(2, 4) + L.floor_(L.div(stage, 4)))
 	Account["heroCards"] = ((Account.get("heroCards") if L.t(Account.get("heroCards")) else 0) + heroCardReward)
-	var uIdx1 = L.random(1, L.length(UNIT_DEFS))
-	var uIdx2 = L.random(1, (L.length(UNIT_DEFS) - 1))
+	var pool = {}
+	var __it1 = (Account.get("ownedUnits") if L.t(Account.get("ownedUnits")) else {})
+	for _u in L.ipairs(__it1):
+		var uid = __it1[_u]
+		if (L.t(UNIT_BY_ID.get(L.k(uid))) and L.t(Account.get("unitProgress").get(L.k(uid)))):
+			L.tinsert(pool, UNIT_BY_ID.get(L.k(uid)))
+	if (L.length(pool) < 2):
+		pool = UNIT_DEFS
+	var uIdx1 = L.random(1, L.length(pool))
+	var uIdx2 = L.random(1, (L.length(pool) - 1))
 	if (uIdx2 >= uIdx1):
 		uIdx2 = (uIdx2 + 1)
-	var ud1 = UNIT_DEFS.get(L.k(uIdx1))
-	var ud2 = UNIT_DEFS.get(L.k(uIdx2))
+	var ud1 = pool.get(L.k(uIdx1))
+	var ud2 = pool.get(L.k(uIdx2))
 	var uCnt1 = L.random(3, 6)
 	var uCnt2 = L.random(3, 6)
 	Account.get("unitProgress").get(L.k(ud1.get("id")))["cards"] = (Account.get("unitProgress").get(L.k(ud1.get("id"))).get("cards") + uCnt1)
@@ -231,9 +261,9 @@ func update_(dt = null, _x1 = null, _x2 = null, _x3 = null):
 
 func getFilteredBag(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var out = {}
-	var __it1 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
-	for idx in L.ipairs(__it1):
-		var item = __it1[idx]
+	var __it2 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
+	for idx in L.ipairs(__it2):
+		var item = __it2[idx]
 		var meta = KIND_META.get(L.k(item.get("kind")))
 		if ((bagFilter == "all") or (L.t(meta) and (meta.get("group") == bagFilter))):
 			L.tinsert(out, {"bagIdx": idx, "item": item})
@@ -526,9 +556,9 @@ func drawHeroSelectTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = 
 	LG.printf(("보유 영웅 선택 — 현재 출전: " + L.tostring(curHero.get("name")) + " (" + L.tostring(curHero.get("skillName")) + ")"), 26, 148, 668, "center", 0, 1.08, 1.08)
 	LG.setColor(0.8, 0.9, 0.98)
 	LG.printf("영웅을 교체하면 전장 유닛 8종(기본 5종 + 특수 3종)과 영웅 고유 스킬이 모두 변경됩니다!", 26, 178, 668, "center")
-	var __it2 = HeroRoster.ORDER
-	for i in L.ipairs(__it2):
-		var hid = __it2[i]
+	var __it3 = HeroRoster.ORDER
+	for i in L.ipairs(__it3):
+		var hid = __it3[i]
 		var h = HeroRoster.HEROES.get(L.k(hid))
 		var y = (222 + ((i - 1) * 194))
 		var owned = ((Account.get("ownedHeroes").get(L.k(hid)) == true) if L.t(Account.get("ownedHeroes")) else Account.get("ownedHeroes"))
@@ -541,9 +571,9 @@ func drawHeroSelectTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = 
 			var iw = __m[0] if __m.size() > 0 else null
 			var ih = __m[1] if __m.size() > 1 else null
 			var sc = L.lmax(L.div(102, iw), L.div(144, ih))
-			var __lf3 = func(_x1 = null, _x2 = null, _x3 = null):
+			var __lf4 = func(_x1 = null, _x2 = null, _x3 = null):
 				LG.rectangle("fill", 32, (y + 18), 102, 144, 12)
-			LG.stencil(__lf3, "replace", 1)
+			LG.stencil(__lf4, "replace", 1)
 			LG.setStencilTest("greater", 0)
 			if L.t(owned):
 				LG.setColor(1, 1, 1)
@@ -734,9 +764,9 @@ func mousepressed(x = null, y = null, button = null, Account = null, _x1 = null,
 			activeTab = tid
 			return
 	if (activeTab == "select"):
-		var __it4 = HeroRoster.ORDER
-		for i_2 in L.ipairs(__it4):
-			var hid = __it4[i_2]
+		var __it5 = HeroRoster.ORDER
+		for i_2 in L.ipairs(__it5):
+			var hid = __it5[i_2]
 			var yRow = (222 + ((i_2 - 1) * 194))
 			if L.t(isInside(x, y, 516, (yRow + 54), 168, 72)):
 				if (L.t(Account.get("ownedHeroes")) and L.t(Account.get("ownedHeroes").get(L.k(hid)))):

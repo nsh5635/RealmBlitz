@@ -18,7 +18,7 @@ local spawnSpriteFx -- 아래에서 정의 (건설 카드 적용 시 사용)
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.15.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.16.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -77,7 +77,8 @@ local World = {
         archery = 900,
         defense_tower = 650,
         gm_tower = 900,
-        royal_guard_post = 1000
+        royal_guard_post = 1000,
+        griffin_nest = 950
     },
     ROYAL_POST_COST = 250,
     GM_TOWER_COST = 300,
@@ -236,6 +237,8 @@ local CHOICE_COSTS = {
     build_mage_tower = 120,
     build_defense_tower = 120,
     build_royal_guard_post = 250,
+    build_griffin_nest = 140,
+    griffin_cap_plus = 90,
     build_gm_tower = 300,
     tower_cap_plus = 90,
     knight_cap_plus = 80,
@@ -468,6 +471,12 @@ local function newTeamState()
         hasGrandMasterTower = false,
         hasDefenseTower = false,
         hasRoyalGuardPost = false,
+        hasGriffinNest = false,      -- v0.16 그리폰 둥지 (공중 유닛)
+        griffinClass = "Griffin",    -- 그리폰 라인: Griffin → SkyKnight (군대 화면에서 전직)
+        griffinTimer = 0,
+        -- v0.16 출전 유닛 (군대 화면에서 고른 유닛만 전장 카드가 나옴)
+        allow = { lancer = true, mage = true, special1 = true, special2 = true, griffin = true },
+        prodMult = {},
         hasArchery = false,          -- v0.9 궁술장 (궁수 생산)
         lancerUnlocked = false,      -- 병영 창병 훈련
         lancerCap = 2,
@@ -781,7 +790,7 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
     elseif unitType == "GrandMaster" then
         atk = atk + st.gmBonusAtk
         def = def + st.gmBonusDef
-    elseif unitType == "RoyalGriffin" then
+    elseif line == "griffin" then
         atk = atk + st.griffinBonusAtk
         range = range + st.griffinBonusRange
         areaTargets = math.min(3, st.griffinAreaTargets)
@@ -790,14 +799,14 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
     -- 아군 영구 유닛 레벨 + 영웅 장착 장비 + 동행 펫 전투 반영
     local unitLv = math.max(1, 1 + math.floor(getEnemyTier() / 2))
     if team == "blue" then
-        local lineBase = line and HeroRoster.LINE_BASE and HeroRoster.LINE_BASE[line]
-        local ub = HeroInv.getUnitBonuses(Account, lineBase or unitType)
+        -- v0.16: 전직 유닛도 군대 화면에서 따로 성장 → 자기 유닛 레벨을 그대로 사용
+        local ub = HeroInv.getUnitBonuses(Account, unitType)
         local pb = MetaSys.getPetBonuses(Account)
         hp = math.floor(hp * (ub.hpMult + pb.armyHpPct / 100) + 0.5)
         atk = math.floor((atk + ub.atkBonus) * (ub.atkMult + pb.armyAtkPct / 100) + 0.5)
         def = def + ub.defBonus + pb.armyDef
         -- v0.13 건물 업그레이드: 생산 건물 레벨만큼 공격 +5%
-        local bId = (line == "warrior" or line == "lancer") and "barracks" or ((unitType == "Archer") and "archery" or ((unitType == "Mage") and "mage_tower" or nil))
+        local bId = (line == "warrior" or line == "lancer") and "barracks" or ((unitType == "Archer") and "archery" or ((unitType == "Mage") and "mage_tower" or ((line == "griffin") and "griffin_nest" or nil)))
         if bId then
             local _, bAtk = ArmyUI.buildingMult(Account, bId)
             atk = math.floor(atk * bAtk + 0.5)
@@ -1014,6 +1023,9 @@ local function resetGame(targetPhase)
 
     blueState = newTeamState()
     redState = newTeamState()
+    -- v0.16: 출전 덱과 전직 상태 적용 (적은 실력에 맞춰 무작위 전직)
+    ArmyUI.applyDeck(Account, blueState)
+    ArmyUI.applyRandomDeck(redState, getEnemyTier())
 
     hero = {
         x = 430, y = 400, speed = 260, facing = 1, isMoving = false,
@@ -1215,7 +1227,7 @@ local function generateThreeChoices(team, gold)
     if canBuildMore and not st.hasArchery then
         add(card("build_archery", "궁술장 건설", "체력 900 / 궁수 최대 2명 생산\n원거리 지원 사격", { 0.28, 0.78, 0.42 }, 4, "Archer"))
     end
-    if canBuildMore and not st.hasMageTower then
+    if canBuildMore and not st.hasMageTower and st.allow.mage then
         add(card("build_mage_tower", "마법사 건물 건설", "체력 800 / 마법사 생산\n불·물·바람 속성 선택", { 0.60, 0.35, 0.90 }, 4, "Mage"))
     end
     if not st.hasDefenseTower and hasValidSpot(defSpot) then
@@ -1236,19 +1248,15 @@ local function generateThreeChoices(team, gold)
             add(card("knight_skill_def_atk", "근접 라인 강화",
                 "전사·창병 라인 방어 +4 · 공격 +5\n(강화 " .. st.knightSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. "회)", { 0.55, 0.62, 0.78 }, 3, st.warriorClass))
         end
-        if st.warriorClass == "Knight" then
-            add(card("promote_swordsman", "전직: 검사", "전사 → 검사 (체력 262 · 방어 8)\n단단한 방어형 근접", { 0.55, 0.70, 1.0 }, 4, "Swordsman"))
-            add(card("promote_berserker", "전직: 광전사", "전사 → 광전사 (공격 30)\n체력 50% 이하 공격 +45%", { 0.95, 0.45, 0.35 }, 4, "Berserker"))
-        end
+        -- v0.16: 전직은 군대 화면에서 (전장 전직 카드 없음)
         if not st.lancerUnlocked then
-            add(card("unlock_lancer", "창병 훈련", "병영에서 창병 생산 시작\n(창병 최대 2명 · 사거리 50)", { 0.50, 0.66, 0.95 }, 4, "Lancer"))
+            if st.allow.lancer then
+                add(card("unlock_lancer", U[st.lancerClass].name .. " 훈련", "병영에서 " .. U[st.lancerClass].name .. " 생산 시작\n(최대 2명)", { 0.50, 0.66, 0.95 }, 4, st.lancerClass))
+            end
         else
             if st.lancerCap < World.MAX_CAP_LIMIT then
                 add(card("lancer_cap_plus", U[st.lancerClass].name .. " 정원 추가",
                     "창병 라인 최대 정원 +1\n(현재 " .. st.lancerCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 0.45, 0.62, 0.92 }, 2, st.lancerClass))
-            end
-            if st.lancerClass == "Lancer" then
-                add(card("promote_horseman", "전직: 기마병", "창병 → 기마병 (체력 300 · 속도 100)\n빠른 정예 기병 · 2명 동시 공격", { 1.0, 0.78, 0.30 }, 5, "Horseman"))
             end
         end
     end
@@ -1266,13 +1274,28 @@ local function generateThreeChoices(team, gold)
     end
 
     -- 특수 유닛 해금 카드: 성직자 · 공성 투석기
-    if (st.hasBarracks or st.hasArchery) and not st.special1Unlocked and (team ~= "blue" or ArmyUI.specialUnlocked(Account, "Special1")) then
+    if (st.hasBarracks or st.hasArchery) and not st.special1Unlocked and st.allow.special1 then
         local sp1 = U.Special1
         add(card("unlock_special1", sp1.name .. " 해금", (sp1.traitDesc or "특수 유닛") .. "\n(본성에서 생산 · 최대 2기)", sp1.color, 4, "Special1"))
     end
-    if (st.hasBarracks or st.hasMageTower) and not st.special2Unlocked and (team ~= "blue" or ArmyUI.specialUnlocked(Account, "Special2")) then
+    if (st.hasBarracks or st.hasMageTower) and not st.special2Unlocked and st.allow.special2 then
         local sp2 = U.Special2
         add(card("unlock_special2", sp2.name .. " 해금", (sp2.traitDesc or "특수 유닛") .. "\n(본성에서 생산 · 최대 2기)", sp2.color, 4, "Special2"))
+    end
+
+    -- v0.16 그리폰 둥지: 공중 유닛 (그리폰 / 하늘기사단장)
+    if canBuildMore and not st.hasGriffinNest and st.allow.griffin then
+        add(card("build_griffin_nest", "그리폰 둥지 건설", "체력 950 / " .. U[st.griffinClass].name .. " 생산\n공중 유닛 · 근접 유닛은 공격 불가", { 1.0, 0.82, 0.35 }, 4, st.griffinClass))
+    end
+    if st.hasGriffinNest then
+        if st.griffinCap < World.MAX_CAP_LIMIT then
+            add(card("griffin_cap_plus", U[st.griffinClass].name .. " 정원 추가",
+                "공중 유닛 정원 +1\n(현재 " .. st.griffinCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 1.0, 0.85, 0.4 }, 2, st.griffinClass))
+        end
+        if st.griffinSkillCount < World.MAX_CLASS_SKILL_LEVEL then
+            add(card("griffin_skill_up", "공중 유닛 강화",
+                "공격 +6 · 사거리 +15\n(강화 " .. st.griffinSkillCount .. "/" .. World.MAX_CLASS_SKILL_LEVEL .. "회)", { 1.0, 0.9, 0.45 }, 3, st.griffinClass))
+        end
     end
 
     if st.hasMageTower then
@@ -1478,6 +1501,14 @@ local function applyChoice(team, choice)
         done = buildAt("barracks", "hasBarracks", "병영 건설(체력 1000)! 전사(최대 3명) 생산", { 0.4, 0.9, 1 }, "병영 건설!")
     elseif choice.id == "build_mage_tower" then
         done = buildAt("mage_tower", "hasMageTower", "마법사 건물 건설(체력 800)! 마법사 생산", { 0.8, 0.55, 1 }, "마법사 건물!")
+    elseif choice.id == "build_griffin_nest" then
+        done = buildAt("griffin_nest", "hasGriffinNest", "그리폰 둥지 건설! " .. U[st.griffinClass].name .. " 생산 (공중)", { 1.0, 0.85, 0.35 }, "그리폰 둥지!")
+    elseif choice.id == "griffin_cap_plus" then
+        if st.hasGriffinNest and st.griffinCap < World.MAX_CAP_LIMIT then
+            st.griffinCap = st.griffinCap + 1
+            banner("공중 유닛 정원 추가! (현재 " .. st.griffinCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 1.0, 0.85, 0.4 })
+            done = true
+        end
     elseif choice.id == "build_royal_guard_post" then
         done = buildAt("royal_guard_post", "hasRoyalGuardPost", "왕실 근위소 건설! 공중 유닛 소환", { 1.0, 0.85, 0.25 }, "왕실 근위소!")
     elseif choice.id == "build_gm_tower" then
@@ -1493,7 +1524,7 @@ local function applyChoice(team, choice)
             done = true
         end
     elseif choice.id == "griffin_skill_up" then
-        if st.hasRoyalGuardPost and st.griffinSkillCount < World.MAX_CLASS_SKILL_LEVEL then
+        if st.hasGriffinNest and st.griffinSkillCount < World.MAX_CLASS_SKILL_LEVEL then
             st.griffinSkillCount = st.griffinSkillCount + 1
             st.griffinBonusAtk = st.griffinBonusAtk + 6
             st.griffinBonusRange = st.griffinBonusRange + 15
@@ -1501,7 +1532,7 @@ local function applyChoice(team, choice)
                 st.griffinAreaTargets = math.min(3, st.griffinAreaTargets + 1)
             end
             for _, u in ipairs(World.units) do
-                if u.team == team and u.type == "RoyalGriffin" and u.hp > 0 then
+                if u.team == team and u.line == "griffin" and u.hp > 0 then
                     u.atk = u.atk + 6
                     u.range = (u.baseRange or 130) + st.griffinBonusRange
                     u.areaTargets = math.min(3, st.griffinAreaTargets)
@@ -3509,6 +3540,8 @@ local function updateBuildings(slots, team, dt)
 
     -- 생산 라인 1개: 정원 미만이면 타이머 진행 → 건물 전방(아군 위 / 적군 아래)에서 출격
     local function produce(slot, timerKey, intervalKey, alive, cap, unitType, iv, xOff)
+        local pm = st.prodMult[unitType]   -- v0.16 유닛 레벨 보너스: 생산 속도
+        if pm then iv = iv * pm end
         if alive < cap then
             slot[intervalKey] = iv
             slot[timerKey] = (slot[timerKey] or 0) + dt
@@ -3530,6 +3563,10 @@ local function updateBuildings(slots, team, dt)
             if slot.building == "mage_tower" then
                 if World.spawnEnabled then
                     slot.isProducing = produce(slot, "spawnTimer", "spawnInterval", countAliveUnitsForSlotAndType(slot, "Mage"), st.mageCap, "Mage", 3.0)
+                end
+            elseif slot.building == "griffin_nest" then
+                if World.spawnEnabled then
+                    slot.isProducing = produce(slot, "spawnTimer", "spawnInterval", countAliveLine(slot, "griffin"), st.griffinCap, st.griffinClass, (st.griffinClass == "SkyKnight") and 4.4 or 3.6)
                 end
             elseif slot.building == "archery" then
                 if World.spawnEnabled then
@@ -3595,7 +3632,8 @@ local function updateBuildings(slots, team, dt)
                 end
                 if alive < sp.cap then
                     st[sp.tKey] = (st[sp.tKey] or 0) + dt
-                    if st[sp.tKey] >= sp.iv then
+                    local spm = st.prodMult[sp.uType] or 1
+                    if st[sp.tKey] >= sp.iv * spm then
                         st[sp.tKey] = 0
                         spawnUnit(team, sp.uType, basePos.x + fy * 120, basePos.y + math.random(-48, 48), nil)
                     end
@@ -3627,6 +3665,9 @@ local function cleanupDestroyedBuildings(slots, team)
                 st.hasBarracks = false
                 sl.building = nil; sl.hp = 0; sl.maxHp = 0; sl.isProducing = false
                 sl.knightSpawnTimer = 0; sl.archerSpawnTimer = 0; sl.isProducingKnight = false; sl.isProducingArcher = false
+            elseif sl.building == "griffin_nest" then
+                st.hasGriffinNest = false
+                sl.building = nil; sl.hp = 0; sl.maxHp = 0; sl.isProducing = false
             elseif sl.building == "royal_guard_post" then
                 st.hasRoyalGuardPost = false
                 sl.building = nil; sl.hp = 0; sl.maxHp = 0; sl.isProducing = false
@@ -4040,13 +4081,26 @@ function love.update(rawDt)
                                 onHit(u, target, dealt, item.kind)
                                 if u.type == "Mage" then
                                     -- 속성 이펙트: 불 = 폭발+불꽃 · 물 = 물보라 · 바람 = 먼지 회오리 · 속성 전 = 빛(치유 이펙트)
+                                    -- v0.16: 힉스필드 속성 착탄 이펙트 (마법탄이 닿는 순간 터짐) + 속성 색 피해 숫자
                                     local el = st.mageElement
-                                    if el == "fire" then
-                                        spawnSpriteFx("explosion_small", target.x, target.y - 10, 0.8, 0.45)
-                                        spawnSpriteFx("fire2", target.x, target.y - 6, 0.7, 0.6)
-                                    elseif el == "ice" then spawnSpriteFx("water", target.x, target.y - 8, 0.85, 0.5)
-                                    elseif el == "wind" then spawnSpriteFx("dust", target.x, target.y - 8, 1.0, 0.5)
-                                    else spawnSpriteFx("heal", target.x, target.y - 10, 0.5, 0.45) end
+                                    local fxKind = (el == "fire") and "m_fire" or ((el == "ice") and "m_water" or ((el == "wind") and "m_wind" or "m_water"))
+                                    if #World.spriteFx < 70 then
+                                        spawnSpriteFx(fxKind, target.x, target.y - 24, (el == "wind") and 1.05 or 0.95, 0.5, 0.18)
+                                    end
+                                    SFX.play(fxKind, 0.15)
+                                    local dn = World.dmgNums[#World.dmgNums]
+                                    if dn then
+                                        dn.col = (el == "fire") and { 1.0, 0.55, 0.2 } or ((el == "ice") and { 0.45, 0.85, 1.0 } or ((el == "wind") and { 0.5, 1.0, 0.7 } or { 0.85, 0.65, 1.0 }))
+                                        dn.big = true
+                                    end
+                                elseif u.line == "griffin" then
+                                    -- v0.16 그리폰: 발톱 할퀴기 / 하늘기사단장: 창 충격파
+                                    if u.type == "SkyKnight" then
+                                        spawnSpriteFx("sky_lance", target.x, target.y - 30, 1.0, 0.55, 0.05)
+                                        World.shake = math.max(World.shake or 0, 3)
+                                    else
+                                        spawnSpriteFx("griffin_claw", target.x, target.y - 26, 0.8, 0.4)
+                                    end
                                 elseif (u.artKind == "catapult") then
                                     spawnSpriteFx("stone_hit", target.x, target.y - 6, 0.95, 0.45, 0.45)
                                     spawnSpriteFx("explosion_small", target.x, target.y - 8, 0.5, 0.4, 0.45)
@@ -4079,7 +4133,16 @@ function love.update(rawDt)
                                 startAttackAnim(u, first.x)
                                 local kind = u.artKind or TeamArt.unitKind(u.type, u.trait)
                                 if kind == "archer" then spawnProjectile("arrow", u.x, u.y - 10, first.x, first.y - 8, 0.22)
-                                elseif kind == "catapult" then spawnProjectile("stone", u.x, u.y - 20, first.x, first.y - 4, 0.45) end
+                                elseif kind == "catapult" then spawnProjectile("stone", u.x, u.y - 20, first.x, first.y - 4, 0.45)
+                                elseif u.type == "Mage" then
+                                    -- v0.16 마법탄: 지팡이 끝에서 시전 빛 → 속성 마법탄이 날아감
+                                    local mst = getTeamState(u.team)
+                                    local el = mst.mageElement
+                                    local pk = (el == "fire") and "p_fire" or ((el == "ice") and "p_water" or ((el == "wind") and "p_wind" or "p_arcane"))
+                                    local fx = u.facing or 1
+                                    spawnSpriteFx((el == "fire") and "c_fire" or ((el == "wind") and "c_wind" or "c_water"), u.x + fx * 22, u.y - 64, 0.55, 0.3)
+                                    spawnProjectile(pk, u.x + fx * 22, u.y - 62, first.x, first.y - 24, 0.2)
+                                end
                                 SFX.play("hit", 0.25)
                             end
                             -- 고블린 폭파병 자폭 광역 효과
@@ -4741,6 +4804,10 @@ local function drawBuildingLabels(slot, team, st)
         local aAlive = countAliveUnitsForSlotAndType(slot, "Archer")
         love.graphics.setColor(0, 0, 0, 0.7); love.graphics.rectangle("fill", slot.x - 28, slot.y + 34, 56, 16, 3)
         love.graphics.setColor(0.6, 1, 0.7); love.graphics.printf("궁 " .. aAlive .. "/" .. st.archerCap, slot.x - 28, slot.y + 35, 56, "center")
+    elseif slot.building == "griffin_nest" then
+        local gAlive = countAliveLine(slot, "griffin")
+        love.graphics.setColor(0, 0, 0, 0.7); love.graphics.rectangle("fill", slot.x - 32, slot.y + 34, 64, 16, 3)
+        love.graphics.setColor(1.0, 0.9, 0.45); love.graphics.printf("공중 " .. gAlive .. "/" .. st.griffinCap, slot.x - 32, slot.y + 35, 64, "center")
     elseif slot.building == "royal_guard_post" then
         local gAlive = countAliveUnitsForSlotAndType(slot, "RoyalGriffin")
         love.graphics.setColor(0, 0, 0, 0.7); love.graphics.rectangle("fill", slot.x - 32, slot.y + 34, 64, 16, 3)
@@ -4986,13 +5053,26 @@ local function drawProjectilesAndFx()
     for _, p in ipairs(World.projectiles or {}) do
         local t = math.min(1, p.t / p.dur)
         local x = p.x1 + (p.x2 - p.x1) * t
-        local arc = (p.kind == "stone") and 70 or 18
+        local arc = (p.kind == "stone") and 70 or ((string.sub(p.kind, 1, 2) == "p_") and 8 or 18)
         local y = p.y1 + (p.y2 - p.y1) * t - math.sin(t * math.pi) * arc
         love.graphics.setColor(1, 1, 1)
         if p.kind == "arrow" and sh and sh.arrow then
             local dy = (p.y2 - p.y1) - math.cos(t * math.pi) * math.pi * arc
             local ang = math.atan2(dy, p.x2 - p.x1)
             love.graphics.draw(sh.arrow, x, y, ang, 0.5, 0.5, 32, 32)
+        elseif sh and sh.proj and sh.proj[p.kind] then
+            -- v0.16 마법탄 (진행 방향으로 회전 · 바람은 빙글빙글)
+            local im = sh.proj[p.kind]
+            local ang = math.atan2(p.y2 - p.y1, p.x2 - p.x1)
+            if p.kind == "p_wind" then ang = p.t * 18 end
+            if p.kind == "p_arcane" then love.graphics.setColor(0.85, 0.6, 1) end
+            local k = 54 / math.max(im:getWidth(), im:getHeight())
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(1, 1, 1, 0.35)
+            love.graphics.draw(im, x, y, ang, k * 1.35, k * 1.35, im:getWidth() / 2, im:getHeight() / 2)
+            love.graphics.setBlendMode("alpha")
+            if p.kind == "p_arcane" then love.graphics.setColor(0.85, 0.6, 1) else love.graphics.setColor(1, 1, 1) end
+            love.graphics.draw(im, x, y, ang, k, k, im:getWidth() / 2, im:getHeight() / 2)
         elseif p.kind == "stone" and sh and sh.stone then
             local idx = math.floor(p.t * 12) % #sh.stone.quads + 1
             love.graphics.draw(sh.stone.img, sh.stone.quads[idx], x, y, 0, 0.35, 0.35, sh.stone.size / 2, sh.stone.size / 2)
@@ -6329,7 +6409,8 @@ drawBattleScreen = function()
         local txt = tostring(math.floor(d.v))
         love.graphics.setColor(0, 0, 0, 0.7 * a)
         love.graphics.printf(txt, d.x - 40 + 1, yy + 1, 80 / sc, "center", 0, sc, sc)
-        if d.red then love.graphics.setColor(1, 0.38, 0.32, a) else love.graphics.setColor(1, 0.96, 0.55, a) end
+        if d.col then love.graphics.setColor(d.col[1], d.col[2], d.col[3], a)
+        elseif d.red then love.graphics.setColor(1, 0.38, 0.32, a) else love.graphics.setColor(1, 0.96, 0.55, a) end
         love.graphics.printf(txt, d.x - 40, yy, 80 / sc, "center", 0, sc, sc)
     end
     love.graphics.pop()

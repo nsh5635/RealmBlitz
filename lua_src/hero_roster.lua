@@ -10,8 +10,8 @@ local HeroRoster = {}
 HeroRoster.ORDER = { "human" }
 
 -- 전직: 기본 유닛 → 전직 유닛 (전직 후엔 새로 생산되는 유닛부터 바뀜)
-HeroRoster.CLASS_LINE = { Knight = "warrior", Swordsman = "warrior", Berserker = "warrior", Lancer = "lancer", Horseman = "lancer" }
-HeroRoster.LINE_BASE = { warrior = "Knight", lancer = "Lancer" }   -- 성장(영구 레벨업) 보너스는 라인 기본 유닛 기준
+HeroRoster.CLASS_LINE = { Knight = "warrior", Swordsman = "warrior", Berserker = "warrior", Lancer = "lancer", Horseman = "lancer", Griffin = "griffin", SkyKnight = "griffin" }
+HeroRoster.LINE_BASE = { warrior = "Knight", lancer = "Lancer", griffin = "Griffin" }   -- 성장(영구 레벨업) 보너스는 라인 기본 유닛 기준
 
 HeroRoster.HEROES = {
     human = {
@@ -33,12 +33,15 @@ HeroRoster.HEROES = {
             Berserker = { name = "광전사", mark = "광", hp = 205, atk = 30, def = 3,  range = 36,  area = 1, atkSpeed = 0.80, speed = 84,  color = { 0.95, 0.55, 0.40 }, trait = "berserk", traitDesc = "체력 50% 이하 시 공격력 +45%" },
             Horseman  = { name = "기마병", mark = "기", hp = 300, atk = 34, def = 9,  range = 44,  area = 2, atkSpeed = 0.90, speed = 100, color = { 1.00, 0.82, 0.30 }, traitDesc = "빠른 정예 기병 · 2명 동시 공격" },
             -- 궁술장 / 마법사 건물
-            Archer    = { name = "궁수",   mark = "궁", hp = 86,  atk = 16, def = 0,  range = 135, area = 1, atkSpeed = 1.05, speed = 68,  color = { 0.35, 0.90, 0.45 } },
-            Mage      = { name = "마법사", mark = "마", hp = 90,  atk = 26, def = 0,  range = 135, area = 3, atkSpeed = 1.35, speed = 64,  color = { 0.75, 0.40, 1.00 } },
+            Archer    = { name = "궁수",   mark = "궁", hp = 86,  atk = 16, def = 0,  range = 135, area = 1, atkSpeed = 1.05, speed = 68,  color = { 0.35, 0.90, 0.45 }, canHitAir = true },
+            Mage      = { name = "마법사", mark = "마", hp = 90,  atk = 26, def = 0,  range = 135, area = 3, atkSpeed = 1.35, speed = 64,  color = { 0.75, 0.40, 1.00 }, canHitAir = true },
             -- 캐슬: 최종 유닛 (한 판에 1회 · 주변 아군 공격·방어 오라)
             King      = { name = "왕",     mark = "왕", hp = 480, atk = 46, def = 15, range = 42,  area = 2, atkSpeed = 0.90, speed = 70,  color = { 1.00, 0.86, 0.30 }, trait = "king", traitDesc = "주변 아군 공격력 +15% · 방어력 +3" },
             -- 특수 유닛 (해금 카드)
             Special1  = { name = "성직자",     mark = "성", hp = 104, atk = 12, def = 1, range = 128, area = 2, atkSpeed = 1.30, speed = 66, color = { 1.00, 0.96, 0.70 }, trait = "healer", traitDesc = "주변 아군 체력 주기적 회복" },
+            -- 그리폰 둥지 (공중 · 근접 유닛은 공격 불가 · v0.16)
+            Griffin   = { name = "그리폰",       mark = "그", hp = 150, atk = 20, def = 2, range = 42, area = 1, atkSpeed = 0.85, speed = 98, color = { 1.00, 0.86, 0.45 }, isAir = true, canHitAir = true, traitDesc = "빠른 공중 돌격 · 근접 유닛은 공격 불가" },
+            SkyKnight = { name = "하늘기사단장", mark = "하", hp = 290, atk = 33, def = 6, range = 62, area = 2, atkSpeed = 0.95, speed = 92, color = { 0.45, 0.75, 1.00 }, isAir = true, canHitAir = true, traitDesc = "하늘에서 창 돌격 · 충격파로 2명 동시 공격" },
             Special2  = { name = "공성 투석기", mark = "투", hp = 134, atk = 29, def = 2, range = 182, area = 2, atkSpeed = 1.60, speed = 50, color = { 0.76, 0.56, 0.34 }, trait = "siege",  traitDesc = "건물·본성에 1.8배 추가 피해" },
         }
     },

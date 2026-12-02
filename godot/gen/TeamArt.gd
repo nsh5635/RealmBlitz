@@ -28,12 +28,12 @@ func _lua_init() -> void:
 	AVATAR_INDEX = {"Blue": 1, "Red": 2, "Yellow": 3, "Purple": 4, "Black": 5}
 	TS = "Tiny Swords (Free Pack)/Tiny Swords (Free Pack)/"
 	WF = "Warfare/Warfare/"
-	BUILDINGS = {"base": {"file": "Castle", "width": 176}, "barracks": {"file": "Barracks", "width": 160}, "archery": {"file": "Archery", "width": 160}, "mage_tower": {"file": "Monastery", "width": 132}, "defense_tower": {"file": "Tower", "width": 112}}
-	TYPE_KIND = {"Knight": "warrior", "Lancer": "lancer", "Archer": "archer", "Mage": "monk", "Swordsman": "swordsman", "Berserker": "berserker", "Horseman": "horseman", "King": "king", "Special1": "monk", "Special2": "catapult"}
+	BUILDINGS = {"base": {"file": "Castle", "width": 176}, "barracks": {"file": "Barracks", "width": 160}, "archery": {"file": "Archery", "width": 160}, "mage_tower": {"file": "Monastery", "width": 132}, "defense_tower": {"file": "Tower", "width": 112}, "griffin_nest": {"path": "art/buildings/griffin_nest/{C}.png", "width": 150}}
+	TYPE_KIND = {"Knight": "warrior", "Lancer": "lancer", "Archer": "archer", "Mage": "mage", "Griffin": "griffin", "SkyKnight": "skyknight", "Swordsman": "swordsman", "Berserker": "berserker", "Horseman": "horseman", "King": "king", "Special1": "monk", "Special2": "catapult"}
 	TRAIT_KIND = {"healer": "monk", "siege": "catapult"}
 	SIZE_MULT = 3.0
 	UNIT_SCALE = 0.48
-	KIND_SCALE = {"king": 0.62, "pawn": 0.42, "catapult": 0.42, "horseman": 0.46, "lancer": 0.46, "swordsman": 0.44}
+	KIND_SCALE = {"king": 0.62, "pawn": 0.42, "catapult": 0.42, "horseman": 0.46, "lancer": 0.46, "swordsman": 0.44, "griffin": 0.3, "skyknight": 0.31}
 	cache = {}
 	m_shared = null
 	cleanTiles = {}
@@ -95,7 +95,12 @@ func get_(color = null, _x1 = null, _x2 = null, _x3 = null):
 			set.get("units")[L.k(kind)] = k
 	for key in L.pairs(BUILDINGS):
 		var b = BUILDINGS[key]
-		var img = loadImage((L.tostring(TS) + "Buildings/" + L.tostring(color) + " Buildings/" + L.tostring(b.get("file")) + ".png"))
+		var img = null
+		if L.t(b.get("path")):
+			var bpath = L.sgsub(b.get("path"), "{C}", color)[0]
+			img = loadImage(bpath)
+		else:
+			img = loadImage((L.tostring(TS) + "Buildings/" + L.tostring(color) + " Buildings/" + L.tostring(b.get("file")) + ".png"))
 		if L.t(img):
 			set.get("buildings")[L.k(key)] = {"img": img, "scale": L.div(b.get("width"), img.getWidth())}
 			set["any"] = true
@@ -191,6 +196,23 @@ func shared(_x1 = null, _x2 = null, _x3 = null):
 	fx.call("fire3", "Fire_03")
 	fx.call("dust", "Dust_02")
 	fx.call("water", "Water Splash")
+	var fx2 = func(name = null, file = null, _x1 = null, _x2 = null, _x3 = null):
+		var img_5 = loadImage(("art/fx/" + L.tostring(file) + ".png"))
+		if L.t(img_5):
+			s.get("fx")[L.k(name)] = {"img": img_5, "quads": stripQuads(img_5, img_5.getHeight()), "size": img_5.getHeight()}
+	fx2.call("m_fire", "mage_fire")
+	fx2.call("m_wind", "mage_wind")
+	fx2.call("m_water", "mage_water")
+	fx2.call("griffin_claw", "griffin_claw")
+	fx2.call("sky_lance", "sky_lance")
+	var one = func(name = null, file = null, _x1 = null, _x2 = null, _x3 = null):
+		var img_5 = loadImage(("art/fx/" + L.tostring(file) + ".png"))
+		if L.t(img_5):
+			s.get("fx")[L.k(name)] = {"img": img_5, "quads": {1: LG.newQuad(0, 0, img_5.getWidth(), img_5.getHeight(), img_5.getWidth(), img_5.getHeight())}, "size": img_5.getHeight()}
+	one.call("c_fire", "cast_fire")
+	one.call("c_wind", "cast_wind")
+	one.call("c_water", "cast_water")
+	s["proj"] = {"p_fire": loadImage("art/fx/proj_fire.png"), "p_wind": loadImage("art/fx/proj_wind.png"), "p_water": loadImage("art/fx/proj_water.png"), "p_arcane": loadImage("art/fx/proj_water.png")}
 	var heal = loadImage((L.tostring(TS) + "Units/Blue Units/Monk/Heal_Effect.png"))
 	if L.t(heal):
 		s.get("fx")["heal"] = {"img": heal, "quads": stripQuads(heal, heal.getHeight()), "size": heal.getHeight()}

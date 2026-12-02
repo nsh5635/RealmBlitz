@@ -24,7 +24,7 @@ func _lua_init() -> void:
 	cooldowns = {}
 	volume = 0.55
 	FILES = {"hit": "sfx/hit.ogg", "build": "sfx/build.ogg", "skill": "sfx/skill.ogg", "click": "sfx/click.ogg", "win": "sfx/win.ogg", "lose": "sfx/lose.ogg", "coin": "sfx/coin.ogg", "death": "sfx/death.ogg", "boom": "sfx/boom.ogg"}
-	MIN_GAP = {"hit": 0.07, "coin": 0.12, "death": 0.08, "boom": 0.12}
+	MIN_GAP = {"hit": 0.07, "coin": 0.12, "death": 0.08, "boom": 0.12, "m_fire": 0.1, "m_wind": 0.1, "m_water": 0.1}
 	RATE = 22050
 	MUSIC = {"intro": "music/intro_bgm.mp3", "loading": "music/loading_bgm.mp3", "battle": "music/battle_bgm.mp3"}
 	MUSIC_FADE = 1.0
@@ -81,22 +81,41 @@ func makeDefaults(_x1 = null, _x2 = null, _x3 = null):
 		return synth(0.4, __lf12)
 	var __lf13 = func(_x1 = null, _x2 = null, _x3 = null):
 		var __lf14 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
-			return ((sin(((twoPi * (420 - (300 * p))) * t)) * (1 - p)) * 0.35)
-		return synth(0.16, __lf14)
+			var crack = ((((L.random() * 2) - 1) * pow((1 - p), 1.5)) * 0.6)
+			var body = ((sin(((twoPi * (90 - (40 * p))) * t)) * (1 - p)) * 0.45)
+			return (crack + body)
+		return synth(0.3, __lf14)
 	var __lf15 = func(_x1 = null, _x2 = null, _x3 = null):
-		var notes = {1: 523, 2: 659, 3: 784, 4: 1047}
+		var f = {"lp": 0}
 		var __lf16 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
+			var n = ((L.random() * 2) - 1)
+			var a = (0.08 + (0.5 * sin((PI * p))))
+			f["lp"] = (f.get("lp") + ((n - f.get("lp")) * a))
+			return ((f.get("lp") * sin((PI * p))) * 0.9)
+		return synth(0.32, __lf16)
+	var __lf17 = func(_x1 = null, _x2 = null, _x3 = null):
+		var __lf18 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
+			var f = ((300 + (900 * (1 - p))) + (sin(((twoPi * 22) * t)) * 180))
+			return (((sin(((twoPi * f) * t)) * pow((1 - p), 2)) * 0.35) + ((((L.random() * 2) - 1) * pow((1 - p), 3)) * 0.25))
+		return synth(0.28, __lf18)
+	var __lf19 = func(_x1 = null, _x2 = null, _x3 = null):
+		var __lf20 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
+			return ((sin(((twoPi * (420 - (300 * p))) * t)) * (1 - p)) * 0.35)
+		return synth(0.16, __lf20)
+	var __lf21 = func(_x1 = null, _x2 = null, _x3 = null):
+		var notes = {1: 523, 2: 659, 3: 784, 4: 1047}
+		var __lf22 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
 			var idx = L.lmin(4, (L.floor_((p * 4)) + 1))
 			var local_p = L.mod((p * 4), 1)
 			return ((sq(((twoPi * notes.get(L.k(idx))) * t)) * (1 - (local_p * 0.6))) * 0.22)
-		return synth(0.9, __lf16)
-	var __lf17 = func(_x1 = null, _x2 = null, _x3 = null):
+		return synth(0.9, __lf22)
+	var __lf23 = func(_x1 = null, _x2 = null, _x3 = null):
 		var notes = {1: 392, 2: 330, 3: 262, 4: 196}
-		var __lf18 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
+		var __lf24 = func(t = null, p = null, _x1 = null, _x2 = null, _x3 = null):
 			var idx = L.lmin(4, (L.floor_((p * 4)) + 1))
 			return ((sin(((twoPi * notes.get(L.k(idx))) * t)) * (1 - p)) * 0.4)
-		return synth(1.0, __lf18)
-	return {"hit": __lf1, "click": __lf3, "coin": __lf5, "build": __lf7, "skill": __lf9, "boom": __lf11, "death": __lf13, "win": __lf15, "lose": __lf17}
+		return synth(1.0, __lf24)
+	return {"hit": __lf1, "click": __lf3, "coin": __lf5, "build": __lf7, "skill": __lf9, "boom": __lf11, "m_fire": __lf13, "m_wind": __lf15, "m_water": __lf17, "death": __lf19, "win": __lf21, "lose": __lf23}
 
 func init_(_x1 = null, _x2 = null, _x3 = null):
 	if ((not L.t(LOV.get("audio"))) or (not L.t(LOV.get("sound")))):
