@@ -26,6 +26,7 @@ var redHero
 var blueState
 var redState
 var UI_FONT_SIZE
+var SLOT_PREF
 var AIM_SKILLS
 var MATCH_LANG
 var MATCH_TIPS
@@ -33,6 +34,7 @@ var recentOppNames
 var recentOppFaces
 var groundBatch
 var groundBatchColor
+var unitFaces
 var EMOTES
 var EMOTE_REPLY
 var DECK_R
@@ -40,7 +42,7 @@ var DECK_R
 
 func _lua_init() -> void:
 	StageMaps.setParser(SaveSystem.parse)
-	GAME_VERSION = "v0.16.0"
+	GAME_VERSION = "v0.16.1"
 	BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 	DEV_MODE = false
 	Assets = {"spriteSheet": null, "frames": {}, "currentFrame": 1, "animTimer": 0, "baseBlue": null, "baseRed": null, "mine": null, "treeImg": null, "treeQuad": null, "rockImg": null, "bushImg": null, "workerBlueImg": null, "workerRedImg": null, "workerQuads": {}, "towerBlueImg": null, "barracksBlueImg": null, "towerRedImg": null, "barracksRedImg": null}
@@ -66,6 +68,7 @@ func _lua_init() -> void:
 	blueState = newTeamState()
 	redState = newTeamState()
 	UI_FONT_SIZE = 18
+	SLOT_PREF = {"barracks": {1: 4, 2: 5, 3: 2, 4: 1, 5: 3}, "griffin_nest": {1: 1, 2: 3, 3: 4, 4: 5, 5: 2}, "archery": {1: 2, 2: 1, 3: 3, 4: 4, 5: 5}, "mage_tower": {1: 2, 2: 3, 3: 1, 4: 5, 5: 4}}
 	Nav.budget = 0
 	Nav.BUDGET_PER_FRAME = 6
 	AIM_SKILLS = {"meteor": 120, "freeze": 140, "trap": 110}
@@ -75,6 +78,7 @@ func _lua_init() -> void:
 	recentOppFaces = {}
 	groundBatch = null
 	groundBatchColor = null
+	unitFaces = {}
 	EMOTES = {1: "좋아!", 2: "하하하", 3: "으악!", 4: "GG"}
 	EMOTE_REPLY = {1: "어림없지!", 2: "하하하", 3: "덤벼라!", 4: "GG", 5: "좋은 승부!", 6: "으악!"}
 	DECK_R = 60
@@ -312,8 +316,8 @@ func initSlots(_x1 = null, _x2 = null, _x3 = null):
 	World["redMinePos"] = {"x": 1280, "y": 175}
 	World["blueDefenseSpot"] = {"x": 455, "y": 390}
 	World["redDefenseSpot"] = {"x": 945, "y": 390}
-	World["blueSlots"] = {1: newSlot(235, 230), 2: newSlot(235, 390), 3: newSlot(235, 550), 4: newSlot(335, 245), 5: newSlot(335, 535)}
-	World["redSlots"] = {1: newSlot(1165, 230), 2: newSlot(1165, 390), 3: newSlot(1165, 550), 4: newSlot(1065, 245), 5: newSlot(1065, 535)}
+	World["blueSlots"] = {1: newSlot(235, 230), 2: newSlot(235, 390), 3: newSlot(235, 550), 4: newSlot(360, 310), 5: newSlot(360, 470)}
+	World["redSlots"] = {1: newSlot(1165, 230), 2: newSlot(1165, 390), 3: newSlot(1165, 550), 4: newSlot(1040, 310), 5: newSlot(1040, 470)}
 
 func applyMapTableToWorld(data = null, full = null, _x1 = null, _x2 = null, _x3 = null):
 	if (L.type_(data) != "table"):
@@ -581,6 +585,18 @@ func getMaxBuildings(team = null, _x1 = null, _x2 = null, _x3 = null):
 		if (s.get("building") != "defense_tower"):
 			n = (n + 1)
 	return L.lmin(World.get("MAX_BUILDINGS"), n)
+
+func findSlotFor(slots = null, buildingType = null, _x1 = null, _x2 = null, _x3 = null):
+	var pref = SLOT_PREF.get(L.k(buildingType))
+	if L.t(pref):
+		for _u in L.ipairs(pref):
+			var i = pref[_u]
+			if (L.t(slots.get(L.k(i))) and (not L.t(slots.get(L.k(i)).get("building")))):
+				return slots.get(L.k(i))
+	for i_2 in range(1, int(L.length(slots)) + 1):
+		if (not L.t(slots.get(i_2).get("building"))):
+			return slots.get(i_2)
+	return null
 
 func findAnyEmptySlot(slots = null, _x1 = null, _x2 = null, _x3 = null):
 	for i in range(1, int(L.length(slots)) + 1):
@@ -1070,7 +1086,7 @@ func applyChoice(team = null, choice = null, _x1 = null, _x2 = null, _x3 = null)
 			UI.get("drawBanner")["text"] = text
 			UI.get("drawBanner")["color"] = color
 	var buildAt = func(buildingType = null, flagKey = null, text = null, color = null, popup = null, _x1 = null, _x2 = null, _x3 = null):
-		var slot = findAnyEmptySlot(slots)
+		var slot = findSlotFor(slots, buildingType)
 		if (L.t(slot) and (countBuildings(team) < getMaxBuildings(team))):
 			buildOnSlot(slot, buildingType)
 			spawnSpriteFx("dust", slot.get("x"), (slot.get("y") + 20), 1.2, 0.6)
@@ -4272,6 +4288,91 @@ func drawBuildingProductionGauge(slot = null, _x1 = null, _x2 = null, _x3 = null
 	LG.setColor(1.0, 0.95, 0.65)
 	LG.printf(L.format("%.1fs", [remain]), (slot.get("x") - 32), (by + 7), 64, "center")
 
+func unitFace(t = null, _x1 = null, _x2 = null, _x3 = null):
+	if (unitFaces.get(L.k(t)) == null):
+		var path = ("art/units/faces/" + L.tostring(t) + ".png")
+		var im = false
+		if L.t(LOV.filesystem_getInfo(path)):
+			var __m = L.pcall(Callable(LG, "newImage"), [path])
+			var ok = __m[0] if __m.size() > 0 else null
+			var i = __m[1] if __m.size() > 1 else null
+			if L.t(ok):
+				i.setFilter("linear", "linear")
+				im = i
+		unitFaces[L.k(t)] = im
+	return (unitFaces.get(L.k(t)) if L.t(unitFaces.get(L.k(t))) else null)
+
+func prodLines(slot = null, st = null, _x1 = null, _x2 = null, _x3 = null):
+	var L_ = {}
+	if (slot.get("building") == "barracks"):
+		L.tinsert(L_, {"t": st.get("warriorClass"), "alive": countAliveLine(slot, "warrior"), "cap": st.get("knightCap"), "tm": (slot.get("knightSpawnTimer") if L.t(slot.get("knightSpawnTimer")) else 0), "iv": (slot.get("knightSpawnInterval") if L.t(slot.get("knightSpawnInterval")) else 3), "on": slot.get("isProducingKnight")})
+		if L.t(st.get("lancerUnlocked")):
+			L.tinsert(L_, {"t": st.get("lancerClass"), "alive": countAliveLine(slot, "lancer"), "cap": st.get("lancerCap"), "tm": (slot.get("archerSpawnTimer") if L.t(slot.get("archerSpawnTimer")) else 0), "iv": (slot.get("archerSpawnInterval") if L.t(slot.get("archerSpawnInterval")) else 3), "on": slot.get("isProducingArcher")})
+	elif (slot.get("building") == "archery"):
+		L.tinsert(L_, {"t": "Archer", "alive": countAliveUnitsForSlotAndType(slot, "Archer"), "cap": st.get("archerCap"), "tm": (slot.get("spawnTimer") if L.t(slot.get("spawnTimer")) else 0), "iv": (slot.get("spawnInterval") if L.t(slot.get("spawnInterval")) else 3), "on": slot.get("isProducing")})
+	elif (slot.get("building") == "mage_tower"):
+		L.tinsert(L_, {"t": "Mage", "alive": countAliveUnitsForSlotAndType(slot, "Mage"), "cap": st.get("mageCap"), "tm": (slot.get("spawnTimer") if L.t(slot.get("spawnTimer")) else 0), "iv": (slot.get("spawnInterval") if L.t(slot.get("spawnInterval")) else 3), "on": slot.get("isProducing")})
+	elif (slot.get("building") == "griffin_nest"):
+		L.tinsert(L_, {"t": st.get("griffinClass"), "alive": countAliveLine(slot, "griffin"), "cap": st.get("griffinCap"), "tm": (slot.get("spawnTimer") if L.t(slot.get("spawnTimer")) else 0), "iv": (slot.get("spawnInterval") if L.t(slot.get("spawnInterval")) else 3), "on": slot.get("isProducing")})
+	return L_
+
+func drawProdBadges(slot = null, team = null, st = null, topY = null, _x1 = null, _x2 = null, _x3 = null):
+	var L_ = prodLines(slot, st)
+	if (L.length(L_) == 0):
+		return false
+	var R = 25
+	var gap = 8
+	var total = (((L.length(L_) * R) * 2) + ((L.length(L_) - 1) * gap))
+	var x0 = ((slot.get("x") - L.div(total, 2)) + R)
+	var cy = (topY - 6)
+	var tc = teamRGB(team)
+	var fh = LG.getFont().getHeight()
+	for i in L.ipairs(L_):
+		var ln = L_[i]
+		var cx = (x0 + ((i - 1) * ((R * 2) + gap)))
+		var full = (ln.get("alive") >= ln.get("cap"))
+		LG.setColor(0, 0, 0, 0.35)
+		LG.circle("fill", (cx + 2), (cy + 3), (R + 4))
+		LG.setColor(0.1, 0.09, 0.14, 0.95)
+		LG.circle("fill", cx, cy, (R + 3))
+		LG.setColor((tc.get(1) * 0.55), (tc.get(2) * 0.55), (tc.get(3) * 0.55), 1)
+		LG.circle("fill", cx, cy, (R - 2))
+		var face = unitFace(ln.get("t"))
+		if L.t(face):
+			if L.t(full):
+				LG.setColor(1, 1, 1)
+			else:
+				LG.setColor(0.78, 0.78, 0.82)
+			var k = L.div(((R * 2) - 6), face.getWidth())
+			LG.draw(face, cx, cy, 0, k, k, L.div(face.getWidth(), 2), L.div(face.getHeight(), 2))
+		LG.setLineWidth(5)
+		LG.setColor(0, 0, 0, 0.55)
+		LG.circle("line", cx, cy, (R + 1))
+		if L.t(full):
+			LG.setColor(1.0, 0.82, 0.3)
+			LG.circle("line", cx, cy, (R + 1))
+		else:
+			var ratio = 0
+			if (L.t(ln.get("on")) and (ln.get("iv") > 0)):
+				ratio = L.lmax(0, L.lmin(1, L.div(ln.get("tm"), ln.get("iv"))))
+			if (ratio > 0.01):
+				LG.setColor(0.35, 1.0, 0.45)
+				LG.arc("line", cx, cy, (R + 1), L.div((-PI), 2), (L.div((-PI), 2) + ((ratio * PI) * 2)))
+		LG.setLineWidth(1)
+		var txt = (L.tostring(ln.get("alive")) + "/" + L.tostring(ln.get("cap")))
+		var sc = 1.05
+		LG.setColor(0, 0, 0, 0.85)
+		for ox in L.irange((-2), 2, 2):
+			for oy in L.irange((-2), 2, 2):
+				if ((ox != 0) or (oy != 0)):
+					LG.printf(txt, ((cx - 40) + ox), (((cy + R) - ((fh * sc) * 0.45)) + oy), L.div(80, sc), "center", 0, sc, sc)
+		if L.t(full):
+			LG.setColor(1, 0.9, 0.45)
+		else:
+			LG.setColor(1, 1, 1)
+		LG.printf(txt, (cx - 40), ((cy + R) - ((fh * sc) * 0.45)), L.div(80, sc), "center", 0, sc, sc)
+	return true
+
 func drawBuildingLabels(slot = null, team = null, st = null, _x1 = null, _x2 = null, _x3 = null):
 	if (slot.get("building") == "mage_tower"):
 		var alive = countAliveUnitsForSlotAndType(slot, "Mage")
@@ -4334,12 +4435,13 @@ func drawBuilding(slot = null, team = null, _x1 = null, _x2 = null, _x3 = null):
 			LG.setColor(1, 1, 1)
 		var top = (bottom - ((ih - 8) * b.get("scale")))
 		drawBuildingHpBar(slot.get("x"), (top + 30), slot.get("hp"), slot.get("maxHp"))
-		drawBuildingLabels(slot, team, st)
-		if (slot.get("building") != "defense_tower"):
-			var saveY = slot.get("y")
-			slot["y"] = (slot.get("y") + 12)
-			drawBuildingProductionGauge(slot)
-			slot["y"] = saveY
+		if (not L.t(drawProdBadges(slot, team, st, (top + 8)))):
+			drawBuildingLabels(slot, team, st)
+			if (slot.get("building") != "defense_tower"):
+				var saveY = slot.get("y")
+				slot["y"] = (slot.get("y") + 12)
+				drawBuildingProductionGauge(slot)
+				slot["y"] = saveY
 		return
 	if (slot.get("building") == "mage_tower"):
 		var img = (Assets.get("towerBlueImg") if L.t(isBlue) else Assets.get("towerRedImg"))
@@ -5734,94 +5836,68 @@ func drawBattleScreen(_x1 = null, _x2 = null, _x3 = null):
 	for _u_2 in L.ipairs(__it191):
 		var b = __it191[_u_2]
 		drawBush(b)
-	var bc = teamRGB("blue")
-	var rc = teamRGB("red")
-	if (L.t(hasValidSpot(World.get("blueDefenseSpot"))) and (not L.t(blueState.get("hasDefenseTower")))):
-		LG.setColor(bc.get(1), bc.get(2), bc.get(3), 0.22)
-		LG.rectangle("fill", (World.get("blueDefenseSpot").get("x") - 34), (World.get("blueDefenseSpot").get("y") - 30), 68, 60, 8)
-		LG.setColor(bc.get(1), bc.get(2), bc.get(3), 0.8)
-		LG.rectangle("line", (World.get("blueDefenseSpot").get("x") - 34), (World.get("blueDefenseSpot").get("y") - 30), 68, 60, 8)
-		LG.setColor(1, 1, 1, 0.9)
-		LG.printf("방어탑", (World.get("blueDefenseSpot").get("x") - 34), (World.get("blueDefenseSpot").get("y") - 8), 68, "center")
-	if (L.t(hasValidSpot(World.get("redDefenseSpot"))) and (not L.t(redState.get("hasDefenseTower")))):
-		LG.setColor(rc.get(1), rc.get(2), rc.get(3), 0.22)
-		LG.rectangle("fill", (World.get("redDefenseSpot").get("x") - 34), (World.get("redDefenseSpot").get("y") - 30), 68, 60, 8)
-		LG.setColor(rc.get(1), rc.get(2), rc.get(3), 0.75)
-		LG.rectangle("line", (World.get("redDefenseSpot").get("x") - 34), (World.get("redDefenseSpot").get("y") - 30), 68, 60, 8)
-	var __it192 = {1: {1: World.get("blueSlots"), 2: bc}, 2: {1: World.get("redSlots"), 2: rc}}
-	for _u_3 in L.ipairs(__it192):
-		var pair = __it192[_u_3]
-		var __it193 = pair.get(1)
-		for _u_4 in L.ipairs(__it193):
-			var slot = __it193[_u_4]
-			if (not L.t(slot.get("building"))):
-				var c = pair.get(2)
-				LG.setColor(c.get(1), c.get(2), c.get(3), 0.2)
-				LG.rectangle("fill", (slot.get("x") - 30), (slot.get("y") - 30), 60, 60, 8)
-				LG.setColor(c.get(1), c.get(2), c.get(3), 0.65)
-				LG.rectangle("line", (slot.get("x") - 30), (slot.get("y") - 30), 60, 60, 8)
 	var list = {}
 	var push = func(y = null, fn = null, a = null, b_2 = null, _x1 = null, _x2 = null, _x3 = null):
 		list[(L.length(list) + 1)] = {"y": y, "fn": fn, "a": a, "b": b_2}
-	var __it194 = World.get("rocks")
-	for _u_5 in L.ipairs(__it194):
-		var r = __it194[_u_5]
+	var __it192 = World.get("rocks")
+	for _u_3 in L.ipairs(__it192):
+		var r = __it192[_u_3]
 		push.call((r.get("y") + 6), drawRock, r)
-	var __it195 = (World.get("decos") if L.t(World.get("decos")) else {})
-	for _u_6 in L.ipairs(__it195):
-		var d = __it195[_u_6]
+	var __it193 = (World.get("decos") if L.t(World.get("decos")) else {})
+	for _u_4 in L.ipairs(__it193):
+		var d = __it193[_u_4]
 		push.call(d.get("y"), drawDeco, d)
-	var __it196 = World.get("trees")
-	for _u_7 in L.ipairs(__it196):
-		var t = __it196[_u_7]
-		var __lf197 = func(tt = null, _x1 = null, _x2 = null, _x3 = null):
+	var __it194 = World.get("trees")
+	for _u_5 in L.ipairs(__it194):
+		var t = __it194[_u_5]
+		var __lf195 = func(tt = null, _x1 = null, _x2 = null, _x3 = null):
 			drawTree(tt.get("x"), tt.get("y"), tt.get("kind"))
-		push.call((t.get("y") + 16), __lf197, t)
-	var __it198 = (World.get("sheep") if L.t(World.get("sheep")) else {})
-	for _u_8 in L.ipairs(__it198):
-		var s = __it198[_u_8]
+		push.call((t.get("y") + 16), __lf195, t)
+	var __it196 = (World.get("sheep") if L.t(World.get("sheep")) else {})
+	for _u_6 in L.ipairs(__it196):
+		var s = __it196[_u_6]
 		push.call((s.get("y") + 4), drawSheep, s)
-	var __it199 = {1: World.get("blueMinePos"), 2: World.get("redMinePos")}
-	for _u_9 in L.ipairs(__it199):
-		var gm = __it199[_u_9]
+	var __it197 = {1: World.get("blueMinePos"), 2: World.get("redMinePos")}
+	for _u_7 in L.ipairs(__it197):
+		var gm = __it197[_u_7]
 		push.call((gm.get("y") + 20), drawMine, gm)
 	push.call((World.get("blueBasePos").get("y") + 40), drawBase, "blue")
 	push.call((World.get("redBasePos").get("y") + 40), drawBase, "red")
-	var __it200 = World.get("blueSlots")
-	for _u_10 in L.ipairs(__it200):
-		var slot_2 = __it200[_u_10]
+	var __it198 = World.get("blueSlots")
+	for _u_8 in L.ipairs(__it198):
+		var slot = __it198[_u_8]
+		if L.t(slot.get("building")):
+			push.call((slot.get("y") + 30), drawBuilding, slot, "blue")
+	var __it199 = World.get("redSlots")
+	for _u_9 in L.ipairs(__it199):
+		var slot_2 = __it199[_u_9]
 		if L.t(slot_2.get("building")):
-			push.call((slot_2.get("y") + 30), drawBuilding, slot_2, "blue")
-	var __it201 = World.get("redSlots")
-	for _u_11 in L.ipairs(__it201):
-		var slot_3 = __it201[_u_11]
-		if L.t(slot_3.get("building")):
-			push.call((slot_3.get("y") + 30), drawBuilding, slot_3, "red")
-	var __it202 = World.get("workers")
-	for _u_12 in L.ipairs(__it202):
-		var w = __it202[_u_12]
+			push.call((slot_2.get("y") + 30), drawBuilding, slot_2, "red")
+	var __it200 = World.get("workers")
+	for _u_10 in L.ipairs(__it200):
+		var w = __it200[_u_10]
 		push.call((w.get("y") + 12), drawWorker, w)
-	var __it203 = World.get("units")
-	for _u_13 in L.ipairs(__it203):
-		var u = __it203[_u_13]
+	var __it201 = World.get("units")
+	for _u_11 in L.ipairs(__it201):
+		var u = __it201[_u_11]
 		push.call(((u.get("y") + 14) + (40 if L.t(u.get("isAir")) else 0)), drawUnit, u)
-	var __lf204 = func(p_2 = null, q = null, _x1 = null, _x2 = null, _x3 = null):
+	var __lf202 = func(p_2 = null, q = null, _x1 = null, _x2 = null, _x3 = null):
 		return (p_2.get("y") < q.get("y"))
-	L.tsort(list, __lf204)
-	for _u_14 in L.ipairs(list):
-		var it = list[_u_14]
+	L.tsort(list, __lf202)
+	for _u_12 in L.ipairs(list):
+		var it = list[_u_12]
 		it.get("fn").call(it.get("a"), it.get("b"))
 	drawProjectilesAndFx()
-	var __it205 = World.get("areaEffects")
-	for _u_15 in L.ipairs(__it205):
-		var fx = __it205[_u_15]
+	var __it203 = World.get("areaEffects")
+	for _u_13 in L.ipairs(__it203):
+		var fx = __it203[_u_13]
 		var ratio = L.div(fx.get("timer"), fx.get("maxTimer"))
 		if L.t(fx.get("sprite")):
 			var n = L.length(fx.get("frames"))
 			var idx = L.lmin(n, (L.floor_(((1 - ratio) * n)) + 1))
 			var __m = fx.get("frames").get(L.k(idx)).getViewport()
-			var _u_16 = __m[0] if __m.size() > 0 else null
-			var _u_17 = __m[1] if __m.size() > 1 else null
+			var _u_14 = __m[0] if __m.size() > 0 else null
+			var _u_15 = __m[1] if __m.size() > 1 else null
 			var fw = __m[2] if __m.size() > 2 else null
 			var s_2 = L.div(fx.get("radius"), (fw * 0.31))
 			if L.t(fx.get("enemyTint")):
@@ -5843,9 +5919,9 @@ func drawBattleScreen(_x1 = null, _x2 = null, _x3 = null):
 		LG.circle("line", fx.get("x"), fx.get("y"), (fx.get("radius") * (1.25 - (ratio * 0.4))))
 		LG.setLineWidth(1)
 	LG.setLineWidth(3)
-	var __it206 = World.get("attackLines")
-	for _u_18 in L.ipairs(__it206):
-		var line = __it206[_u_18]
+	var __it204 = World.get("attackLines")
+	for _u_16 in L.ipairs(__it204):
+		var line = __it204[_u_16]
 		LG.setColor(line.get("color").get(1), line.get("color").get(2), line.get("color").get(3), L.div(line.get("timer"), 0.14))
 		LG.line(line.get("x1"), line.get("y1"), line.get("x2"), line.get("y2"))
 	LG.setLineWidth(1)
@@ -5884,16 +5960,16 @@ func drawBattleScreen(_x1 = null, _x2 = null, _x3 = null):
 		LG.line((mx_2 - 12), my_2, (mx_2 + 12), my_2)
 		LG.line(mx_2, (my_2 - 12), mx_2, (my_2 + 12))
 	drawClouds()
-	var __it207 = World.get("popups")
-	for _u_19 in L.ipairs(__it207):
-		var p_2 = __it207[_u_19]
+	var __it205 = World.get("popups")
+	for _u_17 in L.ipairs(__it205):
+		var p_2 = __it205[_u_17]
 		LG.setColor(0, 0, 0, (0.5 * L.lmin(1, p_2.get("timer"))))
 		LG.printf(p_2.get("text"), (p_2.get("x") - 69), (p_2.get("y") + 1), 140, "center")
 		LG.setColor(p_2.get("color").get(1), p_2.get("color").get(2), p_2.get("color").get(3), L.lmin(1, p_2.get("timer")))
 		LG.printf(p_2.get("text"), (p_2.get("x") - 70), p_2.get("y"), 140, "center")
-	var __it208 = (World.get("dmgNums") if L.t(World.get("dmgNums")) else {})
-	for _u_20 in L.ipairs(__it208):
-		var d_2 = __it208[_u_20]
+	var __it206 = (World.get("dmgNums") if L.t(World.get("dmgNums")) else {})
+	for _u_18 in L.ipairs(__it206):
+		var d_2 = __it206[_u_18]
 		var a = (1 - L.lmax(0, L.div((d_2.get("t") - 0.45), 0.35)))
 		var pop = (1 + (L.lmax(0, (0.12 - d_2.get("t"))) * 4))
 		var sc = ((1.35 if L.t(d_2.get("big")) else 1.0) * pop)

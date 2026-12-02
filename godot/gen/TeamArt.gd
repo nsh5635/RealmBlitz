@@ -28,12 +28,12 @@ func _lua_init() -> void:
 	AVATAR_INDEX = {"Blue": 1, "Red": 2, "Yellow": 3, "Purple": 4, "Black": 5}
 	TS = "Tiny Swords (Free Pack)/Tiny Swords (Free Pack)/"
 	WF = "Warfare/Warfare/"
-	BUILDINGS = {"base": {"file": "Castle", "width": 176}, "barracks": {"file": "Barracks", "width": 160}, "archery": {"file": "Archery", "width": 160}, "mage_tower": {"file": "Monastery", "width": 132}, "defense_tower": {"file": "Tower", "width": 112}, "griffin_nest": {"path": "art/buildings/griffin_nest/{C}.png", "width": 150}}
+	BUILDINGS = {"base": {"file": "Castle", "width": 212}, "barracks": {"file": "Barracks", "width": 184}, "archery": {"file": "Archery", "width": 184}, "mage_tower": {"file": "Monastery", "width": 152}, "defense_tower": {"file": "Tower", "width": 130}, "griffin_nest": {"path": "art/buildings/griffin_nest/{C}.png", "width": 172}}
 	TYPE_KIND = {"Knight": "warrior", "Lancer": "lancer", "Archer": "archer", "Mage": "mage", "Griffin": "griffin", "SkyKnight": "skyknight", "Swordsman": "swordsman", "Berserker": "berserker", "Horseman": "horseman", "King": "king", "Special1": "monk", "Special2": "catapult"}
 	TRAIT_KIND = {"healer": "monk", "siege": "catapult"}
-	SIZE_MULT = 3.0
+	SIZE_MULT = 2.4
 	UNIT_SCALE = 0.48
-	KIND_SCALE = {"king": 0.62, "pawn": 0.42, "catapult": 0.42, "horseman": 0.46, "lancer": 0.46, "swordsman": 0.44, "griffin": 0.3, "skyknight": 0.31}
+	KIND_SCALE = {"king": 0.62, "pawn": 0.42, "catapult": 0.42, "horseman": 0.46, "lancer": 0.46, "swordsman": 0.44, "griffin": 0.28, "skyknight": 0.29}
 	cache = {}
 	m_shared = null
 	cleanTiles = {}

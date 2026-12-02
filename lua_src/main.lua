@@ -18,7 +18,7 @@ local spawnSpriteFx -- 아래에서 정의 (건설 카드 적용 시 사용)
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.16.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.16.1"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -580,8 +580,8 @@ local function initSlots()
     World.redMinePos  = { x = 1280, y = 175 }
     World.blueDefenseSpot = { x = 455, y = 390 }
     World.redDefenseSpot  = { x = 945, y = 390 }
-    World.blueSlots = { newSlot(235, 230), newSlot(235, 390), newSlot(235, 550), newSlot(335, 245), newSlot(335, 535) }
-    World.redSlots = { newSlot(1165, 230), newSlot(1165, 390), newSlot(1165, 550), newSlot(1065, 245), newSlot(1065, 535) }
+    World.blueSlots = { newSlot(235, 230), newSlot(235, 390), newSlot(235, 550), newSlot(360, 310), newSlot(360, 470) }
+    World.redSlots = { newSlot(1165, 230), newSlot(1165, 390), newSlot(1165, 550), newSlot(1040, 310), newSlot(1040, 470) }
 end
 
 local function applyMapTableToWorld(data, full)
@@ -894,6 +894,26 @@ local function getMaxBuildings(team)
         if s.building ~= "defense_tower" then n = n + 1 end
     end
     return math.min(World.MAX_BUILDINGS, n)
+end
+
+-- v0.16: 건물 종류별로 알맞은 자리에 자동 건설 (자리 번호: 1~3 뒷줄 위·가운데·아래, 4~5 앞줄 위·아래)
+local SLOT_PREF = {
+    barracks = { 4, 5, 2, 1, 3 },       -- 근접 생산 → 앞줄
+    griffin_nest = { 1, 3, 4, 5, 2 },   -- 공중 → 뒷줄 가장자리
+    archery = { 2, 1, 3, 4, 5 },        -- 원거리 → 뒷줄
+    mage_tower = { 2, 3, 1, 5, 4 }
+}
+local function findSlotFor(slots, buildingType)
+    local pref = SLOT_PREF[buildingType]
+    if pref then
+        for _, i in ipairs(pref) do
+            if slots[i] and not slots[i].building then return slots[i] end
+        end
+    end
+    for i = 1, #slots do
+        if not slots[i].building then return slots[i] end
+    end
+    return nil
 end
 
 local function findAnyEmptySlot(slots)
@@ -1438,7 +1458,7 @@ local function applyChoice(team, choice)
     end
 
     local function buildAt(buildingType, flagKey, text, color, popup)
-        local slot = findAnyEmptySlot(slots)
+        local slot = findSlotFor(slots, buildingType)
         if slot and countBuildings(team) < getMaxBuildings(team) then
             buildOnSlot(slot, buildingType)
             spawnSpriteFx("dust", slot.x, slot.y + 20, 1.2, 0.6)
@@ -4790,6 +4810,98 @@ local function drawBuildingProductionGauge(slot)
     love.graphics.printf(string.format("%.1fs", remain), slot.x - 32, by + 7, 64, "center")
 end
 
+-- v0.16: 생산 표시 = 유닛 얼굴 동그라미 + 360도 진행 고리 + 현재/정원 숫자
+local unitFaces = {}
+local function unitFace(t)
+    if unitFaces[t] == nil then
+        local path = "art/units/faces/" .. t .. ".png"
+        local im = false
+        if love.filesystem.getInfo(path) then
+            local ok, i = pcall(love.graphics.newImage, path)
+            if ok then i:setFilter("linear", "linear"); im = i end
+        end
+        unitFaces[t] = im
+    end
+    return unitFaces[t] or nil
+end
+
+local function prodLines(slot, st)
+    local L = {}
+    if slot.building == "barracks" then
+        table.insert(L, { t = st.warriorClass, alive = countAliveLine(slot, "warrior"), cap = st.knightCap,
+                          tm = slot.knightSpawnTimer or 0, iv = slot.knightSpawnInterval or 3, on = slot.isProducingKnight })
+        if st.lancerUnlocked then
+            table.insert(L, { t = st.lancerClass, alive = countAliveLine(slot, "lancer"), cap = st.lancerCap,
+                              tm = slot.archerSpawnTimer or 0, iv = slot.archerSpawnInterval or 3, on = slot.isProducingArcher })
+        end
+    elseif slot.building == "archery" then
+        table.insert(L, { t = "Archer", alive = countAliveUnitsForSlotAndType(slot, "Archer"), cap = st.archerCap, tm = slot.spawnTimer or 0, iv = slot.spawnInterval or 3, on = slot.isProducing })
+    elseif slot.building == "mage_tower" then
+        table.insert(L, { t = "Mage", alive = countAliveUnitsForSlotAndType(slot, "Mage"), cap = st.mageCap, tm = slot.spawnTimer or 0, iv = slot.spawnInterval or 3, on = slot.isProducing })
+    elseif slot.building == "griffin_nest" then
+        table.insert(L, { t = st.griffinClass, alive = countAliveLine(slot, "griffin"), cap = st.griffinCap, tm = slot.spawnTimer or 0, iv = slot.spawnInterval or 3, on = slot.isProducing })
+    end
+    return L
+end
+
+local function drawProdBadges(slot, team, st, topY)
+    local L = prodLines(slot, st)
+    if #L == 0 then return false end
+    local R = 25
+    local gap = 8
+    local total = #L * R * 2 + (#L - 1) * gap
+    local x0 = slot.x - total / 2 + R
+    local cy = topY - 6
+    local tc = teamRGB(team)
+    local fh = love.graphics.getFont():getHeight()
+    for i, ln in ipairs(L) do
+        local cx = x0 + (i - 1) * (R * 2 + gap)
+        local full = ln.alive >= ln.cap
+        -- 바탕 원
+        love.graphics.setColor(0, 0, 0, 0.35)
+        love.graphics.circle("fill", cx + 2, cy + 3, R + 4)
+        love.graphics.setColor(0.10, 0.09, 0.14, 0.95)
+        love.graphics.circle("fill", cx, cy, R + 3)
+        love.graphics.setColor(tc[1] * 0.55, tc[2] * 0.55, tc[3] * 0.55, 1)
+        love.graphics.circle("fill", cx, cy, R - 2)
+        -- 얼굴
+        local face = unitFace(ln.t)
+        if face then
+            if full then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.78, 0.78, 0.82) end
+            local k = (R * 2 - 6) / face:getWidth()
+            love.graphics.draw(face, cx, cy, 0, k, k, face:getWidth() / 2, face:getHeight() / 2)
+        end
+        -- 진행 고리 (12시 방향부터 시계 방향으로 360도)
+        love.graphics.setLineWidth(5)
+        love.graphics.setColor(0, 0, 0, 0.55)
+        love.graphics.circle("line", cx, cy, R + 1)
+        if full then
+            love.graphics.setColor(1.0, 0.82, 0.3)
+            love.graphics.circle("line", cx, cy, R + 1)
+        else
+            local ratio = 0
+            if ln.on and ln.iv > 0 then ratio = math.max(0, math.min(1, ln.tm / ln.iv)) end
+            if ratio > 0.01 then
+                love.graphics.setColor(0.35, 1.0, 0.45)
+                love.graphics.arc("line", cx, cy, R + 1, -math.pi / 2, -math.pi / 2 + ratio * math.pi * 2)
+            end
+        end
+        love.graphics.setLineWidth(1)
+        -- 현재 / 정원
+        local txt = ln.alive .. "/" .. ln.cap
+        local sc = 1.05
+        love.graphics.setColor(0, 0, 0, 0.85)
+        for ox = -2, 2, 2 do
+            for oy = -2, 2, 2 do
+                if ox ~= 0 or oy ~= 0 then love.graphics.printf(txt, cx - 40 + ox, cy + R - fh * sc * 0.45 + oy, 80 / sc, "center", 0, sc, sc) end
+            end
+        end
+        if full then love.graphics.setColor(1, 0.9, 0.45) else love.graphics.setColor(1, 1, 1) end
+        love.graphics.printf(txt, cx - 40, cy + R - fh * sc * 0.45, 80 / sc, "center", 0, sc, sc)
+    end
+    return true
+end
+
 local function drawBuildingLabels(slot, team, st)
     if slot.building == "mage_tower" then
         local alive = countAliveUnitsForSlotAndType(slot, "Mage")
@@ -4841,12 +4953,15 @@ local function drawBuilding(slot, team)
         end
         local top = bottom - (ih - 8) * b.scale
         drawBuildingHpBar(slot.x, top + 30, slot.hp, slot.maxHp)
-        drawBuildingLabels(slot, team, st)
-        if slot.building ~= "defense_tower" then
-            local saveY = slot.y
-            slot.y = slot.y + 12     -- 생산 게이지를 라벨 아래로
-            drawBuildingProductionGauge(slot)
-            slot.y = saveY
+        -- v0.16: 생산 건물은 얼굴 동그라미로 표시 (예전 글자·막대 대신)
+        if not drawProdBadges(slot, team, st, top + 8) then
+            drawBuildingLabels(slot, team, st)
+            if slot.building ~= "defense_tower" then
+                local saveY = slot.y
+                slot.y = slot.y + 12
+                drawBuildingProductionGauge(slot)
+                slot.y = saveY
+            end
         end
         return
     end
@@ -6308,26 +6423,7 @@ drawBattleScreen = function()
 
     -- ② 바닥에 붙은 것들: 덤불, 빈 슬롯 표시
     for _, b in ipairs(World.bushes) do drawBush(b) end
-    local bc, rc = teamRGB("blue"), teamRGB("red")
-    if hasValidSpot(World.blueDefenseSpot) and not blueState.hasDefenseTower then
-        love.graphics.setColor(bc[1], bc[2], bc[3], 0.22); love.graphics.rectangle("fill", World.blueDefenseSpot.x - 34, World.blueDefenseSpot.y - 30, 68, 60, 8)
-        love.graphics.setColor(bc[1], bc[2], bc[3], 0.80); love.graphics.rectangle("line", World.blueDefenseSpot.x - 34, World.blueDefenseSpot.y - 30, 68, 60, 8)
-        love.graphics.setColor(1, 1, 1, 0.9)
-        love.graphics.printf("방어탑", World.blueDefenseSpot.x - 34, World.blueDefenseSpot.y - 8, 68, "center")
-    end
-    if hasValidSpot(World.redDefenseSpot) and not redState.hasDefenseTower then
-        love.graphics.setColor(rc[1], rc[2], rc[3], 0.22); love.graphics.rectangle("fill", World.redDefenseSpot.x - 34, World.redDefenseSpot.y - 30, 68, 60, 8)
-        love.graphics.setColor(rc[1], rc[2], rc[3], 0.75); love.graphics.rectangle("line", World.redDefenseSpot.x - 34, World.redDefenseSpot.y - 30, 68, 60, 8)
-    end
-    for _, pair in ipairs({ { World.blueSlots, bc }, { World.redSlots, rc } }) do
-        for _, slot in ipairs(pair[1]) do
-            if not slot.building then
-                local c = pair[2]
-                love.graphics.setColor(c[1], c[2], c[3], 0.20); love.graphics.rectangle("fill", slot.x - 30, slot.y - 30, 60, 60, 8)
-                love.graphics.setColor(c[1], c[2], c[3], 0.65); love.graphics.rectangle("line", slot.x - 30, slot.y - 30, 60, 60, 8)
-            end
-        end
-    end
+    -- v0.16: 건물 자리(칸) 표시 없음 — 건물은 정해진 자리에 자동으로 지어짐
 
     -- ③ 깊이 정렬 그리기
     local list = {}
