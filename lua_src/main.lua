@@ -17,6 +17,8 @@ local buildNavGrid  -- 아래에서 정의 (resetGame에서 사용하므로 미�
 local spawnSpriteFx -- 아래에서 정의 (건설 카드 적용 시 사용)
 local assignLane, laneMove   -- v0.20 유닛 AI (아래에서 정의)
 local drawPetBadge           -- v0.20 펫 레벨 배지
+local drawPetHearts          -- v0.21.2 강아지 펫 하트 효과
+local Tut                    -- v0.21.2 인트로 도움말 버튼에서 사용
 local deckSlotPos            -- v0.20.2 스킬 칸 위치 (튜토리얼에서도 사용)
 local petVisStart            -- v0.20 전투 시작 시 펫 등장
 local heroBtnPos             -- v0.20 영웅 등장 버튼 위치 (아래에서 정의)
@@ -28,7 +30,7 @@ local AI_FLANKER = { Horseman = true, Berserker = true, Griffin = true, SkyKnigh
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.21.1"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.21.2"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -168,7 +170,8 @@ local DevEditor = {
 }
 
 local UI = {
-    settingsBtn = { x = PortraitW - 96, y = 118, w = 82, h = 82 },          -- v0.15 인트로 개편
+    settingsBtn = { x = PortraitW - 96, y = 118, w = 82, h = 82 },
+    helpBtn = { x = PortraitW - 96, y = 214, w = 82, h = 82 },              -- v0.21.2 도움말(튜토리얼 다시 하기)          -- v0.15 인트로 개편
     introHeroCard = { x = 12, y = 106, w = 452, h = 187 },
     introChestBtn = { x = 34, y = 926, w = 104, h = 104 },   -- v0.20: 내비 바와 겹치지 않게 위로
     pillLevel = { x = 8, y = 16, w = 228, h = 62 },
@@ -1033,6 +1036,7 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
         kiteT = 0,
         elemFx = "",           -- v0.20.2 맞은 속성 효과: fire · ice · wind · shock
         elemFxT = 0,
+        dustT = 0,          -- v0.21.2 강아지 펫 발밑 먼지
         uskillLv = 0
     })
     local nu = World.units[#World.units]
@@ -2732,6 +2736,8 @@ function love.load()
 
     math.randomseed(os.time())
     SaveSystem.load(Account)
+    -- v0.21.2 튜토리얼은 처음 한 번만 자동: 이미 한 번 보여 준 계정은 다시 켤 때 자동으로 이어지지 않음 (도움말 ? 버튼으로 다시 보기)
+    if Account.tutSeen and not Account.tutDone then Account.tutDone = true end
     Account.maxStage = math.max(Account.maxStage or 1, Account.stage or 1)
     if Account.nextItemUid then HeroInv.nextItemUid = math.max(HeroInv.nextItemUid, Account.nextItemUid) end
     HeroInv.init(Account)
@@ -3325,6 +3331,12 @@ local function handleTitleClick(x, y, button)
     local sb = UI.settingsBtn
     if isInsideRect(x, y, sb.x, sb.y, sb.w, sb.h) then
         LobbyUI.openProfile("settings")
+        return
+    end
+    local hb = UI.helpBtn
+    if isInsideRect(x, y, hb.x, hb.y, hb.w, hb.h + 24) then
+        SFX.play("click")
+        Tut.restart()
         return
     end
 
@@ -3969,6 +3981,14 @@ local function updatePetVis(dt)
         pv.movedT = math.max(0, pv.movedT - dt)
     end
     -- 역할 효과: 잠깐씩 작은 반짝임 (따라다니는 친구에게)
+    -- v0.21.2 강아지 형제: 뛸 때 발밑 먼지
+    if pv.id == "puppy" and (pv.movedT or 0) > 0 then
+        pv.dustT = (pv.dustT or 0) - dt
+        if pv.dustT <= 0 then
+            pv.dustT = 0.22
+            spawnSpriteFx("dust", pv.x - pv.facing * 26, pv.y + 12, 0.32, 0.4)
+        end
+    end
     pv.fxT = pv.fxT - dt
     if pv.fxT <= 0 then
         pv.fxT = 3.2 + math.random() * 1.2
@@ -4218,7 +4238,7 @@ end
 
 -- ───────── v0.20.2 튜토리얼 (처음 하는 사람용, Account.tutDone 이면 안 나옴) ─────────
 -- kind: "tap" = 화면을 누르면 다음 (전투는 잠깐 멈춤) · "act" = 표시한 곳을 직접 눌러야 다음
-local Tut = {}
+Tut = {}
 local function tutSkillRect()
     local x1, y1 = deckSlotPos(1)
     local x3, y3 = deckSlotPos(3)
@@ -4277,6 +4297,14 @@ function Tut.next()
     if Account.tutStep > #Tut.STEPS then Account.tutDone = true end
     SaveSystem.save(Account)
 end
+-- 도움말(?) 버튼: 튜토리얼을 처음부터 순서대로 다시
+function Tut.restart()
+    Account.tutDone = false
+    Account.tutStep = 1
+    Account.tutSeen = true
+    Tut.shownT = love.timer.getTime()
+    SaveSystem.save(Account)
+end
 function Tut.skip()
     Account.tutDone = true
     SaveSystem.save(Account)
@@ -4312,6 +4340,7 @@ end
 function Tut.draw(W, H)
     local st = Tut.cur()
     if not st then return end
+    if not Account.tutSeen then Account.tutSeen = true; SaveSystem.markDirty() end
     if not Tut.shownT then Tut.shownT = love.timer.getTime() end
     local t = love.timer.getTime()
     local r = st.rect and st.rect() or nil
@@ -5876,6 +5905,13 @@ local function drawUnit(u)
             anim, prog = spr.attack, 1 - u.atkAnimT / (u.atkAnimDur or 0.4)
         elseif (u.movedT or 0) > 0 and spr.run then
             anim = spr.run
+            if u.type == "PetPuppy" then
+                local nowT = love.timer.getTime()
+                if nowT > (u.dustT or 0) then
+                    u.dustT = nowT + 0.22
+                    spawnSpriteFx("dust", u.x - (u.facing or 1) * 26, u.y + 12, 0.32, 0.4)
+                end
+            end
         elseif kind == "catapult" and spr.load and (u.atkTimer or 0) > 0 then
             anim, prog = spr.load, math.max(0, math.min(1, 1 - u.atkTimer / math.max(0.1, u.atkSpeed)))   -- 돌 장전
         else
@@ -5967,7 +6003,10 @@ local function drawUnit(u)
         end
         local bodyH = (spr.idle and spr.idle.size or 192) * 0.42 * sc
         drawUnitHpBar(u, u.x, u.y + 14 - lift - bodyH - 6)
-        if u.petLv > 0 then drawPetBadge(u.x, u.y + 14 - lift - bodyH - 22, u.petLv, u.color) end
+        if u.petLv > 0 then
+            if u.type == "PetPuppy" then drawPetHearts(u.x, u.y + 14 - lift - bodyH - 36, u.bobOffset) end
+            drawPetBadge(u.x, u.y + 14 - lift - bodyH - 22, u.petLv, u.color)
+        end
         return
     end
 
@@ -5989,6 +6028,25 @@ end
 
 -- v0.20 펫 (1~9단계 동행 그림 · 10단계 빛기둥 · 재출격 시간)
 local PET_KIND = { mole = "pet_mole", boar = "pet_boar", owl = "pet_owl", fox = "pet_fox", turtle = "pet_turtle", puppy = "pet_puppy" }
+-- 둥실 떠오르는 하트 2개 (강아지 형제)
+drawPetHearts = function(x, y, seed)
+    local t = love.timer.getTime() + (seed or 0)
+    for k = 0, 1 do
+        local ph = ((t * 0.45) + k * 0.5) % 1
+        if ph < 0.7 then
+            local a = (ph < 0.15) and (ph / 0.15) or (1 - (ph - 0.15) / 0.55)
+            local hx = x + (k == 0 and -14 or 14) + math.sin(t * 3 + k) * 3
+            local hy = y - ph * 34
+            local r = 5
+            love.graphics.setColor(1, 0.45, 0.6, a)
+            love.graphics.circle("fill", hx - r * 0.55, hy, r)
+            love.graphics.circle("fill", hx + r * 0.55, hy, r)
+            love.graphics.polygon("fill", hx - r * 1.45, hy + 1.5, hx + r * 1.45, hy + 1.5, hx, hy + r * 2.1)
+            love.graphics.setColor(1, 1, 1, a * 0.6)
+            love.graphics.circle("fill", hx - r * 0.7, hy - 1.5, 1.6)
+        end
+    end
+end
 drawPetBadge = function(x, y, lv, col)
     love.graphics.setColor(0, 0, 0, 0.55)
     love.graphics.rectangle("fill", x - 19, y - 9, 38, 18, 8)
@@ -6054,6 +6112,7 @@ local function drawPetVis()
         love.graphics.setColor(pv.color[1], pv.color[2], pv.color[3])
         love.graphics.circle("fill", pv.x, pv.y + 4 - lift, 9)
     end
+    if pv.id == "puppy" then drawPetHearts(pv.x, top - 18, pv.bob) end
     drawPetBadge(pv.x, top - 4, pv.lv, pv.color)
 end
 
@@ -7034,6 +7093,19 @@ local function drawMobileIntroScreen()
     -- 플레이어 프로필 카드 (누르면 프로필 팝업)
     local hc = UI.introHeroCard
     LobbyUI.drawProfileCard(Account, hc.x, hc.y, hc.w, hc.h, noModal and UI.isHovered(hc.x, hc.y, hc.w, hc.h, true))
+
+    -- v0.21.2 도움말(?) 버튼: 튜토리얼을 처음부터 다시
+    local hb = UI.helpBtn
+    if U.help then
+        local hHov = noModal and UI.isHovered(hb.x, hb.y, hb.w, hb.h, true)
+        local hk = (hHov and 1.06 or 1) * (1 + 0.03 * math.sin(love.timer.getTime() * 3))
+        local iw, ih = U.help:getWidth(), U.help:getHeight()
+        love.graphics.setColor(0, 0, 0, 0.35)
+        love.graphics.draw(U.help, hb.x + 4, hb.y + 6, 0, hb.w / iw, hb.h / ih)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(U.help, hb.x + hb.w / 2, hb.y + hb.h / 2, 0, hk * hb.w / iw, hk * hb.h / ih, iw / 2, ih / 2)
+        LobbyUI.text("도움말", hb.x - 20, hb.y + hb.h - 4, hb.w + 40, "center", 0.85, { 1, 0.95, 0.75 })
+    end
 
     -- 설정(톱니) 버튼
     local sb = UI.settingsBtn

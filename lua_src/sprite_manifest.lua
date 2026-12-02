@@ -83,9 +83,9 @@ return {
     attack = { path = "art/units/pet_turtle/{C}/Attack.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 72 },
   },
   pet_puppy = {   -- v0.21 강아지 형제 (나홍준·나승준)
-    idle = { path = "art/units/pet_puppy/{C}/Idle.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 64 },
-    run = { path = "art/units/pet_puppy/{C}/Run.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 64 },
-    attack = { path = "art/units/pet_puppy/{C}/Attack.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 64 },
+    idle = { path = "art/units/pet_puppy2/{C}/Idle.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 64 },
+    run = { path = "art/units/pet_puppy2/{C}/Run.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 64 },
+    attack = { path = "art/units/pet_puppy2/{C}/Attack.png", size = 192, frames = 4, footY = 150, cx = 96, bodyH = 64 },
   },
   pet_owl = {
     idle = { path = "art/units/pet_owl/{C}/Idle.png", size = 192, frames = 4, footY = 140, cx = 96, bodyH = 66 },

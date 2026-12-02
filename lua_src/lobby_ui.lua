@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.21.1"
+LobbyUI.version = "v0.21.2"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,10 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.21.2",
+    "· 설정 화면 새 디자인 · 인트로 도움말(?) 버튼",
+    "· 튜토리얼은 처음 한 번만 자동 · 강아지 형제 새 움직임",
+    "",
     "v0.21.1",
     "· 부적 가방: 한 화면에 5개 · 큰 부적 그림",
     "",
@@ -155,7 +159,7 @@ function LobbyUI.load()
     LobbyUI.ui = {
         barTop = img("art/ui/bar_top.png"), barNav = img("art/ui/bar_nav.png"), pill = img("art/ui/pill_res.png"),
         btnBattle = img("art/ui/btn_battle_v20.png"), battle = img("art/ui/ic_battle.png"), gold = img("art/ui/ic_gold2.png"),
-        gem = img("art/ui/ic_gem2.png"), gear = img("art/ui/ic_gear.png"), level = img("art/ui/ic_level.png"),
+        gem = img("art/ui/ic_gem2.png"), gear = img("art/ui/ic_gear.png"), help = img("art/ui/ic_help.png"), level = img("art/ui/ic_level.png"),
         plate = img("art/ui/vs_plate.png"),
         nav = { shop = img("art/ui/nav_shop.png"), army = img("art/ui/nav_army.png"), hero = img("art/ui/nav_hero.png"),
                 quest = img("art/ui/nav_quest.png"), ranking = img("art/ui/nav_rank.png") }
@@ -795,19 +799,25 @@ local function drawPlayerTab(Account, p)
     love.graphics.printf(LobbyUI.version, P.x, P.y + P.h - 40, P.w - 30, "right")
 end
 
-local function slider(x, y, w, v, label)
-    love.graphics.setColor(0.9, 0.92, 1)
-    love.graphics.print(label, x, y)
-    love.graphics.setColor(0.05, 0.07, 0.12)
-    love.graphics.rectangle("fill", x + 130, y + 6, w - 130, 14, 7)
-    love.graphics.setColor(0.35, 0.75, 1)
-    love.graphics.rectangle("fill", x + 130, y + 6, (w - 130) * v, 14, 7)
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.circle("fill", x + 130 + (w - 130) * v, y + 13, 15)
-    love.graphics.setColor(0.2, 0.4, 0.7)
-    love.graphics.circle("line", x + 130 + (w - 130) * v, y + 13, 15)
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.printf(math.floor(v * 100 + 0.5) .. "%", x + w + 10, y, 60, "left")
+-- v0.21.2 설정 화면 새 디자인: 나무 판 · 금색 손잡이 슬라이더
+local SET_TRACK_X, SET_TRACK_W = 170, 360   -- 판 왼쪽(P.x) 기준
+local function slider(P, y, v, label)
+    LobbyUI.text(label, P.x + 44, y - 14, 120, "left", 1.05, { 1, 0.92, 0.7 })
+    local tx, tw = P.x + SET_TRACK_X, SET_TRACK_W
+    love.graphics.setColor(0.12, 0.07, 0.03)
+    love.graphics.rectangle("fill", tx - 3, y - 3, tw + 6, 22, 11)
+    love.graphics.setColor(0.30, 0.20, 0.12)
+    love.graphics.rectangle("fill", tx, y, tw, 16, 8)
+    love.graphics.setColor(1.0, 0.75, 0.20)
+    love.graphics.rectangle("fill", tx, y, tw * v, 16, 8)
+    love.graphics.setColor(1, 1, 1, 0.35)
+    love.graphics.rectangle("fill", tx + 4, y + 2, math.max(0, tw * v - 8), 5, 3)
+    local kx = tx + tw * v
+    love.graphics.setColor(0, 0, 0, 0.4); love.graphics.circle("fill", kx + 2, y + 11, 18)
+    love.graphics.setColor(0.55, 0.32, 0.08); love.graphics.circle("fill", kx, y + 8, 18)
+    love.graphics.setColor(1.0, 0.85, 0.35); love.graphics.circle("fill", kx, y + 8, 14)
+    love.graphics.setColor(1, 1, 1, 0.55); love.graphics.circle("fill", kx - 4, y + 3, 5)
+    LobbyUI.text(math.floor(v * 100 + 0.5) .. "%", tx + tw + 14, y - 6, 70, "left", 0.95, { 1, 1, 1 })
 end
 
 LobbyUI.SET_BTNS = {
@@ -820,45 +830,60 @@ LobbyUI.SET_BTNS = {
 }
 local function setBtnRect(i)
     local P = LobbyUI.PP
-    return P.x + 30 + ((i - 1) % 2) * 296, P.y + 380 + math.floor((i - 1) / 2) * 76, 284, 62
+    return P.x + 20 + ((i - 1) % 2) * 306, P.y + 428 + math.floor((i - 1) / 2) * 78, 294, 64
+end
+local function setTribeRect(P, i)
+    return P.x + SET_TRACK_X + (i - 1) * 84, P.y + 318, 64, 64
 end
 
 local function drawSettingsTab(Account, p)
     local P = LobbyUI.PP
-    local x, y = P.x + 30, P.y + 130
-    slider(x, y + 10, 440, Account.sfxVol or 1, "효과음")
-    slider(x, y + 70, 440, Account.musicVol or 0.7, "음악")
-    love.graphics.setColor(0.9, 0.92, 1)
-    love.graphics.print("종족 색", x, y + 140)
+    -- 소리
+    LobbyUI.panel(P.x + 20, P.y + 116, P.w - 40, 162, "dark")
+    LobbyUI.text("소리", P.x + 48, P.y + 136, 200, "left", 1.1, { 1, 0.85, 0.4 })
+    slider(P, P.y + 186, Account.sfxVol or 1, "효과음")
+    slider(P, P.y + 242, Account.musicVol or 0.7, "음악")
+    -- 종족 색
+    LobbyUI.panel(P.x + 20, P.y + 292, P.w - 40, 120, "dark")
+    LobbyUI.text("종족 색", P.x + 44, P.y + 334, 120, "left", 1.05, { 1, 0.92, 0.7 })
+    local t = love.timer.getTime()
     for i, tr in ipairs(LobbyUI.TRIBE) do
-        local cx = x + 130 + (i - 1) * 86
+        local cx, cy, cw, ch = setTribeRect(P, i)
+        local on = (Account.playerColor == tr.id)
+        if on then
+            love.graphics.setColor(1, 0.85, 0.3, 0.35 + 0.2 * math.sin(t * 4))
+            love.graphics.circle("fill", cx + cw / 2, cy + ch / 2, cw / 2 + 9)
+        end
+        love.graphics.setColor(0, 0, 0, 0.45); love.graphics.circle("fill", cx + cw / 2 + 2, cy + ch / 2 + 4, cw / 2)
+        love.graphics.setColor(on and 1 or 0.55, on and 0.82 or 0.40, on and 0.30 or 0.18)
+        love.graphics.circle("fill", cx + cw / 2, cy + ch / 2, cw / 2)
         love.graphics.setColor(tr.rgb[1], tr.rgb[2], tr.rgb[3])
-        love.graphics.rectangle("fill", cx, y + 124, 70, 56, 10)
-        love.graphics.setColor(1, 1, 1, 0.8)
-        love.graphics.rectangle("line", cx, y + 124, 70, 56, 10)
-        if Account.playerColor == tr.id then LobbyUI.icon("check", cx + 16, y + 126, 40) end
+        love.graphics.circle("fill", cx + cw / 2, cy + ch / 2, cw / 2 - 6)
+        love.graphics.setColor(1, 1, 1, 0.35)
+        love.graphics.circle("fill", cx + cw / 2 - 9, cy + ch / 2 - 10, 8)
+        if on then LobbyUI.icon("check", cx + 14, cy + 12, 38) end
     end
+    -- 버튼
     for i, b in ipairs(LobbyUI.SET_BTNS) do
         local bx, by, bw, bh = setBtnRect(i)
         local label = b.label
         if b.id == "logout" then label = Account.loggedIn and "로그아웃 (게스트)" or "로그인 (게스트)" end
-        UI.drawButton(bx, by, bw, bh, label, b.id == "logout" and { 0.85, 0.3, 0.3 } or { 0.2, 0.45, 0.8 }, { 1, 1, 1 }, UI.isHovered(bx, by, bw, bh, true), false, 10, 1.05)
-        if b.id == "code" then LobbyUI.icon("bag", bx + 14, by + 13, 36) end
+        local kind = (b.id == "logout") and "red" or ((b.id == "tutorial") and "green" or "blue")
+        LobbyUI.button(bx, by, bw, bh, label, kind, true, 1.0)
     end
     -- 삭제
-    local dx, dy = P.x + 30, P.y + 620
+    local dx, dy = P.x + 20, P.y + 670
     local dl = (p.delStep == 0) and "계정 삭제" or ((p.delStep == 1) and "정말 삭제할까요? (한 번 더)" or "모든 기록이 지워집니다! 마지막 확인")
-    UI.drawButton(dx, dy, 580, 62, dl, { 0.78, 0.18, 0.18 }, { 1, 1, 1 }, UI.isHovered(dx, dy, 580, 62, true), false, 10, 1.05)
+    LobbyUI.button(dx, dy, P.w - 40, 62, dl, "red", true, 1.0)
     -- UUID + 복사
-    love.graphics.setColor(0.7, 0.78, 0.92)
-    love.graphics.print("플레이어 UUID", dx, dy + 90)
-    love.graphics.setColor(0.08, 0.1, 0.16)
-    love.graphics.rectangle("fill", dx, dy + 118, 440, 48, 8)
+    LobbyUI.panel(dx, dy + 84, P.w - 40, 120, "dark")
+    LobbyUI.text("플레이어 UUID", dx + 20, dy + 98, 300, "left", 0.9, { 0.8, 0.86, 1 })
+    love.graphics.setColor(0.08, 0.05, 0.03, 0.9)
+    love.graphics.rectangle("fill", dx + 18, dy + 134, 430, 50, 10)
     love.graphics.setColor(1, 1, 1)
-    love.graphics.printf(Account.uuid or "", dx + 8, dy + 132, 424 / 0.85, "left", 0, 0.85, 0.85)
-    UI.drawButton(dx + 452, dy + 116, 128, 52, "복사", { 0.2, 0.45, 0.8 }, { 1, 1, 1 }, UI.isHovered(dx + 452, dy + 116, 128, 52, true), false, 8, 1.0)
-    love.graphics.setColor(0.55, 0.62, 0.75)
-    love.graphics.printf(LobbyUI.version, P.x, P.y + P.h - 40, P.w - 30, "right")
+    love.graphics.printf(Account.uuid or "", dx + 26, dy + 148, 414 / 0.85, "left", 0, 0.85, 0.85)
+    LobbyUI.button(dx + 460, dy + 132, 120, 54, "복사", "blue", true, 1.0)
+    LobbyUI.text(LobbyUI.version, P.x, P.y + P.h - 44, P.w - 30, "right", 0.9, { 1, 0.9, 0.6 })
     -- 새로운 소식 창
     if p.sub == "news" then
         UI.drawPanel(P.x + 40, P.y + 200, P.w - 80, 560, 16, { 0.06, 0.08, 0.14, 0.99 }, { 0.95, 0.78, 0.28, 1 }, 2)
@@ -879,22 +904,16 @@ function LobbyUI.drawProfilePopup(Account)
     local P = LobbyUI.PP
     love.graphics.setColor(0, 0, 0, 0.7)
     love.graphics.rectangle("fill", 0, 0, 720, 1280)
-    UI.drawPanel(P.x, P.y, P.w, P.h, 20, { 0.08, 0.11, 0.19, 0.99 }, { 0.95, 0.78, 0.28, 1 }, 2.5)
-    -- 탭
+    -- v0.21.2: 다른 화면처럼 나무 판 · 금색/파란 탭 버튼
+    LobbyUI.panel(P.x, P.y, P.w, P.h)
     local tabs = { { id = "player", label = "플레이어" }, { id = "settings", label = "설정" } }
     for i, tb in ipairs(tabs) do
         local tx = P.x + 30 + (i - 1) * 230
         local on = p.tab == tb.id
-        UI.drawButton(tx, P.y + 30, 220, 66, tb.label, on and { 0.95, 0.70, 0.15 } or { 0.18, 0.26, 0.42 }, on and { 0.2, 0.1, 0 } or { 1, 1, 1 }, UI.isHovered(tx, P.y + 30, 220, 66, true), false, 10, 1.2)
+        LobbyUI.button(tx, P.y + 30, 220, 66, tb.label, on and "gold" or "blue", true, 1.2)
     end
-    -- 빨간 ✖ 닫기
     local cx, cy = P.x + P.w - 84, P.y + 26
-    love.graphics.setColor(0.85, 0.2, 0.2)
-    love.graphics.rectangle("fill", cx, cy, 64, 64, 12)
-    love.graphics.setColor(1, 0.6, 0.6)
-    love.graphics.rectangle("line", cx, cy, 64, 64, 12)
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.printf("✖", cx, cy + 14, 64 / 1.8, "center", 0, 1.8, 1.8)
+    LobbyUI.button(cx, cy, 64, 64, "X", "red", true, 1.4)
     if p.tab == "player" then drawPlayerTab(Account, p) else drawSettingsTab(Account, p) end
     if LobbyUI.promptFor ~= "" then
         love.graphics.setColor(0, 0, 0, 0.5)
@@ -986,16 +1005,17 @@ function LobbyUI.profileClick(Account, x, y)
     end
     -- 설정 탭
     for k, key in ipairs({ "sfxVol", "musicVol" }) do
-        local sy = by + 10 + (k - 1) * 60
-        if inside(x, y, bx + 110, sy - 10, 350, 46) then
-            local v = math.max(0, math.min(1, (x - (bx + 130)) / 310))
+        local sy = P.y + 186 + (k - 1) * 56
+        if inside(x, y, P.x + SET_TRACK_X - 20, sy - 20, SET_TRACK_W + 40, 50) then
+            local v = math.max(0, math.min(1, (x - (P.x + SET_TRACK_X)) / SET_TRACK_W))
             Account[key] = math.floor(v * 20 + 0.5) / 20
             if key == "sfxVol" then SFX.volume = 0.55 * Account.sfxVol; SFX.play("click") end
             return true
         end
     end
     for i, tr in ipairs(LobbyUI.TRIBE) do
-        if inside(x, y, bx + 130 + (i - 1) * 86, by + 124, 70, 56) then applyColor(Account, tr.id); SFX.play("click"); return true end
+        local tx, ty, tw, th = setTribeRect(P, i)
+        if inside(x, y, tx, ty, tw, th) then applyColor(Account, tr.id); SFX.play("click"); return true end
     end
     for i, b in ipairs(LobbyUI.SET_BTNS) do
         local rx, ry, rw, rh = setBtnRect(i)
@@ -1017,8 +1037,8 @@ function LobbyUI.profileClick(Account, x, y)
             return true
         end
     end
-    local dx, dy = P.x + 30, P.y + 620
-    if inside(x, y, dx, dy, 580, 62) then
+    local dx, dy = P.x + 20, P.y + 670
+    if inside(x, y, dx, dy, P.w - 40, 62) then
         p.delStep = p.delStep + 1
         if p.delStep >= 3 then
             resetAccount(Account)
@@ -1028,7 +1048,7 @@ function LobbyUI.profileClick(Account, x, y)
         SFX.play("click")
         return true
     end
-    if inside(x, y, dx + 452, dy + 116, 128, 52) then
+    if inside(x, y, dx + 460, dy + 132, 120, 54) then
         love.system.setClipboardText(Account.uuid or "")
         LobbyUI.toast("UUID를 복사했습니다")
         return true

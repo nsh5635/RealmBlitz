@@ -1,6 +1,7 @@
 extends Node2D
 ## main.lua (LÖVE) 에서 lua2gd.py 로 변환. 2026-11-30 이후 이 GDScript 파일이 원본입니다
 
+var Tut
 var AI_RALLY_DX
 var AI_AGGRO_MELEE
 var AI_AGGRO_RANGED_PLUS
@@ -39,7 +40,6 @@ var UNIT_SKILLS
 var UNIT_SKILL_MAX
 var AIM_SKILLS
 var PET_ROLE_FX
-var Tut
 var TUT_SKIP
 var TEST_UNLIMITED
 var TEST_UNLIMITED_AMOUNT
@@ -59,12 +59,13 @@ var DECK_R
 
 func _lua_init() -> void:
 	StageMaps.setParser(SaveSystem.parse)
+	Tut = null
 	AI_RALLY_DX = 330
 	AI_AGGRO_MELEE = 230
 	AI_AGGRO_RANGED_PLUS = 130
 	AI_LANE_Y = {1: 205, 2: 370, 3: 535}
 	AI_FLANKER = {"Horseman": true, "Berserker": true, "Griffin": true, "SkyKnight": true, "PetOwl": true}
-	GAME_VERSION = "v0.21.1"
+	GAME_VERSION = "v0.21.2"
 	BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 	DEV_MODE = false
 	Assets = {"spriteSheet": null, "frames": {}, "currentFrame": 1, "animTimer": 0, "baseBlue": null, "baseRed": null, "mine": null, "treeImg": null, "treeQuad": null, "rockImg": null, "bushImg": null, "workerBlueImg": null, "workerRedImg": null, "workerQuads": {}, "towerBlueImg": null, "barracksBlueImg": null, "towerRedImg": null, "barracksRedImg": null}
@@ -77,7 +78,7 @@ func _lua_init() -> void:
 	World = {"tutorialMatch": false, "winW": PortraitW, "winH": PortraitH, "mapW": 1400, "mapH": 720, "UNIT_SPEED_SCALE": 0.8, "ATK_INTERVAL_MULT": 1.5, "UNIT_ATK_MULT": 0.85, "weather": "clear", "weatherFx": null, "shake": 0, "hitstop": 0, "dmgNums": {}, "HERO_FIXED": true, "bgPath": null, "bgScale": 1, "camX": 0, "isDragging": false, "gameTimer": 300, "spawnEnabled": true, "gamePhase": "title", "winner": null, "heroDeathAnim": {"active": false, "team": null, "timer": 0, "duration": 1.4}, "BASE_HP_MAIN": 1500, "BUILDING_HP": {"barracks": 1000, "mage_tower": 800, "archery": 900, "defense_tower": 650, "gm_tower": 900, "royal_guard_post": 1000, "griffin_nest": 950}, "ROYAL_POST_COST": 250, "GM_TOWER_COST": 300, "blueBaseHp": 1500, "redBaseHp": 1500, "MAX_BUILDINGS": 5, "MAX_CAP_LIMIT": 6, "MAX_WORKERS": 6, "INITIAL_AUTO_WORKERS": 3, "WORKER_RESPAWN_DELAY": 9.0, "WORKER_AUTO_PRODUCE_INTERVAL": 11.0, "MINE_DURATION": 2.0, "MAX_CLASS_SKILL_LEVEL": 3, "MAX_HERO_SKILL_UP": 1, "blueWorkerChance": 20, "redWorkerChance": 20, "blueWorkerProduceTimer": 8.0, "redWorkerProduceTimer": 8.0, "START_GOLD": 150, "blueGold": 150, "redGold": 150, "blueAiTimer": 1.6, "redAiTimer": 2.2, "redHeroId": "human", "blueBasePos": {"x": 110, "y": 400}, "blueMinePos": {"x": 120, "y": 175}, "redBasePos": {"x": 1290, "y": 400}, "redMinePos": {"x": 1280, "y": 175}, "goldMineSpots": {}, "blueSlots": {}, "redSlots": {}, "blueDefenseSpot": {"x": 455, "y": 390}, "redDefenseSpot": {"x": 945, "y": 390}, "trees": {}, "rocks": {}, "bushes": {}, "rivers": {}, "grassPatches": {}, "ponds": {}, "decos": {}, "sheep": {}, "clouds": {}, "tileColor": 1, "mapInfo": null, "cliffs": {}, "groundSpec": null, "groundCanvas": null, "groundCanvasSpec": null, "baseHpMax": {"blue": 1500, "red": 1500}, "workers": {}, "units": {}, "popups": {}, "attackLines": {}, "areaEffects": {}, "projectiles": {}, "spriteFx": {}, "blueWorkerRespawnQueue": {}, "redWorkerRespawnQueue": {}}
 	DevMenu = {"open": false, "activeSubView": null, "items": {1: {"id": "users", "label": "1. 전체사용자 조회"}, 2: {"id": "editor", "label": "2. 맵에디터"}, 3: {"id": "ai", "label": "3. AI레벨 강화"}, 4: {"id": "board", "label": "4. 게시판"}, 5: {"id": "google", "label": "5. 구글스토어 연동"}, 6: {"id": "apple", "label": "6. 애플스토어 연동"}}}
 	DevEditor = {"active": false, "requiredBlueSlots": 5, "requiredRedSlots": 5, "requiredBlueDef": 1, "requiredRedDef": 1, "maxGoldMines": 1, "snapToGrid": true, "gridSize": 32, "removeMode": false, "saveModalOpen": false, "mapNameInput": "custom_stage", "lastSavedMapName": "custom_stage", "isPainting": false, "isErasing": false, "toolIndex": 1, "saveFile": "map_custom.lua", "msg": "가로형 맵에디터 — 아군/적군 슬롯 각 5개 + 아군/적군 방어탑 각 1개 필수 · 본성 위치 지정 지원", "msgTimer": 4.5, "tools": {1: {"id": "blue_slot", "label": "아군 건물슬롯", "color": {1: 0.25, 2: 0.75, 3: 1.0}}, 2: {"id": "red_slot", "label": "적군 건물슬롯", "color": {1: 1.0, 2: 0.4, 3: 0.4}}, 3: {"id": "base_pos", "label": "본성 위치", "color": {1: 0.96, 2: 0.86, 3: 0.35}}, 4: {"id": "gold_mine", "label": "금광(진영별1)", "color": {1: 0.98, 2: 0.8, 3: 0.18}}, 5: {"id": "blue_def", "label": "아군 방어탑", "color": {1: 0.35, 2: 0.88, 3: 0.58}}, 6: {"id": "red_def", "label": "적군 방어탑", "color": {1: 0.95, 2: 0.45, 3: 0.65}}, 7: {"id": "tree", "label": "나무(통과불가)", "color": {1: 0.18, 2: 0.52, 3: 0.22}}, 8: {"id": "rock", "label": "바위(통과불가)", "color": {1: 0.55, 2: 0.58, 3: 0.62}}, 9: {"id": "bush", "label": "덤불(속도-15%)", "color": {1: 0.28, 2: 0.66, 3: 0.3}}, 10: {"id": "river", "label": "강가(속도-30%)", "color": {1: 0.22, 2: 0.58, 3: 0.96}}}}
-	UI = {"settingsBtn": {"x": (PortraitW - 96), "y": 118, "w": 82, "h": 82}, "introHeroCard": {"x": 12, "y": 106, "w": 452, "h": 187}, "introChestBtn": {"x": 34, "y": 926, "w": 104, "h": 104}, "pillLevel": {"x": 8, "y": 16, "w": 228, "h": 62}, "pillGold": {"x": 246, "y": 16, "w": 228, "h": 62}, "pillGem": {"x": 484, "y": 16, "w": 228, "h": 62}, "introDevBtn": {"x": (PortraitW - 116), "y": (PortraitH - 122), "w": 98, "h": 38}, "stageUpBtn": {"x": (L.div(PortraitW, 2) - 115), "y": 872, "w": 230, "h": 44}, "deployBtn": {"x": (L.div(PortraitW, 2) - 190), "y": 930, "w": 380, "h": 124}, "armyBtns": {1: {"id": "hero", "label": "영웅", "sub": "부적 · 레벨 성장"}, 2: {"id": "units", "label": "병사", "sub": "유닛 영구 강화"}, 3: {"id": "skill", "label": "스킬", "sub": "광역 마법 · 영웅의 돌격 · 속성"}}, "drawBtn": {"x": 24, "y": 616, "w": 360, "h": 96, "cost": 80}, "emoteBtn": {"x": 1140, "y": 82, "w": 64, "h": 56}, "pauseBtn": {"x": 1210, "y": 82, "w": 64, "h": 56}, "pauseResumeBtn": {"x": (640 - 160), "y": (360 - 50), "w": 320, "h": 66}, "pauseQuitBtn": {"x": (640 - 160), "y": (360 + 40), "w": 320, "h": 66}, "emoteOpen": false, "heroSkillIcon": {"x": 330, "y": 612, "size": 76}, "kingSkillIcon": {"x": 418, "y": 612, "size": 76}, "surrenderBtn": {"x": 1176, "y": 84, "w": 90, "h": 40}, "autoBattleBtn": {"x": 14, "y": 84, "w": 190, "h": 40}, "armyMenuOpen": false, "matching": null, "matchCancelBtn": {"x": (L.div(PortraitW, 2) - 120), "y": 1136, "w": 240, "h": 56}, "autoBattle": false, "settingsModalOpen": false, "surrenderConfirmOpen": false, "choiceModalOpen": false, "elementModalOpen": false, "elementSkillModalOpen": false, "currentChoices": {}, "pendingChoices": null, "REROLL_COST": 30, "drawBanner": {"text": "", "timer": 0, "color": {1: 1, 2: 1, 3: 1}}}
+	UI = {"settingsBtn": {"x": (PortraitW - 96), "y": 118, "w": 82, "h": 82}, "helpBtn": {"x": (PortraitW - 96), "y": 214, "w": 82, "h": 82}, "introHeroCard": {"x": 12, "y": 106, "w": 452, "h": 187}, "introChestBtn": {"x": 34, "y": 926, "w": 104, "h": 104}, "pillLevel": {"x": 8, "y": 16, "w": 228, "h": 62}, "pillGold": {"x": 246, "y": 16, "w": 228, "h": 62}, "pillGem": {"x": 484, "y": 16, "w": 228, "h": 62}, "introDevBtn": {"x": (PortraitW - 116), "y": (PortraitH - 122), "w": 98, "h": 38}, "stageUpBtn": {"x": (L.div(PortraitW, 2) - 115), "y": 872, "w": 230, "h": 44}, "deployBtn": {"x": (L.div(PortraitW, 2) - 190), "y": 930, "w": 380, "h": 124}, "armyBtns": {1: {"id": "hero", "label": "영웅", "sub": "부적 · 레벨 성장"}, 2: {"id": "units", "label": "병사", "sub": "유닛 영구 강화"}, 3: {"id": "skill", "label": "스킬", "sub": "광역 마법 · 영웅의 돌격 · 속성"}}, "drawBtn": {"x": 24, "y": 616, "w": 360, "h": 96, "cost": 80}, "emoteBtn": {"x": 1140, "y": 82, "w": 64, "h": 56}, "pauseBtn": {"x": 1210, "y": 82, "w": 64, "h": 56}, "pauseResumeBtn": {"x": (640 - 160), "y": (360 - 50), "w": 320, "h": 66}, "pauseQuitBtn": {"x": (640 - 160), "y": (360 + 40), "w": 320, "h": 66}, "emoteOpen": false, "heroSkillIcon": {"x": 330, "y": 612, "size": 76}, "kingSkillIcon": {"x": 418, "y": 612, "size": 76}, "surrenderBtn": {"x": 1176, "y": 84, "w": 90, "h": 40}, "autoBattleBtn": {"x": 14, "y": 84, "w": 190, "h": 40}, "armyMenuOpen": false, "matching": null, "matchCancelBtn": {"x": (L.div(PortraitW, 2) - 120), "y": 1136, "w": 240, "h": 56}, "autoBattle": false, "settingsModalOpen": false, "surrenderConfirmOpen": false, "choiceModalOpen": false, "elementModalOpen": false, "elementSkillModalOpen": false, "currentChoices": {}, "pendingChoices": null, "REROLL_COST": 30, "drawBanner": {"text": "", "timer": 0, "color": {1: 1, 2: 1, 3: 1}}}
 	SETTINGS = {"panel": {"x": 95, "y": 270, "w": 530, "h": 560}, "charRow": {"x": 140, "y": 350, "w": 440, "h": 104}, "prev": {"x": 452, "y": 380, "w": 52, "h": 46}, "nextB": {"x": 516, "y": 380, "w": 52, "h": 46}, "account": {"x": 140, "y": 474, "w": 440, "h": 56}, "graphics": {"x": 140, "y": 544, "w": 440, "h": 56}, "sound": {"x": 140, "y": 614, "w": 440, "h": 56}, "close": {"x": 220, "y": 700, "w": 280, "h": 52}}
 	Screen = {"scale": 1, "ox": 0, "oy": 0}
 	CHOICE_COSTS = {"worker": 100, "build_barracks": 100, "build_archery": 110, "unlock_lancer": 90, "lancer_cap_plus": 80, "promote_swordsman": 150, "promote_berserker": 150, "promote_horseman": 180, "summon_king": 400, "build_mage_tower": 120, "build_defense_tower": 120, "build_royal_guard_post": 250, "build_griffin_nest": 140, "griffin_cap_plus": 90, "build_gm_tower": 300, "tower_cap_plus": 90, "prod_boost_30": 130, "prod_boost_60": 280, "knight_cap_plus": 80, "archer_cap_plus": 80, "unlock_archer": 80, "knight_skill_def_atk": 110, "archer_skill_range_area": 110, "gm_skill_up": 130, "griffin_skill_up": 120, "unlock_special1": 120, "unlock_special2": 120, "unlock_special3": 160, "select_mage_element": 100, "upgrade_chosen_element_skill": 100, "hero_aoe_skill": 150}
@@ -744,7 +745,7 @@ func spawnUnit(team = null, unitType = null, customX = null, customY = null, own
 		areaTargets = (areaTargets + pt.get("area"))
 		speed = (speed * (1 + pt.get("speed")))
 		baseCrit = (baseCrit + pt.get("crit"))
-	L.tinsert(World.get("units"), {"team": team, "type": unitType, "heroId": heroId, "displayName": spec.get("name"), "mark": spec.get("mark"), "trait": spec.get("trait"), "isAir": isAir, "canHitAir": canHitAir, "ownerSlot": ownerSlot, "isSummon": (isSummon if L.t(isSummon) else false), "line": line, "baseRange": spec.get("range"), "x": spawnX, "y": spawnY, "hp": hp, "maxHp": hp, "atk": atk, "def": def, "range": range_, "areaTargets": areaTargets, "atkSpeed": atkSpeed, "atkTimer": 0, "speed": speed, "slowTimer": 0, "burnTimer": 0, "burnDmg": 0, "frenzyTimer": 0, "weakenTimer": 0, "color": color, "lv": unitLv, "bobOffset": (L.random() * 6), "baseArea": areaTargets, "baseCrit": baseCrit, "critChance": baseCrit, "critMult": critMult, "blockBase": (pt.get("block") if L.t(pt) else 0), "blockChance": (pt.get("block") if L.t(pt) else 0), "chargeMult": (pt.get("charge") if L.t(pt) else 0), "chargeCd": 0, "lifeBase": ((pt.get("lifesteal") if L.t(pt) else 0) + tLife), "lifesteal": ((pt.get("lifesteal") if L.t(pt) else 0) + tLife), "reflect": ((pt.get("reflect") if L.t(pt) else 0) + tReflect), "stunChance": (pt.get("stun") if L.t(pt) else 0), "burnOnHit": (pt.get("burn") if L.t(pt) else 0), "airDmgMult": (1 + (pt.get("air") if L.t(pt) else 0)), "bldDmgMult": (1 + (pt.get("bld") if L.t(pt) else 0)), "lastStand": (pt.get("laststand") if L.t(pt) else 0), "regen": (pt.get("regen") if L.t(pt) else 0), "healMult": ((1 + (pt.get("heal") if L.t(pt) else 0)) + tHeal), "lane": 0, "petLv": 0, "laneY": spawnY, "rallyT": 0, "retreatT": 0, "retreated": false, "kiteT": 0, "elemFx": "", "elemFxT": 0, "uskillLv": 0})
+	L.tinsert(World.get("units"), {"team": team, "type": unitType, "heroId": heroId, "displayName": spec.get("name"), "mark": spec.get("mark"), "trait": spec.get("trait"), "isAir": isAir, "canHitAir": canHitAir, "ownerSlot": ownerSlot, "isSummon": (isSummon if L.t(isSummon) else false), "line": line, "baseRange": spec.get("range"), "x": spawnX, "y": spawnY, "hp": hp, "maxHp": hp, "atk": atk, "def": def, "range": range_, "areaTargets": areaTargets, "atkSpeed": atkSpeed, "atkTimer": 0, "speed": speed, "slowTimer": 0, "burnTimer": 0, "burnDmg": 0, "frenzyTimer": 0, "weakenTimer": 0, "color": color, "lv": unitLv, "bobOffset": (L.random() * 6), "baseArea": areaTargets, "baseCrit": baseCrit, "critChance": baseCrit, "critMult": critMult, "blockBase": (pt.get("block") if L.t(pt) else 0), "blockChance": (pt.get("block") if L.t(pt) else 0), "chargeMult": (pt.get("charge") if L.t(pt) else 0), "chargeCd": 0, "lifeBase": ((pt.get("lifesteal") if L.t(pt) else 0) + tLife), "lifesteal": ((pt.get("lifesteal") if L.t(pt) else 0) + tLife), "reflect": ((pt.get("reflect") if L.t(pt) else 0) + tReflect), "stunChance": (pt.get("stun") if L.t(pt) else 0), "burnOnHit": (pt.get("burn") if L.t(pt) else 0), "airDmgMult": (1 + (pt.get("air") if L.t(pt) else 0)), "bldDmgMult": (1 + (pt.get("bld") if L.t(pt) else 0)), "lastStand": (pt.get("laststand") if L.t(pt) else 0), "regen": (pt.get("regen") if L.t(pt) else 0), "healMult": ((1 + (pt.get("heal") if L.t(pt) else 0)) + tHeal), "lane": 0, "petLv": 0, "laneY": spawnY, "rallyT": 0, "retreatT": 0, "retreated": false, "kiteT": 0, "elemFx": "", "elemFxT": 0, "dustT": 0, "uskillLv": 0})
 	var nu = World.get("units").get(L.length(World.get("units")))
 	assignLane(nu)
 	var slv = (st.get("uskill").get(L.k(unitType)) if L.t(st.get("uskill").get(L.k(unitType))) else 0)
@@ -2262,6 +2263,8 @@ func love_load(_x1 = null, _x2 = null, _x3 = null):
 		L.tinsert(World.get("grassPatches"), {"x": L.random(40, (World.get("mapW") - 40)), "y": L.random(80, (World.get("mapH") - 40)), "w": L.random(40, 100), "h": L.random(20, 45)})
 	L.randomseed(L.time_())
 	SaveSystem.load_(Account)
+	if (L.t(Account.get("tutSeen")) and (not L.t(Account.get("tutDone")))):
+		Account["tutDone"] = true
 	Account["maxStage"] = L.lmax((Account.get("maxStage") if L.t(Account.get("maxStage")) else 1), (Account.get("stage") if L.t(Account.get("stage")) else 1))
 	if L.t(Account.get("nextItemUid")):
 		HeroInv.nextItemUid = L.lmax(HeroInv.nextItemUid, Account.get("nextItemUid"))
@@ -2802,6 +2805,11 @@ func handleTitleClick(x = null, y = null, button = null, _x1 = null, _x2 = null,
 	var sb = UI.get("settingsBtn")
 	if L.t(isInsideRect(x, y, sb.get("x"), sb.get("y"), sb.get("w"), sb.get("h"))):
 		LobbyUI.openProfile("settings")
+		return
+	var hb = UI.get("helpBtn")
+	if L.t(isInsideRect(x, y, hb.get("x"), hb.get("y"), hb.get("w"), (hb.get("h") + 24))):
+		SFX.play("click")
+		Tut_restart()
 		return
 	var pg = UI.get("pillGold")
 	var pm = UI.get("pillGem")
@@ -3445,6 +3453,11 @@ func updatePetVis(dt = null, _x1 = null, _x2 = null, _x3 = null):
 		pv["movedT"] = 0.15
 	else:
 		pv["movedT"] = L.lmax(0, (pv.get("movedT") - dt))
+	if ((pv.get("id") == "puppy") and ((pv.get("movedT") if L.t(pv.get("movedT")) else 0) > 0)):
+		pv["dustT"] = ((pv.get("dustT") if L.t(pv.get("dustT")) else 0) - dt)
+		if (pv.get("dustT") <= 0):
+			pv["dustT"] = 0.22
+			spawnSpriteFx("dust", (pv.get("x") - (pv.get("facing") * 26)), (pv.get("y") + 12), 0.32, 0.4)
 	pv["fxT"] = (pv.get("fxT") - dt)
 	if (pv.get("fxT") <= 0):
 		pv["fxT"] = (3.2 + (L.random() * 1.2))
@@ -3726,6 +3739,13 @@ func Tut_next(_x1 = null, _x2 = null, _x3 = null):
 		Account["tutDone"] = true
 	SaveSystem.save(Account)
 
+func Tut_restart(_x1 = null, _x2 = null, _x3 = null):
+	Account["tutDone"] = false
+	Account["tutStep"] = 1
+	Account["tutSeen"] = true
+	Tut["shownT"] = LOV.timer_getTime()
+	SaveSystem.save(Account)
+
 func Tut_skip(_x1 = null, _x2 = null, _x3 = null):
 	Account["tutDone"] = true
 	SaveSystem.save(Account)
@@ -3766,6 +3786,9 @@ func Tut_draw(W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
 	var st = Tut_cur()[0]
 	if (not L.t(st)):
 		return
+	if (not L.t(Account.get("tutSeen"))):
+		Account["tutSeen"] = true
+		SaveSystem.markDirty()
 	if (not L.t(Tut.get("shownT"))):
 		Tut["shownT"] = LOV.timer_getTime()
 	var t = LOV.timer_getTime()
@@ -5410,6 +5433,11 @@ func drawUnit(u = null, _x1 = null, _x2 = null, _x3 = null):
 			prog = __a197
 		elif (((u.get("movedT") if L.t(u.get("movedT")) else 0) > 0) and L.t(spr.get("run"))):
 			anim = spr.get("run")
+			if (u.get("type") == "PetPuppy"):
+				var nowT = LOV.timer_getTime()
+				if (nowT > (u.get("dustT") if L.t(u.get("dustT")) else 0)):
+					u["dustT"] = (nowT + 0.22)
+					spawnSpriteFx("dust", (u.get("x") - ((u.get("facing") if L.t(u.get("facing")) else 1) * 26)), (u.get("y") + 12), 0.32, 0.4)
 		elif (((kind == "catapult") and L.t(spr.get("load"))) and ((u.get("atkTimer") if L.t(u.get("atkTimer")) else 0) > 0)):
 			var __a198 = spr.get("load")
 			var __a199 = L.lmax(0, L.lmin(1, (1 - L.div(u.get("atkTimer"), L.lmax(0.1, u.get("atkSpeed"))))))
@@ -5500,6 +5528,8 @@ func drawUnit(u = null, _x1 = null, _x2 = null, _x3 = null):
 		var bodyH = (((spr.get("idle").get("size") if L.t(spr.get("idle")) else 192) * 0.42) * sc)
 		drawUnitHpBar(u, u.get("x"), ((((u.get("y") + 14) - lift) - bodyH) - 6))
 		if (u.get("petLv") > 0):
+			if (u.get("type") == "PetPuppy"):
+				drawPetHearts(u.get("x"), ((((u.get("y") + 14) - lift) - bodyH) - 36), u.get("bobOffset"))
 			drawPetBadge(u.get("x"), ((((u.get("y") + 14) - lift) - bodyH) - 22), u.get("petLv"), u.get("color"))
 		return
 	var isGriffin = (u.get("type") == "RoyalGriffin")
@@ -5516,6 +5546,22 @@ func drawUnit(u = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.setColor(0.08, 0.08, 0.1)
 	LG.printf((u.get("mark") if L.t(u.get("mark")) else "?"), (u.get("x") - 16), (drawY - (7 * scale)), 32, "center")
 	drawUnitHpBar(u, u.get("x"), (drawY - (28 * scale)))
+
+func drawPetHearts(x = null, y = null, seed_ = null, _x1 = null, _x2 = null, _x3 = null):
+	var t = (LOV.timer_getTime() + (seed_ if L.t(seed_) else 0))
+	for k in range(0, int(1) + 1):
+		var ph = L.mod(((t * 0.45) + (k * 0.5)), 1)
+		if (ph < 0.7):
+			var a = (L.div(ph, 0.15) if (ph < 0.15) else (1 - L.div((ph - 0.15), 0.55)))
+			var hx = ((x + ((-14) if (k == 0) else 14)) + (sin(((t * 3) + k)) * 3))
+			var hy = (y - (ph * 34))
+			var r = 5
+			LG.setColor(1, 0.45, 0.6, a)
+			LG.circle("fill", (hx - (r * 0.55)), hy, r)
+			LG.circle("fill", (hx + (r * 0.55)), hy, r)
+			LG.polygon("fill", (hx - (r * 1.45)), (hy + 1.5), (hx + (r * 1.45)), (hy + 1.5), hx, (hy + (r * 2.1)))
+			LG.setColor(1, 1, 1, (a * 0.6))
+			LG.circle("fill", (hx - (r * 0.7)), (hy - 1.5), 1.6)
 
 func drawPetBadge(x = null, y = null, lv = null, col = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.setColor(0, 0, 0, 0.55)
@@ -5581,6 +5627,8 @@ func drawPetVis(_x1 = null, _x2 = null, _x3 = null):
 	else:
 		LG.setColor(pv.get("color").get(1), pv.get("color").get(2), pv.get("color").get(3))
 		LG.circle("fill", pv.get("x"), ((pv.get("y") + 4) - lift), 9)
+	if (pv.get("id") == "puppy"):
+		drawPetHearts(pv.get("x"), (top - 18), pv.get("bob"))
 	drawPetBadge(pv.get("x"), (top - 4), pv.get("lv"), pv.get("color"))
 
 func drawBaseHpBar(x = null, y = null, hp = null, isBlue = null, _x1 = null, _x2 = null, _x3 = null):
@@ -6553,6 +6601,17 @@ func drawMobileIntroScreen(_x1 = null, _x2 = null, _x3 = null):
 	pill.call(UI.get("pillGem"), U.get("gem"), formatShortGold((Account.get("gems") if L.t(Account.get("gems")) else 0)), {1: 0.92, 2: 0.78, 3: 1.0})
 	var hc = UI.get("introHeroCard")
 	LobbyUI.drawProfileCard(Account, hc.get("x"), hc.get("y"), hc.get("w"), hc.get("h"), (UI_isHovered(hc.get("x"), hc.get("y"), hc.get("w"), hc.get("h"), true) if L.t(noModal) else noModal))
+	var hb = UI.get("helpBtn")
+	if L.t(U.get("help")):
+		var hHov = (UI_isHovered(hb.get("x"), hb.get("y"), hb.get("w"), hb.get("h"), true) if L.t(noModal) else noModal)
+		var hk = ((1.06 if L.t(hHov) else 1) * (1 + (0.03 * sin((LOV.timer_getTime() * 3)))))
+		var iw = U.get("help").getWidth()
+		var ih = U.get("help").getHeight()
+		LG.setColor(0, 0, 0, 0.35)
+		LG.draw(U.get("help"), (hb.get("x") + 4), (hb.get("y") + 6), 0, L.div(hb.get("w"), iw), L.div(hb.get("h"), ih))
+		LG.setColor(1, 1, 1)
+		LG.draw(U.get("help"), (hb.get("x") + L.div(hb.get("w"), 2)), (hb.get("y") + L.div(hb.get("h"), 2)), 0, L.div((hk * hb.get("w")), iw), L.div((hk * hb.get("h")), ih), L.div(iw, 2), L.div(ih, 2))
+		LobbyUI.text("도움말", (hb.get("x") - 20), ((hb.get("y") + hb.get("h")) - 4), (hb.get("w") + 40), "center", 0.85, {1: 1, 2: 0.95, 3: 0.75})
 	var sb = UI.get("settingsBtn")
 	var sbHov = (UI_isHovered(sb.get("x"), sb.get("y"), sb.get("w"), sb.get("h"), true) if L.t(noModal) else noModal)
 	if L.t(U.get("gear")):

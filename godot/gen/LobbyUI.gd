@@ -40,6 +40,8 @@ var gaugeRect
 var CHEST_WINS
 var NAV
 var PP
+var SET_TRACK_X
+var SET_TRACK_W
 var SET_BTNS
 var RES_CLAIM
 var RES_CONT
@@ -67,7 +69,7 @@ func _lua_init() -> void:
 	toastT = 0
 	promptFor = ""
 	gaugeFx = 0
-	version = "v0.21.1"
+	version = "v0.21.2"
 	colorDirty = false
 	resetDirty = false
 	chestImg = null
@@ -87,7 +89,7 @@ func _lua_init() -> void:
 		L.tinsert(FACE_IDS, ("av" + L.tostring(i_2)))
 	TRIBE = {1: {"id": "Blue", "rgb": {1: 0.25, 2: 0.55, 3: 0.95}}, 2: {"id": "Red", "rgb": {1: 0.9, 2: 0.28, 3: 0.28}}, 3: {"id": "Yellow", "rgb": {1: 0.98, 2: 0.8, 3: 0.22}}, 4: {"id": "Purple", "rgb": {1: 0.66, 2: 0.38, 3: 0.92}}, 5: {"id": "Black", "rgb": {1: 0.3, 2: 0.32, 3: 0.38}}}
 	CODES = {"REALM2026": {"gold": 500, "gems": 10, "label": "500 골드 · 보석 10개"}, "BLITZ": {"gold": 300, "gems": 0, "label": "300 골드"}}
-	NEWS = {1: "v0.21.1", 2: "· 부적 가방: 한 화면에 5개 · 큰 부적 그림", 3: "", 4: "v0.21.0", 5: "· 새 펫: 강아지 형제 나홍준·나승준", 6: "· 튜토리얼: 쉬운 첫 판 · 시스템 안내 · 전투 꿀팁 · 다시 보기", 7: "· 글씨 크게 · 추천 카드 강조", 8: "", 9: "v0.20.3", 10: "· 시작 로딩 영상 (8초) · 처음 하는 분을 위한 튜토리얼", 11: "", 12: "v0.20.2", 13: "· 부적 합성 (같은 부적 3개 → 한 등급 위) · +5부터 강화 실패", 14: "· 마법·스킬 속성 효과 (불 · 얼음 · 바람 · 번개)", 15: "· 생산 속도 카드 +30% / +60% · 새 전투 버튼 · 건물 배치", 16: "", 17: "v0.20.1", 18: "· 적군이 더 강해졌어요 (체력 · 공격 · 골드 · 본성)", 19: "", 20: "v0.20.0", 21: "· 펫이 전장에 함께 (역할별 동행 · 10단계 빛기둥 출격)", 22: "· 건물을 모두 지으면 [영웅 등장] 버튼 · 더 똑똑한 유닛", 23: "· 부적 30종 · 5등급 · 유닛 스킬 10개 (최대 Lv20)", 24: "· 새 효과음 · 승리/패배 음악", 25: "", 26: "v0.19.0", 27: "· 새 맵 10개: 산 · 바다 · 묘지 · 유적 · 설산 · 유황 · 신전", 28: "· 어려운 맵 3개 (협곡 · 유황 지옥 · 망자의 신전)", 29: "", 30: "v0.18.0", 31: "· 펫 5종 (10단계에 전투 참여) · 영웅 화면 새 능력치판", 32: "· 장비 → 부적 3칸 · 캐슬 화살 공격 · 유닛별 스킬 카드", 33: "· 유닛 해금 레벨 · 병영이 있어야 다른 건물 생산", 34: "", 35: "v0.17.0", 36: "· 새 글꼴 (메이플스토리) · 선명한 글씨", 37: "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시", 38: "· 상점 · 영웅 · 퀘스트 · 랭킹 화면 새 디자인", 39: "· 생산 표시 건물 안으로 · 유닛·건물 크기 조정", 40: "", 41: "v0.15.0", 42: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 43: "· 배경음악 (로비 · 매칭 · 전투)", 44: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 45: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 46: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 47: "", 48: "v0.13.0", 49: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 50: "· 승리 포인트 보상 게이지 · 새 결과 화면", 51: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 52: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 53: "", 54: "v0.12.0", 55: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
+	NEWS = {1: "v0.21.2", 2: "· 설정 화면 새 디자인 · 인트로 도움말(?) 버튼", 3: "· 튜토리얼은 처음 한 번만 자동 · 강아지 형제 새 움직임", 4: "", 5: "v0.21.1", 6: "· 부적 가방: 한 화면에 5개 · 큰 부적 그림", 7: "", 8: "v0.21.0", 9: "· 새 펫: 강아지 형제 나홍준·나승준", 10: "· 튜토리얼: 쉬운 첫 판 · 시스템 안내 · 전투 꿀팁 · 다시 보기", 11: "· 글씨 크게 · 추천 카드 강조", 12: "", 13: "v0.20.3", 14: "· 시작 로딩 영상 (8초) · 처음 하는 분을 위한 튜토리얼", 15: "", 16: "v0.20.2", 17: "· 부적 합성 (같은 부적 3개 → 한 등급 위) · +5부터 강화 실패", 18: "· 마법·스킬 속성 효과 (불 · 얼음 · 바람 · 번개)", 19: "· 생산 속도 카드 +30% / +60% · 새 전투 버튼 · 건물 배치", 20: "", 21: "v0.20.1", 22: "· 적군이 더 강해졌어요 (체력 · 공격 · 골드 · 본성)", 23: "", 24: "v0.20.0", 25: "· 펫이 전장에 함께 (역할별 동행 · 10단계 빛기둥 출격)", 26: "· 건물을 모두 지으면 [영웅 등장] 버튼 · 더 똑똑한 유닛", 27: "· 부적 30종 · 5등급 · 유닛 스킬 10개 (최대 Lv20)", 28: "· 새 효과음 · 승리/패배 음악", 29: "", 30: "v0.19.0", 31: "· 새 맵 10개: 산 · 바다 · 묘지 · 유적 · 설산 · 유황 · 신전", 32: "· 어려운 맵 3개 (협곡 · 유황 지옥 · 망자의 신전)", 33: "", 34: "v0.18.0", 35: "· 펫 5종 (10단계에 전투 참여) · 영웅 화면 새 능력치판", 36: "· 장비 → 부적 3칸 · 캐슬 화살 공격 · 유닛별 스킬 카드", 37: "· 유닛 해금 레벨 · 병영이 있어야 다른 건물 생산", 38: "", 39: "v0.17.0", 40: "· 새 글꼴 (메이플스토리) · 선명한 글씨", 41: "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시", 42: "· 상점 · 영웅 · 퀘스트 · 랭킹 화면 새 디자인", 43: "· 생산 표시 건물 안으로 · 유닛·건물 크기 조정", 44: "", 45: "v0.15.0", 46: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 47: "· 배경음악 (로비 · 매칭 · 전투)", 48: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 49: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 50: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 51: "", 52: "v0.13.0", 53: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 54: "· 승리 포인트 보상 게이지 · 새 결과 화면", 55: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 56: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 57: "", 58: "v0.12.0", 59: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
 	SPLASH_VIDEO_LEN = 8.0
 	splashT = SPLASH_VIDEO_LEN
 	splashEnd = null
@@ -97,6 +99,8 @@ func _lua_init() -> void:
 	CHEST_WINS = 3
 	NAV = {1: {"id": "shop", "label": "상점"}, 2: {"id": "army", "label": "군대"}, 3: {"id": "hero", "label": "영웅"}, 4: {"id": "quest", "label": "퀘스트"}, 5: {"id": "ranking", "label": "랭킹"}}
 	PP = {"x": 40, "y": 150, "w": 640, "h": 980}
+	SET_TRACK_X = 170
+	SET_TRACK_W = 360
 	SET_BTNS = {1: {"id": "tutorial", "label": "튜토리얼 다시 보기"}, 2: {"id": "terms", "label": "이용약관"}, 3: {"id": "privacy", "label": "개인정보 처리방침"}, 4: {"id": "news", "label": "새로운 소식"}, 5: {"id": "code", "label": "코드 교환"}, 6: {"id": "logout", "label": "로그아웃"}}
 	RES_CLAIM = {"x": 470, "y": 560, "w": 340, "h": 84}
 	RES_CONT = {"x": 520, "y": 560, "w": 240, "h": 70}
@@ -135,7 +139,7 @@ func load_(_x1 = null, _x2 = null, _x3 = null):
 	chestImg = img("art/ui/chest_closed.png")
 	chestOpenImg = img("art/ui/chest_open.png")
 	logoImg = img("art/ui/logo.png")
-	ui = {"barTop": img("art/ui/bar_top.png"), "barNav": img("art/ui/bar_nav.png"), "pill": img("art/ui/pill_res.png"), "btnBattle": img("art/ui/btn_battle_v20.png"), "battle": img("art/ui/ic_battle.png"), "gold": img("art/ui/ic_gold2.png"), "gem": img("art/ui/ic_gem2.png"), "gear": img("art/ui/ic_gear.png"), "level": img("art/ui/ic_level.png"), "plate": img("art/ui/vs_plate.png"), "nav": {"shop": img("art/ui/nav_shop.png"), "army": img("art/ui/nav_army.png"), "hero": img("art/ui/nav_hero.png"), "quest": img("art/ui/nav_quest.png"), "ranking": img("art/ui/nav_rank.png")}}
+	ui = {"barTop": img("art/ui/bar_top.png"), "barNav": img("art/ui/bar_nav.png"), "pill": img("art/ui/pill_res.png"), "btnBattle": img("art/ui/btn_battle_v20.png"), "battle": img("art/ui/ic_battle.png"), "gold": img("art/ui/ic_gold2.png"), "gem": img("art/ui/ic_gem2.png"), "gear": img("art/ui/ic_gear.png"), "help": img("art/ui/ic_help.png"), "level": img("art/ui/ic_level.png"), "plate": img("art/ui/vs_plate.png"), "nav": {"shop": img("art/ui/nav_shop.png"), "army": img("art/ui/nav_army.png"), "hero": img("art/ui/nav_hero.png"), "quest": img("art/ui/nav_quest.png"), "ranking": img("art/ui/nav_rank.png")}}
 
 func splashActive(_x1 = null, _x2 = null, _x3 = null):
 	return (splashT > 0)
@@ -738,67 +742,90 @@ func drawPlayerTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = null)
 	LG.setColor(0.55, 0.62, 0.75)
 	LG.printf(version, P.get("x"), ((P.get("y") + P.get("h")) - 40), (P.get("w") - 30), "right")
 
-func slider(x = null, y = null, w = null, v = null, label = null, _x1 = null, _x2 = null, _x3 = null):
-	LG.setColor(0.9, 0.92, 1)
-	LG.lprint(label, x, y)
-	LG.setColor(0.05, 0.07, 0.12)
-	LG.rectangle("fill", (x + 130), (y + 6), (w - 130), 14, 7)
-	LG.setColor(0.35, 0.75, 1)
-	LG.rectangle("fill", (x + 130), (y + 6), ((w - 130) * v), 14, 7)
-	LG.setColor(1, 1, 1)
-	LG.circle("fill", ((x + 130) + ((w - 130) * v)), (y + 13), 15)
-	LG.setColor(0.2, 0.4, 0.7)
-	LG.circle("line", ((x + 130) + ((w - 130) * v)), (y + 13), 15)
-	LG.setColor(1, 1, 1)
-	LG.printf((L.tostring(L.floor_(((v * 100) + 0.5))) + "%"), ((x + w) + 10), y, 60, "left")
+func slider(P = null, y = null, v = null, label = null, _x1 = null, _x2 = null, _x3 = null):
+	text(label, (P.get("x") + 44), (y - 14), 120, "left", 1.05, {1: 1, 2: 0.92, 3: 0.7})
+	var tx = (P.get("x") + SET_TRACK_X)
+	var tw = SET_TRACK_W
+	LG.setColor(0.12, 0.07, 0.03)
+	LG.rectangle("fill", (tx - 3), (y - 3), (tw + 6), 22, 11)
+	LG.setColor(0.3, 0.2, 0.12)
+	LG.rectangle("fill", tx, y, tw, 16, 8)
+	LG.setColor(1.0, 0.75, 0.2)
+	LG.rectangle("fill", tx, y, (tw * v), 16, 8)
+	LG.setColor(1, 1, 1, 0.35)
+	LG.rectangle("fill", (tx + 4), (y + 2), L.lmax(0, ((tw * v) - 8)), 5, 3)
+	var kx = (tx + (tw * v))
+	LG.setColor(0, 0, 0, 0.4)
+	LG.circle("fill", (kx + 2), (y + 11), 18)
+	LG.setColor(0.55, 0.32, 0.08)
+	LG.circle("fill", kx, (y + 8), 18)
+	LG.setColor(1.0, 0.85, 0.35)
+	LG.circle("fill", kx, (y + 8), 14)
+	LG.setColor(1, 1, 1, 0.55)
+	LG.circle("fill", (kx - 4), (y + 3), 5)
+	text((L.tostring(L.floor_(((v * 100) + 0.5))) + "%"), ((tx + tw) + 14), (y - 6), 70, "left", 0.95, {1: 1, 2: 1, 3: 1})
 
 func setBtnRect(i = null, _x1 = null, _x2 = null, _x3 = null):
 	var P = PP
-	return [((P.get("x") + 30) + (L.mod((i - 1), 2) * 296)), ((P.get("y") + 380) + (L.floor_(L.div((i - 1), 2)) * 76)), 284, 62]
+	return [((P.get("x") + 20) + (L.mod((i - 1), 2) * 306)), ((P.get("y") + 428) + (L.floor_(L.div((i - 1), 2)) * 78)), 294, 64]
+
+func setTribeRect(P = null, i = null, _x1 = null, _x2 = null, _x3 = null):
+	return [((P.get("x") + SET_TRACK_X) + ((i - 1) * 84)), (P.get("y") + 318), 64, 64]
 
 func drawSettingsTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = null):
 	var P = PP
-	var x = (P.get("x") + 30)
-	var y = (P.get("y") + 130)
-	slider(x, (y + 10), 440, (Account.get("sfxVol") if L.t(Account.get("sfxVol")) else 1), "효과음")
-	slider(x, (y + 70), 440, (Account.get("musicVol") if L.t(Account.get("musicVol")) else 0.7), "음악")
-	LG.setColor(0.9, 0.92, 1)
-	LG.lprint("종족 색", x, (y + 140))
+	panel((P.get("x") + 20), (P.get("y") + 116), (P.get("w") - 40), 162, "dark")
+	text("소리", (P.get("x") + 48), (P.get("y") + 136), 200, "left", 1.1, {1: 1, 2: 0.85, 3: 0.4})
+	slider(P, (P.get("y") + 186), (Account.get("sfxVol") if L.t(Account.get("sfxVol")) else 1), "효과음")
+	slider(P, (P.get("y") + 242), (Account.get("musicVol") if L.t(Account.get("musicVol")) else 0.7), "음악")
+	panel((P.get("x") + 20), (P.get("y") + 292), (P.get("w") - 40), 120, "dark")
+	text("종족 색", (P.get("x") + 44), (P.get("y") + 334), 120, "left", 1.05, {1: 1, 2: 0.92, 3: 0.7})
+	var t = LOV.timer_getTime()
 	for i in L.ipairs(TRIBE):
 		var tr = TRIBE[i]
-		var cx = ((x + 130) + ((i - 1) * 86))
+		var __m = setTribeRect(P, i)
+		var cx = __m[0] if __m.size() > 0 else null
+		var cy = __m[1] if __m.size() > 1 else null
+		var cw = __m[2] if __m.size() > 2 else null
+		var ch = __m[3] if __m.size() > 3 else null
+		var on = (Account.get("playerColor") == tr.get("id"))
+		if L.t(on):
+			LG.setColor(1, 0.85, 0.3, (0.35 + (0.2 * sin((t * 4)))))
+			LG.circle("fill", (cx + L.div(cw, 2)), (cy + L.div(ch, 2)), (L.div(cw, 2) + 9))
+		LG.setColor(0, 0, 0, 0.45)
+		LG.circle("fill", ((cx + L.div(cw, 2)) + 2), ((cy + L.div(ch, 2)) + 4), L.div(cw, 2))
+		LG.setColor((1 if L.t(on) else 0.55), (0.82 if L.t(on) else 0.4), (0.3 if L.t(on) else 0.18))
+		LG.circle("fill", (cx + L.div(cw, 2)), (cy + L.div(ch, 2)), L.div(cw, 2))
 		LG.setColor(tr.get("rgb").get(1), tr.get("rgb").get(2), tr.get("rgb").get(3))
-		LG.rectangle("fill", cx, (y + 124), 70, 56, 10)
-		LG.setColor(1, 1, 1, 0.8)
-		LG.rectangle("line", cx, (y + 124), 70, 56, 10)
-		if (Account.get("playerColor") == tr.get("id")):
-			icon("check", (cx + 16), (y + 126), 40)
+		LG.circle("fill", (cx + L.div(cw, 2)), (cy + L.div(ch, 2)), (L.div(cw, 2) - 6))
+		LG.setColor(1, 1, 1, 0.35)
+		LG.circle("fill", ((cx + L.div(cw, 2)) - 9), ((cy + L.div(ch, 2)) - 10), 8)
+		if L.t(on):
+			icon("check", (cx + 14), (cy + 12), 38)
 	for i_2 in L.ipairs(SET_BTNS):
 		var b = SET_BTNS[i_2]
-		var __m = setBtnRect(i_2)
-		var bx = __m[0] if __m.size() > 0 else null
-		var by = __m[1] if __m.size() > 1 else null
-		var bw = __m[2] if __m.size() > 2 else null
-		var bh = __m[3] if __m.size() > 3 else null
+		var __m_2 = setBtnRect(i_2)
+		var bx = __m_2[0] if __m_2.size() > 0 else null
+		var by = __m_2[1] if __m_2.size() > 1 else null
+		var bw = __m_2[2] if __m_2.size() > 2 else null
+		var bh = __m_2[3] if __m_2.size() > 3 else null
 		var label = b.get("label")
 		if (b.get("id") == "logout"):
 			label = ("로그아웃 (게스트)" if L.t(Account.get("loggedIn")) else "로그인 (게스트)")
-		App.UI_drawButton(bx, by, bw, bh, label, ({1: 0.85, 2: 0.3, 3: 0.3} if (b.get("id") == "logout") else {1: 0.2, 2: 0.45, 3: 0.8}), {1: 1, 2: 1, 3: 1}, App.UI_isHovered(bx, by, bw, bh, true), false, 10, 1.05)
-		if (b.get("id") == "code"):
-			icon("bag", (bx + 14), (by + 13), 36)
-	var dx = (P.get("x") + 30)
-	var dy = (P.get("y") + 620)
+		var kind = ("red" if (b.get("id") == "logout") else ("green" if (b.get("id") == "tutorial") else "blue"))
+		button(bx, by, bw, bh, label, kind, true, 1.0)
+	var dx = (P.get("x") + 20)
+	var dy = (P.get("y") + 670)
 	var dl = ("계정 삭제" if (p.get("delStep") == 0) else ("정말 삭제할까요? (한 번 더)" if (p.get("delStep") == 1) else "모든 기록이 지워집니다! 마지막 확인"))
-	App.UI_drawButton(dx, dy, 580, 62, dl, {1: 0.78, 2: 0.18, 3: 0.18}, {1: 1, 2: 1, 3: 1}, App.UI_isHovered(dx, dy, 580, 62, true), false, 10, 1.05)
-	LG.setColor(0.7, 0.78, 0.92)
-	LG.lprint("플레이어 UUID", dx, (dy + 90))
-	LG.setColor(0.08, 0.1, 0.16)
-	LG.rectangle("fill", dx, (dy + 118), 440, 48, 8)
+	button(dx, dy, (P.get("w") - 40), 62, dl, "red", true, 1.0)
+	panel(dx, (dy + 84), (P.get("w") - 40), 120, "dark")
+	text("플레이어 UUID", (dx + 20), (dy + 98), 300, "left", 0.9, {1: 0.8, 2: 0.86, 3: 1})
+	LG.setColor(0.08, 0.05, 0.03, 0.9)
+	LG.rectangle("fill", (dx + 18), (dy + 134), 430, 50, 10)
 	LG.setColor(1, 1, 1)
-	LG.printf((Account.get("uuid") if L.t(Account.get("uuid")) else ""), (dx + 8), (dy + 132), L.div(424, 0.85), "left", 0, 0.85, 0.85)
-	App.UI_drawButton((dx + 452), (dy + 116), 128, 52, "복사", {1: 0.2, 2: 0.45, 3: 0.8}, {1: 1, 2: 1, 3: 1}, App.UI_isHovered((dx + 452), (dy + 116), 128, 52, true), false, 8, 1.0)
-	LG.setColor(0.55, 0.62, 0.75)
-	LG.printf(version, P.get("x"), ((P.get("y") + P.get("h")) - 40), (P.get("w") - 30), "right")
+	LG.printf((Account.get("uuid") if L.t(Account.get("uuid")) else ""), (dx + 26), (dy + 148), L.div(414, 0.85), "left", 0, 0.85, 0.85)
+	button((dx + 460), (dy + 132), 120, 54, "복사", "blue", true, 1.0)
+	text(version, P.get("x"), ((P.get("y") + P.get("h")) - 44), (P.get("w") - 30), "right", 0.9, {1: 1, 2: 0.9, 3: 0.6})
 	if (p.get("sub") == "news"):
 		App.UI_drawPanel((P.get("x") + 40), (P.get("y") + 200), (P.get("w") - 80), 560, 16, {1: 0.06, 2: 0.08, 3: 0.14, 4: 0.99}, {1: 0.95, 2: 0.78, 3: 0.28, 4: 1}, 2)
 		LG.setColor(1, 0.9, 0.55)
@@ -817,21 +844,16 @@ func drawProfilePopup(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var P = PP
 	LG.setColor(0, 0, 0, 0.7)
 	LG.rectangle("fill", 0, 0, 720, 1280)
-	App.UI_drawPanel(P.get("x"), P.get("y"), P.get("w"), P.get("h"), 20, {1: 0.08, 2: 0.11, 3: 0.19, 4: 0.99}, {1: 0.95, 2: 0.78, 3: 0.28, 4: 1}, 2.5)
+	panel(P.get("x"), P.get("y"), P.get("w"), P.get("h"))
 	var tabs = {1: {"id": "player", "label": "플레이어"}, 2: {"id": "settings", "label": "설정"}}
 	for i in L.ipairs(tabs):
 		var tb = tabs[i]
 		var tx = ((P.get("x") + 30) + ((i - 1) * 230))
 		var on = (p.get("tab") == tb.get("id"))
-		App.UI_drawButton(tx, (P.get("y") + 30), 220, 66, tb.get("label"), ({1: 0.95, 2: 0.7, 3: 0.15} if L.t(on) else {1: 0.18, 2: 0.26, 3: 0.42}), ({1: 0.2, 2: 0.1, 3: 0} if L.t(on) else {1: 1, 2: 1, 3: 1}), App.UI_isHovered(tx, (P.get("y") + 30), 220, 66, true), false, 10, 1.2)
+		button(tx, (P.get("y") + 30), 220, 66, tb.get("label"), ("gold" if L.t(on) else "blue"), true, 1.2)
 	var cx = ((P.get("x") + P.get("w")) - 84)
 	var cy = (P.get("y") + 26)
-	LG.setColor(0.85, 0.2, 0.2)
-	LG.rectangle("fill", cx, cy, 64, 64, 12)
-	LG.setColor(1, 0.6, 0.6)
-	LG.rectangle("line", cx, cy, 64, 64, 12)
-	LG.setColor(1, 1, 1)
-	LG.printf("✖", cx, (cy + 14), L.div(64, 1.8), "center", 0, 1.8, 1.8)
+	button(cx, cy, 64, 64, "X", "red", true, 1.4)
 	if (p.get("tab") == "player"):
 		drawPlayerTab(Account, p)
 	else:
@@ -958,9 +980,9 @@ func profileClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x
 	var __it16 = {1: "sfxVol", 2: "musicVol"}
 	for k in L.ipairs(__it16):
 		var key = __it16[k]
-		var sy_2 = ((by + 10) + ((k - 1) * 60))
-		if L.t(inside(x, y, (bx + 110), (sy_2 - 10), 350, 46)):
-			var v = L.lmax(0, L.lmin(1, L.div((x - (bx + 130)), 310)))
+		var sy_2 = ((P.get("y") + 186) + ((k - 1) * 56))
+		if L.t(inside(x, y, ((P.get("x") + SET_TRACK_X) - 20), (sy_2 - 20), (SET_TRACK_W + 40), 50)):
+			var v = L.lmax(0, L.lmin(1, L.div((x - (P.get("x") + SET_TRACK_X)), SET_TRACK_W)))
 			Account[L.k(key)] = L.div(L.floor_(((v * 20) + 0.5)), 20)
 			if (key == "sfxVol"):
 				SFX.volume = (0.55 * Account.get("sfxVol"))
@@ -968,17 +990,22 @@ func profileClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x
 			return true
 	for i_4 in L.ipairs(TRIBE):
 		var tr = TRIBE[i_4]
-		if L.t(inside(x, y, ((bx + 130) + ((i_4 - 1) * 86)), (by + 124), 70, 56)):
+		var __m = setTribeRect(P, i_4)
+		var tx = __m[0] if __m.size() > 0 else null
+		var ty = __m[1] if __m.size() > 1 else null
+		var tw = __m[2] if __m.size() > 2 else null
+		var th = __m[3] if __m.size() > 3 else null
+		if L.t(inside(x, y, tx, ty, tw, th)):
 			applyColor(Account, tr.get("id"))
 			SFX.play("click")
 			return true
 	for i_5 in L.ipairs(SET_BTNS):
 		var b = SET_BTNS[i_5]
-		var __m = setBtnRect(i_5)
-		var rx = __m[0] if __m.size() > 0 else null
-		var ry = __m[1] if __m.size() > 1 else null
-		var rw = __m[2] if __m.size() > 2 else null
-		var rh = __m[3] if __m.size() > 3 else null
+		var __m_2 = setBtnRect(i_5)
+		var rx = __m_2[0] if __m_2.size() > 0 else null
+		var ry = __m_2[1] if __m_2.size() > 1 else null
+		var rw = __m_2[2] if __m_2.size() > 2 else null
+		var rh = __m_2[3] if __m_2.size() > 3 else null
 		if L.t(inside(x, y, rx, ry, rw, rh)):
 			SFX.play("click")
 			if (b.get("id") == "tutorial"):
@@ -999,9 +1026,9 @@ func profileClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x
 				Account["loggedIn"] = (not L.t(Account.get("loggedIn")))
 				toast(("게스트로 로그인했습니다" if L.t(Account.get("loggedIn")) else "로그아웃했습니다 (게스트)"))
 			return true
-	var dx = (P.get("x") + 30)
-	var dy = (P.get("y") + 620)
-	if L.t(inside(x, y, dx, dy, 580, 62)):
+	var dx = (P.get("x") + 20)
+	var dy = (P.get("y") + 670)
+	if L.t(inside(x, y, dx, dy, (P.get("w") - 40), 62)):
 		p["delStep"] = (p.get("delStep") + 1)
 		if (p.get("delStep") >= 3):
 			resetAccount(Account)
@@ -1009,7 +1036,7 @@ func profileClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x
 			toast("계정을 초기화했습니다")
 		SFX.play("click")
 		return true
-	if L.t(inside(x, y, (dx + 452), (dy + 116), 128, 52)):
+	if L.t(inside(x, y, (dx + 460), (dy + 132), 120, 54)):
 		LOV.system_setClipboardText((Account.get("uuid") if L.t(Account.get("uuid")) else ""))
 		toast("UUID를 복사했습니다")
 		return true
