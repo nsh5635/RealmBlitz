@@ -143,7 +143,7 @@ function LobbyUI.load()
     -- v0.15: Higgsfield 인트로 UI 에셋
     LobbyUI.ui = {
         barTop = img("art/ui/bar_top.png"), barNav = img("art/ui/bar_nav.png"), pill = img("art/ui/pill_res.png"),
-        btnBattle = img("art/ui/btn_battle.png"), battle = img("art/ui/ic_battle.png"), gold = img("art/ui/ic_gold2.png"),
+        btnBattle = img("art/ui/btn_battle_v20.png"), battle = img("art/ui/ic_battle.png"), gold = img("art/ui/ic_gold2.png"),
         gem = img("art/ui/ic_gem2.png"), gear = img("art/ui/ic_gear.png"), level = img("art/ui/ic_level.png"),
         plate = img("art/ui/vs_plate.png"),
         nav = { shop = img("art/ui/nav_shop.png"), army = img("art/ui/nav_army.png"), hero = img("art/ui/nav_hero.png"),
