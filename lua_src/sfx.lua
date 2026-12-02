@@ -13,11 +13,15 @@ SFX.volume = 0.55
 SFX.FILES = {
     hit = "sfx/hit.ogg", build = "sfx/build.ogg", skill = "sfx/skill.ogg",
     click = "sfx/click.ogg", win = "sfx/win.ogg", lose = "sfx/lose.ogg",
-    coin = "sfx/coin.ogg", death = "sfx/death.ogg", boom = "sfx/boom.ogg"
+    coin = "sfx/coin.ogg", death = "sfx/death.ogg", boom = "sfx/boom.ogg",
+    arrow = "sfx/arrow.ogg", hero = "sfx/hero.ogg", pet = "sfx/pet.ogg"   -- v0.20 Higgsfield 효과음 (Mirelo · ElevenLabs)
 }
 
 -- 최소 재생 간격 (같은 효과음이 프레임마다 겹쳐 시끄러워지는 것 방지)
-SFX.MIN_GAP = { hit = 0.07, coin = 0.12, death = 0.08, boom = 0.12, m_fire = 0.1, m_wind = 0.1, m_water = 0.1 }
+SFX.MIN_GAP = { arrow = 0.09, skill = 0.15, hit = 0.07, coin = 0.12, death = 0.08, boom = 0.12, m_fire = 0.1, m_wind = 0.1, m_water = 0.1 }
+
+-- 효과음별 크기 (자주 나는 소리는 작게)
+SFX.VOL = { hit = 0.55, arrow = 0.45, death = 0.6, click = 0.8, win = 1.8, lose = 1.8, hero = 1.5, pet = 1.4 }
 
 local RATE = 22050
 
@@ -131,6 +135,13 @@ function SFX.init()
         end
         if src then SFX.sources[name] = src end
     end
+    -- 합성 효과음이 없는 이름도 파일이 있으면 사용 (v0.20: arrow · hero · pet)
+    for name, path in pairs(SFX.FILES) do
+        if not SFX.sources[name] and love.filesystem.getInfo(path) then
+            local ok, s = pcall(love.audio.newSource, path, "static")
+            if ok then SFX.sources[name] = s end
+        end
+    end
 end
 
 function SFX.setEnabled(on)
@@ -146,7 +157,7 @@ function SFX.play(name, pitchVar)
     if gap and SFX.cooldowns[name] and now - SFX.cooldowns[name] < gap then return end
     SFX.cooldowns[name] = now
     local inst = src:clone()
-    inst:setVolume(SFX.volume)
+    inst:setVolume(math.min(1, SFX.volume * (SFX.VOL[name] or 1)))
     if pitchVar then
         inst:setPitch(1 + (math.random() * 2 - 1) * pitchVar)
     end

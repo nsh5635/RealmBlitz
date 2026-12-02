@@ -15,10 +15,19 @@ local MatchNames = require("match_names") -- 매칭 상대 아이디 (한·영·
 StageMaps.setParser(SaveSystem.parse)
 local buildNavGrid  -- 아래에서 정의 (resetGame에서 사용하므로 미리 선언)
 local spawnSpriteFx -- 아래에서 정의 (건설 카드 적용 시 사용)
+local assignLane, laneMove   -- v0.20 유닛 AI (아래에서 정의)
+local drawPetBadge           -- v0.20 펫 레벨 배지
+local petVisStart            -- v0.20 전투 시작 시 펫 등장
+local heroBtnPos             -- v0.20 영웅 등장 버튼 위치 (아래에서 정의)
+local AI_RALLY_DX = 330          -- 본성에서 집결 지점까지 거리
+local AI_AGGRO_MELEE = 230       -- 근접 유닛이 길을 벗어나 적을 쫓는 거리
+local AI_AGGRO_RANGED_PLUS = 130 -- 원거리 유닛: 사거리 + 이 거리 안의 적을 쫓음
+local AI_LANE_Y = { 205, 370, 535 }
+local AI_FLANKER = { Horseman = true, Berserker = true, Griffin = true, SkyKnight = true, PetOwl = true }
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.19.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.20.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -159,13 +168,13 @@ local DevEditor = {
 local UI = {
     settingsBtn = { x = PortraitW - 96, y = 118, w = 82, h = 82 },          -- v0.15 인트로 개편
     introHeroCard = { x = 12, y = 106, w = 452, h = 187 },
-    introChestBtn = { x = 30, y = 1012, w = 110, h = 110 },
+    introChestBtn = { x = 34, y = 926, w = 104, h = 104 },   -- v0.20: 내비 바와 겹치지 않게 위로
     pillLevel = { x = 8, y = 16, w = 228, h = 62 },
     pillGold = { x = 246, y = 16, w = 228, h = 62 },
     pillGem = { x = 484, y = 16, w = 228, h = 62 },
     introDevBtn = { x = PortraitW - 116, y = PortraitH - 122, w = 98, h = 38 },
-    stageUpBtn  = { x = PortraitW / 2 - 115, y = 942, w = 230, h = 44 },
-    deployBtn   = { x = PortraitW / 2 - 190, y = 1010, w = 380, h = 124 },  -- v0.15: Higgsfield 전투 버튼
+    stageUpBtn  = { x = PortraitW / 2 - 115, y = 872, w = 230, h = 44 },
+    deployBtn   = { x = PortraitW / 2 - 190, y = 930, w = 380, h = 124 },  -- v0.15: Higgsfield 전투 버튼
     armyBtns    = { { id = "hero", label = "영웅", sub = "부적 · 레벨 성장" }, { id = "units", label = "병사", sub = "유닛 영구 강화" }, { id = "skill", label = "스킬", sub = "광역 마법 · 영웅의 돌격 · 속성" } },
     drawBtn     = { x = 460, y = 616, w = 360, h = 96, cost = 80 },    -- v0.15: 크게    -- 아래 가운데 건설 버튼 (망치 · 골드/비용)
     emoteBtn    = { x = 1140, y = 82, w = 64, h = 56 },
@@ -504,6 +513,8 @@ local function newTeamState()
         allow = { lancer = true, mage = true, special1 = true, special2 = true, griffin = true },
         prodMult = {},
         uskill = {},           -- v0.18 유닛별 스킬 레벨
+        heroReady = false,     -- v0.20 건물을 모두 지으면 영웅 등장 가능
+        heroAutoT = 0,
         castleTimer = 0,
         petTimer = 0,             -- v0.18 10단계 펫 재출격 대기
         hasArchery = false,          -- v0.9 궁술장 (궁수 생산)
@@ -714,17 +725,23 @@ local function getWorkerQueue(team)
     return (team == "blue") and World.blueWorkerRespawnQueue or World.redWorkerRespawnQueue
 end
 
+-- v0.20 적군은 일꾼 1명 더 (시작 2명 · 최대 7명)
+local RED_EXTRA_WORKERS = 1
+local function maxWorkers(team)
+    if team == "red" then return World.MAX_WORKERS + RED_EXTRA_WORKERS end
+    return World.MAX_WORKERS
+end
 local function getWorkerCurrentAndTotal(team)
     local alive = countAliveWorkers(team)
     local queue = getWorkerQueue(team)
-    local total = math.min(World.MAX_WORKERS, alive + #queue)
+    local total = math.min(maxWorkers(team), alive + #queue)
     return alive, total
 end
 
 local function spawnWorker(team, offsetX, offsetY)
     local alive = countAliveWorkers(team)
     local queue = getWorkerQueue(team)
-    if alive + #queue >= World.MAX_WORKERS then
+    if alive + #queue >= maxWorkers(team) then
         return false
     end
 
@@ -736,7 +753,7 @@ local function spawnWorker(team, offsetX, offsetY)
         hp = 45,
         maxHp = 45,
         def = 0,
-        speed = (team == "blue") and math.floor(95 * (1 + MetaSys.getPetBonuses(Account).workerSpeedPct / 100) + 0.5) or 95,
+        speed = (team == "blue") and math.floor(95 * (1 + (MetaSys.getPetBonuses(Account).workerSpeedPct + HB().workerSpeedPct) / 100) + 0.5) or 95,
         slowTimer = 0,
         burnTimer = 0,
         burnDmg = 0,
@@ -773,6 +790,13 @@ local function getEnemyMults()
     return hpMult, atkMult, defBonus
 end
 
+-- v0.20 영웅 보너스(부적 포함) 전투 중 캐시
+local function HB()
+    local c = World.hbCache
+    if not c then c = HeroInv.getHeroBonuses(Account); World.hbCache = c end
+    return c
+end
+
 -- v0.18 유닛별 스킬 (전장 건설 카드로 Lv1~3)
 local UNIT_SKILLS = {
     Knight    = { name = "방패 막기",  vals = { 0.12, 0.20, 0.28 }, fmt = "받는 피해 절반 막기 확률 %d%%" },
@@ -798,16 +822,16 @@ local function applyUnitSkill(u, lv)
     if lv <= prev then return end
     local v = sk.vals[math.min(UNIT_SKILL_MAX, lv)]
     if u.type == "Knight" then
-        u.blockChance = v
+        u.blockChance = u.blockBase + v
     elseif u.type == "Lancer" then
         u.areaTargets = (u.baseArea or 1) + v
         u.atk = u.atk + 3 * (lv - prev)
     elseif u.type == "Swordsman" then
         u.critChance = (u.baseCrit or 0) + v
     elseif u.type == "Horseman" then
-        u.chargeMult = v
+        u.chargeMult = math.max(u.chargeMult, v)
     elseif u.type == "Berserker" then
-        u.lifesteal = v
+        u.lifesteal = u.lifeBase + v
     end
     u.uskillLv = lv
 end
@@ -867,8 +891,10 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
     end
 
     -- 아군 영구 유닛 레벨 + 영웅 장착 장비 + 동행 펫 전투 반영
-    local unitLv = math.max(1, 1 + math.floor(getEnemyTier() / 2))
+    local unitLv = math.max(1, math.min(20, 1 + math.floor(getEnemyTier() / 2)))
     local baseCrit = 0
+    local critMult, tLife, tReflect, tHeal = 1.5, 0, 0, 0
+    local pt = nil
     if team == "blue" then
         -- v0.16: 전직 유닛도 군대 화면에서 따로 성장 → 자기 유닛 레벨을 그대로 사용
         local ub = HeroInv.getUnitBonuses(Account, unitType)
@@ -889,7 +915,34 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
             atk = math.floor(atk * bAtk + 0.5)
         end
         unitLv = ub.level or 1
-        baseCrit = (HeroInv.getHeroBonuses(Account).critChance or 0) / 100
+        -- v0.20 부적: 계열별 보너스
+        local hb = HB()
+        baseCrit = (hb.critChance or 0) / 100
+        critMult = 1.5 + (hb.critDmgPct or 0) / 100
+        tLife = (hb.lifestealPct or 0) / 100
+        tReflect = (hb.reflectPct or 0) / 100
+        tHeal = (hb.healPct or 0) / 100
+        local tAtk, tHp = 0, 0
+        if line == "warrior" or line == "lancer" then tAtk = tAtk + hb.meleeAtkPct; tHp = tHp + hb.meleeHpPct end
+        if unitType == "Archer" then tAtk = tAtk + hb.archerAtkPct end
+        if unitType == "Mage" then tAtk = tAtk + hb.mageAtkPct end
+        if unitType == "Special2" then tAtk = tAtk + hb.siegeAtkPct end
+        if isAir then tHp = tHp + hb.airHpPct end
+        if range >= 100 then range = range * (1 + hb.rangedRangePct / 100) end
+        hp = math.floor(hp * (1 + tHp / 100) + 0.5)
+        atk = math.floor(atk * (1 + tAtk / 100) + 0.5)
+        speed = speed * (1 + hb.unitSpeedPct / 100)
+        pt = ub.perks
+    else
+        pt = HeroInv.perkTotals(unitType, unitLv)
+    end
+    -- v0.20 유닛 업그레이드 스킬 (특수 효과)
+    if pt then
+        atkSpeed = atkSpeed / (1 + pt.aspd)
+        range = range * (1 + pt.range)
+        areaTargets = areaTargets + pt.area
+        speed = speed * (1 + pt.speed)
+        baseCrit = baseCrit + pt.crit
     end
 
     table.insert(World.units, {
@@ -927,13 +980,32 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
         baseArea = areaTargets,
         baseCrit = baseCrit,
         critChance = baseCrit,
-        blockChance = 0,
-        chargeMult = 0,
+        critMult = critMult,
+        blockBase = pt and pt.block or 0,
+        blockChance = pt and pt.block or 0,
+        chargeMult = pt and pt.charge or 0,
         chargeCd = 0,
-        lifesteal = 0,
+        lifeBase = (pt and pt.lifesteal or 0) + tLife,
+        lifesteal = (pt and pt.lifesteal or 0) + tLife,
+        reflect = (pt and pt.reflect or 0) + tReflect,
+        stunChance = pt and pt.stun or 0,
+        burnOnHit = pt and pt.burn or 0,
+        airDmgMult = 1 + (pt and pt.air or 0),
+        bldDmgMult = 1 + (pt and pt.bld or 0),
+        lastStand = pt and pt.laststand or 0,
+        regen = pt and pt.regen or 0,
+        healMult = 1 + (pt and pt.heal or 0) + tHeal,
+        lane = 0,
+        petLv = 0,
+        laneY = spawnY,
+        rallyT = 0,
+        retreatT = 0,
+        retreated = false,
+        kiteT = 0,
         uskillLv = 0
     })
     local nu = World.units[#World.units]
+    assignLane(nu)
     local slv = st.uskill[unitType] or 0
     if slv > 0 then applyUnitSkill(nu, slv) end
 end
@@ -985,24 +1057,29 @@ local function getMaxBuildings(team)
     return math.min(World.MAX_BUILDINGS, n)
 end
 
--- v0.16: 건물 종류별로 알맞은 자리에 자동 건설 (자리 번호: 1~3 뒷줄 위·가운데·아래, 4~5 앞줄 위·아래)
-local SLOT_PREF = {
-    barracks = { 4, 5, 2, 1, 3 },       -- 근접 생산 → 앞줄
-    griffin_nest = { 1, 3, 4, 5, 2 },   -- 공중 → 뒷줄 가장자리
-    archery = { 2, 1, 3, 4, 5 },        -- 원거리 → 뒷줄
-    mage_tower = { 2, 3, 1, 5, 4 }
-}
-local function findSlotFor(slots, buildingType)
-    local pref = SLOT_PREF[buildingType]
-    if pref then
-        for _, i in ipairs(pref) do
-            if slots[i] and not slots[i].building then return slots[i] end
-        end
-    end
-    for i = 1, #slots do
-        if not slots[i].building then return slots[i] end
+-- v0.16 → v0.20: 건물 종류별로 알맞은 자리에 자동 건설 (자리 번호 대신 본성과의 거리·높이로 고름 → 맵 배치가 달라도 맞게)
+--   병영 = 가장 앞 · 궁수/마법사 = 뒤쪽 가운데 · 그리폰 둥지 = 위아래 가장자리
+local function slotScore(buildingType, slot, base)
+    local dist = math.abs(slot.x - base.x)
+    local edge = math.abs(slot.y - base.y)
+    if buildingType == "barracks" then return -dist + edge * 0.1
+    elseif buildingType == "archery" then return dist + edge * 0.3
+    elseif buildingType == "mage_tower" then return dist + edge * 0.15 + 5
+    elseif buildingType == "griffin_nest" then return -edge * 2 + dist * 0.3
     end
     return nil
+end
+local function findSlotFor(slots, buildingType)
+    local base = (slots == World.redSlots) and World.redBasePos or World.blueBasePos
+    local best, bestS = nil, nil
+    for i = 1, #slots do
+        if not slots[i].building then
+            local sc = slotScore(buildingType, slots[i], base)
+            if sc == nil then return slots[i] end
+            if bestS == nil or sc < bestS then best, bestS = slots[i], sc end
+        end
+    end
+    return best
 end
 
 local function findAnyEmptySlot(slots)
@@ -1017,7 +1094,7 @@ end
 local function buildOnSlot(slot, buildingType)
     local maxHp = World.BUILDING_HP[buildingType] or 800
     for _, bs in ipairs(World.blueSlots) do
-        if bs == slot then maxHp = math.floor(maxHp * ArmyUI.buildingMult(Account, buildingType) + 0.5) end
+        if bs == slot then maxHp = math.floor(maxHp * ArmyUI.buildingMult(Account, buildingType) * (1 + HB().bldHpPct / 100) + 0.5) end
     end
     slot.building = buildingType
     slot.hp = maxHp
@@ -1166,10 +1243,12 @@ local function resetGame(targetPhase)
     -- 맵 난이도 보정
     -- (맵 난이도 보정은 강한 상대와의 경기에만 적용)
     local mi = (World.opponent and not World.opponent.strong) and {} or (World.mapInfo or {})
-    World.blueGold = World.blueGold + (mi.playerGoldBonus or 0)
+    World.hbCache = nil
+    World.blueGold = World.blueGold + (mi.playerGoldBonus or 0) + (HB().startGold or 0)
+    petVisStart()
     World.redGold = math.max(0, World.redGold + (mi.enemyGoldBonus or 0))
     if World.opponent and not World.opponent.strong then World.redGold = math.max(60, World.redGold - 20) end
-    World.baseHpMax = { blue = math.floor(World.BASE_HP_MAIN * ArmyUI.buildingMult(Account, "castle") * (1 + MetaSys.getPetBonuses(Account).bldHpPct / 100) + 0.5), red = math.floor(World.BASE_HP_MAIN * (mi.enemyBaseHpMult or 1.0) + 0.5) }
+    World.baseHpMax = { blue = math.floor(World.BASE_HP_MAIN * ArmyUI.buildingMult(Account, "castle") * (1 + (MetaSys.getPetBonuses(Account).bldHpPct + HB().bldHpPct) / 100) + 0.5), red = math.floor(World.BASE_HP_MAIN * (mi.enemyBaseHpMult or 1.0) + 0.5) }
     World.blueBaseHp = World.baseHpMax.blue
     World.redBaseHp = World.baseHpMax.red
     -- 양 (장식용으로 주변을 어슬렁거림)
@@ -1194,6 +1273,7 @@ local function resetGame(targetPhase)
     end
     spawnWorker("blue", 0, 0)
     spawnWorker("red", 0, 0)
+    for k = 1, RED_EXTRA_WORKERS do spawnWorker("red", 16 * k, 20 * k) end
     World.shake, World.hitstop, World.dmgNums = 0, 0, {}
     World.baseHitT = { blue = 0, red = 0 }
     if initWeather then initWeather() end
@@ -1290,9 +1370,14 @@ local function getElementDetailCards(st, element)
     return result
 end
 
-local function getChoiceCost(choiceId)
-    if string.sub(choiceId, 1, 7) == "uskill_" then return 120 end
-    return CHOICE_COSTS[choiceId] or 100
+local function getChoiceCost(choiceId, team)
+    local base = CHOICE_COSTS[choiceId] or 100
+    if string.sub(choiceId, 1, 7) == "uskill_" then base = 120 end
+    if team == "blue" then
+        local d = HB().buildDiscount or 0
+        if d > 0 then base = math.max(10, math.floor(base * (1 - d / 100) + 0.5)) end
+    end
+    return base
 end
 
 local function generateThreeChoices(team, gold)
@@ -1307,7 +1392,7 @@ local function generateThreeChoices(team, gold)
     local U = HeroRoster.getHero(heroId).units
 
     local function card(id, title, desc, color, priority, art)
-        local cost = getChoiceCost(id)
+        local cost = getChoiceCost(id, team)
         return { id = id, title = title .. " (" .. cost .. "G)", desc = desc, color = color, priority = priority, cost = cost, art = art }
     end
     local function pushChoice(item)
@@ -1322,9 +1407,9 @@ local function generateThreeChoices(team, gold)
             "마법사 정원 +1\n(현재 " .. st.mageCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 0.72, 0.35, 0.95 }, 2, "Mage"))
     end
     local workerChance = (team == "blue") and World.blueWorkerChance or World.redWorkerChance
-    if #choices < 3 and curTotalWorkers < World.MAX_WORKERS and math.random(1, 100) <= workerChance then
+    if #choices < 3 and curTotalWorkers < maxWorkers(team) and math.random(1, 100) <= workerChance then
         pushChoice(card("worker", "일꾼 추가 투입",
-            "금광 채굴 일꾼 +1\n(현재 " .. curTotalWorkers .. "/" .. World.MAX_WORKERS .. "명)", { 0.95, 0.76, 0.18 }, 3, "pawn"))
+            "금광 채굴 일꾼 +1\n(현재 " .. curTotalWorkers .. "/" .. maxWorkers(team) .. "명)", { 0.95, 0.76, 0.18 }, 3, "pawn"))
     end
 
     local pool = {}
@@ -1344,9 +1429,7 @@ local function generateThreeChoices(team, gold)
         add(card("build_defense_tower", "방어 타워 건설", "체력 650 / 사거리 250\n자동 사격 (전용 자리)", { 0.35, 0.72, 0.55 }, 3, "tower"))
     end
     -- 최종 유닛: 왕 (한 판 1회 · 건물 2개 이상)
-    if not st.kingUsed and countBuildings(team) >= 2 and gold >= getChoiceCost("summon_king") then
-        add(card("summon_king", "영웅 출격 (최종 유닛)", "체력 480 · 공격 46 · 한 판 1회\n주변 아군 공격 +15% · 방어 +3", { 1.0, 0.80, 0.25 }, 6, "King"))
-    end
+    -- v0.20: 영웅은 건물을 모두 지으면 나오는 [영웅 등장] 버튼으로 (카드 없음)
 
     -- 병영: 전사 라인 · 창병 라인
     if st.hasBarracks then
@@ -1559,6 +1642,7 @@ local function applyChoice(team, choice)
         if slot and countBuildings(team) < getMaxBuildings(team) then
             buildOnSlot(slot, buildingType)
             spawnSpriteFx("dust", slot.x, slot.y + 20, 1.2, 0.6)
+            if team == "blue" then SFX.play("build", 0.1) end
             st[flagKey] = true
             banner(text, color)
             spawnPopup(slot.x, slot.y - 42, popup, color)
@@ -1600,10 +1684,13 @@ local function applyChoice(team, choice)
             done = true
         end
     elseif choice.id == "summon_king" then
-        if not st.kingUsed and countBuildings(team) >= 2 then
+        if not st.kingUsed and st.heroReady then
             st.kingUsed = true
             spawnUnit(team, "King", basePos.x + fy * 110, basePos.y, nil)
-            spawnSpriteFx("heal", basePos.x + fy * 110, basePos.y - 20, 0.9, 1.0)
+            spawnSpriteFx("heal", basePos.x + fy * 110, basePos.y - 20, 1.6, 1.2)
+            spawnSpriteFx("heal", basePos.x + fy * 110, basePos.y - 70, 1.1, 1.0, 0.15)
+            World.shake = math.max(World.shake or 0, 5)
+            SFX.play("hero", 0.9)
             banner("영웅이 출격했습니다! 주변 아군 공격 +15% · 방어 +3 · [영웅의 돌격] 사용 가능", { 1, 0.85, 0.3 })
             spawnPopup(basePos.x + fy * 110, basePos.y - 60, "영웅 출격!", { 1, 0.9, 0.3 })
             done = true
@@ -1787,7 +1874,7 @@ end
 local function tryBuyChoice(team, picked, pickSkillFn)
     local st = getTeamState(team)
     local goldKey = (team == "blue") and "blueGold" or "redGold"
-    local cost = getChoiceCost(picked.id)
+    local cost = getChoiceCost(picked.id, team)
     if World[goldKey] < cost then return false end
     local ok = false
     if picked.id == "select_mage_element" then
@@ -1813,7 +1900,7 @@ local function performRedAiAction()
 
     -- 기본 건물이 갖춰진 중반 이후에는 고급 건물(왕실 근위소 / 기사 타워)을 위해 일정 확률로 저축
     local redBld = countBuildings("red")
-    local wantSave = (redBld >= 2) and (not redState.kingUsed) and World.redGold < getChoiceCost("summon_king")
+    local wantSave = false
     if wantSave and math.random(1, 100) <= 38 then
         return
     end
@@ -1845,7 +1932,7 @@ local function updateWorkerRespawnQueue(team, dt)
             hp = 45,
             maxHp = 45,
             def = 0,
-            speed = (team == "blue") and math.floor(95 * (1 + MetaSys.getPetBonuses(Account).workerSpeedPct / 100) + 0.5) or 95,
+            speed = (team == "blue") and math.floor(95 * (1 + (MetaSys.getPetBonuses(Account).workerSpeedPct + HB().workerSpeedPct) / 100) + 0.5) or 95,
             slowTimer = 0,
             burnTimer = 0,
             burnDmg = 0,
@@ -3341,6 +3428,16 @@ function love.mousepressed(x, y, button)
             UI.emoteOpen = false
         end
 
+        -- v0.20 [영웅 등장] 버튼
+        if blueState.heroReady and not blueState.kingUsed then
+            local hx, hy, hr = heroBtnPos()
+            local hdx, hdy = x - hx, y - hy
+            if hdx * hdx + hdy * hdy <= (hr + 6) * (hr + 6) then
+                applyChoice("blue", { id = "summon_king" })
+                return
+            end
+        end
+
         -- 덱 스킬 (육각형 버튼)
         for i, sid in ipairs(World.deck or {}) do
             local cx, cy = deckSlotPos(i)
@@ -3350,7 +3447,7 @@ function love.mousepressed(x, y, button)
                     if hero.skillTimer <= 0 then hero.targetingMode = not hero.targetingMode
                     else showBanner("[광역 마법] 재사용 대기 중 (" .. math.ceil(hero.skillTimer) .. "초)", { 1, 0.8, 0.5 }, 1.2) end
                 elseif sid == "king" then
-                    if not findKing("blue") then showBanner("영웅이 전장에 없습니다 (영웅 출격 카드로 소환)", { 1, 0.8, 0.5 }, 1.5)
+                    if not findKing("blue") then showBanner("영웅이 전장에 없습니다 (건물을 모두 지으면 [영웅 등장])", { 1, 0.8, 0.5 }, 1.5)
                     elseif not useKingCharge("blue") then showBanner("[영웅의 돌격] 재사용 대기 중 (" .. math.ceil(blueState.kingChargeTimer) .. "초)", { 1, 0.8, 0.5 }, 1.5) end
                 else
                     local sd = ArmyUI.skillById(sid)
@@ -3374,7 +3471,7 @@ function love.mousepressed(x, y, button)
         for i, card in ipairs(cards) do
             local cx, cy, cw, ch = getCardRect(i)
             if isInsideRect(x, y, cx, cy, cw, ch) then
-                local cost = getChoiceCost("upgrade_chosen_element_skill")
+                local cost = getChoiceCost("upgrade_chosen_element_skill", "blue")
                 if World.blueGold < cost then
                     showBanner("골드가 부족합니다! (필요 " .. cost .. "G)", { 1, 0.45, 0.45 })
                     return
@@ -3400,7 +3497,7 @@ function love.mousepressed(x, y, button)
         for i, el in ipairs(elems) do
             local cx, cy, cw, ch = getCardRect(i)
             if isInsideRect(x, y, cx, cy, cw, ch) then
-                local cost = getChoiceCost("select_mage_element")
+                local cost = getChoiceCost("select_mage_element", "blue")
                 if World.blueGold < cost then
                     showBanner("골드가 부족합니다! (필요 " .. cost .. "G)", { 1, 0.45, 0.45 })
                     return
@@ -3425,7 +3522,7 @@ function love.mousepressed(x, y, button)
         for i, choice in ipairs(UI.currentChoices) do
             local cx, cy, cw, ch = getCardRect(i)
             if isInsideRect(x, y, cx, cy, cw, ch) then
-                local cost = getChoiceCost(choice.id)
+                local cost = getChoiceCost(choice.id, "blue")
                 if World.blueGold < cost then
                     showBanner("골드가 부족합니다! (" .. World.blueGold .. "/" .. cost .. "G) — 카드는 유지됩니다.", { 1, 0.45, 0.45 })
                     return
@@ -3653,7 +3750,7 @@ local function updateBlueAutoBattle(dt)
         if World.blueAiTimer <= 0 then
             World.blueAiTimer = 1.6
             local blueBld = countBuildings("blue")
-            local wantSave = (blueBld >= 2) and (not blueState.kingUsed) and World.blueGold < getChoiceCost("summon_king")
+            local wantSave = false
             if wantSave and math.random(1, 100) <= 25 then
                 return
             end
@@ -3666,7 +3763,7 @@ local function updateBlueAutoBattle(dt)
                 end
                 if tryBuyChoice("blue", picked, function(cards) return cards[1] end) then
                     UI.pendingChoices = nil
-                elseif World.blueGold >= getChoiceCost(picked.id) then
+                elseif World.blueGold >= getChoiceCost(picked.id, "blue") then
                     -- 골드가 충분한데 실패 = 상황이 바뀌어 무효가 된 카드 → 새로 뽑기
                     UI.pendingChoices = nil
                 end
@@ -3675,14 +3772,159 @@ local function updateBlueAutoBattle(dt)
     end
 end
 
+-- v0.20 유닛 AI: 세 갈래 길 · 집결 후 진격 · 돌아 들어가기
+
+-- 생산 시 길 배정: 사람이 적은 길로 (돌격형은 위·아래 길 우선)
+assignLane = function(u)
+    if u.isAir then u.lane = 0; u.laneY = u.y; return end
+    local cnt = { 0, 0, 0 }
+    for _, a in ipairs(World.units) do
+        if a ~= u and a.team == u.team and a.hp > 0 and a.lane > 0 then cnt[a.lane] = cnt[a.lane] + 1 end
+    end
+    if AI_FLANKER[u.type] then cnt[2] = cnt[2] + 3 end
+    local best, bc = 2, cnt[2]
+    for li = 1, 3 do
+        if cnt[li] < bc then best = li; bc = cnt[li] end
+    end
+    u.lane = best
+    u.laneY = AI_LANE_Y[best] + math.random(-24, 24)
+end
+
+-- 길을 따라 진격 (집결 지점에서 3명이 모이거나 5초가 지나면 출발)
+laneMove = function(u, enemyBase, gather, dt)
+    local fw = (u.team == "blue") and 1 or -1
+    if u.isAir or u.lane <= 0 then
+        moveTowards(u, enemyBase.x, enemyBase.y, dt)
+        return
+    end
+    local mb = (u.team == "blue") and World.blueBasePos or World.redBasePos
+    local rallyX = mb.x + fw * AI_RALLY_DX
+    if u.rallyT < 5 and fw * (rallyX - u.x) > -20 then
+        if gather[u.team][u.lane] < 3 then
+            u.rallyT = u.rallyT + dt
+            if math.abs(u.x - rallyX) > 30 or math.abs(u.y - u.laneY) > 30 then moveTowards(u, rallyX, u.laneY, dt) end
+            return
+        end
+    end
+    u.rallyT = 99
+    local distB = math.abs(enemyBase.x - u.x)
+    if distB < 320 then
+        moveTowards(u, enemyBase.x, enemyBase.y, dt)
+    else
+        moveTowards(u, u.x + fw * 160, u.laneY, dt)
+    end
+end
+
+-- ───────── v0.20 펫이 전장에 함께 (1~9단계: 역할 따라 동행 · 10단계: 직접 참전) ─────────
+local PET_ROLE_FX = { mole = "heal", boar = "dust", owl = "heal", fox = "heal", turtle = "heal" }
+petVisStart = function()
+    World.petVis = nil
+    World.petPillar = nil
+    if not MetaSys.petsUnlocked(Account) then return end
+    local pd, prog = MetaSys.getActivePetInfo(Account)
+    if not pd or not prog then return end
+    local bp = World.blueBasePos
+    local lv = prog.level or 1
+    World.petVis = { id = pd.id, name = pd.name, color = pd.color, unit = pd.unit, lv = lv,
+                     x = bp.x + 60, y = bp.y + 60, enterT = 1.3, fxT = 2.0, facing = 1, movedT = 0,
+                     l10 = (lv >= MetaSys.PET_MAX), l10Alive = false, bob = math.random() * 6 }
+    if not World.petVis.l10 then
+        spawnSpriteFx("heal", bp.x + 60, bp.y + 60, 1.3, 1.0, 0.3)
+        spawnPopup(bp.x + 60, bp.y + 10, pd.name .. " 등장!", pd.color)
+        SFX.play("pet", 0.6)
+    end
+end
+local function petVisTarget(pv)
+    local bp = World.blueBasePos
+    local function frontMost(test)
+        local best, bx = nil, -1e9
+        for _, u in ipairs(World.units) do
+            if u.team == "blue" and u.hp > 0 and test(u) and u.x > bx then best, bx = u, u.x end
+        end
+        return best
+    end
+    if pv.id == "mole" then
+        for _, w in ipairs(World.workers) do
+            if w.team == "blue" and w.hp > 0 then return w.x - 22, w.y + 10, w end
+        end
+    elseif pv.id == "boar" then
+        local u = frontMost(function(q) return q.range < 90 and not q.isAir and q.trait ~= "king" end)
+        if u then return u.x - 34, u.y + 12, u end
+    elseif pv.id == "owl" then
+        local u = frontMost(function(q) return q.type == "Archer" or q.type == "Special1" end)
+        if u then return u.x, u.y - 6, u end
+    elseif pv.id == "fox" then
+        local u = frontMost(function(q) return q.type == "Mage" end)
+        if u then return u.x - 26, u.y + 14, u end
+    elseif pv.id == "turtle" then
+        return bp.x + 95, bp.y + 55, nil
+    end
+    return bp.x + 70, bp.y + 75, nil
+end
+local function updatePetVis(dt)
+    local pv = World.petVis
+    if not pv then return end
+    if World.petPillar then
+        World.petPillar.t = World.petPillar.t + dt
+        if World.petPillar.t > 1.4 then World.petPillar = nil end
+    end
+    if pv.l10 then
+        pv.l10Alive = false
+        for _, u in ipairs(World.units) do
+            if u.team == "blue" and u.type == pv.unit and u.hp > 0 then pv.l10Alive = true; u.petLv = pv.lv; break end
+        end
+        return
+    end
+    if pv.enterT > 0 then pv.enterT = math.max(0, pv.enterT - dt) end
+    local tx, ty, buddy = petVisTarget(pv)
+    local dx, dy = tx - pv.x, ty - pv.y
+    local d = math.sqrt(dx * dx + dy * dy)
+    if d > 6 then
+        local sp = math.min(d * 3, 150) * dt
+        pv.x = pv.x + dx / d * sp
+        pv.y = pv.y + dy / d * sp
+        if math.abs(dx) > 2 then pv.facing = (dx > 0) and 1 or -1 end
+        pv.movedT = 0.15
+    else
+        pv.movedT = math.max(0, pv.movedT - dt)
+    end
+    -- 역할 효과: 잠깐씩 작은 반짝임 (따라다니는 친구에게)
+    pv.fxT = pv.fxT - dt
+    if pv.fxT <= 0 then
+        pv.fxT = 3.2 + math.random() * 1.2
+        local fx, fyy = pv.x, pv.y
+        if buddy then fx, fyy = buddy.x, buddy.y end
+        spawnSpriteFx(PET_ROLE_FX[pv.id] or "heal", fx, fyy + 6, 0.55, 0.7)
+        if pv.id == "mole" then spawnPopup(pv.x, pv.y - 30, "+G", { 1, 0.85, 0.3 })
+        elseif pv.id == "turtle" then spawnSpriteFx("heal", World.blueBasePos.x, World.blueBasePos.y - 20, 0.9, 0.8) end
+    end
+end
+
 local function updateBuildings(slots, team, dt)
     local st = getTeamState(team)
     local fy = fwdY(team)
+
+    -- v0.20 건물 자리를 모두 채우면 영웅 등장 가능 (한 번 열리면 유지)
+    if not st.heroReady and not st.kingUsed then
+        local mx = getMaxBuildings(team)
+        if mx > 0 and countBuildings(team) >= mx then
+            st.heroReady = true
+            if team == "blue" then
+                showBanner("모든 건물 완성! [영웅 등장] 버튼으로 영웅을 불러내세요!", { 1, 0.85, 0.3 }, 3.0)
+                SFX.play("coin")
+            end
+        end
+    end
+    if st.heroReady and not st.kingUsed and (team == "red" or UI.autoBattle) and World.spawnEnabled then
+        st.heroAutoT = st.heroAutoT + dt
+        if st.heroAutoT > 1.5 then applyChoice(team, { id = "summon_king" }) end
+    end
 
     -- 생산 라인 1개: 정원 미만이면 타이머 진행 → 건물 전방(아군 위 / 적군 아래)에서 출격
     local function produce(slot, timerKey, intervalKey, alive, cap, unitType, iv, xOff)
         local pm = st.prodMult[unitType]   -- v0.16 유닛 레벨 보너스: 생산 속도
         if pm then iv = iv * pm end
+        if team == "blue" then iv = iv / (1 + HB().prodSpeedPct / 100) end
         if alive < cap then
             slot[intervalKey] = iv
             slot[timerKey] = (slot[timerKey] or 0) + dt
@@ -3746,12 +3988,12 @@ local function updateBuildings(slots, team, dt)
                         local towerDmg = 34 + ((team == "red") and math.min(30, getEnemyTier() * 2) or 0)
                         if team == "blue" then
                             local _, tAtk = ArmyUI.buildingMult(Account, "defense_tower")
-                            towerDmg = math.floor(towerDmg * tAtk * (1 + MetaSys.getPetBonuses(Account).bldAtkPct / 100) + 0.5)
+                            towerDmg = math.floor(towerDmg * tAtk * (1 + (MetaSys.getPetBonuses(Account).bldAtkPct + HB().towerAtkPct) / 100) + 0.5)
                         end
                         local dealtT = math.max(6, towerDmg - (bestEnemy.def or 0))
                         bestEnemy.hp = bestEnemy.hp - dealtT
                         onHit({ x = slot.x, y = slot.y, range = 250 }, bestEnemy, dealtT, "unit")
-                        spawnProjectile("arrow", slot.x, slot.y - 40, bestEnemy.x, bestEnemy.y - 8, 0.22)
+                        spawnProjectile("arrow", slot.x, slot.y - 40, bestEnemy.x, bestEnemy.y - 8, 0.22); SFX.play("arrow", 0.12)
                     end
                 end
             end
@@ -3783,12 +4025,12 @@ local function updateBuildings(slots, team, dt)
                 local cDmg = 38 + ((team == "red") and math.min(30, getEnemyTier() * 2) or 0)
                 if team == "blue" then
                     local _, cAtk = ArmyUI.buildingMult(Account, "castle")
-                    cDmg = math.floor(cDmg * cAtk * (1 + MetaSys.getPetBonuses(Account).bldAtkPct / 100) + 0.5)
+                    cDmg = math.floor(cDmg * cAtk * (1 + (MetaSys.getPetBonuses(Account).bldAtkPct + HB().towerAtkPct) / 100) + 0.5)
                 end
                 local dealtC = math.max(6, cDmg - (bestEnemy.def or 0))
                 bestEnemy.hp = bestEnemy.hp - dealtC
                 onHit({ x = basePos.x, y = basePos.y, range = 260 }, bestEnemy, dealtC, "unit")
-                spawnProjectile("arrow", basePos.x, basePos.y - 70, bestEnemy.x, bestEnemy.y - 8, 0.24)
+                spawnProjectile("arrow", basePos.x, basePos.y - 70, bestEnemy.x, bestEnemy.y - 8, 0.24); SFX.play("arrow", 0.12)
             end
         end
     end
@@ -3807,7 +4049,12 @@ local function updateBuildings(slots, team, dt)
                     st.petTimer = 20
                     local bp = World.blueBasePos
                     spawnUnit(team, pdef.unit, bp.x + fy * 100, bp.y + 70, nil)
+                    World.units[#World.units].petLv = pprog.level or MetaSys.PET_MAX
+                    World.petPillar = { x = bp.x + fy * 100, y = bp.y + 70, t = 0, color = pdef.color }
                     spawnPopup(bp.x + fy * 100, bp.y + 20, pdef.name .. " 출격!", pdef.color)
+                    spawnSpriteFx("heal", bp.x + fy * 100, bp.y + 40, 1.4, 1.0)
+                    spawnSpriteFx("heal", bp.x + fy * 100, bp.y - 10, 1.0, 0.9, 0.12)
+                    SFX.play("pet")
                 end
             end
         end
@@ -4011,6 +4258,7 @@ function love.update(rawDt)
     end
 
     updateBuildings(World.blueSlots, "blue", dt); updateBuildings(World.redSlots, "red", dt)
+    updatePetVis(dt)
     autoKingCharge("red")
     if UI.autoBattle then autoKingCharge("blue") end
     if UI.drawBanner.timer > 0 then UI.drawBanner.timer = UI.drawBanner.timer - rawDt end
@@ -4101,7 +4349,7 @@ function love.update(rawDt)
                 if moveTowards(w, basePos.x, basePos.y - 25, dt) then
                     w.carryGold = false; w.state = "to_mine"
                     if w.team == "blue" then
-                        local gainG = 10 + MetaSys.getPetBonuses(Account).mineGold
+                        local gainG = 10 + MetaSys.getPetBonuses(Account).mineGold + HB().mineGold
                         World.blueGold = World.blueGold + gainG
                         SFX.play("coin")
                         spawnPopup(basePos.x, basePos.y - 55, "+" .. gainG .. "G", { 1, 0.9, 0.2 })
@@ -4124,6 +4372,18 @@ function love.update(rawDt)
     -- 재사용 버퍼 (매 프레임 테이블 생성 최소화)
     local inRange = {}
 
+    -- v0.20 AI: 길별 집결 인원 (집결 지점 근처에 모인 아군 수)
+    local gather = { blue = { 0, 0, 0 }, red = { 0, 0, 0 } }
+    for _, a in ipairs(World.units) do
+        if a.hp > 0 and a.lane > 0 and not a.isAir then
+            local mb = (a.team == "blue") and World.blueBasePos or World.redBasePos
+            local fw = (a.team == "blue") and 1 or -1
+            if math.abs(a.x - (mb.x + fw * AI_RALLY_DX)) < 140 then
+                gather[a.team][a.lane] = gather[a.team][a.lane] + 1
+            end
+        end
+    end
+
     for _, u in ipairs(World.units) do
         if u.hp > 0 then
             if u.slowTimer > 0 then
@@ -4135,6 +4395,8 @@ function love.update(rawDt)
             if u.weakenTimer and u.weakenTimer > 0 then u.weakenTimer = u.weakenTimer - dt end
             if u.atkTimer > 0 then u.atkTimer = u.atkTimer - dt end
             if u.chargeCd > 0 then u.chargeCd = u.chargeCd - dt end
+            if u.kiteT > 0 then u.kiteT = u.kiteT - dt end
+            if u.regen > 0 and u.hp < u.maxHp then u.hp = math.min(u.maxHp, u.hp + u.regen * dt) end
             if u.movedT and u.movedT > 0 then u.movedT = u.movedT - dt end
             if u.atkAnimT and u.atkAnimT > 0 then u.atkAnimT = u.atkAnimT - dt end
             if u.lifeTimer then
@@ -4168,7 +4430,7 @@ function love.update(rawDt)
                 local healed = 0
                 for _, ally in ipairs(World.units) do
                     if ally ~= u and ally.team == u.team and ally.hp > 0 and ally.hp < ally.maxHp and distBetween(u.x, u.y, ally.x, ally.y) <= u.range + 20 then
-                        ally.hp = math.min(ally.maxHp, ally.hp + 14)
+                        ally.hp = math.min(ally.maxHp, ally.hp + math.floor(14 * u.healMult + 0.5))
                         table.insert(World.attackLines, { x1 = u.x, y1 = u.y - 6, x2 = ally.x, y2 = ally.y - 6, color = { 0.45, 1.0, 0.65 }, timer = 0.16 })
                         spawnSpriteFx("heal", ally.x, ally.y - 4, 0.3, 0.55)
                         healed = healed + 1
@@ -4205,9 +4467,23 @@ function love.update(rawDt)
                 end
             end
 
+            -- v0.20 AI: 체력이 낮으면 잠깐 뒤로 빠짐 (광전사 · 펫 · 영웅 제외)
+            if not didSupport and u.retreatT > 0 then
+                u.retreatT = u.retreatT - dt
+                local mb = (u.team == "blue") and World.blueBasePos or World.redBasePos
+                local fw = (u.team == "blue") and 1 or -1
+                moveTowards(u, mb.x + fw * 160, u.laneY, dt)
+                didSupport = true
+            elseif not didSupport and not u.retreated and u.hp < u.maxHp * 0.25 and u.type ~= "Berserker" and u.type ~= "King"
+                and string.sub(u.type, 1, 3) ~= "Pet" and not u.isSummon then
+                u.retreated = true
+                u.retreatT = 2.2
+                didSupport = true
+            end
+
             if not didSupport then
                 -- 가장 가까운 목표 탐색 (정렬 없이 선형 탐색) + 공격 범위 내 후보만 수집
-                local isAssassin = (u.trait == "assassin")
+                local isAssassin = (u.trait == "assassin") or (AI_FLANKER[u.type] or false)
                 local isSiege = (u.trait == "siege")
                 local hitRange = u.range + 28
                 local best, bestKey, bestDist = nil, math.huge, math.huge
@@ -4254,7 +4530,9 @@ function love.update(rawDt)
                 if u.weakenTimer and u.weakenTimer > 0 then atkMult = atkMult * 0.75 end
                 local effAtk = math.floor(u.atk * atkMult * (World.UNIT_ATK_MULT or 1) + 0.5)
 
-                if best and (bestDist <= u.range or bestDist < baseDist) then
+                local aggro = AI_AGGRO_MELEE
+                if u.range >= 90 then aggro = u.range + AI_AGGRO_RANGED_PLUS end
+                if best and (bestDist <= u.range or (bestDist < baseDist and bestDist <= aggro)) then
                     if bestDist <= u.range then
                         if u.atkTimer <= 0 then
                             u.atkTimer = u.atkSpeed * cdMult
@@ -4279,8 +4557,10 @@ function love.update(rawDt)
                                     u.chargeCd = 5.0
                                     special = "돌격!"
                                 end
+                                if item.kind == "building" then dmgBase = math.floor(dmgBase * u.bldDmgMult + 0.5)
+                                elseif item.kind == "unit" and target.isAir then dmgBase = math.floor(dmgBase * u.airDmgMult + 0.5) end
                                 if u.critChance > 0 and math.random() < u.critChance then
-                                    dmgBase = math.floor(dmgBase * 1.5 + 0.5)
+                                    dmgBase = math.floor(dmgBase * u.critMult + 0.5)
                                     special = special or "치명타!"
                                 end
                                 local targetDef = (target.def or 0) + ((item.kind == "unit") and auraDefBonus or 0)
@@ -4304,6 +4584,18 @@ function love.update(rawDt)
                                 end
                                 if u.lifesteal > 0 then
                                     u.hp = math.min(u.maxHp, u.hp + math.floor(dealt * u.lifesteal + 0.5))
+                                end
+                                if item.kind == "unit" then
+                                    if u.stunChance > 0 and math.random() < u.stunChance then applySlow(target, 1.0, 0.05) end
+                                    if u.burnOnHit > 0 then applyBurn(target, 3.0, u.burnOnHit) end
+                                    if target.reflect > 0 and (u.range or 40) < 90 then
+                                        u.hp = u.hp - math.max(1, math.floor(dealt * target.reflect + 0.5))
+                                    end
+                                    if target.hp <= 0 and target.lastStand > 0 then
+                                        target.hp = 1
+                                        target.lastStand = 0
+                                        spawnPopup(target.x, target.y - 60, "불굴!", { 1, 0.85, 0.3 })
+                                    end
                                 end
                                 if u.type == "Mage" then
                                     -- 속성 이펙트: 불 = 폭발+불꽃 · 물 = 물보라 · 바람 = 먼지 회오리 · 속성 전 = 빛(치유 이펙트)
@@ -4360,7 +4652,7 @@ function love.update(rawDt)
                                 local first = inRange[1].obj
                                 startAttackAnim(u, first.x)
                                 local kind = u.artKind or TeamArt.unitKind(u.type, u.trait)
-                                if kind == "archer" then spawnProjectile("arrow", u.x, u.y - 10, first.x, first.y - 8, 0.22)
+                                if kind == "archer" then spawnProjectile("arrow", u.x, u.y - 10, first.x, first.y - 8, 0.22); SFX.play("arrow", 0.12)
                                 elseif kind == "catapult" then spawnProjectile("stone", u.x, u.y - 20, first.x, first.y - 4, 0.45)
                                 elseif u.type == "Mage" then
                                     -- v0.16 마법탄: 지팡이 끝에서 시전 빛 → 속성 마법탄이 날아감
@@ -4383,6 +4675,13 @@ function love.update(rawDt)
                         end
                     else
                         moveTowards(u, best.x, best.y, dt)
+                    end
+                    -- v0.20 AI: 원거리 유닛은 적 근접 유닛이 바짝 붙으면 조금 물러나며 싸움
+                    if bestDist <= u.range and u.range >= 100 and u.kiteT <= 0 and best.range and best.range < 90 and bestDist < u.range * 0.4 and not u.isAir then
+                        local ddx, ddy = u.x - best.x, u.y - best.y
+                        local dd = math.max(1, math.sqrt(ddx * ddx + ddy * ddy))
+                        u.kiteT = 1.4
+                        moveTowards(u, u.x + ddx / dd * 70, u.y + ddy / dd * 70, dt)
                     end
                 else
                     if baseDist <= u.range + 45 then
@@ -4413,7 +4712,7 @@ function love.update(rawDt)
                             end
                         end
                     else
-                        moveTowards(u, enemyBase.x, enemyBase.y, dt)
+                        laneMove(u, enemyBase, gather, dt)
                     end
                 end
             end
@@ -4461,7 +4760,11 @@ function love.update(rawDt)
                 end
                 table.insert(World.areaEffects, { x = du.x, y = du.y, radius = 92, color = { 0.45, 0.92, 0.35 }, timer = 0.4, maxTimer = 0.4 })
             end
-            if du.team == "red" then SFX.play("death", 0.2) end
+            if du.team == "red" then
+                SFX.play("death", 0.2)
+                local kg = HB().killGold or 0
+                if kg > 0 then World.blueGold = World.blueGold + kg end
+            end
             spawnSpriteFx("dead", du.x, du.y - 6, 0.55 * TeamArt.SIZE_MULT * 0.7, 1.1)
             if du.type == "King" then
                 spawnPopup(du.x, du.y - 40, (du.team == "blue") and "아군 영웅 전사!" or "적 영웅 쓰러짐!", { 1, 0.8, 0.3 })
@@ -4479,7 +4782,7 @@ function love.update(rawDt)
             if World.spawnEnabled then
                 local q = getWorkerQueue(dw.team)
                 local aliveNow = countAliveWorkers(dw.team)
-                if aliveNow + #q < World.MAX_WORKERS then
+                if aliveNow + #q < maxWorkers(dw.team) then
                     table.insert(q, World.WORKER_RESPAWN_DELAY)
                 end
             end
@@ -5336,6 +5639,7 @@ local function drawUnit(u)
         end
         local bodyH = (spr.idle and spr.idle.size or 192) * 0.42 * sc
         drawUnitHpBar(u, u.x, u.y + 14 - lift - bodyH - 6)
+        if u.petLv > 0 then drawPetBadge(u.x, u.y + 14 - lift - bodyH - 22, u.petLv, u.color) end
         return
     end
 
@@ -5352,6 +5656,77 @@ local function drawUnit(u)
     love.graphics.setColor(0.98, 0.86, 0.74); love.graphics.circle("fill", u.x, drawY - 14 * scale, 7 * scale)
     love.graphics.setColor(0.08, 0.08, 0.1); love.graphics.printf(u.mark or "?", u.x - 16, drawY - 7 * scale, 32, "center")
     drawUnitHpBar(u, u.x, drawY - 28 * scale)
+end
+
+
+-- v0.20 펫 (1~9단계 동행 그림 · 10단계 빛기둥 · 재출격 시간)
+local PET_KIND = { mole = "pet_mole", boar = "pet_boar", owl = "pet_owl", fox = "pet_fox", turtle = "pet_turtle" }
+drawPetBadge = function(x, y, lv, col)
+    love.graphics.setColor(0, 0, 0, 0.55)
+    love.graphics.rectangle("fill", x - 19, y - 9, 38, 18, 8)
+    love.graphics.setColor(col[1], col[2], col[3])
+    love.graphics.rectangle("line", x - 19, y - 9, 38, 18, 8)
+    local f = love.graphics.getFont()
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.print("Lv" .. lv, x - f:getWidth("Lv" .. lv) * 0.36, y - f:getHeight() * 0.36, 0, 0.72, 0.72)
+end
+local function drawPetVis()
+    local pv = World.petVis
+    local pp = World.petPillar
+    if pp then   -- 10단계 출격 빛기둥
+        local a = 1 - pp.t / 1.4
+        local c = pp.color or { 1, 0.9, 0.5 }
+        love.graphics.setBlendMode("add")
+        love.graphics.setColor(c[1], c[2], c[3], 0.55 * a)
+        love.graphics.rectangle("fill", pp.x - 26 * a - 6, pp.y - 420, (26 * a + 6) * 2, 420 + 10)
+        love.graphics.setColor(1, 1, 0.9, 0.7 * a)
+        love.graphics.rectangle("fill", pp.x - 8 * a - 2, pp.y - 420, (8 * a + 2) * 2, 420 + 10)
+        love.graphics.ellipse("fill", pp.x, pp.y + 10, 60 * (1.2 - a * 0.4), 18 * (1.2 - a * 0.4))
+        love.graphics.setBlendMode("alpha")
+    end
+    if not pv then return end
+    if pv.l10 then
+        if not pv.l10Alive and World.gamePhase == "battle" then   -- 재출격 시간 (본성 옆)
+            local left = getTeamState("blue").petTimer or 0
+            if left > 0 then
+                local bp = World.blueBasePos
+                local x, y = bp.x + 70, bp.y - 96
+                love.graphics.setColor(0, 0, 0, 0.6); love.graphics.circle("fill", x, y, 22)
+                love.graphics.setColor(pv.color[1], pv.color[2], pv.color[3])
+                love.graphics.setLineWidth(4)
+                love.graphics.arc("line", "open", x, y, 20, -math.pi / 2, -math.pi / 2 + math.pi * 2 * (1 - left / 20))
+                love.graphics.setLineWidth(1)
+                love.graphics.setColor(1, 1, 1)
+                love.graphics.printf(tostring(math.ceil(left)), x - 22, y - love.graphics.getFont():getHeight() / 2, 44, "center")
+            end
+        end
+        return
+    end
+    local set = teamSet("blue")
+    local spr = set and set.units[PET_KIND[pv.id]]
+    local t = love.timer.getTime()
+    local fly = (pv.id == "owl")
+    local drop = pv.enterT > 0 and (pv.enterT / 1.3) * 160 or 0
+    local lift = (fly and (34 + math.sin(t * 4 + pv.bob) * 4) or 0) + drop
+    local sc = 0.62 + 0.03 * math.min(9, pv.lv)
+    love.graphics.setColor(0, 0, 0, 0.22)
+    love.graphics.ellipse("fill", pv.x, pv.y + 14, 11, 3.5)
+    if pv.enterT > 0 then   -- 등장: 빛 고리
+        local a = pv.enterT / 1.3
+        love.graphics.setColor(pv.color[1], pv.color[2], pv.color[3], 0.6 * a)
+        love.graphics.setLineWidth(3); love.graphics.ellipse("line", pv.x, pv.y + 14, 40 * (1.4 - a), 14 * (1.4 - a)); love.graphics.setLineWidth(1)
+    end
+    local top = pv.y + 14 - lift - 40
+    if spr then
+        local anim = ((pv.movedT or 0) > 0 and spr.run) or spr.idle or spr.run
+        love.graphics.setColor(1, 1, 1)
+        TeamArt.drawAnim(anim, pv.x, pv.y + 14 - lift, pv.facing, sc * TeamArt.kindScale(PET_KIND[pv.id]), t + pv.bob, (anim == spr.run) and 11 or 7)
+        top = pv.y + 14 - lift - (spr.idle and spr.idle.size or 192) * 0.36 * sc * TeamArt.kindScale(PET_KIND[pv.id])
+    else
+        love.graphics.setColor(pv.color[1], pv.color[2], pv.color[3])
+        love.graphics.circle("fill", pv.x, pv.y + 4 - lift, 9)
+    end
+    drawPetBadge(pv.x, top - 4, pv.lv, pv.color)
 end
 
 local function drawBaseHpBar(x, y, hp, isBlue)
@@ -5545,6 +5920,10 @@ local DECK_R = 60   -- v0.15: 스킬 버튼 크게 (46 → 60)
 local function deckSlotPos(i)
     return World.winW - 320 + (i - 1) * 126, World.winH - 92
 end
+heroBtnPos = function()
+    local x, y = deckSlotPos(1)
+    return x, y - 160, 46
+end
 local function hexPoly(cx, cy, r)
     local pts = {}
     for k = 0, 5 do
@@ -5567,7 +5946,25 @@ local function deckSkillState(id)
     if World.deckCd and World.deckCd[id] then rem = World.deckCd[id] end
     return rem, (sd and sd.cd) or 1, rem <= 0
 end
+local function drawHeroSummonBtn()
+    if not (blueState.heroReady and not blueState.kingUsed) then return end
+    local x, y, r = heroBtnPos()
+    local t = love.timer.getTime()
+    local pulse = 0.5 + 0.5 * math.sin(t * 5)
+    love.graphics.setColor(1, 0.85, 0.3, 0.25 + 0.25 * pulse)
+    love.graphics.circle("fill", x, y, r + 14 + pulse * 6)
+    love.graphics.setColor(0.35, 0.2, 0.05)
+    love.graphics.circle("fill", x + 2, y + 4, r + 4)
+    love.graphics.setColor(1, 0.82, 0.3)
+    love.graphics.circle("fill", x, y, r + 4)
+    LobbyUI.drawAvatar(Account.skinId, teamColor("blue"), x - r + 6, y - r + 6, r * 2 - 12, { 1, 0.85, 0.3 }, 1.05)
+    love.graphics.setColor(0, 0, 0, 0.7)
+    love.graphics.rectangle("fill", x - 64, y - r - 40, 128, 26, 8)
+    love.graphics.setColor(1, 0.9, 0.45)
+    love.graphics.printf("영웅 등장!", x - 64, y - r - 37, 128, "center")
+end
 local function drawDeckSkills()
+    drawHeroSummonBtn()
     for i, id in ipairs(World.deck or {}) do
         local cx, cy = deckSlotPos(i)
         local rem, total, ready = deckSkillState(id)
@@ -6311,15 +6708,23 @@ local function drawMobileIntroScreen()
     else
         UI.drawButton(dep.x, dep.y, dep.w, dep.h, "", { 0.94, 0.68, 0.12 }, { 0.12, 0.07, 0.01 }, depHov, false, 18)
     end
-    if U.battle then
-        local bob = math.sin(tNow * 4) * 3
-        love.graphics.draw(U.battle, dep.x + 22, dep.y + 18 + press + bob, 0, 86 / U.battle:getWidth(), 86 / U.battle:getHeight())
+    if U.battle then   -- v0.20: 칼 아이콘을 버튼 안쪽으로
+        local bob = math.sin(tNow * 4) * 2
+        love.graphics.draw(U.battle, dep.x + 40, dep.y + 26 + press + bob, 0, 70 / U.battle:getWidth(), 70 / U.battle:getHeight())
     end
     local fh = love.graphics.getFont():getHeight()
-    love.graphics.setColor(0.45, 0.22, 0.02, 0.55)
-    love.graphics.printf("전투!", dep.x + 112 + 3, dep.y + 26 + press + 3, (dep.w - 140) / 2.2, "center", 0, 2.2, 2.2)
-    love.graphics.setColor(0.30, 0.13, 0.02)
-    love.graphics.printf("전투!", dep.x + 112, dep.y + 26 + press, (dep.w - 140) / 2.2, "center", 0, 2.2, 2.2)
+    -- v0.20: "전투" 두 글자를 넓게 띄워서
+    local bf = love.graphics.getFont()
+    local gw = bf:getWidth("전") * 2.2
+    local gap = 30
+    local tx0 = dep.x + 112 + ((dep.w - 140) - (gw * 2 + gap)) / 2
+    for gi, ch in ipairs({ "전", "투" }) do
+        local gx = tx0 + (gi - 1) * (gw + gap)
+        love.graphics.setColor(0.45, 0.22, 0.02, 0.55)
+        love.graphics.print(ch, gx + 3, dep.y + 26 + press + 3, 0, 2.2, 2.2)
+        love.graphics.setColor(0.30, 0.13, 0.02)
+        love.graphics.print(ch, gx, dep.y + 26 + press, 0, 2.2, 2.2)
+    end
     love.graphics.setColor(0.45, 0.24, 0.05)
     love.graphics.printf("1:1 대전 · 상대 찾기", dep.x + 112, dep.y + 26 + fh * 2.2 + press, (dep.w - 140) / 0.85, "center", 0, 0.85, 0.85)
 
@@ -6685,6 +7090,7 @@ drawBattleScreen = function()
     for _, u in ipairs(World.units) do push(u.y + 14 + (u.isAir and 40 or 0), drawUnit, u) end
     table.sort(list, function(p, q) return p.y < q.y end)
     for _, it in ipairs(list) do it.fn(it.a, it.b) end
+    drawPetVis()
 
     -- ④ 투사체 · 이펙트 · 번개
     drawProjectilesAndFx()
@@ -6772,6 +7178,31 @@ drawBattleScreen = function()
     end
     -- 왼쪽 위: 내 아바타 · 닉네임 · 승리 포인트 · 성 체력 게이지
     LobbyUI.drawAvatar(Account.skinId, teamColor("blue"), 10, 7, 64, hudB)
+    -- v0.20 함께 싸우는 펫 얼굴 (프로필 오른쪽 아래)
+    if World.petVis then
+        World.petThumbs = World.petThumbs or {}
+        local pid = World.petVis.id
+        if World.petThumbs[pid] == nil then
+            World.petThumbs[pid] = false
+            local path = "art/pets/" .. pid .. "_thumb.png"
+            if love.filesystem.getInfo(path) then
+                local ok, im = pcall(love.graphics.newImage, path)
+                if ok then World.petThumbs[pid] = im end
+            end
+        end
+        local im = World.petThumbs[pid]
+        local px, py, ps = 52, 42, 34
+        local pc = World.petVis.color
+        love.graphics.setColor(0, 0, 0, 0.5); love.graphics.rectangle("fill", px - 1, py + 1, ps + 2, ps + 2, 8)
+        love.graphics.setColor(pc[1], pc[2], pc[3]); love.graphics.rectangle("fill", px - 2, py - 2, ps + 4, ps + 4, 8)
+        if im then
+            love.graphics.setColor(1, 1, 1)
+            love.graphics.draw(im, px, py, 0, ps / im:getWidth(), ps / im:getHeight())
+        end
+        love.graphics.setColor(0, 0, 0, 0.7); love.graphics.rectangle("fill", px + ps - 18, py + ps - 10, 22, 13, 4)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.print(tostring(World.petVis.lv), px + ps - 14, py + ps - 11, 0, 0.6, 0.6)
+    end
     love.graphics.setColor(1, 1, 1)
     love.graphics.print(Account.nickname or "나", 84, 5)
     LobbyUI.icon("medal", 330, 3, 22)

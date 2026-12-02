@@ -1,5 +1,6 @@
 -- Realm Blitz 스테이지 맵 21: 유황 지옥 (sulfurhell) — v0.19 힉스필드 배경 그림 맵
 -- bgImage = 맵 전체 바닥 그림 (1400x720), blocks = 통과 불가 사각형 (그림 속 위치를 재서 맞춤)
+-- v0.20 배치: 방어 타워는 본성 위 빈터 (130,170), 옛 타워 자리 (500,355)는 앞줄 가운데 건물 자리
 return {
   id = 21,
   name = "유황 지옥",
@@ -17,10 +18,10 @@ return {
   redBasePos = { x = 1290, y = 370 },
   blueMinePos = { x = 140, y = 545 },
   redMinePos = { x = 1260, y = 545 },
-  blueDefenseSpot = { x = 500, y = 355 },
-  redDefenseSpot = { x = 900, y = 355 },
-  blueSlots = { { x = 250, y = 180 }, { x = 250, y = 350 }, { x = 250, y = 520 }, { x = 390, y = 265 }, { x = 390, y = 440 } },
-  redSlots = { { x = 1150, y = 180 }, { x = 1150, y = 350 }, { x = 1150, y = 520 }, { x = 1010, y = 265 }, { x = 1010, y = 440 } },
+  blueDefenseSpot = { x = 130, y = 170 },
+  redDefenseSpot = { x = 1270, y = 170 },
+  blueSlots = { { x = 250, y = 180 }, { x = 500, y = 355 }, { x = 250, y = 520 }, { x = 390, y = 265 }, { x = 390, y = 440 } },
+  redSlots = { { x = 1150, y = 180 }, { x = 900, y = 355 }, { x = 1150, y = 520 }, { x = 1010, y = 265 }, { x = 1010, y = 440 } },
   trees = { },
   rocks = { },
   bushes = { },

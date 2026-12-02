@@ -7,6 +7,7 @@ var cooldowns
 var volume
 var FILES
 var MIN_GAP
+var VOL
 var RATE
 var MUSIC
 var MUSIC_FADE
@@ -23,8 +24,9 @@ func _lua_init() -> void:
 	sources = {}
 	cooldowns = {}
 	volume = 0.55
-	FILES = {"hit": "sfx/hit.ogg", "build": "sfx/build.ogg", "skill": "sfx/skill.ogg", "click": "sfx/click.ogg", "win": "sfx/win.ogg", "lose": "sfx/lose.ogg", "coin": "sfx/coin.ogg", "death": "sfx/death.ogg", "boom": "sfx/boom.ogg"}
-	MIN_GAP = {"hit": 0.07, "coin": 0.12, "death": 0.08, "boom": 0.12, "m_fire": 0.1, "m_wind": 0.1, "m_water": 0.1}
+	FILES = {"hit": "sfx/hit.ogg", "build": "sfx/build.ogg", "skill": "sfx/skill.ogg", "click": "sfx/click.ogg", "win": "sfx/win.ogg", "lose": "sfx/lose.ogg", "coin": "sfx/coin.ogg", "death": "sfx/death.ogg", "boom": "sfx/boom.ogg", "arrow": "sfx/arrow.ogg", "hero": "sfx/hero.ogg", "pet": "sfx/pet.ogg"}
+	MIN_GAP = {"arrow": 0.09, "skill": 0.15, "hit": 0.07, "coin": 0.12, "death": 0.08, "boom": 0.12, "m_fire": 0.1, "m_wind": 0.1, "m_water": 0.1}
+	VOL = {"hit": 0.55, "arrow": 0.45, "death": 0.6, "click": 0.8, "win": 1.8, "lose": 1.8, "hero": 1.5, "pet": 1.4}
 	RATE = 22050
 	MUSIC = {"intro": "music/intro_bgm.mp3", "loading": "music/loading_bgm.mp3", "battle": "music/battle_bgm.mp3"}
 	MUSIC_FADE = 1.0
@@ -139,6 +141,14 @@ func init_(_x1 = null, _x2 = null, _x3 = null):
 				src = s_2
 		if L.t(src):
 			sources[L.k(name)] = src
+	for name_2 in L.pairs(FILES):
+		var path_2 = FILES[name_2]
+		if ((not L.t(sources.get(L.k(name_2)))) and L.t(LOV.filesystem_getInfo(path_2))):
+			var __m_3 = L.pcall(Callable(LOV, "audio_newSource"), [path_2, "static"])
+			var ok_3 = __m_3[0] if __m_3.size() > 0 else null
+			var s_3 = __m_3[1] if __m_3.size() > 1 else null
+			if L.t(ok_3):
+				sources[L.k(name_2)] = s_3
 
 func setEnabled(on = null, _x1 = null, _x2 = null, _x3 = null):
 	enabled = (true if L.t(on) else false)
@@ -155,7 +165,7 @@ func play(name = null, pitchVar = null, _x1 = null, _x2 = null, _x3 = null):
 		return
 	cooldowns[L.k(name)] = now
 	var inst = src.clone()
-	inst.setVolume(volume)
+	inst.setVolume(L.lmin(1, (volume * (VOL.get(L.k(name)) if L.t(VOL.get(L.k(name))) else 1))))
 	if L.t(pitchVar):
 		inst.setPitch((1 + (((L.random() * 2) - 1) * pitchVar)))
 	inst.play()

@@ -15,7 +15,7 @@ func vclick(vx: float, vy: float) -> void:
 func _ready() -> void:
 	seq = [
 		func(): LobbyUI.skipSplash(); app.Account["heroLevel"] = 3; app.Account["pets"] = {"boar": {"owned": true, "level": 10}}; app.Account["equippedPetId"] = "boar"; app.Account["petsV18"] = true; return 10,
-		func(): vclick(360, 1095); return 10,
+		func(): vclick(360, 990); return 10,
 		func(): (app.UI["matching"].set("t", 99.0) if app.UI.get("matching") else null); return 10,
 		func(): (app.UI["matching"].set("foundT", 9.0) if app.UI.get("matching") else null); return 60,
 		func():

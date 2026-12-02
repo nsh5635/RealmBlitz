@@ -57,7 +57,7 @@ MetaSys.SHOP_DAILY_ITEMS = {
 -- 상자 & 소환 상품
 MetaSys.SHOP_CHEST_ITEMS = {
     { id = "buy_victory_chest", title = "승리 보상 상자 (1개)", desc = "골드·영웅카드·유닛카드2종·부적 (5종 보상)", currency = "gold", cost = 600, color = { 1.00, 0.80, 0.22 }, kind = "chest",     amount = 1 },
-    { id = "buy_epic_gear",     title = "영웅~전설 부적 소환",  desc = "부적 6종 중 영웅(75%) / 전설(25%) 1개",  currency = "gems", cost = 25,  color = { 0.78, 0.46, 1.00 }, kind = "epicGear",  amount = 1 },
+    { id = "buy_epic_gear",     title = "유니크~신화 부적 소환",  desc = "부적 30종 중 유니크(80%) / 신화(20%) 1개",  currency = "gems", cost = 25,  color = { 0.78, 0.46, 1.00 }, kind = "epicGear",  amount = 1 },
     { id = "buy_pet_egg",       title = "신비한 펫 알 부화",    desc = "랜덤 펫 1마리 획득 (중복 시 펫 먹이 +6)",   currency = "gems", cost = 20,  color = { 0.36, 0.92, 0.86 }, kind = "petEgg",    amount = 1 },
     -- 교환비 주의: 보석→골드(약 53G/개)보다 골드→보석(150G/개)이 항상 비싸야 무한 증식이 불가능
     { id = "buy_gem_pack",      title = "보석 지원 상자",       desc = "보석 +20개 지급 (골드 교환 상품)",          currency = "gold", cost = 3000, color = { 0.86, 0.52, 1.00 }, kind = "gems",     amount = 20 }
@@ -271,6 +271,11 @@ function MetaSys.getPetBonuses(Account)
         b.bldHpPct = 3 + 2 * lv
         b.bldAtkPct = 3 + 2 * lv
     end
+    -- v0.20 부적 '동물 친구 방울': 펫 보너스 % 강화 (getHeroBonuses가 Account.petBoostCache에 기록)
+    local boost = Account.petBoostCache or 0
+    if boost > 0 then
+        for k, v in pairs(b) do b[k] = math.floor(v * (1 + boost / 100) * 10 + 0.5) / 10 end
+    end
     return b
 end
 
@@ -394,7 +399,8 @@ function MetaSys.buyShopItem(Account, item, HeroInv)
     elseif item.kind == "epicGear" and HeroInv then
         HeroInv.init(Account)
         local kind = HeroInv.KIND_ORDER[math.random(1, #HeroInv.KIND_ORDER)]
-        local rar = (math.random(1, 100) <= 25) and "legendary" or "epic"
+        local rar = "unique"
+        if math.random(1, 100) <= 20 then rar = "mythic" end
         local newGear = HeroInv.createItem(kind, rar, 1)
         table.insert(Account.inventory, newGear)
         local rInfo = HeroInv.RARITY[rar]

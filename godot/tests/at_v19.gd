@@ -16,7 +16,7 @@ func _ready() -> void:
 	var mp := int(OS.get_environment("RB_MAP"))
 	seq = [
 		func(): LobbyUI.skipSplash(); return 10,
-		func(): vclick(360, 1095); return 10,
+		func(): vclick(360, 990); return 10,
 		func(): (app.UI["matching"].set("t", 99.0) if app.UI.get("matching") else null); return 6,
 		func():
 			var f = app.UI["matching"].get("found")

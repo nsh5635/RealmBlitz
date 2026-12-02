@@ -37,29 +37,61 @@ end
 -- 장비 종류별 기본 스탯 템플릿 (영웅 특성 & 아군 지원 반영)
 -- 밸런스: 강화 최대 +10, 비율 스탯은 완만하게 성장 (총합 상한은 getHeroBonuses에서 적용)
 HeroInv.MAX_ITEM_LEVEL = 10
+-- v0.20: 부적 30종 (종이 부적 · 반지 · 목걸이 · 팔찌 · 토템 · 문장 …) · 등급 5단계 · 아이콘 art/talismans/<종류>.png
 HeroInv.KIND_META = {
-    t_atk   = { label = "공격 부적", mark = "공", group = "talisman", names = { "용맹의 부적", "전사의 부적", "투신의 부적", "전쟁신의 부적" },   statKey = "armyAtkPct", statLabel = "아군 공격력", baseVal = 3,   perLv = 1,   unit = "%", col = { 1.00, 0.45, 0.35 } },
-    t_hp    = { label = "수호 부적", mark = "수", group = "talisman", names = { "수호의 부적", "성벽의 부적", "불굴의 부적", "거신의 부적" },     statKey = "armyHpPct",  statLabel = "아군 체력",   baseVal = 4,   perLv = 1.5, unit = "%", col = { 0.40, 0.90, 0.50 } },
-    t_def   = { label = "철벽 부적", mark = "철", group = "talisman", names = { "철벽의 부적", "강철의 부적", "요새의 부적", "불멸의 부적" },     statKey = "armyDef",    statLabel = "아군 방어력", baseVal = 1,   perLv = 0.5, unit = "",  col = { 0.65, 0.75, 0.90 } },
-    t_crit  = { label = "치명 부적", mark = "치", group = "talisman", names = { "예리한 부적", "매의 눈 부적", "급소의 부적", "필살의 부적" },   statKey = "critChance", statLabel = "치명타 확률", baseVal = 3,   perLv = 0.8, unit = "%", col = { 1.00, 0.70, 0.15 } },
-    t_skill = { label = "성광 부적", mark = "성", group = "talisman", names = { "빛의 부적", "성광의 부적", "태양의 부적", "천상의 부적" },       statKey = "aoePower",   statLabel = "광역 마법 피해", baseVal = 8, perLv = 3,   unit = "",  col = { 1.00, 0.92, 0.45 } },
-    t_cd    = { label = "시간 부적", mark = "시", group = "talisman", names = { "모래시계 부적", "시간의 부적", "영겁의 부적", "시공의 부적" }, statKey = "cdReduce",   statLabel = "스킬 재사용 단축", baseVal = 0.3, perLv = 0.1, unit = "초", col = { 0.55, 0.70, 1.00 } }
+    t_atk = { label = "용맹의 부적", mark = "공", group = "talisman", names = { "용맹의 부적", "용맹의 부적", "용맹의 부적", "용맹의 부적", "용맹의 부적" }, statKey = "armyAtkPct", statLabel = "아군 공격력", baseVal = 3, perLv = 1, unit = "%", col = { 1.00, 0.45, 0.35 } },
+    t_hp = { label = "수호의 부적", mark = "수", group = "talisman", names = { "수호의 부적", "수호의 부적", "수호의 부적", "수호의 부적", "수호의 부적" }, statKey = "armyHpPct", statLabel = "아군 체력", baseVal = 4, perLv = 1.5, unit = "%", col = { 0.40, 0.90, 0.50 } },
+    t_def = { label = "철벽 문장", mark = "철", group = "talisman", names = { "철벽 문장", "철벽 문장", "철벽 문장", "철벽 문장", "철벽 문장" }, statKey = "armyDef", statLabel = "아군 방어력", baseVal = 1, perLv = 0.5, unit = "", col = { 0.65, 0.75, 0.90 } },
+    t_crit = { label = "매의 눈 반지", mark = "치", group = "talisman", names = { "매의 눈 반지", "매의 눈 반지", "매의 눈 반지", "매의 눈 반지", "매의 눈 반지" }, statKey = "critChance", statLabel = "치명타 확률", baseVal = 3, perLv = 0.8, unit = "%", col = { 1.00, 0.70, 0.15 } },
+    t_critdmg = { label = "사자 송곳니 목걸이", mark = "사", group = "talisman", names = { "사자 송곳니 목걸이", "사자 송곳니 목걸이", "사자 송곳니 목걸이", "사자 송곳니 목걸이", "사자 송곳니 목걸이" }, statKey = "critDmgPct", statLabel = "치명타 피해", baseVal = 10, perLv = 4, unit = "%", col = { 1.00, 0.55, 0.20 } },
+    t_skill = { label = "태양 메달", mark = "성", group = "talisman", names = { "태양 메달", "태양 메달", "태양 메달", "태양 메달", "태양 메달" }, statKey = "aoePower", statLabel = "광역 마법 피해", baseVal = 8, perLv = 3, unit = "", col = { 1.00, 0.92, 0.45 } },
+    t_radius = { label = "폭풍 룬 돌", mark = "룬", group = "talisman", names = { "폭풍 룬 돌", "폭풍 룬 돌", "폭풍 룬 돌", "폭풍 룬 돌", "폭풍 룬 돌" }, statKey = "aoeRadius", statLabel = "광역 마법 범위", baseVal = 6, perLv = 2, unit = "", col = { 0.70, 0.50, 1.00 } },
+    t_cd = { label = "모래시계 펜던트", mark = "시", group = "talisman", names = { "모래시계 펜던트", "모래시계 펜던트", "모래시계 펜던트", "모래시계 펜던트", "모래시계 펜던트" }, statKey = "cdReduce", statLabel = "스킬 재사용 단축", baseVal = 0.3, perLv = 0.1, unit = "초", col = { 0.55, 0.70, 1.00 } },
+    t_herospd = { label = "바람 깃털 장식", mark = "풍", group = "talisman", names = { "바람 깃털 장식", "바람 깃털 장식", "바람 깃털 장식", "바람 깃털 장식", "바람 깃털 장식" }, statKey = "heroSpeed", statLabel = "영웅 이동 속도", baseVal = 10, perLv = 4, unit = "", col = { 0.60, 0.95, 0.85 } },
+    t_melee = { label = "늑대 이빨 팔찌", mark = "늑", group = "talisman", names = { "늑대 이빨 팔찌", "늑대 이빨 팔찌", "늑대 이빨 팔찌", "늑대 이빨 팔찌", "늑대 이빨 팔찌" }, statKey = "meleeAtkPct", statLabel = "근접 유닛 공격", baseVal = 4, perLv = 1.5, unit = "%", col = { 0.95, 0.60, 0.40 } },
+    t_meleehp = { label = "곰 토템", mark = "곰", group = "talisman", names = { "곰 토템", "곰 토템", "곰 토템", "곰 토템", "곰 토템" }, statKey = "meleeHpPct", statLabel = "근접 유닛 체력", baseVal = 5, perLv = 2, unit = "%", col = { 0.75, 0.50, 0.30 } },
+    t_range = { label = "독수리 깃털 귀걸이", mark = "독", group = "talisman", names = { "독수리 깃털 귀걸이", "독수리 깃털 귀걸이", "독수리 깃털 귀걸이", "독수리 깃털 귀걸이", "독수리 깃털 귀걸이" }, statKey = "rangedRangePct", statLabel = "원거리 사거리", baseVal = 3, perLv = 1, unit = "%", col = { 0.55, 0.85, 0.45 } },
+    t_archer = { label = "화살촉 목걸이", mark = "화", group = "talisman", names = { "화살촉 목걸이", "화살촉 목걸이", "화살촉 목걸이", "화살촉 목걸이", "화살촉 목걸이" }, statKey = "archerAtkPct", statLabel = "궁수 공격", baseVal = 4, perLv = 1.5, unit = "%", col = { 0.45, 0.85, 0.40 } },
+    t_mage = { label = "마나 수정 반지", mark = "마", group = "talisman", names = { "마나 수정 반지", "마나 수정 반지", "마나 수정 반지", "마나 수정 반지", "마나 수정 반지" }, statKey = "mageAtkPct", statLabel = "마법사 공격", baseVal = 4, perLv = 1.5, unit = "%", col = { 0.55, 0.60, 1.00 } },
+    t_air = { label = "구름 날개 브로치", mark = "구", group = "talisman", names = { "구름 날개 브로치", "구름 날개 브로치", "구름 날개 브로치", "구름 날개 브로치", "구름 날개 브로치" }, statKey = "airHpPct", statLabel = "공중 유닛 체력", baseVal = 5, perLv = 2, unit = "%", col = { 0.85, 0.90, 1.00 } },
+    t_heal = { label = "생명의 나무 토템", mark = "생", group = "talisman", names = { "생명의 나무 토템", "생명의 나무 토템", "생명의 나무 토템", "생명의 나무 토템", "생명의 나무 토템" }, statKey = "healPct", statLabel = "성직자 치유량", baseVal = 8, perLv = 3, unit = "%", col = { 0.45, 0.95, 0.55 } },
+    t_siege = { label = "전쟁 망치 문장", mark = "망", group = "talisman", names = { "전쟁 망치 문장", "전쟁 망치 문장", "전쟁 망치 문장", "전쟁 망치 문장", "전쟁 망치 문장" }, statKey = "siegeAtkPct", statLabel = "투석기 공격", baseVal = 6, perLv = 2, unit = "%", col = { 0.80, 0.60, 0.35 } },
+    t_gold = { label = "황금 동전 목걸이", mark = "금", group = "talisman", names = { "황금 동전 목걸이", "황금 동전 목걸이", "황금 동전 목걸이", "황금 동전 목걸이", "황금 동전 목걸이" }, statKey = "mineGold", statLabel = "일꾼 채굴 골드", baseVal = 1, perLv = 0.5, unit = "G", col = { 1.00, 0.85, 0.25 } },
+    t_start = { label = "상인의 주머니", mark = "상", group = "talisman", names = { "상인의 주머니", "상인의 주머니", "상인의 주머니", "상인의 주머니", "상인의 주머니" }, statKey = "startGold", statLabel = "시작 골드", baseVal = 15, perLv = 6, unit = "G", col = { 0.95, 0.75, 0.40 } },
+    t_bldhp = { label = "성벽 돌 토템", mark = "벽", group = "talisman", names = { "성벽 돌 토템", "성벽 돌 토템", "성벽 돌 토템", "성벽 돌 토템", "성벽 돌 토템" }, statKey = "bldHpPct", statLabel = "건물·캐슬 체력", baseVal = 5, perLv = 2, unit = "%", col = { 0.70, 0.70, 0.75 } },
+    t_tower = { label = "불화살 문장", mark = "불", group = "talisman", names = { "불화살 문장", "불화살 문장", "불화살 문장", "불화살 문장", "불화살 문장" }, statKey = "towerAtkPct", statLabel = "캐슬·타워 공격", baseVal = 5, perLv = 2, unit = "%", col = { 1.00, 0.45, 0.20 } },
+    t_discount = { label = "장인의 인장 반지", mark = "장", group = "talisman", names = { "장인의 인장 반지", "장인의 인장 반지", "장인의 인장 반지", "장인의 인장 반지", "장인의 인장 반지" }, statKey = "buildDiscount", statLabel = "건설 비용 할인", baseVal = 3, perLv = 1, unit = "%", col = { 0.80, 0.75, 0.60 } },
+    t_kill = { label = "해골 부적", mark = "해", group = "talisman", names = { "해골 부적", "해골 부적", "해골 부적", "해골 부적", "해골 부적" }, statKey = "killGold", statLabel = "적 처치 골드", baseVal = 2, perLv = 0.6, unit = "G", col = { 0.80, 0.95, 0.70 } },
+    t_life = { label = "흡혈 박쥐 펜던트", mark = "흡", group = "talisman", names = { "흡혈 박쥐 펜던트", "흡혈 박쥐 펜던트", "흡혈 박쥐 펜던트", "흡혈 박쥐 펜던트", "흡혈 박쥐 펜던트" }, statKey = "lifestealPct", statLabel = "아군 흡혈", baseVal = 2, perLv = 0.6, unit = "%", col = { 0.90, 0.20, 0.30 } },
+    t_reflect = { label = "가시 덩굴 팔찌", mark = "가", group = "talisman", names = { "가시 덩굴 팔찌", "가시 덩굴 팔찌", "가시 덩굴 팔찌", "가시 덩굴 팔찌", "가시 덩굴 팔찌" }, statKey = "reflectPct", statLabel = "받은 피해 반사", baseVal = 4, perLv = 1.5, unit = "%", col = { 0.40, 0.75, 0.30 } },
+    t_pet = { label = "동물 친구 방울", mark = "펫", group = "talisman", names = { "동물 친구 방울", "동물 친구 방울", "동물 친구 방울", "동물 친구 방울", "동물 친구 방울" }, statKey = "petBoostPct", statLabel = "펫 보너스 강화", baseVal = 6, perLv = 2.5, unit = "%", col = { 1.00, 0.75, 0.55 } },
+    t_prod = { label = "대장간 톱니 부적", mark = "톱", group = "talisman", names = { "대장간 톱니 부적", "대장간 톱니 부적", "대장간 톱니 부적", "대장간 톱니 부적", "대장간 톱니 부적" }, statKey = "prodSpeedPct", statLabel = "유닛 생산 속도", baseVal = 3, perLv = 1, unit = "%", col = { 0.85, 0.80, 0.45 } },
+    t_speed = { label = "질풍 발찌", mark = "질", group = "talisman", names = { "질풍 발찌", "질풍 발찌", "질풍 발찌", "질풍 발찌", "질풍 발찌" }, statKey = "unitSpeedPct", statLabel = "유닛 이동 속도", baseVal = 3, perLv = 1, unit = "%", col = { 0.60, 0.90, 1.00 } },
+    t_worker = { label = "곡괭이 토템", mark = "곡", group = "talisman", names = { "곡괭이 토템", "곡괭이 토템", "곡괭이 토템", "곡괭이 토템", "곡괭이 토템" }, statKey = "workerSpeedPct", statLabel = "일꾼 이동 속도", baseVal = 5, perLv = 2, unit = "%", col = { 0.85, 0.70, 0.45 } },
+    t_all = { label = "왕관 문장", mark = "왕", group = "talisman", names = { "왕관 문장", "왕관 문장", "왕관 문장", "왕관 문장", "왕관 문장" }, statKey = "allPct", statLabel = "아군 공격·체력", baseVal = 2, perLv = 0.8, unit = "%", col = { 1.00, 0.85, 0.30 } },
 }
 
 -- 장비·영웅 레벨 보너스 총합 상한 (메타 성장이 전투를 완전히 압도하지 않도록)
 HeroInv.BONUS_CAPS = {
     aoePower = 150, aoeRadius = 70, heroSpeed = 120, cdReduce = 4.0,
-    armyAtkPct = 80, armyHpPct = 80, armyDef = 10, critChance = 30
+    armyAtkPct = 80, armyHpPct = 80, armyDef = 10, critChance = 30,
+    critDmgPct = 150, meleeAtkPct = 80, meleeHpPct = 80, rangedRangePct = 40, archerAtkPct = 80, mageAtkPct = 80,
+    airHpPct = 80, healPct = 150, siegeAtkPct = 120, mineGold = 20, startGold = 400, bldHpPct = 100, towerAtkPct = 100,
+    buildDiscount = 40, killGold = 30, lifestealPct = 25, reflectPct = 50, petBoostPct = 150, prodSpeedPct = 40,
+    unitSpeedPct = 40, workerSpeedPct = 80, allPct = 40
 }
 
-HeroInv.KIND_ORDER = { "t_atk", "t_hp", "t_def", "t_crit", "t_skill", "t_cd" }
+HeroInv.KIND_ORDER = { "t_atk", "t_hp", "t_def", "t_crit", "t_critdmg", "t_skill", "t_radius", "t_cd", "t_herospd", "t_melee", "t_meleehp", "t_range", "t_archer", "t_mage", "t_air", "t_heal", "t_siege", "t_gold", "t_start", "t_bldhp", "t_tower", "t_discount", "t_kill", "t_life", "t_reflect", "t_pet", "t_prod", "t_speed", "t_worker", "t_all" }
 
 HeroInv.RARITY = {
-    common    = { label = "일반", mult = 1.00, color = { 0.65, 0.72, 0.80 }, bg = { 0.14, 0.17, 0.24 }, sell = 40 },
-    rare      = { label = "희귀", mult = 1.25, color = { 0.32, 0.72, 1.00 }, bg = { 0.10, 0.20, 0.34 }, sell = 85 },
-    epic      = { label = "영웅", mult = 1.55, color = { 0.78, 0.44, 1.00 }, bg = { 0.20, 0.12, 0.32 }, sell = 150 },
-    legendary = { label = "전설", mult = 1.90, color = { 1.00, 0.82, 0.22 }, bg = { 0.28, 0.20, 0.08 }, sell = 280 }
+    common = { label = "일반",   mult = 1.00, color = { 0.72, 0.74, 0.80 }, bg = { 0.14, 0.15, 0.20 }, sell = 40,  order = 1 },
+    rare   = { label = "레어",   mult = 1.25, color = { 0.40, 0.90, 0.45 }, bg = { 0.10, 0.22, 0.14 }, sell = 85,  order = 2 },
+    epic   = { label = "희귀",   mult = 1.55, color = { 0.32, 0.68, 1.00 }, bg = { 0.10, 0.18, 0.34 }, sell = 150, order = 3 },
+    unique = { label = "유니크", mult = 1.90, color = { 0.80, 0.45, 1.00 }, bg = { 0.22, 0.12, 0.32 }, sell = 280, order = 4 },
+    mythic = { label = "신화",   mult = 2.40, color = { 1.00, 0.62, 0.18 }, bg = { 0.32, 0.16, 0.06 }, sell = 500, order = 5 }
 }
+HeroInv.RARITY_ORDER = { "common", "rare", "epic", "unique", "mythic" }
+
 
 -- 5종 유닛 성장 정의 (v0.9.0: 전사·창병 라인은 전직 유닛도 같은 레벨 보너스를 받음)
 HeroInv.UNIT_DEFS = {
@@ -103,13 +135,13 @@ end
 function HeroInv.createItem(kind, rarityKey, level)
     local meta = HeroInv.KIND_META[kind] or HeroInv.KIND_META.t_atk
     local rKey = HeroInv.RARITY[rarityKey] and rarityKey or "common"
-    local rIdx = (rKey == "common") and 1 or (rKey == "rare") and 2 or (rKey == "epic") and 3 or 4
+    local rIdx = HeroInv.RARITY[rKey].order
     HeroInv.nextItemUid = HeroInv.nextItemUid + 1
     return {
         uid = HeroInv.nextItemUid,
         kind = kind,
         rarity = rKey,
-        name = meta.names[rIdx] or meta.names[1],
+        name = meta.names[1],
         level = level or 1
     }
 end
@@ -194,6 +226,19 @@ function HeroInv.init(Account)
             HeroInv.migrateMsg = "장비가 부적 3칸으로 바뀌었어요! 예전 장비는 +" .. refund .. "G로 바꿔 드렸어요."
         end
     end
+    -- v0.20: 등급 5단계 (예전 영웅 → 유니크, 전설 → 신화)
+    if not Account.talismanV20 then
+        Account.talismanV20 = true
+        local function fix(it)
+            if not it then return end
+            if it.rarity == "epic" then it.rarity = "unique"
+            elseif it.rarity == "legendary" then it.rarity = "mythic" end
+            local meta = HeroInv.KIND_META[it.kind]
+            if meta then it.name = meta.names[1] end
+        end
+        for _, k in ipairs({ "talisman1", "talisman2", "talisman3" }) do fix(Account.equipped[k]) end
+        for _, it in ipairs(Account.inventory or {}) do fix(it) end
+    end
     if Account.heroInventoryInitialized then return end
     Account.heroInventoryInitialized = true
     Account.heroLevel = Account.heroLevel or 1
@@ -222,7 +267,11 @@ function HeroInv.getHeroBonuses(Account)
         armyAtkPct = (hLv - 1) * 2,
         armyHpPct = (hLv - 1) * 2,
         armyDef = 0,
-        critChance = 0
+        critChance = 0,
+        critDmgPct = 0, meleeAtkPct = 0, meleeHpPct = 0, rangedRangePct = 0, archerAtkPct = 0, mageAtkPct = 0,
+        airHpPct = 0, healPct = 0, siegeAtkPct = 0, mineGold = 0, startGold = 0, bldHpPct = 0, towerAtkPct = 0,
+        buildDiscount = 0, killGold = 0, lifestealPct = 0, reflectPct = 0, petBoostPct = 0, prodSpeedPct = 0,
+        unitSpeedPct = 0, workerSpeedPct = 0, allPct = 0
     }
     for _, sd in ipairs(HeroInv.SLOT_DEFS) do
         local item = Account.equipped[sd.key]
@@ -238,15 +287,138 @@ function HeroInv.getHeroBonuses(Account)
         if b[k] and b[k] > cap then b[k] = cap end
     end
     b.cdReduce = math.floor(b.cdReduce * 10 + 0.5) / 10
+    b.armyAtkPct = b.armyAtkPct + b.allPct
+    b.armyHpPct = b.armyHpPct + b.allPct
+    Account.petBoostCache = b.petBoostPct
     return b
 end
 
--- v0.16: 유닛 레벨 보너스 (해당 레벨에 도달하면 영구 적용)
-HeroInv.PERKS = {
-    { lv = 3, key = "prod", pct = 15, label = "생산", desc = "생산 속도" },
-    { lv = 6, key = "atk",  pct = 15, label = "힘",   desc = "공격 피해" },
-    { lv = 9, key = "hp",   pct = 20, label = "체력", desc = "HP" }
+-- v0.20: 유닛 업그레이드 스킬 (유닛마다 10개 · 짝수 레벨에 하나씩 · 레벨 상한 20)
+--   공통 4개: Lv2 생산 · Lv6 공격 · Lv10 체력 · Lv14 방어 / 유닛 전용 6개: Lv4 · 8 · 12 · 16 · 18 · 20
+HeroInv.MAX_UNIT_LEVEL = 20
+HeroInv.UNIT_PERKS = {}
+local COMMON_PERKS = {
+    { lv = 2,  key = "prod", val = 10, name = "생산", desc = "생산 속도 +10%" },
+    { lv = 6,  key = "atk",  val = 12, name = "힘",   desc = "공격 피해 +12%" },
+    { lv = 10, key = "hp",   val = 15, name = "체력", desc = "HP +15%" },
+    { lv = 14, key = "def",  val = 3,  name = "방어", desc = "방어 +3" }
 }
+local SPECIAL_PERKS = {
+    Knight = {
+        { lv = 4, key = "block", val = 0.1, name = "방패 막기", desc = "받는 피해 절반 막기 확률 +10%" },
+        { lv = 8, key = "regen", val = 2, name = "재생", desc = "초당 체력 2 회복" },
+        { lv = 12, key = "reflect", val = 0.15, name = "가시 방패", desc = "받은 근접 피해 15% 반사" },
+        { lv = 16, key = "def", val = 4, name = "강철 갑옷", desc = "방어 +4" },
+        { lv = 18, key = "block", val = 0.1, name = "철벽", desc = "방패 막기 확률 +10%" },
+        { lv = 20, key = "laststand", val = 1, name = "불굴", desc = "한 번 죽을 때 체력 1로 버팀" },
+    },
+    Swordsman = {
+        { lv = 4, key = "crit", val = 0.1, name = "날카로운 검", desc = "치명타 확률 +10%" },
+        { lv = 8, key = "block", val = 0.08, name = "검 막기", desc = "받는 피해 절반 막기 +8%" },
+        { lv = 12, key = "crit", val = 0.1, name = "급소 베기", desc = "치명타 확률 +10%" },
+        { lv = 16, key = "aspd", val = 0.1, name = "연속 베기", desc = "공격 속도 +10%" },
+        { lv = 18, key = "lifesteal", val = 0.08, name = "생명 흡수", desc = "준 피해 8% 회복" },
+        { lv = 20, key = "laststand", val = 1, name = "검성의 의지", desc = "한 번 죽을 때 체력 1로 버팀" },
+    },
+    Berserker = {
+        { lv = 4, key = "lifesteal", val = 0.08, name = "피의 갈증", desc = "준 피해 8% 회복" },
+        { lv = 8, key = "aspd", val = 0.1, name = "광란", desc = "공격 속도 +10%" },
+        { lv = 12, key = "speed", val = 0.1, name = "돌진 본능", desc = "이동 속도 +10%" },
+        { lv = 16, key = "lifesteal", val = 0.07, name = "피의 축제", desc = "흡혈 +7%" },
+        { lv = 18, key = "crit", val = 0.15, name = "분노의 일격", desc = "치명타 확률 +15%" },
+        { lv = 20, key = "laststand", val = 1, name = "죽지 않는 전사", desc = "한 번 죽을 때 체력 1로 버팀" },
+    },
+    Lancer = {
+        { lv = 4, key = "area", val = 1, name = "관통 창", desc = "뒤의 적 1명 함께 찌르기" },
+        { lv = 8, key = "stun", val = 0.1, name = "창대 치기", desc = "10% 확률로 잠깐 기절" },
+        { lv = 12, key = "range", val = 0.1, name = "긴 창", desc = "사거리 +10%" },
+        { lv = 16, key = "crit", val = 0.1, name = "정확한 찌르기", desc = "치명타 확률 +10%" },
+        { lv = 18, key = "aspd", val = 0.1, name = "빠른 창술", desc = "공격 속도 +10%" },
+        { lv = 20, key = "area", val = 1, name = "창의 벽", desc = "뒤의 적 1명 더 찌르기" },
+    },
+    Horseman = {
+        { lv = 4, key = "charge", val = 2.0, name = "기병 돌격", desc = "5초마다 다음 공격 피해 2배" },
+        { lv = 8, key = "speed", val = 0.15, name = "준마", desc = "이동 속도 +15%" },
+        { lv = 12, key = "stun", val = 0.15, name = "짓밟기", desc = "15% 확률로 잠깐 기절" },
+        { lv = 16, key = "charge", val = 2.5, name = "강습", desc = "돌격 피해 2.5배" },
+        { lv = 18, key = "area", val = 1, name = "휩쓸기", desc = "1명 더 동시 공격" },
+        { lv = 20, key = "charge", val = 3.5, name = "질풍 기병대", desc = "돌격 피해 3.5배" },
+    },
+    Archer = {
+        { lv = 4, key = "range", val = 0.1, name = "긴 활", desc = "사거리 +10%" },
+        { lv = 8, key = "crit", val = 0.1, name = "명사수", desc = "치명타 확률 +10%" },
+        { lv = 12, key = "air", val = 0.3, name = "대공 사격", desc = "공중 유닛 피해 +30%" },
+        { lv = 16, key = "aspd", val = 0.12, name = "속사", desc = "공격 속도 +12%" },
+        { lv = 18, key = "area", val = 1, name = "2연발", desc = "1명 더 동시 공격" },
+        { lv = 20, key = "area", val = 1, name = "화살비", desc = "1명 더 동시 공격" },
+    },
+    Mage = {
+        { lv = 4, key = "area", val = 1, name = "확산 마법", desc = "1명 더 동시 공격" },
+        { lv = 8, key = "aspd", val = 0.1, name = "빠른 영창", desc = "공격 속도 +10%" },
+        { lv = 12, key = "crit", val = 0.1, name = "마력 폭주", desc = "치명타 확률 +10%" },
+        { lv = 16, key = "range", val = 0.1, name = "원거리 마법", desc = "사거리 +10%" },
+        { lv = 18, key = "area", val = 1, name = "연쇄 마법", desc = "1명 더 동시 공격" },
+        { lv = 20, key = "crit", val = 0.2, name = "대마법", desc = "치명타 확률 +20%" },
+    },
+    Special1 = {
+        { lv = 4, key = "heal", val = 0.2, name = "치유 강화", desc = "치유량 +20%" },
+        { lv = 8, key = "area", val = 1, name = "광역 치유", desc = "1명 더 치유" },
+        { lv = 12, key = "range", val = 0.15, name = "넓은 기도", desc = "치유 거리 +15%" },
+        { lv = 16, key = "heal", val = 0.2, name = "축복", desc = "치유량 +20%" },
+        { lv = 18, key = "regen", val = 3, name = "자기 치유", desc = "초당 체력 3 회복" },
+        { lv = 20, key = "area", val = 2, name = "성스러운 빛", desc = "2명 더 치유" },
+    },
+    Special2 = {
+        { lv = 4, key = "bld", val = 0.25, name = "공성 탄", desc = "건물 피해 +25%" },
+        { lv = 8, key = "range", val = 0.1, name = "장거리 투석", desc = "사거리 +10%" },
+        { lv = 12, key = "stun", val = 0.1, name = "충격탄", desc = "10% 확률로 잠깐 기절" },
+        { lv = 16, key = "bld", val = 0.25, name = "성벽 파괴", desc = "건물 피해 +25%" },
+        { lv = 18, key = "area", val = 1, name = "파편 탄", desc = "1명 더 동시 공격" },
+        { lv = 20, key = "burn", val = 8, name = "화염탄", desc = "맞은 적 불태우기" },
+    },
+    Griffin = {
+        { lv = 4, key = "speed", val = 0.1, name = "빠른 날개", desc = "이동 속도 +10%" },
+        { lv = 8, key = "crit", val = 0.1, name = "날카로운 발톱", desc = "치명타 확률 +10%" },
+        { lv = 12, key = "lifesteal", val = 0.08, name = "사냥 본능", desc = "준 피해 8% 회복" },
+        { lv = 16, key = "aspd", val = 0.1, name = "연속 할퀴기", desc = "공격 속도 +10%" },
+        { lv = 18, key = "area", val = 1, name = "회오리 발톱", desc = "1명 더 동시 공격" },
+        { lv = 20, key = "crit", val = 0.15, name = "하늘의 포식자", desc = "치명타 확률 +15%" },
+    },
+    SkyKnight = {
+        { lv = 4, key = "area", val = 1, name = "충격파", desc = "1명 더 동시 공격" },
+        { lv = 8, key = "stun", val = 0.1, name = "낙하 창", desc = "10% 확률로 잠깐 기절" },
+        { lv = 12, key = "crit", val = 0.1, name = "기사의 일격", desc = "치명타 확률 +10%" },
+        { lv = 16, key = "aspd", val = 0.1, name = "연속 강하", desc = "공격 속도 +10%" },
+        { lv = 18, key = "lifesteal", val = 0.1, name = "천공의 가호", desc = "준 피해 10% 회복" },
+        { lv = 20, key = "area", val = 1, name = "하늘의 심판", desc = "1명 더 동시 공격" },
+    },
+}
+for uid, list in pairs(SPECIAL_PERKS) do
+    local all = {}
+    for _, p in ipairs(COMMON_PERKS) do table.insert(all, p) end
+    for _, p in ipairs(list) do table.insert(all, p) end
+    table.sort(all, function(a, b) return a.lv < b.lv end)
+    HeroInv.UNIT_PERKS[uid] = all
+end
+HeroInv.PERKS = COMMON_PERKS
+function HeroInv.perksFor(unitType)
+    local l = HeroInv.UNIT_PERKS[unitType]
+    if l then return l end
+    return COMMON_PERKS
+end
+
+-- 레벨까지 열린 스킬 합계 (전투에서 사용 · 적 AI도 같은 표 사용)
+function HeroInv.perkTotals(unitType, lv)
+    local t = { prod = 0, atk = 0, hp = 0, def = 0, block = 0, regen = 0, reflect = 0, crit = 0, aspd = 0, lifesteal = 0,
+                speed = 0, area = 0, stun = 0, range = 0, charge = 0, air = 0, heal = 0, bld = 0, burn = 0, laststand = 0 }
+    for _, p in ipairs(HeroInv.perksFor(unitType)) do
+        if lv >= p.lv then
+            if p.key == "charge" then t.charge = math.max(t.charge, p.val)
+            else t[p.key] = t[p.key] + p.val end
+        end
+    end
+    return t
+end
 
 function HeroInv.getUnitBonuses(Account, unitType)
     HeroInv.init(Account)
@@ -254,26 +426,22 @@ function HeroInv.getUnitBonuses(Account, unitType)
     local prog = Account.unitProgress and Account.unitProgress[unitType]
     local lv = (prog and prog.level) or 1
     if unitType == "King" then lv = Account.heroLevel or 1 end   -- v0.18: 영웅(전장의 왕 유닛) = 영웅 레벨
+    lv = math.min(HeroInv.MAX_UNIT_LEVEL, lv)
     local hb = HeroInv.getHeroBonuses(Account)
     local extraLv = lv - 1
     local hpPct = extraLv * (ud and ud.hpPctPerLv or 7) + hb.armyHpPct
     local atkBonus = extraLv * (ud and ud.atkPerLv or 2)
     local defBonus = extraLv * (ud and ud.defPerLv or 0) + hb.armyDef
-    local prodMult, atkPerk = 1.0, 0
-    for _, pk in ipairs(HeroInv.PERKS) do
-        if lv >= pk.lv then
-            if pk.key == "prod" then prodMult = prodMult / (1 + pk.pct / 100)
-            elseif pk.key == "atk" then atkPerk = atkPerk + pk.pct
-            elseif pk.key == "hp" then hpPct = hpPct + pk.pct end
-        end
-    end
+    local pt = HeroInv.perkTotals(unitType, lv)
+    hpPct = hpPct + pt.hp
     return {
         level = lv,
         hpMult = 1.0 + hpPct / 100,
-        atkMult = (1.0 + hb.armyAtkPct / 100) * (1 + atkPerk / 100),
+        atkMult = (1.0 + hb.armyAtkPct / 100) * (1 + pt.atk / 100),
         atkBonus = atkBonus,
-        defBonus = defBonus,
-        prodMult = prodMult
+        defBonus = defBonus + pt.def,
+        prodMult = 1 / (1 + pt.prod / 100),
+        perks = pt
     }
 end
 
@@ -284,15 +452,18 @@ end
 
 local function rollRarity(stage)
     local st = stage or 1
-    local r = math.random(1, 100)
-    local legChance = math.min(18, 5 + math.floor(st / 2))
-    local epicChance = math.min(35, 18 + st)
-    local rareChance = 42
-    if r <= legChance then return "legendary"
-    elseif r <= legChance + epicChance then return "epic"
-    elseif r <= legChance + epicChance + rareChance then return "rare"
+    local r = math.random(1, 1000)
+    local myth = math.min(40, 12 + st * 2)          -- 1.2% ~ 4%
+    local uniq = math.min(140, 60 + st * 5)         -- 6% ~ 14%
+    local epic = 170
+    local rare = 280
+    if r <= myth then return "mythic"
+    elseif r <= myth + uniq then return "unique"
+    elseif r <= myth + uniq + epic then return "epic"
+    elseif r <= myth + uniq + epic + rare then return "rare"
     else return "common" end
 end
+HeroInv.rollRarity = rollRarity
 
 -- 승리 상자 개봉: 한 게임당 정확히 5가지 보상 지급
 function HeroInv.openOneChest(Account)
@@ -378,6 +549,9 @@ function HeroInv.update(dt)
     end
 end
 
+HeroInv.bagSort = "rarity"   -- v0.20 가방 정렬: "rarity" 등급 순 | "kind" 종류 순
+local KIND_IDX = {}
+for i2, k in ipairs(HeroInv.KIND_ORDER) do KIND_IDX[k] = i2 end
 local function getFilteredBag(Account)
     local out = {}
     for idx, item in ipairs(Account.inventory or {}) do
@@ -386,6 +560,20 @@ local function getFilteredBag(Account)
             table.insert(out, { bagIdx = idx, item = item })
         end
     end
+    table.sort(out, function(a, b)
+        local ra = (HeroInv.RARITY[a.item.rarity] or HeroInv.RARITY.common).order
+        local rb = (HeroInv.RARITY[b.item.rarity] or HeroInv.RARITY.common).order
+        local ka, kb = KIND_IDX[a.item.kind] or 99, KIND_IDX[b.item.kind] or 99
+        if HeroInv.bagSort == "kind" then
+            if ka ~= kb then return ka < kb end
+            if ra ~= rb then return ra > rb end
+        else
+            if ra ~= rb then return ra > rb end
+            if ka ~= kb then return ka < kb end
+        end
+        if a.item.level ~= b.item.level then return a.item.level > b.item.level end
+        return a.bagIdx < b.bagIdx
+    end)
     return out
 end
 
@@ -491,6 +679,10 @@ function HeroInv.levelUpUnit(Account, unitId)
     local prog = Account.unitProgress and Account.unitProgress[unitId]
     local ud = HeroInv.UNIT_BY_ID[unitId]
     if not prog or not ud then return false end
+    if prog.level >= HeroInv.MAX_UNIT_LEVEL then
+        setToast(ud.name .. " 이미 최대 레벨(Lv." .. HeroInv.MAX_UNIT_LEVEL .. ")입니다!", { 1.0, 0.85, 0.35 }, 2.4)
+        return false
+    end
     local reqCards, reqGold = HeroInv.getUnitLevelUpCost(prog)
     if prog.cards < reqCards then
         setToast(ud.name .. " 카드가 부족합니다! (" .. prog.cards .. "/" .. reqCards .. "장)", { 1.0, 0.50, 0.45 }, 2.4)
@@ -503,7 +695,13 @@ function HeroInv.levelUpUnit(Account, unitId)
     prog.cards = prog.cards - reqCards
     Account.gold = Account.gold - reqGold
     prog.level = prog.level + 1
-    setToast(ud.name .. " Lv." .. prog.level .. " 강화 성공! 전장 능력치가 영구 상승합니다.", ud.color, 2.8)
+    local newPerk = nil
+    for _, pk in ipairs(HeroInv.perksFor(unitId)) do if pk.lv == prog.level then newPerk = pk end end
+    if newPerk then
+        setToast(ud.name .. " Lv." .. prog.level .. "! 새 스킬 [" .. newPerk.name .. "] " .. newPerk.desc, ud.color, 3.0)
+    else
+        setToast(ud.name .. " Lv." .. prog.level .. " 강화 성공! 전장 능력치가 영구 상승합니다.", ud.color, 2.8)
+    end
     return true
 end
 
@@ -560,25 +758,56 @@ local function sectionHead(txt, x, y, w)
     LobbyUI.text(txt, x + 12, y + 2, w, "left", 1.0, { 1, 0.86, 0.45 })
 end
 
--- 부적 그림 (색 원 + 글자)
+-- 부적 그림 (v0.20: Higgsfield 아이콘 + 등급 테두리, 신화는 무지개빛)
+HeroInv.talImgs = {}
+local function talImg(kind)
+    local im = HeroInv.talImgs[kind]
+    if im == nil then
+        im = false
+        local path = "art/talismans/" .. kind .. ".png"
+        if love.filesystem.getInfo(path) then
+            local ok, i2 = pcall(love.graphics.newImage, path)
+            if ok then i2:setFilter("linear", "linear"); im = i2 end
+        end
+        HeroInv.talImgs[kind] = im
+    end
+    if im then return im end
+    return nil
+end
 local function drawTalismanIcon(item, cx, cy, r)
     local meta = HeroInv.KIND_META[item.kind]
     local rar = HeroInv.RARITY[item.rarity] or HeroInv.RARITY.common
-    local c = meta and meta.col or { 1, 1, 1 }
+    local t = love.timer.getTime()
+    local col = rar.color
+    if item.rarity == "mythic" then
+        local h = (t * 0.6) % 1
+        col = { 0.6 + 0.4 * math.sin(h * 6.28), 0.6 + 0.4 * math.sin(h * 6.28 + 2.1), 0.6 + 0.4 * math.sin(h * 6.28 + 4.2) }
+        love.graphics.setColor(1, 0.7, 0.2, 0.25 + 0.15 * math.sin(t * 4))
+        love.graphics.circle("fill", cx, cy, r * 1.25)
+    end
     love.graphics.setColor(0, 0, 0, 0.35)
-    love.graphics.circle("fill", cx + 2, cy + 3, r)
-    love.graphics.setColor(rar.color[1], rar.color[2], rar.color[3])
-    love.graphics.circle("fill", cx, cy, r)
-    love.graphics.setColor(c[1] * 0.55, c[2] * 0.55, c[3] * 0.55)
-    love.graphics.circle("fill", cx, cy, r - 4)
-    love.graphics.setColor(c[1], c[2], c[3])
-    love.graphics.circle("fill", cx, cy - 2, r - 7)
-    love.graphics.setColor(1, 1, 1, 0.35)
-    love.graphics.circle("fill", cx - r * 0.3, cy - r * 0.38, r * 0.25)
-    local fh = love.graphics.getFont():getHeight()
-    local sc = r / 22
-    LobbyUI.text(meta and meta.mark or "?", cx - r, cy - 2 - fh * sc / 2, r * 2, "center", sc, { 0.2, 0.1, 0.05 })
+    love.graphics.rectangle("fill", cx - r + 2, cy - r + 3, r * 2, r * 2, r * 0.35)
+    love.graphics.setColor(rar.bg[1], rar.bg[2], rar.bg[3])
+    love.graphics.rectangle("fill", cx - r, cy - r, r * 2, r * 2, r * 0.35)
+    love.graphics.setColor(col[1], col[2], col[3])
+    love.graphics.setLineWidth(math.max(2, r * 0.12))
+    love.graphics.rectangle("line", cx - r, cy - r, r * 2, r * 2, r * 0.35)
+    love.graphics.setLineWidth(1)
+    local im = talImg(item.kind)
+    if im then
+        love.graphics.setColor(1, 1, 1)
+        local sc = (r * 2 - 6) / im:getWidth()
+        love.graphics.draw(im, cx, cy, 0, sc, sc, im:getWidth() / 2, im:getHeight() / 2)
+    else
+        local c = meta and meta.col or { 1, 1, 1 }
+        love.graphics.setColor(c[1], c[2], c[3])
+        love.graphics.circle("fill", cx, cy, r - 6)
+        local fh = love.graphics.getFont():getHeight()
+        local sc = r / 22
+        LobbyUI.text(meta and meta.mark or "?", cx - r, cy - fh * sc / 2, r * 2, "center", sc, { 0.2, 0.1, 0.05 })
+    end
 end
+HeroInv.drawTalismanIcon = drawTalismanIcon
 
 -- 영웅 능력치 계산 (전장의 영웅 유닛 + 지휘 보너스 + 스킬)
 function HeroInv.heroStatBlock(Account)
@@ -675,7 +904,9 @@ local function drawHeroGearTab(Account, UI, Assets)
     local perPage = 10
     local maxPage = math.max(1, math.ceil(#filtered / perPage))
     HeroInv.bagPage = math.max(1, math.min(maxPage, HeroInv.bagPage))
-    LobbyUI.text("부적 가방 (" .. #filtered .. ")", 24, 800, 300, "left", 1.0, { 1, 0.88, 0.5 })
+    LobbyUI.text("부적 가방 (" .. #filtered .. ")", 24, 800, 220, "left", 1.0, { 1, 0.88, 0.5 })
+    LobbyUI.button(236, 794, 132, 38, "등급 순", (HeroInv.bagSort == "rarity") and "gold" or "gray", true, 0.82)
+    LobbyUI.button(376, 794, 132, 38, "종류 순", (HeroInv.bagSort == "kind") and "gold" or "gray", true, 0.82)
     LobbyUI.button(520, 794, 52, 38, "◀", "blue", HeroInv.bagPage > 1, 0.9)
     LobbyUI.text(HeroInv.bagPage .. "/" .. maxPage, 574, 803, 76, "center", 0.95)
     LobbyUI.button(652, 794, 52, 38, "▶", "blue", HeroInv.bagPage < maxPage, 0.9)
@@ -692,12 +923,12 @@ local function drawHeroGearTab(Account, UI, Assets)
             local sel = (HeroInv.selectedBagIndex == entry.bagIdx)
             love.graphics.setColor(rar.color[1], rar.color[2], rar.color[3], sel and 1 or 0.7)
             love.graphics.setLineWidth(sel and 4 or 2); love.graphics.rectangle("line", cx, cy, 131, 90, 12); love.graphics.setLineWidth(1)
-            drawTalismanIcon(item, cx + 30, cy + 36, 21)
-            LobbyUI.text("+" .. item.level, cx + 6, cy + 64, 50, "center", 0.8)
+            drawTalismanIcon(item, cx + 32, cy + 38, 26)
+            LobbyUI.text("+" .. item.level, cx + 4, cy + 66, 56, "center", 0.78)
             local meta = HeroInv.KIND_META[item.kind]
-            LobbyUI.text(meta.label, cx + 54, cy + 14, 74, "left", 0.78, rar.color)
-            LobbyUI.text(meta.statLabel, cx + 54, cy + 38, 76, "left", 0.68, { 0.85, 0.85, 0.9 })
-            LobbyUI.text("+" .. fmtNum(HeroInv.getItemStatValue(item)) .. meta.unit, cx + 54, cy + 60, 74, "left", 0.82, { 0.45, 1, 0.5 })
+            LobbyUI.text(rar.label, cx + 62, cy + 8, 68, "left", 0.78, rar.color)
+            LobbyUI.text(meta.statLabel, cx + 62, cy + 32, 68, "left", 0.62, { 0.85, 0.85, 0.9 })
+            LobbyUI.text("+" .. fmtNum(HeroInv.getItemStatValue(item)) .. meta.unit, cx + 62, cy + 60, 68, "left", 0.82, { 0.45, 1, 0.5 })
         else
             love.graphics.setColor(1, 1, 1, 0.08)
             love.graphics.rectangle("line", cx, cy, 131, 90, 12)
@@ -759,6 +990,8 @@ local function heroTabClick(Account, x, y)
     end
     local filtered = getFilteredBag(Account)
     local maxPage = math.max(1, math.ceil(#filtered / 10))
+    if isInside(x, y, 236, 794, 132, 38) then HeroInv.bagSort = "rarity"; HeroInv.selectedBagIndex = nil; return end
+    if isInside(x, y, 376, 794, 132, 38) then HeroInv.bagSort = "kind"; HeroInv.selectedBagIndex = nil; return end
     if isInside(x, y, 520, 794, 52, 38) then
         if HeroInv.bagPage > 1 then HeroInv.bagPage = HeroInv.bagPage - 1 end
         return

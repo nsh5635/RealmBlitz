@@ -30,6 +30,7 @@ ArmyUI.icons = {}
 ArmyUI.loaded = false
 ArmyUI.detail = nil        -- 열린 유닛 상세 창의 유닛 id
 ArmyUI.detailT = 0
+ArmyUI.perkRects = {}
 
 ArmyUI.TOP = 176           -- 스크롤 영역 위
 ArmyUI.BOTTOM = 1126       -- 스크롤 영역 아래 (하단 내비)
@@ -886,26 +887,33 @@ local function drawDetail(Account)
             shadowText("+" .. c.n, cx + 88 + love.graphics.getFont():getWidth(tostring(c.v)) * 1.25 + 10, cy + 42, 100, "left", 1.25, { 0.45, 1, 0.5 })
         end
     end
-    -- 레벨 보너스 (스킬)
-    local ky = sy + 212
-    shadowText("스킬", DP.x, ky, DP.w, "center", 1.35, { 1, 0.9, 0.55 })
-    for i, pk in ipairs(HeroInv.PERKS) do
-        local ry = ky + 36 + (i - 1) * 60
+    -- v0.20 업그레이드 스킬 10개 (짝수 레벨마다 하나 · 최대 Lv20) — 칸을 누르면 설명
+    local ky = sy + 206
+    local perks = HeroInv.perksFor(id)
+    shadowText("스킬 " .. #perks .. "개  (최대 Lv." .. HeroInv.MAX_UNIT_LEVEL .. ")", DP.x + 30, ky, DP.w, "left", 1.15, { 1, 0.9, 0.55 })
+    local nextPk = nil
+    for _, pk in ipairs(perks) do if p.level < pk.lv and not nextPk then nextPk = pk end end
+    if nextPk then
+        shadowText("다음 Lv." .. nextPk.lv .. " " .. nextPk.name .. ": " .. nextPk.desc, DP.x + 30, ky + 30, DP.w - 60, "left", 0.82, { 0.6, 1, 0.65 })
+    else
+        shadowText("모든 스킬을 열었어요!", DP.x + 30, ky + 30, DP.w - 60, "left", 0.85, { 1, 0.85, 0.4 })
+    end
+    ArmyUI.perkRects = {}
+    for i2, pk in ipairs(perks) do
+        local col = (i2 - 1) % 2
+        local row = math.floor((i2 - 1) / 2)
+        local rx = DP.x + 28 + col * 298
+        local ry = ky + 58 + row * 35
         local on = (p.level >= pk.lv) and owned
-        love.graphics.setColor(0.16, 0.13, 0.22, on and 1 or 0.7)
-        love.graphics.rectangle("fill", DP.x + 28, ry, DP.w - 56, 54, 10)
-        local im = ArmyUI.art and ArmyUI.art[(pk.key == "prod") and "time" or ((pk.key == "atk") and "atk" or "hp")]
-        if im then
-            if on then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.4, 0.4, 0.45) end
-            love.graphics.draw(im, DP.x + 36, ry + 4, 0, 46 / im:getWidth(), 46 / im:getHeight())
-        end
-        local txt = ArmyUI.unitName(id) .. " " .. pk.label .. ": " .. pk.desc .. " +" .. pk.pct .. "%"
-        shadowText(txt, DP.x + 92, ry + 27 - fh / 2, DP.w - 140, "left", 1.0, on and { 1, 1, 1 } or { 0.55, 0.55, 0.6 })
-        if not on then
-            love.graphics.setColor(0, 0, 0, 0.45)
-            love.graphics.rectangle("fill", DP.x + 28, ry, DP.w - 56, 54, 10)
-            shadowText("레벨 " .. pk.lv, DP.x + 28, ry + 27 - fh * 1.3 / 2, DP.w - 56, "center", 1.3)
-        end
+        love.graphics.setColor(on and 0.20 or 0.12, on and 0.17 or 0.10, on and 0.30 or 0.16, 0.95)
+        love.graphics.rectangle("fill", rx, ry, 290, 31, 8)
+        if on then love.graphics.setColor(1, 0.82, 0.35, 0.9) else love.graphics.setColor(0.4, 0.38, 0.5, 0.6) end
+        love.graphics.rectangle("line", rx, ry, 290, 31, 8)
+        love.graphics.setColor(on and 1 or 0.35, on and 0.82 or 0.33, on and 0.3 or 0.4)
+        love.graphics.rectangle("fill", rx + 3, ry + 3, 56, 25, 6)
+        shadowText("Lv." .. pk.lv, rx + 3, ry + 15 - fh * 0.8 / 2, 56, "center", 0.8, on and { 0.25, 0.12, 0.02 } or { 0.8, 0.8, 0.85 })
+        shadowText(pk.name, rx + 66, ry + 15 - fh * 0.88 / 2, 220, "left", 0.88, on and { 1, 1, 1 } or { 0.55, 0.55, 0.62 })
+        table.insert(ArmyUI.perkRects, { x = rx, y = ry, w = 290, h = 31, pk = pk })
     end
     -- 버튼
     if owned then
@@ -915,7 +923,11 @@ local function drawDetail(Account)
             goldButton(r.b1.x, r.b1.y, r.b1.w, r.b1.h, "출전", "blue", true, 1.3)
         end
         local canUp = p.cards >= needC and (Account.gold or 0) >= needG
-        goldButton(r.b2.x, r.b2.y, r.b2.w, r.b2.h, shortNum(needG) .. "G\n업그레이드", "green", canUp, 1.15)
+        if p.level >= HeroInv.MAX_UNIT_LEVEL then
+            goldButton(r.b2.x, r.b2.y, r.b2.w, r.b2.h, "최대 레벨", "gray", false, 1.15)
+        else
+            goldButton(r.b2.x, r.b2.y, r.b2.w, r.b2.h, shortNum(needG) .. "G\n업그레이드", "green", canUp, 1.15)
+        end
         if #r.promos > 0 then
             goldButton(r.b3.x, r.b3.y, r.b3.w, r.b3.h, "전직", "purple", true, 1.3)
         end
@@ -957,6 +969,13 @@ local function detailClick(Account, x, y)
         return
     end
     local owned = ArmyUI.isOwned(Account, id)
+    for _, pr in ipairs(ArmyUI.perkRects or {}) do
+        if inside(x, y, pr.x, pr.y, pr.w, pr.h) then
+            LobbyUI.toast("Lv." .. pr.pk.lv .. " " .. pr.pk.name .. ": " .. pr.pk.desc)
+            SFX.play("click")
+            return
+        end
+    end
     if owned then
         if inside(x, y, r.b1.x, r.b1.y, r.b1.w, r.b1.h) then
             ArmyUI.toggleDeploy(Account, id)

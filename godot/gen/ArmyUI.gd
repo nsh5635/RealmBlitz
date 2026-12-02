@@ -15,6 +15,7 @@ var icons
 var loaded
 var detail
 var detailT
+var perkRects
 var TOP
 var BOTTOM
 var BUILDINGS
@@ -52,6 +53,7 @@ func _lua_init() -> void:
 	loaded = false
 	detail = null
 	detailT = 0
+	perkRects = {}
 	TOP = 176
 	BOTTOM = 1126
 	BUILDINGS = {1: {"id": "castle", "name": "캐슬", "art": "base", "hp": 1500, "atk": 38, "hpPct": 8, "atkPct": 8, "stat2": "공격", "stat2Desc": "화살 공격"}, 2: {"id": "defense_tower", "name": "방어 타워", "art": "defense_tower", "hp": 650, "atk": 34, "hpPct": 10, "atkPct": 8}, 3: {"id": "barracks", "name": "병영", "art": "barracks", "hp": 1000, "atk": 19, "hpPct": 10, "atkPct": 5}, 4: {"id": "archery", "name": "궁술장", "art": "archery", "hp": 900, "atk": 16, "hpPct": 10, "atkPct": 5}, 5: {"id": "mage_tower", "name": "마법사 건물", "art": "mage_tower", "hp": 800, "atk": 26, "hpPct": 10, "atkPct": 5}, 6: {"id": "griffin_nest", "name": "그리폰 둥지", "art": "griffin_nest", "hp": 950, "atk": 20, "hpPct": 10, "atkPct": 5}}
@@ -854,35 +856,48 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		shadowText(L.tostring(c.get("v")), (cx + 88), (cy + 42), 100, "left", 1.25)
 		if ((L.t(c.get("n")) and (c.get("n") > 0)) and L.t(owned)):
 			shadowText(("+" + L.tostring(c.get("n"))), (((cx + 88) + (LG.getFont().getWidth(L.tostring(c.get("v"))) * 1.25)) + 10), (cy + 42), 100, "left", 1.25, {1: 0.45, 2: 1, 3: 0.5})
-	var ky = (sy + 212)
-	shadowText("스킬", DP.get("x"), ky, DP.get("w"), "center", 1.35, {1: 1, 2: 0.9, 3: 0.55})
-	var __it4 = HeroInv.PERKS
-	for i_2 in L.ipairs(__it4):
-		var pk = __it4[i_2]
-		var ry = ((ky + 36) + ((i_2 - 1) * 60))
-		var on = (owned if (p.get("level") >= pk.get("lv")) else (p.get("level") >= pk.get("lv")))
-		LG.setColor(0.16, 0.13, 0.22, (1 if L.t(on) else 0.7))
-		LG.rectangle("fill", (DP.get("x") + 28), ry, (DP.get("w") - 56), 54, 10)
-		var im_2 = (art.get(L.k(("time" if (pk.get("key") == "prod") else ("atk" if (pk.get("key") == "atk") else "hp")))) if L.t(art) else art)
-		if L.t(im_2):
-			if L.t(on):
-				LG.setColor(1, 1, 1)
-			else:
-				LG.setColor(0.4, 0.4, 0.45)
-			LG.draw(im_2, (DP.get("x") + 36), (ry + 4), 0, L.div(46, im_2.getWidth()), L.div(46, im_2.getHeight()))
-		var txt = (L.tostring(unitName(id)) + " " + L.tostring(pk.get("label")) + ": " + L.tostring(pk.get("desc")) + " +" + L.tostring(pk.get("pct")) + "%")
-		shadowText(txt, (DP.get("x") + 92), ((ry + 27) - L.div(fh, 2)), (DP.get("w") - 140), "left", 1.0, ({1: 1, 2: 1, 3: 1} if L.t(on) else {1: 0.55, 2: 0.55, 3: 0.6}))
-		if (not L.t(on)):
-			LG.setColor(0, 0, 0, 0.45)
-			LG.rectangle("fill", (DP.get("x") + 28), ry, (DP.get("w") - 56), 54, 10)
-			shadowText(("레벨 " + L.tostring(pk.get("lv"))), (DP.get("x") + 28), ((ry + 27) - L.div((fh * 1.3), 2)), (DP.get("w") - 56), "center", 1.3)
+	var ky = (sy + 206)
+	var perks = HeroInv.perksFor(id)
+	shadowText(("스킬 " + L.tostring(L.length(perks)) + "개  (최대 Lv." + L.tostring(HeroInv.MAX_UNIT_LEVEL) + ")"), (DP.get("x") + 30), ky, DP.get("w"), "left", 1.15, {1: 1, 2: 0.9, 3: 0.55})
+	var nextPk = null
+	for _u_2 in L.ipairs(perks):
+		var pk = perks[_u_2]
+		if ((p.get("level") < pk.get("lv")) and (not L.t(nextPk))):
+			nextPk = pk
+	if L.t(nextPk):
+		shadowText(("다음 Lv." + L.tostring(nextPk.get("lv")) + " " + L.tostring(nextPk.get("name")) + ": " + L.tostring(nextPk.get("desc"))), (DP.get("x") + 30), (ky + 30), (DP.get("w") - 60), "left", 0.82, {1: 0.6, 2: 1, 3: 0.65})
+	else:
+		shadowText("모든 스킬을 열었어요!", (DP.get("x") + 30), (ky + 30), (DP.get("w") - 60), "left", 0.85, {1: 1, 2: 0.85, 3: 0.4})
+	perkRects = {}
+	for i2 in L.ipairs(perks):
+		var pk_2 = perks[i2]
+		var col = L.mod((i2 - 1), 2)
+		var row = L.floor_(L.div((i2 - 1), 2))
+		var rx = ((DP.get("x") + 28) + (col * 298))
+		var ry = ((ky + 58) + (row * 35))
+		var on = (owned if (p.get("level") >= pk_2.get("lv")) else (p.get("level") >= pk_2.get("lv")))
+		LG.setColor((0.2 if L.t(on) else 0.12), (0.17 if L.t(on) else 0.1), (0.3 if L.t(on) else 0.16), 0.95)
+		LG.rectangle("fill", rx, ry, 290, 31, 8)
+		if L.t(on):
+			LG.setColor(1, 0.82, 0.35, 0.9)
+		else:
+			LG.setColor(0.4, 0.38, 0.5, 0.6)
+		LG.rectangle("line", rx, ry, 290, 31, 8)
+		LG.setColor((1 if L.t(on) else 0.35), (0.82 if L.t(on) else 0.33), (0.3 if L.t(on) else 0.4))
+		LG.rectangle("fill", (rx + 3), (ry + 3), 56, 25, 6)
+		shadowText(("Lv." + L.tostring(pk_2.get("lv"))), (rx + 3), ((ry + 15) - L.div((fh * 0.8), 2)), 56, "center", 0.8, ({1: 0.25, 2: 0.12, 3: 0.02} if L.t(on) else {1: 0.8, 2: 0.8, 3: 0.85}))
+		shadowText(pk_2.get("name"), (rx + 66), ((ry + 15) - L.div((fh * 0.88), 2)), 220, "left", 0.88, ({1: 1, 2: 1, 3: 1} if L.t(on) else {1: 0.55, 2: 0.55, 3: 0.62}))
+		L.tinsert(perkRects, {"x": rx, "y": ry, "w": 290, "h": 31, "pk": pk_2})
 	if L.t(owned):
 		if L.t(deployed):
 			goldButton(r.get("b1").get("x"), r.get("b1").get("y"), r.get("b1").get("w"), r.get("b1").get("h"), "해제", "gray", (not L.t(FIXED_LINE.get(L.k(u.get("line"))))), 1.3)
 		else:
 			goldButton(r.get("b1").get("x"), r.get("b1").get("y"), r.get("b1").get("w"), r.get("b1").get("h"), "출전", "blue", true, 1.3)
 		var canUp = ((p.get("cards") >= needC) and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= needG))
-		goldButton(r.get("b2").get("x"), r.get("b2").get("y"), r.get("b2").get("w"), r.get("b2").get("h"), (L.tostring(shortNum(needG)) + "G\n업그레이드"), "green", canUp, 1.15)
+		if (p.get("level") >= HeroInv.MAX_UNIT_LEVEL):
+			goldButton(r.get("b2").get("x"), r.get("b2").get("y"), r.get("b2").get("w"), r.get("b2").get("h"), "최대 레벨", "gray", false, 1.15)
+		else:
+			goldButton(r.get("b2").get("x"), r.get("b2").get("y"), r.get("b2").get("w"), r.get("b2").get("h"), (L.tostring(shortNum(needG)) + "G\n업그레이드"), "green", canUp, 1.15)
 		if (L.length(r.get("promos")) > 0):
 			goldButton(r.get("b3").get("x"), r.get("b3").get("y"), r.get("b3").get("w"), r.get("b3").get("h"), "전직", "purple", true, 1.3)
 	elif L.t(u.get("lvl")):
@@ -919,6 +934,13 @@ func detailClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3
 		SFX.play("click")
 		return
 	var owned = isOwned(Account, id)
+	var __it4 = (perkRects if L.t(perkRects) else {})
+	for _u in L.ipairs(__it4):
+		var pr = __it4[_u]
+		if L.t(inside(x, y, pr.get("x"), pr.get("y"), pr.get("w"), pr.get("h"))):
+			LobbyUI.toast(("Lv." + L.tostring(pr.get("pk").get("lv")) + " " + L.tostring(pr.get("pk").get("name")) + ": " + L.tostring(pr.get("pk").get("desc"))))
+			SFX.play("click")
+			return
 	if L.t(owned):
 		if L.t(inside(x, y, r.get("b1").get("x"), r.get("b1").get("y"), r.get("b1").get("w"), r.get("b1").get("h"))):
 			toggleDeploy(Account, id)
@@ -931,8 +953,8 @@ func detailClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3
 		elif ((L.length(r.get("promos")) > 0) and L.t(inside(x, y, r.get("b3").get("x"), r.get("b3").get("y"), r.get("b3").get("w"), r.get("b3").get("h")))):
 			var nextId = r.get("promos").get(1)
 			var __it5 = r.get("promos")
-			for _u in L.ipairs(__it5):
-				var pid = __it5[_u]
+			for _u_2 in L.ipairs(__it5):
+				var pid = __it5[_u_2]
 				if (not L.t(isOwned(Account, pid))):
 					nextId = pid
 					break

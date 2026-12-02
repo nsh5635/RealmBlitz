@@ -23,7 +23,7 @@ func _process(_dt: float) -> void:
 			var sd = OS.get_environment("RB_SEED")
 			if sd != "":
 				seed(int(sd))
-			vclick(360, 1095); wait = 10
+			vclick(360, 990); wait = 10
 		3: app.UI["matching"]["t"] = 99.0; wait = 10
 		4: app.UI["matching"]["foundT"] = 9.0; wait = 20
 		5:

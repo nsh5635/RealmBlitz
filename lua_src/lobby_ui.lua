@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.19.0"
+LobbyUI.version = "v0.20.0"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,12 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.20.0",
+    "· 펫이 전장에 함께 (역할별 동행 · 10단계 빛기둥 출격)",
+    "· 건물을 모두 지으면 [영웅 등장] 버튼 · 더 똑똑한 유닛",
+    "· 부적 30종 · 5등급 · 유닛 스킬 10개 (최대 Lv20)",
+    "· 새 효과음 · 승리/패배 음악",
+    "",
     "v0.19.0",
     "· 새 맵 10개: 산 · 바다 · 묘지 · 유적 · 설산 · 유황 · 신전",
     "· 어려운 맵 3개 (협곡 · 유황 지옥 · 망자의 신전)",
@@ -481,9 +487,11 @@ function LobbyUI.drawChestWidget(Account, x, y, size, t, hov)
         local k = (size / cim:getWidth()) * (hov and 1.06 or 1)
         love.graphics.draw(cim, x + size / 2, y + size - bounce, 0, k, k, cim:getWidth() / 2, cim:getHeight())
     end
-    if chests > 0 then
-        love.graphics.setColor(0.95, 0.22, 0.22); love.graphics.circle("fill", x + size - 8, y + 10, 15)
-        love.graphics.setColor(1, 1, 1); love.graphics.printf(tostring(chests), x + size - 23, y + 2, 30, "center")
+    if chests > 0 then   -- v0.20: 숫자 배지를 상자 오른쪽 위 모서리에 맞춤
+        local fh = love.graphics.getFont():getHeight()
+        love.graphics.setColor(0.6, 0.08, 0.08); love.graphics.circle("fill", x + size - 12, y + 16, 16)
+        love.graphics.setColor(0.95, 0.22, 0.22); love.graphics.circle("fill", x + size - 12, y + 14, 15)
+        love.graphics.setColor(1, 1, 1); love.graphics.printf(tostring(chests), x + size - 27, y + 14 - fh / 2, 30, "center")
     end
     love.graphics.setColor(0, 0, 0, 0.6)
     love.graphics.rectangle("fill", x - 6, y + size + 2, size + 12, 22, 6)
