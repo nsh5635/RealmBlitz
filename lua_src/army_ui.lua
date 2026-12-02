@@ -218,8 +218,9 @@ function ArmyUI.applyDeck(Account, st)
 end
 
 -- 적(AI): 실력(tier)이 높을수록 전직 유닛이 자주 나옴
-function ArmyUI.applyRandomDeck(st, tier)
+function ArmyUI.applyRandomDeck(st, tier, noPromo)
     local p = math.min(0.75, 0.15 + (tier or 0) * 0.08)
+    if noPromo then p = 0 end   -- v0.21.5 초보 보호: 적 전직 유닛 없음
     st.allow = { lancer = true, mage = true, special1 = true, special2 = true, griffin = true }
     st.warriorClass = (math.random() < p) and ((math.random() < 0.5) and "Swordsman" or "Berserker") or "Knight"
     st.lancerClass = (math.random() < p) and "Horseman" or "Lancer"
@@ -540,7 +541,7 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
     else
         love.graphics.setColor(0, 0, 0, 0.5)
         love.graphics.rectangle("fill", x + 6, y + 6, w - 12, ph - 10, 10)
-        LobbyUI.icon("lock", x + w / 2 - 28, y + ph * 0.24, 56)
+        LobbyUI.icon("lock", x + w / 2 - 24, y + ph * 0.10, 48)   -- v0.21.5 아래 유닛 이름과 겹치지 않게 위로
         local txt
         if u.lvl then
             txt = "Lv." .. u.lvl .. "\n해금"
@@ -550,7 +551,7 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
         else
             txt = (u.need or 0) .. "승\n해금"
         end
-        shadowText(txt, x, y + ph * 0.24 + 58, w, "center", 1.05, { 1, 0.88, 0.5 })
+        shadowText(txt, x, y + ph * 0.10 + 48, w, "center", 1.0, { 1, 0.88, 0.5 })
         love.graphics.setColor(0.06, 0.05, 0.08, 0.9)
         love.graphics.rectangle("fill", x + 14, by, w - 28, 28, 14)
         local fh = love.graphics.getFont():getHeight()
@@ -682,7 +683,7 @@ local function skillCard(s, x, y, w, h, state, Account)
     love.graphics.printf(s.desc, x + 8, y + w + 34, (w - 16) / 0.85, "center", 0, 0.85, 0.85)
     if state == "lock" then
         LobbyUI.icon("lock", x + w / 2 - 26, y + 40, 52)
-        shadowText(s.need .. "승 해금", x, y + h - 30, w, "center", 1.0, { 1, 0.85, 0.5 })
+        shadowText(s.need .. "승 해금", x, y + 96, w, "center", 1.1, { 1, 0.85, 0.5 })   -- v0.21.5 설명과 겹치지 않게 그림 위로
     elseif state == "deck" then
         love.graphics.setColor(0.35, 0.95, 0.4)
         love.graphics.circle("fill", x + w - 14, y + 8, 17)
@@ -936,9 +937,9 @@ local function drawDetail(Account)
         shadowText("플레이어 Lv." .. u.lvl .. "에 해금됩니다 (지금 Lv." .. (Account.level or 1) .. ")", DP.x, r.b2.y + 20, DP.w, "center", 1.2, { 1, 0.85, 0.5 })
     elseif u.from then
         local ps = ArmyUI.promoteState(Account, id)
-        shadowText(ArmyUI.unitName(u.from) .. " Lv." .. ps.lv .. " 필요 (지금 Lv." .. ps.baseLv .. ")" .. (ArmyUI.TEST_OPEN and " · 테스트: 바로 전직" or ""),
-            DP.x, r.b2.y - 40, DP.w, "center", 1.0, { 1, 0.85, 0.5 })
-        goldButton(r.b2.x - 100, r.b2.y, r.b2.w + 200, r.b2.h, "전직하기" .. ((ps.gold > 0) and ("  " .. shortNum(ps.gold) .. "G") or ""), "purple", ps.ok, 1.3)
+        -- v0.21.5 조건 글씨를 버튼 안 둘째 줄로 (스킬 칸과 겹치던 것)
+        goldButton(r.b2.x - 100, r.b2.y, r.b2.w + 200, r.b2.h, "전직하기" .. ((ps.gold > 0) and ("  " .. shortNum(ps.gold) .. "G") or "") .. "\n" ..
+            ArmyUI.unitName(u.from) .. " Lv." .. ps.lv .. " 필요 (지금 Lv." .. ps.baseLv .. ")", "purple", ps.ok, 0.95)
     else
         shadowText((u.need or 0) .. "승을 달성하면 해금됩니다", DP.x, r.b2.y + 20, DP.w, "center", 1.2, { 1, 0.85, 0.5 })
     end

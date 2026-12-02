@@ -440,7 +440,7 @@ func openOneChest(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		return null
 	Account["pendingChests"] = (Account.get("pendingChests") - 1)
 	var stage = (Account.get("stage") if L.t(Account.get("stage")) else 1)
-	var goldReward = ((160 + (stage * 25)) + L.random(20, 90))
+	var goldReward = ((160 + (L.lmin(stage, 12) * 25)) + L.random(20, 90))
 	Account["gold"] = ((Account.get("gold") if L.t(Account.get("gold")) else 0) + goldReward)
 	var heroCardReward = (L.random(2, 4) + L.floor_(L.div(stage, 4)))
 	Account["heroCards"] = ((Account.get("heroCards") if L.t(Account.get("heroCards")) else 0) + heroCardReward)

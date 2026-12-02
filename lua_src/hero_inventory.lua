@@ -570,7 +570,7 @@ function HeroInv.openOneChest(Account)
     local stage = Account.stage or 1
 
     -- 1) 골드 보상
-    local goldReward = 160 + stage * 25 + math.random(20, 90)
+    local goldReward = 160 + math.min(stage, 12) * 25 + math.random(20, 90)   -- v0.21.5 상한 (상점 상자 값 600G보다 항상 적게)
     Account.gold = (Account.gold or 0) + goldReward
 
     -- 2) 영웅 카드 보상

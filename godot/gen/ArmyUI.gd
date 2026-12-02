@@ -193,8 +193,10 @@ func applyDeck(Account = null, st = null, _x1 = null, _x2 = null, _x3 = null):
 		var u = UNITS[_u]
 		st.get("prodMult")[L.k(u.get("id"))] = (HeroInv.getUnitBonuses(Account, u.get("id")).get("prodMult") if L.t(HeroInv.getUnitBonuses(Account, u.get("id")).get("prodMult")) else 1)
 
-func applyRandomDeck(st = null, tier = null, _x1 = null, _x2 = null, _x3 = null):
+func applyRandomDeck(st = null, tier = null, noPromo = null, _x1 = null, _x2 = null, _x3 = null):
 	var p = L.lmin(0.75, (0.15 + ((tier if L.t(tier) else 0) * 0.08)))
+	if L.t(noPromo):
+		p = 0
 	st["allow"] = {"lancer": true, "mage": true, "special1": true, "special2": true, "griffin": true}
 	st["warriorClass"] = (("Swordsman" if (L.random() < 0.5) else "Berserker") if (L.random() < p) else "Knight")
 	st["lancerClass"] = ("Horseman" if (L.random() < p) else "Lancer")
@@ -510,7 +512,7 @@ func drawUnitCard(Account = null, id = null, x = null, y = null, w = null, h = n
 	else:
 		LG.setColor(0, 0, 0, 0.5)
 		LG.rectangle("fill", (x + 6), (y + 6), (w - 12), (ph - 10), 10)
-		LobbyUI.icon("lock", ((x + L.div(w, 2)) - 28), (y + (ph * 0.24)), 56)
+		LobbyUI.icon("lock", ((x + L.div(w, 2)) - 24), (y + (ph * 0.1)), 48)
 		var txt = null
 		if L.t(u.get("lvl")):
 			txt = ("Lv." + L.tostring(u.get("lvl")) + "\n해금")
@@ -519,7 +521,7 @@ func drawUnitCard(Account = null, id = null, x = null, y = null, w = null, h = n
 			txt = ("전직\n" + L.tostring(unitName(u.get("from"))) + " Lv." + L.tostring((pr.get("lv") if L.t(pr) else 5)))
 		else:
 			txt = (L.tostring((u.get("need") if L.t(u.get("need")) else 0)) + "승\n해금")
-		shadowText(txt, x, ((y + (ph * 0.24)) + 58), w, "center", 1.05, {1: 1, 2: 0.88, 3: 0.5})
+		shadowText(txt, x, ((y + (ph * 0.1)) + 48), w, "center", 1.0, {1: 1, 2: 0.88, 3: 0.5})
 		LG.setColor(0.06, 0.05, 0.08, 0.9)
 		LG.rectangle("fill", (x + 14), by, (w - 28), 28, 14)
 		var fh_3 = LG.getFont().getHeight()
@@ -646,7 +648,7 @@ func skillCard(s = null, x = null, y = null, w = null, h = null, state = null, A
 	LG.printf(s.get("desc"), (x + 8), ((y + w) + 34), L.div((w - 16), 0.85), "center", 0, 0.85, 0.85)
 	if (state == "lock"):
 		LobbyUI.icon("lock", ((x + L.div(w, 2)) - 26), (y + 40), 52)
-		shadowText((L.tostring(s.get("need")) + "승 해금"), x, ((y + h) - 30), w, "center", 1.0, {1: 1, 2: 0.85, 3: 0.5})
+		shadowText((L.tostring(s.get("need")) + "승 해금"), x, (y + 96), w, "center", 1.1, {1: 1, 2: 0.85, 3: 0.5})
 	elif (state == "deck"):
 		LG.setColor(0.35, 0.95, 0.4)
 		LG.circle("fill", ((x + w) - 14), (y + 8), 17)
@@ -906,8 +908,7 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		shadowText(("플레이어 Lv." + L.tostring(u.get("lvl")) + "에 해금됩니다 (지금 Lv." + L.tostring((Account.get("level") if L.t(Account.get("level")) else 1)) + ")"), DP.get("x"), (r.get("b2").get("y") + 20), DP.get("w"), "center", 1.2, {1: 1, 2: 0.85, 3: 0.5})
 	elif L.t(u.get("from")):
 		var ps = promoteState(Account, id)
-		shadowText((L.tostring(unitName(u.get("from"))) + " Lv." + L.tostring(ps.get("lv")) + " 필요 (지금 Lv." + L.tostring(ps.get("baseLv")) + ")" + L.tostring((" · 테스트: 바로 전직" if L.t(TEST_OPEN) else ""))), DP.get("x"), (r.get("b2").get("y") - 40), DP.get("w"), "center", 1.0, {1: 1, 2: 0.85, 3: 0.5})
-		goldButton((r.get("b2").get("x") - 100), r.get("b2").get("y"), (r.get("b2").get("w") + 200), r.get("b2").get("h"), ("전직하기" + L.tostring((("  " + L.tostring(shortNum(ps.get("gold"))) + "G") if (ps.get("gold") > 0) else ""))), "purple", ps.get("ok"), 1.3)
+		goldButton((r.get("b2").get("x") - 100), r.get("b2").get("y"), (r.get("b2").get("w") + 200), r.get("b2").get("h"), ("전직하기" + L.tostring((("  " + L.tostring(shortNum(ps.get("gold"))) + "G") if (ps.get("gold") > 0) else "")) + "\n" + L.tostring(unitName(u.get("from"))) + " Lv." + L.tostring(ps.get("lv")) + " 필요 (지금 Lv." + L.tostring(ps.get("baseLv")) + ")"), "purple", ps.get("ok"), 0.95)
 	else:
 		shadowText((L.tostring((u.get("need") if L.t(u.get("need")) else 0)) + "승을 달성하면 해금됩니다"), DP.get("x"), (r.get("b2").get("y") + 20), DP.get("w"), "center", 1.2, {1: 1, 2: 0.85, 3: 0.5})
 	var c_2 = r.get("close")

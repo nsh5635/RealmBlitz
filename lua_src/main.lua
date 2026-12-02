@@ -32,7 +32,7 @@ local AI_FLANKER = { Horseman = true, Berserker = true, Griffin = true, SkyKnigh
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.21.4"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.21.5"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -87,6 +87,7 @@ local World = {
     bgPath = nil, bgScale = 1,
     camX = 0, isDragging = false,
     gameTimer = 300,
+    redExtraWorkerAt = nil,
     spawnEnabled = true,
     gamePhase = "title", -- "title" -> "prep" -> "battle" -> "dying" -> "gameover"
     winner = nil,
@@ -801,21 +802,43 @@ local function getEnemyTier()
 end
 
 -- v0.20.1 적군 강화 (한곳에서 조절)
-local ENEMY_BOOST = {
-    hp = 1.05,        -- 적 유닛 체력 배수 (v0.20.2: 레벨 성장치가 따로 붙어서 낮춤)
-    atk = 1.05,       -- 적 유닛 공격 배수
-    def = 1,          -- 적 유닛 방어 +
-    unitLv = 1,       -- 적 유닛 레벨 = 내 같은 유닛 레벨 + 이 값 (0이면 같게)
-    mineGold = 12,    -- 적 일꾼이 한 번에 캐는 골드 (아군 기본 10)
-    startGold = 30,   -- 적 시작 골드 +
+local ENEMY_BOOST = {   -- v0.21.5: "강한 상대"에게만 적용 · 값도 낮춤 (예전 hp/atk 1.05 · def 1 · mineGold 12 · startGold 30 · baseHp 1.10)
+    hp = 1.0,         -- 적 유닛 체력 배수
+    atk = 1.0,        -- 적 유닛 공격 배수
+    def = 0,          -- 적 유닛 방어 +
+    unitLv = 0,       -- 적 유닛 레벨 = 내 같은 유닛 레벨 + 이 값 (v0.21.5: 1 → 0, 같은 레벨)
+    mineGold = 10,    -- 적 일꾼이 한 번에 캐는 골드 (아군 기본 10)
+    startGold = 0,    -- 적 시작 골드 +
     baseHp = 1.10     -- 적 본성 체력 배수
 }
+-- v0.21.5 난이도 완화
+--  · 초보 보호: 5승 전까지는 강한 상대 · 적 덤 · 적 영웅 · 적 전직 없음, 적 AI도 서툴게, 적 체력·공격 0.6배에서 시작(1승마다 +0.08), 적 채굴 7~9G
+--  · 그 뒤에도 적 덤(ENEMY_BOOST · 일꾼 +1 · 유닛 레벨 +1)은 "강한 상대"에게만
+--  · 2연패하면 다음 판은 약한 상대
+--  · 적 유닛이 이미 내 레벨을 따라오므로, 단계(tier) 배수를 낮춤 (체력 +6→3%/단계 · 공격 +4.5→2.5%/단계: 내 영웅·부적 보너스가 오르는 속도와 비슷하게), 강한 상대는 내 전투력 +0~1단계 (예전 +2~3)
+local NEWBIE_WINS = 5
+local function winCount() return (Account.stats and Account.stats.wins) or 0 end
+local function newbieMatch() return winCount() < NEWBIE_WINS end
+local function enemyBoostOn()
+    return (World.opponent and World.opponent.strong) and (not World.tutorialMatch) and (not newbieMatch())
+end
 local function getEnemyMults()
     if World.tutorialMatch then return 0.5, 0.45, 0 end   -- v0.21 튜토리얼 판: 아주 약한 적
     local tier = getEnemyTier()
-    local hpMult = (1.0 + math.min(1.6, tier * 0.06)) * ENEMY_BOOST.hp
-    local atkMult = (1.0 + math.min(1.2, tier * 0.045)) * ENEMY_BOOST.atk
-    local defBonus = math.min(8, math.floor(tier / 4)) + ENEMY_BOOST.def
+    local bo = enemyBoostOn()
+    local hpMult = (1.0 + math.min(1.2, tier * 0.03)) * (bo and ENEMY_BOOST.hp or 1)
+    local atkMult = (1.0 + math.min(0.9, tier * 0.025)) * (bo and ENEMY_BOOST.atk or 1)
+    local defBonus = math.min(5, math.floor(tier / 6)) + (bo and ENEMY_BOOST.def or 0)
+    if newbieMatch() then   -- 초보 보호
+        local k = 0.6 + 0.08 * winCount()   -- 0.60 → 0.92
+        if (Account.lossStreak or 0) >= 2 then k = k - 0.1 end
+        hpMult, atkMult = hpMult * k, atkMult * k
+    elseif not bo then   -- 보통 상대는 "조금 약한 상대": 0.9배 (2연패 뒤 구제 상대는 0.8배)
+        local k = (World.opponent and World.opponent.relief) and 0.8 or 0.9
+        hpMult, atkMult = hpMult * k, atkMult * k
+    else
+        hpMult, atkMult = hpMult * 0.95, atkMult * 0.95   -- 강한 상대: 보통 상대(0.9배)보다 조금만 세게
+    end
     return hpMult, atkMult, defBonus
 end
 
@@ -968,7 +991,8 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
         local myProg = Account.unitProgress and Account.unitProgress[unitType]
         local myLv = (myProg and myProg.level) or 1
         if unitType == "King" then myLv = Account.heroLevel or 1 end
-        if World.tutorialMatch then unitLv = 1 else unitLv = math.max(unitLv, myLv + ENEMY_BOOST.unitLv) end
+        -- v0.21.5 적 유닛 레벨 = 내 같은 유닛 레벨 (강한 상대만 +1). 예전: max(단계 레벨, 내 레벨+1) → 키울수록 적이 더 세졌음
+        if World.tutorialMatch then unitLv = 1 else unitLv = myLv + (enemyBoostOn() and ENEMY_BOOST.unitLv or 0) end
         local ls = HeroInv.levelStats(unitType, unitLv)
         unitLv = ls.level
         hp = math.floor(hp * ls.hpMult + 0.5)
@@ -1254,7 +1278,7 @@ local function resetGame(targetPhase)
     redState = newTeamState()
     -- v0.16: 출전 덱과 전직 상태 적용 (적은 실력에 맞춰 무작위 전직)
     ArmyUI.applyDeck(Account, blueState)
-    ArmyUI.applyRandomDeck(redState, getEnemyTier())
+    ArmyUI.applyRandomDeck(redState, getEnemyTier(), newbieMatch() or not Account.tutMatchDone or (World.opponent and not World.opponent.strong and getEnemyTier() < 4))   -- v0.21.5 초보 보호 · 튜토리얼 판: 적 전직 없음
 
     hero = {
         x = 430, y = 400, speed = 260, facing = 1, isMoving = false,
@@ -1292,10 +1316,10 @@ local function resetGame(targetPhase)
     World.hbCache = nil
     World.blueGold = World.blueGold + (mi.playerGoldBonus or 0) + (HB().startGold or 0)
     petVisStart()
-    World.redGold = math.max(0, World.redGold + (mi.enemyGoldBonus or 0) + ENEMY_BOOST.startGold)
-    if World.tutorialMatch then World.redGold = math.max(30, World.redGold - 80 - ENEMY_BOOST.startGold) end
+    World.redGold = math.max(0, World.redGold + math.min(0, mi.enemyGoldBonus or 0) + (enemyBoostOn() and ENEMY_BOOST.startGold or 0))   -- v0.21.5 어려운 맵의 적 시작 골드 덤(+30) 제거
+    if World.tutorialMatch then World.redGold = math.max(30, World.redGold - 80) end
     if World.opponent and not World.opponent.strong then World.redGold = math.max(60, World.redGold - 20) end
-    World.baseHpMax = { blue = math.floor(World.BASE_HP_MAIN * ArmyUI.buildingMult(Account, "castle") * (1 + (MetaSys.getPetBonuses(Account).bldHpPct + HB().bldHpPct) / 100) + 0.5), red = math.floor(World.BASE_HP_MAIN * (mi.enemyBaseHpMult or 1.0) * (World.tutorialMatch and 0.6 or ENEMY_BOOST.baseHp) + 0.5) }
+    World.baseHpMax = { blue = math.floor(World.BASE_HP_MAIN * ArmyUI.buildingMult(Account, "castle") * (1 + (MetaSys.getPetBonuses(Account).bldHpPct + HB().bldHpPct) / 100) + 0.5), red = math.floor(World.BASE_HP_MAIN * (mi.enemyBaseHpMult or 1.0) * (World.tutorialMatch and 0.6 or (enemyBoostOn() and ENEMY_BOOST.baseHp or 1)) + 0.5) }
     World.blueBaseHp = World.baseHpMax.blue
     World.redBaseHp = World.baseHpMax.red
     -- 양 (장식용으로 주변을 어슬렁거림)
@@ -1320,8 +1344,9 @@ local function resetGame(targetPhase)
     end
     spawnWorker("blue", 0, 0)
     spawnWorker("red", 0, 0)
-    if not World.tutorialMatch then
-        for k = 1, RED_EXTRA_WORKERS do spawnWorker("red", 16 * k, 20 * k) end
+    World.redExtraWorkerAt = nil
+    if enemyBoostOn() then   -- v0.21.5 적 일꾼 +1은 강한 상대만 · 전투 절반(2분 30초)에 합류 (시작부터 있으면 자동 전투 기준 승률 0%였음)
+        World.redExtraWorkerAt = 150
     end
     World.shake, World.hitstop, World.dmgNums = 0, 0, {}
     World.baseHitT = { blue = 0, red = 0 }
@@ -1338,6 +1363,7 @@ local function beginMatchEnd(winningTeam)
     World.winner = winningTeam
     World.gamePhase = "dying"
     if World.tutorialMatch then Account.tutMatchDone = true end   -- v0.21.4 쉬운 첫 판은 한 번만
+    if winningTeam == "BLUE" then Account.lossStreak = 0 else Account.lossStreak = (Account.lossStreak or 0) + 1 end   -- v0.21.5 연패 구제용
     UI.surrenderConfirmOpen = false
     UI.choiceModalOpen = false
     UI.elementModalOpen = false
@@ -1360,6 +1386,12 @@ local function beginMatchEnd(winningTeam)
         Account.gold = Account.gold + goldGain
         Account.gems = Account.gems + 3
         MetaSys.recordEvent(Account, "wins", 1)
+        -- v0.21.5 스테이지: 3승마다 +1 (예전엔 오르는 곳이 없어 1에 고정 → 상자 보상 · 스테이지 업적이 멈춰 있었음)
+        local newStage = math.min(30, 1 + math.floor(winCount() / 3))
+        if newStage > (Account.stage or 1) then
+            Account.stage = newStage
+            Account.maxStage = math.max(Account.maxStage or 1, newStage)
+        end
         World.lastResult.gold, World.lastResult.exp, World.lastResult.gems = goldGain, expGain, 3
         SFX.play("win")
     else
@@ -1466,7 +1498,8 @@ local function generateThreeChoices(team, gold)
             "마법사 정원 +1\n(현재 " .. st.mageCap .. "/" .. World.MAX_CAP_LIMIT .. "명)", { 0.72, 0.35, 0.95 }, 2, "Mage"))
     end
     local workerChance = (team == "blue") and World.blueWorkerChance or World.redWorkerChance
-    if #choices < 3 and curTotalWorkers < maxWorkers(team) and math.random(1, 100) <= workerChance then
+    local tutNeedBarracks = World.tutorialMatch and team == "blue" and not st.hasBarracks   -- v0.21.5 튜토리얼: 병영 카드가 꼭 나오게
+    if #choices < 3 and (not tutNeedBarracks) and curTotalWorkers < maxWorkers(team) and math.random(1, 100) <= workerChance then
         pushChoice(card("worker", "일꾼 추가 투입",
             "금광 채굴 일꾼 +1\n(현재 " .. curTotalWorkers .. "/" .. maxWorkers(team) .. "명)", { 0.95, 0.76, 0.18 }, 3, "pawn"))
     end
@@ -1571,6 +1604,11 @@ local function generateThreeChoices(team, gold)
         add(card("hero_aoe_skill", "영웅 광역 마법", "광역 피해 +15 / 반경 +15\n(단 1회 강화 가능)", { 0.92, 0.45, 0.28 }, 2, "skill"))
     end
 
+    if tutNeedBarracks then
+        for pi, it in ipairs(pool) do
+            if it.id == "build_barracks" then pushChoice(table.remove(pool, pi)); break end
+        end
+    end
     while #choices < 3 and #pool > 0 do
         local idx = math.random(1, #pool)
         pushChoice(table.remove(pool, idx))
@@ -1976,7 +2014,9 @@ local function performRedAiAction()
     local list = generateThreeChoices("red", World.redGold)
     if #list > 0 then
         local smartChance = math.min(92, 45 + getEnemyTier() * 6 + ((World.opponent and World.opponent.strong) and 15 or 0))
-        if World.tutorialMatch then smartChance = 15 end
+        if World.tutorialMatch then smartChance = 15
+        elseif newbieMatch() then smartChance = math.min(smartChance, 20 + winCount() * 6)   -- v0.21.5 초보 보호: 적 AI 서툴게
+        elseif World.opponent and World.opponent.relief then smartChance = math.max(15, smartChance - 20) end
         local picked = list[math.random(1, #list)]
         if math.random(1, 100) <= smartChance then
             for _, c in ipairs(list) do
@@ -3568,8 +3608,8 @@ function love.mousepressed(x, y, button)
         end
         if UI.emoteOpen then
             for i, txt in ipairs(EMOTES) do
-                local ex = eb.x - 10 - (#EMOTES - i + 1) * 104
-                if isInsideRect(x, y, ex, eb.y + 2, 98, 44) then
+                local ex, ey = eb.x + eb.w - 104, eb.y + eb.h + 8 + (i - 1) * 50   -- v0.21.5 버튼 아래 세로로 (위쪽 정보 막대를 가리지 않게)
+                if isInsideRect(x, y, ex, ey, 104, 46) then
                     World.myEmote = { text = txt, t = 2.5 }
                     UI.emoteOpen = false
                     if math.random() < 0.6 then
@@ -4094,7 +4134,7 @@ local function updateBuildings(slots, team, dt)
             end
         end
     end
-    if st.heroReady and not st.kingUsed and ((team == "red" and not World.tutorialMatch) or (team == "blue" and UI.autoBattle)) and World.spawnEnabled then
+    if st.heroReady and not st.kingUsed and ((team == "red" and not World.tutorialMatch and not newbieMatch()) or (team == "blue" and UI.autoBattle)) and World.spawnEnabled then
         st.heroAutoT = st.heroAutoT + dt
         if st.heroAutoT > 1.5 then applyChoice(team, { id = "summon_king" }) end
     end
@@ -4589,6 +4629,10 @@ function love.update(rawDt)
     if World.baseHitT then for k, v in pairs(World.baseHitT) do World.baseHitT[k] = math.max(0, v - rawDt) end end
     updateWeather(rawDt)
 
+    if World.redExtraWorkerAt and (300 - World.gameTimer) >= World.redExtraWorkerAt and World.spawnEnabled then
+        World.redExtraWorkerAt = nil
+        for k = 1, RED_EXTRA_WORKERS do spawnWorker("red", 16 * k, 20 * k) end
+    end
     if World.gameTimer > 0 then
         World.gameTimer = math.max(0, World.gameTimer - dt)
         if World.gameTimer <= 0 then
@@ -4733,7 +4777,7 @@ function love.update(rawDt)
                         SFX.play("coin")
                         spawnPopup(basePos.x, basePos.y - 55, "+" .. gainG .. "G", { 1, 0.9, 0.2 })
                     else
-                        local rg = World.tutorialMatch and 6 or ENEMY_BOOST.mineGold
+                        local rg = World.tutorialMatch and 6 or (enemyBoostOn() and ENEMY_BOOST.mineGold or (newbieMatch() and (7 + math.floor(winCount() * 0.6)) or 10))
                         World.redGold = World.redGold + rg; spawnPopup(basePos.x, basePos.y - 55, "+" .. rg .. "G", { 1, 0.6, 0.4 })
                     end
                 end
@@ -5437,7 +5481,8 @@ local function playerPower()
     local sum, n = 0, 0
     for _, p in pairs(Account.unitProgress or {}) do sum = sum + ((p.level or 1) - 1); n = n + 1 end
     local ul = (n > 0) and (sum / n) or 0
-    return ((Account.level or 1) - 1) * 0.5 + ((Account.heroLevel or 1) - 1) * 0.5 + ul * 0.8
+    -- v0.21.5 계정 레벨은 내 전투력을 올리지 않으므로 적 강도 계산에서 뺌
+    return ((Account.heroLevel or 1) - 1) * 0.5 + ul * 0.8
 end
 -- 5경기마다: 3경기 = 비슷하거나 조금 약한 상대 · 2경기 = 조금 더 강한 상대 (순서는 섞음)
 local function nextMatchStrong()
@@ -5480,7 +5525,8 @@ local function pickOpponent(strong)
     end
     pushRecent(recentOppFaces, face, 3)
     local p = math.floor(playerPower() + 0.5)
-    local tier = strong and (p + 2 + math.random(0, 1)) or math.max(0, p - math.random(0, 1))
+    local relief = (not strong) and (Account.lossStreak or 0) >= 2   -- v0.21.5 2연패 뒤: 더 약한 상대
+    local tier = strong and (p + math.random(0, 1)) or math.max(0, p - math.random(0, 1) - (relief and 2 or 0))
     local lvl = math.max(1, (Account.level or 1) + (strong and math.random(1, 4) or math.random(-2, 1)))
     local mapIndex = strong and math.random(5, 10) or math.random(1, 7)
     if StageMaps.TEST_ONLY then
@@ -5489,7 +5535,7 @@ local function pickOpponent(strong)
         else mapIndex = StageMaps.TEST_MAPS[math.random(1, #StageMaps.TEST_MAPS)] end
     end
     local skins = LobbyUI.SKINS
-    return { name = oname, country = pick[3], level = lvl, tier = tier, strong = strong,
+    return { name = oname, country = pick[3], level = lvl, tier = tier, strong = strong, relief = relief,
              mapIndex = mapIndex, wins = lvl * 3 + math.random(2, 40), color = nil,
              skin = face, vp = math.max(0, (Account.vp or 0) + math.random(-40, strong and 90 or 40)) }
 end
@@ -5512,7 +5558,9 @@ updateMatching = function(dt)
         end
         if math.floor(m.t / 1.6) ~= math.floor((m.t - dt) / 1.6) then m.tip = (m.tip % #MATCH_TIPS) + 1 end
         if m.t >= m.dur then
-            m.found = pickOpponent(nextMatchStrong())
+            local wantStrong = nextMatchStrong()
+            if newbieMatch() or (Account.lossStreak or 0) >= 2 then wantStrong = false end   -- v0.21.5 초보 보호 · 연패 구제
+            m.found = pickOpponent(wantStrong)
             m.found.color = TeamArt.enemyColorFor(Account.playerColor or "Blue", math.random(1, 4))
             m.foundT = 0
             SFX.play("coin")
@@ -5685,6 +5733,7 @@ end
 
 local function drawBuildingHpBar(x, y, hp, maxHp)
     if not maxHp or maxHp <= 0 then return end
+    y = math.max(y, 212)   -- v0.21.5 위쪽 건물: 체력 표시가 화면 위 정보 띠에 가려지지 않게
     local ratio = math.max(0, hp / maxHp)
     love.graphics.setColor(0, 0, 0, 0.75); love.graphics.rectangle("fill", x - 26, y - 38, 52, 7, 2)
     love.graphics.setColor(0.3, 0.95, 0.45); love.graphics.rectangle("fill", x - 25, y - 37, 50 * ratio, 5, 2)
@@ -6735,10 +6784,12 @@ local function drawCardModal(titleText, cards, withReroll)
             love.graphics.setColor(c.color[1], c.color[2], c.color[3], 0.95)
             love.graphics.rectangle("fill", cx + 2, drawY + 2, cw - 4, 42, 12)
         end
+        local cts = math.max(0.72, math.min(1.05, (cw - 60) / math.max(1, love.graphics.getFont():getWidth(c.title))))   -- v0.21.5 긴 제목은 줄여서 한 줄
+        local cty = drawY + 18 + (1.05 - cts) * 14
         love.graphics.setColor(0, 0, 0, 0.5)
-        love.graphics.printf(c.title, cx + 41, drawY + 19, cw - 80, "center", 0, 1.05, 1.05)
+        love.graphics.printf(c.title, cx + 31, cty + 1, (cw - 60) / cts, "center", 0, cts, cts)
         love.graphics.setColor(1, 1, 1)
-        love.graphics.printf(c.title, cx + 40, drawY + 18, cw - 80, "center", 0, 1.05, 1.05)
+        love.graphics.printf(c.title, cx + 30, cty, (cw - 60) / cts, "center", 0, cts, cts)
 
         if c.recommended then   -- v0.21 큰 추천 리본
             local bob = math.sin(love.timer.getTime() * 4) * 3
@@ -7821,10 +7872,10 @@ drawBattleScreen = function()
     -- 이모트 고르기
     if UI.emoteOpen then
         for i, txt in ipairs(EMOTES) do
-            local ex, ey = eb.x - 10 - (#EMOTES - i + 1) * 104, eb.y + 2
-            UI.drawPanel(ex, ey, 98, 44, 10, { 0.98, 0.96, 0.9, 0.98 }, { 0.3, 0.3, 0.4, 1 }, 1.5)
+            local ex, ey = eb.x + eb.w - 104, eb.y + eb.h + 8 + (i - 1) * 50
+            UI.drawPanel(ex, ey, 104, 46, 10, { 0.98, 0.96, 0.9, 0.98 }, { 0.3, 0.3, 0.4, 1 }, 1.5)
             love.graphics.setColor(0.15, 0.1, 0.05)
-            love.graphics.printf(txt, ex, ey + 13, 98, "center")
+            love.graphics.printf(txt, ex, ey + 6, 104, "center")
         end
     end
     -- 말풍선

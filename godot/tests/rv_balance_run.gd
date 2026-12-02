@@ -78,6 +78,8 @@ func _process(_dt: float) -> void:
 		setProfile()
 		var hb = HeroInv.getHeroBonuses(app.Account)
 		var pb = MetaSys.getPetBonuses(app.Account)
+		if app.Account.get("stats") == null: app.Account["stats"] = {}
+		app.Account["stats"]["wins"] = 50
 		print("[AT] profile=", prof, " power=", snapped(app.playerPower(), 0.1), " hbAtk=", hb["armyAtkPct"], " hbHp=", hb["armyHpPct"], " hbDef=", hb["armyDef"], " petAtk=", pb["armyAtkPct"], " petMine=", pb["mineGold"], " deck=", app.Account.get("skillDeck"))
 		wait = 5; return
 	# 한 판

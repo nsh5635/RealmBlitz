@@ -54,6 +54,9 @@ func _process(_dt: float) -> void:
 				app.ENEMY_BOOST["unitLv"] = 0
 			elif bst == "lv0w0":
 				app.ENEMY_BOOST["unitLv"] = 0; app.RED_EXTRA_WORKERS = 0; app.ENEMY_BOOST["mineGold"] = 10
+			if OS.get_environment("RB_WINS") != "":
+				if app.Account.get("stats") == null: app.Account["stats"] = {}
+				app.Account["stats"]["wins"] = int(OS.get_environment("RB_WINS"))
 			print("[AT] boost=", app.ENEMY_BOOST, " redExtraW=", app.RED_EXTRA_WORKERS)
 			if OS.get_environment("RB_TUTMATCH") == "1":
 				app.Account["tutDone"] = false; app.Account["tutStep"] = 8   # 튜토리얼 판 조건 (전투 안내 단계는 생략)

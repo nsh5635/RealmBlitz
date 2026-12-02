@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.21.4"
+LobbyUI.version = "v0.21.5"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,10 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.21.5",
+    "· 난이도 완화: 5승까지 초보 보호 · 연패하면 약한 상대",
+    "· 글씨가 단어 중간에서 끊기지 않게 · 군대 화면 겹침 수정",
+    "",
     "v0.21.4",
     "· 전체 점검: 글씨 겹침 · 정렬 · 버그 수정",
     "· 항복은 패배 처리 · 뒤로 가기 버튼 지원",

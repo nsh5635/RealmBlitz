@@ -5,6 +5,35 @@ extends Node
 
 const TEXT_BREAK := TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
 
+# v0.21.5 띄어쓰기 단위 줄바꿈: 한 단어가 폭보다 길 때만 글자 단위로 끊김(그 단어는 그대로 두면 엔진이 끊음)
+static var _wrap_cache := {}
+static func wrap_words(f: Font, size: int, text: String, limit: float) -> String:
+	if limit <= 0.0 or text.find(" ") < 0:
+		return text
+	var key := "%d|%d|%d|%s" % [f.get_instance_id(), size, int(limit), text]
+	if _wrap_cache.has(key):
+		return _wrap_cache[key]
+	var out := PackedStringArray()
+	for para in text.split("\n"):
+		if f.get_string_size(para, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= limit:
+			out.append(para)
+			continue
+		var line := ""
+		for w in para.split(" "):
+			var trial := w if line == "" else line + " " + w
+			if line != "" and f.get_string_size(trial, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > limit:
+				out.append(line)
+				line = w
+			else:
+				line = trial
+		out.append(line)
+	var res := "\n".join(out)
+	if _wrap_cache.size() > 4000:
+		_wrap_cache.clear()
+	_wrap_cache[key] = res
+	return res
+
+
 # ───────── LÖVE 객체 ─────────
 class LImage extends RefCounted:
 	var tex: Texture2D
@@ -105,7 +134,7 @@ class LFont extends RefCounted:
 	func getLineHeight(): return 1.0
 	func setFilter(_a = null, _b = null): pass
 	func getWrap(text, limit):
-		var paras := L.tostring(text).split("\n")
+		var paras := LG.wrap_words(font, size, L.tostring(text), float(limit)).split("\n")
 		var lines := {}
 		var n := 0
 		var mx := 0.0
@@ -725,7 +754,8 @@ func _d_text(a: Array) -> void:
 			"center": al = HORIZONTAL_ALIGNMENT_CENTER
 			"right": al = HORIZONTAL_ALIGNMENT_RIGHT
 			"justify": al = HORIZONTAL_ALIGNMENT_FILL
-		f.draw_multiline_string(_cur, Vector2(0, asc), text, al, limit * k, size, -1, color, TEXT_BREAK)
+		# v0.21.5: 한글이 단어 중간에서 끊기지 않게 띄어쓰기 단위로 먼저 줄을 나눔
+		f.draw_multiline_string(_cur, Vector2(0, asc), wrap_words(f, size, text, limit * k), al, limit * k, size, -1, color, TEXT_BREAK)
 	RenderingServer.canvas_item_add_set_transform(_cur, xform)
 
 
