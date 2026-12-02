@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.20.0"
+LobbyUI.version = "v0.20.1"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,9 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.20.1",
+    "· 적군이 더 강해졌어요 (체력 · 공격 · 골드 · 본성)",
+    "",
     "v0.20.0",
     "· 펫이 전장에 함께 (역할별 동행 · 10단계 빛기둥 출격)",
     "· 건물을 모두 지으면 [영웅 등장] 버튼 · 더 똑똑한 유닛",

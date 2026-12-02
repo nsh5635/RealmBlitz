@@ -27,7 +27,7 @@ local AI_FLANKER = { Horseman = true, Berserker = true, Griffin = true, SkyKnigh
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.20.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.20.1"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -782,11 +782,21 @@ local function getEnemyTier()
     return math.max(0, (Account.aiLevel - 1) + (Account.stage - 1))
 end
 
+-- v0.20.1 적군 강화 (한곳에서 조절)
+local ENEMY_BOOST = {
+    hp = 1.15,        -- 적 유닛 체력 배수
+    atk = 1.12,       -- 적 유닛 공격 배수
+    def = 1,          -- 적 유닛 방어 +
+    unitLv = 1,       -- 적 유닛 스킬 레벨 +
+    mineGold = 12,    -- 적 일꾼이 한 번에 캐는 골드 (아군 기본 10)
+    startGold = 30,   -- 적 시작 골드 +
+    baseHp = 1.10     -- 적 본성 체력 배수
+}
 local function getEnemyMults()
     local tier = getEnemyTier()
-    local hpMult = 1.0 + math.min(1.6, tier * 0.06)
-    local atkMult = 1.0 + math.min(1.2, tier * 0.045)
-    local defBonus = math.min(8, math.floor(tier / 4))
+    local hpMult = (1.0 + math.min(1.6, tier * 0.06)) * ENEMY_BOOST.hp
+    local atkMult = (1.0 + math.min(1.2, tier * 0.045)) * ENEMY_BOOST.atk
+    local defBonus = math.min(8, math.floor(tier / 4)) + ENEMY_BOOST.def
     return hpMult, atkMult, defBonus
 end
 
@@ -891,7 +901,7 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
     end
 
     -- 아군 영구 유닛 레벨 + 영웅 장착 장비 + 동행 펫 전투 반영
-    local unitLv = math.max(1, math.min(20, 1 + math.floor(getEnemyTier() / 2)))
+    local unitLv = math.max(1, math.min(20, 1 + ENEMY_BOOST.unitLv + math.floor(getEnemyTier() / 2)))
     local baseCrit = 0
     local critMult, tLife, tReflect, tHeal = 1.5, 0, 0, 0
     local pt = nil
@@ -1246,9 +1256,9 @@ local function resetGame(targetPhase)
     World.hbCache = nil
     World.blueGold = World.blueGold + (mi.playerGoldBonus or 0) + (HB().startGold or 0)
     petVisStart()
-    World.redGold = math.max(0, World.redGold + (mi.enemyGoldBonus or 0))
+    World.redGold = math.max(0, World.redGold + (mi.enemyGoldBonus or 0) + ENEMY_BOOST.startGold)
     if World.opponent and not World.opponent.strong then World.redGold = math.max(60, World.redGold - 20) end
-    World.baseHpMax = { blue = math.floor(World.BASE_HP_MAIN * ArmyUI.buildingMult(Account, "castle") * (1 + (MetaSys.getPetBonuses(Account).bldHpPct + HB().bldHpPct) / 100) + 0.5), red = math.floor(World.BASE_HP_MAIN * (mi.enemyBaseHpMult or 1.0) + 0.5) }
+    World.baseHpMax = { blue = math.floor(World.BASE_HP_MAIN * ArmyUI.buildingMult(Account, "castle") * (1 + (MetaSys.getPetBonuses(Account).bldHpPct + HB().bldHpPct) / 100) + 0.5), red = math.floor(World.BASE_HP_MAIN * (mi.enemyBaseHpMult or 1.0) * ENEMY_BOOST.baseHp + 0.5) }
     World.blueBaseHp = World.baseHpMax.blue
     World.redBaseHp = World.baseHpMax.red
     -- 양 (장식용으로 주변을 어슬렁거림)
@@ -4353,7 +4363,7 @@ function love.update(rawDt)
                         World.blueGold = World.blueGold + gainG
                         SFX.play("coin")
                         spawnPopup(basePos.x, basePos.y - 55, "+" .. gainG .. "G", { 1, 0.9, 0.2 })
-                    else World.redGold = World.redGold + 10; spawnPopup(basePos.x, basePos.y - 55, "+10G", { 1, 0.6, 0.4 }) end
+                    else World.redGold = World.redGold + ENEMY_BOOST.mineGold; spawnPopup(basePos.x, basePos.y - 55, "+" .. ENEMY_BOOST.mineGold .. "G", { 1, 0.6, 0.4 }) end
                 end
             end
             w.animTimer = w.animTimer + dt

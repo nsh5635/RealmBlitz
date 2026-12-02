@@ -32,6 +32,7 @@ var blueState
 var redState
 var UI_FONT_SIZE
 var RED_EXTRA_WORKERS
+var ENEMY_BOOST
 var UNIT_SKILLS
 var UNIT_SKILL_MAX
 var AIM_SKILLS
@@ -57,7 +58,7 @@ func _lua_init() -> void:
 	AI_AGGRO_RANGED_PLUS = 130
 	AI_LANE_Y = {1: 205, 2: 370, 3: 535}
 	AI_FLANKER = {"Horseman": true, "Berserker": true, "Griffin": true, "SkyKnight": true, "PetOwl": true}
-	GAME_VERSION = "v0.20.0"
+	GAME_VERSION = "v0.20.1"
 	BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 	DEV_MODE = false
 	Assets = {"spriteSheet": null, "frames": {}, "currentFrame": 1, "animTimer": 0, "baseBlue": null, "baseRed": null, "mine": null, "treeImg": null, "treeQuad": null, "rockImg": null, "bushImg": null, "workerBlueImg": null, "workerRedImg": null, "workerQuads": {}, "towerBlueImg": null, "barracksBlueImg": null, "towerRedImg": null, "barracksRedImg": null}
@@ -84,6 +85,7 @@ func _lua_init() -> void:
 	redState = newTeamState()
 	UI_FONT_SIZE = 18
 	RED_EXTRA_WORKERS = 1
+	ENEMY_BOOST = {"hp": 1.15, "atk": 1.12, "def": 1, "unitLv": 1, "mineGold": 12, "startGold": 30, "baseHp": 1.1}
 	UNIT_SKILLS = {"Knight": {"name": "방패 막기", "vals": {1: 0.12, 2: 0.2, 3: 0.28}, "fmt": "받는 피해 절반 막기 확률 %d%%"}, "Lancer": {"name": "관통 찌르기", "vals": {1: 1, 2: 1, 3: 2}, "fmt": "뒤의 적 +%d명 함께 찌르기 · 공격 +3"}, "Swordsman": {"name": "연속 베기", "vals": {1: 0.15, 2: 0.25, 3: 0.35}, "fmt": "치명타 확률 +%d%% (피해 1.5배)"}, "Horseman": {"name": "기병 돌격", "vals": {1: 2.0, 2: 2.5, 3: 3.0}, "fmt": "5초마다 다음 공격 피해 %s배"}, "Berserker": {"name": "피의 분노", "vals": {1: 0.1, 2: 0.15, 3: 0.2}, "fmt": "준 피해의 %d%% 체력 회복"}}
 	UNIT_SKILL_MAX = 3
 	Nav.budget = 0
@@ -522,9 +524,9 @@ func getEnemyTier(_x1 = null, _x2 = null, _x3 = null):
 
 func getEnemyMults(_x1 = null, _x2 = null, _x3 = null):
 	var tier = getEnemyTier()
-	var hpMult = (1.0 + L.lmin(1.6, (tier * 0.06)))
-	var atkMult = (1.0 + L.lmin(1.2, (tier * 0.045)))
-	var defBonus = L.lmin(8, L.floor_(L.div(tier, 4)))
+	var hpMult = ((1.0 + L.lmin(1.6, (tier * 0.06))) * ENEMY_BOOST.get("hp"))
+	var atkMult = ((1.0 + L.lmin(1.2, (tier * 0.045))) * ENEMY_BOOST.get("atk"))
+	var defBonus = (L.lmin(8, L.floor_(L.div(tier, 4))) + ENEMY_BOOST.get("def"))
 	return [hpMult, atkMult, defBonus]
 
 func HB(_x1 = null, _x2 = null, _x3 = null):
@@ -619,7 +621,7 @@ func spawnUnit(team = null, unitType = null, customX = null, customY = null, own
 		atk = (atk + st.get("griffinBonusAtk"))
 		range_ = (range_ + st.get("griffinBonusRange"))
 		areaTargets = L.lmin(3, st.get("griffinAreaTargets"))
-	var unitLv = L.lmax(1, L.lmin(20, (1 + L.floor_(L.div(getEnemyTier(), 2)))))
+	var unitLv = L.lmax(1, L.lmin(20, ((1 + ENEMY_BOOST.get("unitLv")) + L.floor_(L.div(getEnemyTier(), 2)))))
 	var baseCrit = 0
 	var critMult = 1.5
 	var tLife = 0
@@ -909,10 +911,10 @@ func resetGame(targetPhase = null, _x1 = null, _x2 = null, _x3 = null):
 	World["hbCache"] = null
 	World["blueGold"] = ((World.get("blueGold") + (mi.get("playerGoldBonus") if L.t(mi.get("playerGoldBonus")) else 0)) + (HB().get("startGold") if L.t(HB().get("startGold")) else 0))
 	petVisStart()
-	World["redGold"] = L.lmax(0, (World.get("redGold") + (mi.get("enemyGoldBonus") if L.t(mi.get("enemyGoldBonus")) else 0)))
+	World["redGold"] = L.lmax(0, ((World.get("redGold") + (mi.get("enemyGoldBonus") if L.t(mi.get("enemyGoldBonus")) else 0)) + ENEMY_BOOST.get("startGold")))
 	if (L.t(World.get("opponent")) and (not L.t(World.get("opponent").get("strong")))):
 		World["redGold"] = L.lmax(60, (World.get("redGold") - 20))
-	World["baseHpMax"] = {"blue": L.floor_((((World.get("BASE_HP_MAIN") * ArmyUI.buildingMult(Account, "castle")[0]) * (1 + L.div((MetaSys.getPetBonuses(Account).get("bldHpPct") + HB().get("bldHpPct")), 100))) + 0.5)), "red": L.floor_(((World.get("BASE_HP_MAIN") * (mi.get("enemyBaseHpMult") if L.t(mi.get("enemyBaseHpMult")) else 1.0)) + 0.5))}
+	World["baseHpMax"] = {"blue": L.floor_((((World.get("BASE_HP_MAIN") * ArmyUI.buildingMult(Account, "castle")[0]) * (1 + L.div((MetaSys.getPetBonuses(Account).get("bldHpPct") + HB().get("bldHpPct")), 100))) + 0.5)), "red": L.floor_((((World.get("BASE_HP_MAIN") * (mi.get("enemyBaseHpMult") if L.t(mi.get("enemyBaseHpMult")) else 1.0)) * ENEMY_BOOST.get("baseHp")) + 0.5))}
 	World["blueBaseHp"] = World.get("baseHpMax").get("blue")
 	World["redBaseHp"] = World.get("baseHpMax").get("red")
 	World["sheep"] = {}
@@ -3838,8 +3840,8 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 						SFX.play("coin")
 						spawnPopup(basePos.get("x"), (basePos.get("y") - 55), ("+" + L.tostring(gainG) + "G"), {1: 1, 2: 0.9, 3: 0.2})
 					else:
-						World["redGold"] = (World.get("redGold") + 10)
-						spawnPopup(basePos.get("x"), (basePos.get("y") - 55), "+10G", {1: 1, 2: 0.6, 3: 0.4})
+						World["redGold"] = (World.get("redGold") + ENEMY_BOOST.get("mineGold"))
+						spawnPopup(basePos.get("x"), (basePos.get("y") - 55), ("+" + L.tostring(ENEMY_BOOST.get("mineGold")) + "G"), {1: 1, 2: 0.6, 3: 0.4})
 			w["animTimer"] = (w.get("animTimer") + dt)
 			if (w.get("animTimer") >= 0.12):
 				w["animTimer"] = 0
