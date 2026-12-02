@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.21.2"
+LobbyUI.version = "v0.21.3"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,10 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.21.3",
+    "· 상자 · 부적 소환 · 펫 알 · 보석 상자 여는 연출",
+    "· 영웅 출전 버튼을 스킬 줄 오른쪽으로 · 처음 설치하면 튜토리얼",
+    "",
     "v0.21.2",
     "· 설정 화면 새 디자인 · 인트로 도움말(?) 버튼",
     "· 튜토리얼은 처음 한 번만 자동 · 강아지 형제 새 움직임",

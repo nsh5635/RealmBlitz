@@ -27,6 +27,11 @@ var QUEST_TABS
 var RANK_TABS
 var HERO_BTN
 var SEASON_BTN
+var reveal
+var revealImgs
+var REVEAL_OPEN_T
+var REVEAL_STEP
+var revealPetThumbs
 var heroArt
 
 
@@ -63,6 +68,11 @@ func _lua_init() -> void:
 	RANK_TABS = {1: {"id": "power", "label": "전투력"}, 2: {"id": "rank", "label": "랭크 점수"}, 3: {"id": "wins", "label": "승수"}}
 	HERO_BTN = {"x": 450, "y": 380, "w": 230, "h": 78}
 	SEASON_BTN = {"x": 476, "y": 222, "w": 206, "h": 80}
+	reveal = null
+	revealImgs = null
+	REVEAL_OPEN_T = 1.0
+	REVEAL_STEP = 0.22
+	revealPetThumbs = {}
 
 func isInside(px = null, py = null, rx = null, ry = null, rw = null, rh = null, _x1 = null, _x2 = null, _x3 = null):
 	return ((((px >= rx) and (px <= (rx + rw))) and (py >= ry)) and (py <= (ry + rh)))
@@ -323,6 +333,7 @@ func buyShopItem(Account = null, item = null, _mod_HeroInv = null, _x1 = null, _
 	elif (item.get("kind") == "gems"):
 		Account["gems"] = ((Account.get("gems") if L.t(Account.get("gems")) else 0) + item.get("amount"))
 		setToast(("보석 +" + L.tostring(item.get("amount")) + "개 교환 완료!"), {1: 0.88, 2: 0.58, 3: 1.0}, 2.5)
+		startReveal("gems", "보석 상자를 여는 중...", {1: {"title": ("보석 +" + L.tostring(item.get("amount")) + "개"), "sub": "보석은 부적 소환 · 펫 알 부화에 써요", "color": {1: 0.88, 2: 0.58, 3: 1.0}, "icon": LobbyUI.ui.get("gem")}}, Account)
 	elif (item.get("kind") == "heroCards"):
 		Account["heroCards"] = ((Account.get("heroCards") if L.t(Account.get("heroCards")) else 0) + item.get("amount"))
 		setToast(("영웅 카드 +" + L.tostring(item.get("amount")) + "장 구매 완료!"), {1: 0.42, 2: 0.86, 3: 1.0}, 2.5)
@@ -338,7 +349,8 @@ func buyShopItem(Account = null, item = null, _mod_HeroInv = null, _x1 = null, _
 		setToast(("고급 펫 먹이 +" + L.tostring(item.get("amount")) + "개 구매 완료!"), {1: 1.0, 2: 0.72, 3: 0.38}, 2.5)
 	elif ((item.get("kind") == "chest") and L.t(HeroInv)):
 		HeroInv.grantVictoryChest(Account)
-		setToast("승리 보상 상자 +1개 획득! 인벤토리 [보상 상자]에서 개봉하세요.", {1: 1.0, 2: 0.9, 3: 0.35}, 2.8)
+		var rws = HeroInv.openOneChest(Account)
+		revealVictoryChest(Account, HeroInv, rws)
 	elif ((item.get("kind") == "epicGear") and L.t(HeroInv)):
 		HeroInv.init_(Account)
 		var kind = HeroInv.KIND_ORDER.get(L.k(L.random(1, L.length(HeroInv.KIND_ORDER))))
@@ -349,6 +361,8 @@ func buyShopItem(Account = null, item = null, _mod_HeroInv = null, _x1 = null, _
 		L.tinsert(Account.get("inventory"), newGear)
 		var rInfo = HeroInv.RARITY.get(L.k(rar))
 		setToast(("[" + L.tostring(rInfo.get("label")) + "] " + L.tostring(newGear.get("name")) + " 소환 성공! 가방에 보관됨."), rInfo.get("color"), 3.0)
+		var km = HeroInv.KIND_META.get(L.k(newGear.get("kind")))
+		startReveal("epicGear", "부적 소환 중...", {1: {"title": ("[" + L.tostring(rInfo.get("label")) + "] " + L.tostring(newGear.get("name"))), "sub": (L.tostring(km.get("statLabel")) + " +" + L.tostring(HeroInv.getItemStatValue(newGear)) + L.tostring(km.get("unit")) + " · 가방에 보관됨"), "color": rInfo.get("color"), "item": newGear, "big": (rar == "mythic")}}, Account)
 	elif (item.get("kind") == "petEgg"):
 		migratePets(Account)
 		var pd = PET_DEFS.get(L.k(L.random(1, L.length(PET_DEFS))))
@@ -357,11 +371,13 @@ func buyShopItem(Account = null, item = null, _mod_HeroInv = null, _x1 = null, _
 		if (L.t(have) and L.t(have.get("owned"))):
 			Account["petFood"] = ((Account.get("petFood") if L.t(Account.get("petFood")) else 0) + 6)
 			setToast(("중복 펫 [" + L.tostring(pd.get("name")) + "] 부화! → 펫 먹이 +6개로 바꿨어요"), pd.get("color"), 3.0)
+			startReveal("petEgg", "알이 꿈틀꿈틀...", {1: {"title": pd.get("name"), "sub": "이미 있는 펫이라 펫 먹이 +6개로 바꿨어요", "color": pd.get("color"), "icon": petThumb(pd.get("id"))}}, Account)
 		else:
 			Account.get("pets")[L.k(chosenId)] = {"owned": true, "level": 1}
 			if ((Account.get("equippedPetId") if L.t(Account.get("equippedPetId")) else "") == ""):
 				Account["equippedPetId"] = chosenId
 			setToast(("새 펫 [" + L.tostring(pd.get("name")) + "] 부화 성공! 영웅 → 펫 탭에서 확인하세요"), pd.get("color"), 3.2)
+			startReveal("petEgg", "알이 꿈틀꿈틀...", {1: {"title": ("새 펫! " + L.tostring(pd.get("name"))), "sub": "영웅 → 펫 탭에서 함께할 수 있어요", "color": pd.get("color"), "icon": petThumb(pd.get("id")), "big": true}}, Account)
 	return true
 
 func buyOrSelectHero(Account = null, heroId = null, _x1 = null, _x2 = null, _x3 = null):
@@ -763,4 +779,224 @@ func keypressed(key = null, _x1 = null, _x2 = null, _x3 = null):
 		close()
 		return true
 	return false
+
+func revealImg(path = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(LOV.filesystem_getInfo(path)):
+		var __m = L.pcall(Callable(LG, "newImage"), [path])
+		var ok = __m[0] if __m.size() > 0 else null
+		var im = __m[1] if __m.size() > 1 else null
+		if (L.t(ok) and L.t(im)):
+			return im
+	return null
+
+func revealArt(kind = null, _x1 = null, _x2 = null, _x3 = null):
+	if (not L.t(revealImgs)):
+		revealImgs = {"chest": {1: revealImg("art/ui/chest_closed.png"), 2: revealImg("art/ui/chest_open.png")}, "epicGear": {1: revealImg("art/ui/reveal_scroll.png"), 2: revealImg("art/ui/reveal_scroll_open.png")}, "petEgg": {1: revealImg("art/ui/reveal_egg.png"), 2: revealImg("art/ui/reveal_egg_open.png")}, "gems": {1: revealImg("art/ui/reveal_gembox.png"), 2: revealImg("art/ui/reveal_gembox_open.png")}}
+	return (revealImgs.get(L.k(kind)) if L.t(revealImgs.get(L.k(kind))) else revealImgs.get("chest"))
+
+func startReveal(kind = null, headline = null, rewards = null, Account = null, _x1 = null, _x2 = null, _x3 = null):
+	reveal = {"kind": kind, "start": LOV.timer_getTime(), "headline": headline, "rewards": rewards, "sfxOpen": false, "shown": 0}
+	toastTimer = 0
+	SFX.play("click")
+
+func revealActive(_x1 = null, _x2 = null, _x3 = null):
+	return (reveal != null)
+
+func petThumb(id = null, _x1 = null, _x2 = null, _x3 = null):
+	if (revealPetThumbs.get(L.k(id)) == null):
+		revealPetThumbs[L.k(id)] = (revealImg(("art/pets/" + L.tostring(id) + "_thumb.png")) if L.t(revealImg(("art/pets/" + L.tostring(id) + "_thumb.png"))) else false)
+	return (revealPetThumbs.get(L.k(id)) if L.t(revealPetThumbs.get(L.k(id))) else null)
+
+func revealVictoryChest(Account = null, _mod_HeroInv = null, rws = null, _x1 = null, _x2 = null, _x3 = null):
+	if (not L.t(rws)):
+		return
+	var item = Account.get("inventory").get(L.length(Account.get("inventory")))
+	var list = {}
+	for i in L.ipairs(rws):
+		var rw = rws[i]
+		var e = {"title": rw.get("title"), "sub": rw.get("desc"), "color": rw.get("color")}
+		if (i == 1):
+			e["icon"] = LobbyUI.ui.get("gold")
+		elif (i == 5):
+			e["item"] = item
+			e["big"] = ((item.get("rarity") == "mythic") if L.t(item) else item)
+		else:
+			e["icon"] = LobbyUI.ic.get("card")
+			e["tint"] = rw.get("color")
+		L.tinsert(list, e)
+	startReveal("chest", "승리 보상 상자 개봉!", list, Account)
+
+func revealSlot(i = null, n = null, W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
+	if (n == 1):
+		return [L.div(W, 2), (H * 0.34)]
+	var row = (0 if (i <= 3) else 1)
+	var col = ((i - 1) if (i <= 3) else (i - 4))
+	var cnt = (L.lmin(3, n) if (row == 0) else (n - 3))
+	var gap = 224
+	var x0 = (L.div(W, 2) - L.div(((cnt - 1) * gap), 2))
+	return [(x0 + (col * gap)), ((H * 0.25) + (row * 250))]
+
+func revealClick(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	var r = reveal
+	if (not L.t(r)):
+		return
+	var t = (LOV.timer_getTime() - r.get("start"))
+	var n = L.length(r.get("rewards"))
+	var doneT = (((REVEAL_OPEN_T + 0.35) + ((n - 1) * REVEAL_STEP)) + 0.4)
+	if (t < REVEAL_OPEN_T):
+		r["start"] = (LOV.timer_getTime() - REVEAL_OPEN_T)
+	elif (t < doneT):
+		r["start"] = (LOV.timer_getTime() - doneT)
+	else:
+		reveal = null
+		SFX.play("click")
+
+func easeOutBack(x = null, _x1 = null, _x2 = null, _x3 = null):
+	var c1 = 1.70158
+	var c3 = 2.70158
+	var m = (x - 1)
+	return ((1 + (((c3 * m) * m) * m)) + ((c1 * m) * m))
+
+func drawReveal(W = null, H = null, Account = null, _mod_HeroInv = null, _x1 = null, _x2 = null, _x3 = null):
+	var r = reveal
+	if (not L.t(r)):
+		return
+	var now = LOV.timer_getTime()
+	var t = (now - r.get("start"))
+	var n = L.length(r.get("rewards"))
+	var art = revealArt(r.get("kind"))
+	var opened = (t >= REVEAL_OPEN_T)
+	var mythic = false
+	var __it10 = r.get("rewards")
+	for _u in L.ipairs(__it10):
+		var rw = __it10[_u]
+		if L.t(rw.get("big")):
+			mythic = true
+	if (L.t(opened) and (not L.t(r.get("sfxOpen")))):
+		r["sfxOpen"] = true
+		SFX.play(("hero" if L.t(mythic) else "coin"))
+		if (L.t(Account) and (Account.get("vibrateOn") != false)):
+			LOV.system_vibrate((0.25 if L.t(mythic) else 0.08))
+	LG.setColor(0.03, 0.03, 0.08, L.lmin(0.92, (t * 3)))
+	LG.rectangle("fill", 0, 0, W, H)
+	var cx = L.div(W, 2)
+	var cy = (H * 0.62)
+	if L.t(opened):
+		cy = (H * 0.82)
+	var glowCol = (r.get("rewards").get(1).get("color") if L.t(r.get("rewards").get(1)) else {1: 1, 2: 0.85, 3: 0.35})
+	if L.t(mythic):
+		glowCol = {1: 1, 2: 0.62, 3: 0.18}
+	if L.t(opened):
+		var ot = (t - REVEAL_OPEN_T)
+		var by = ((H * 0.34) if (n == 1) else (cy - 60))
+		for k in range(0, int(13) + 1):
+			var a = (L.div((k * PI), 7) + (ot * 0.6))
+			LG.setColor(glowCol.get(1), glowCol.get(2), glowCol.get(3), (0.16 * L.lmin(1, (ot * 3))))
+			LG.polygon("fill", cx, by, (cx + (cos((a - 0.1)) * 700)), (by + (sin((a - 0.1)) * 700)), (cx + (cos((a + 0.1)) * 700)), (by + (sin((a + 0.1)) * 700)))
+	else:
+		for k_2 in range(1, int(16) + 1):
+			var ph = L.mod(((t * 1.3) + L.div(k_2, 16)), 1)
+			var ang = (k_2 * 2.4)
+			var d = (260 * (1 - ph))
+			LG.setColor(glowCol.get(1), glowCol.get(2), glowCol.get(3), (0.7 * ph))
+			LG.circle("fill", (cx + (cos(ang) * d)), ((cy - 90) + ((sin(ang) * d) * 0.7)), (3 + (4 * ph)))
+		var gr = (120 + (60 * L.div(t, REVEAL_OPEN_T)))
+		LG.setColor(glowCol.get(1), glowCol.get(2), glowCol.get(3), (0.1 + (0.25 * L.div(t, REVEAL_OPEN_T))))
+		LG.circle("fill", cx, (cy - 90), gr)
+	var im = ((art.get(2) if L.t(art.get(2)) else art.get(1)) if L.t(opened) else art.get(1))
+	var size = (220 if L.t(opened) else 300)
+	if L.t(im):
+		var sh = 0
+		var rot = 0
+		var pop = 1
+		if (not L.t(opened)):
+			var p = L.div(t, REVEAL_OPEN_T)
+			if (t < 0.25):
+				pop = easeOutBack(L.div(t, 0.25))
+			sh = ((sin((t * 55)) * 9) * p)
+			rot = ((sin((t * 40)) * 0.07) * p)
+		else:
+			pop = (1 + (0.22 * L.lmax(0, (1 - ((t - REVEAL_OPEN_T) * 4)))))
+		var k_3 = (L.div(size, L.lmax(im.getWidth(), im.getHeight())) * pop)
+		LG.setColor(0, 0, 0, 0.35)
+		LG.ellipse("fill", cx, (cy + 6), (size * 0.38), 16)
+		LG.setColor(1, 1, 1)
+		LG.draw(im, (cx + sh), cy, rot, k_3, k_3, L.div(im.getWidth(), 2), im.getHeight())
+	if (L.t(opened) and (t < (REVEAL_OPEN_T + 0.3))):
+		LG.setColor(1, 0.98, 0.9, (0.9 * (1 - L.div((t - REVEAL_OPEN_T), 0.3))))
+		LG.rectangle("fill", 0, 0, W, H)
+	if L.t(opened):
+		var __it11 = r.get("rewards")
+		for i in L.ipairs(__it11):
+			var rw_2 = __it11[i]
+			var st = ((REVEAL_OPEN_T + 0.12) + ((i - 1) * REVEAL_STEP))
+			if (t >= st):
+				var p_2 = L.lmin(1, L.div((t - st), 0.45))
+				var __m = revealSlot(i, n, W, H)
+				var tx = __m[0] if __m.size() > 0 else null
+				var ty = __m[1] if __m.size() > 1 else null
+				var fx = cx
+				var fy = (cy - (size * 0.45))
+				var e = easeOutBack(p_2)
+				var x = (fx + ((tx - fx) * L.lmin(1, (p_2 * 1.4))))
+				var y = (fy + ((ty - fy) * L.lmin(1, (p_2 * 1.4))))
+				var sc = (0.2 + (0.8 * e))
+				var c = (rw_2.get("color") if L.t(rw_2.get("color")) else {1: 1, 2: 1, 3: 1})
+				var R = ((130 if (n == 1) else 76) * sc)
+				var pulse = (0.5 + (0.5 * sin(((now * 4) + i))))
+				if L.t(rw_2.get("big")):
+					for k_4 in range(0, int(5) + 1):
+						var hue = L.mod(((now * 0.6) + L.div(k_4, 6)), 1)
+						var rr = (0.5 + (0.5 * cos((hue * 6.283))))
+						var gg = (0.5 + (0.5 * cos(((hue - 0.333) * 6.283))))
+						var bb = (0.5 + (0.5 * cos(((hue - 0.667) * 6.283))))
+						LG.setColor(rr, gg, bb, 0.22)
+						LG.circle("fill", (x + (cos(((now * 2) + k_4)) * 10)), (y + (sin(((now * 2) + k_4)) * 10)), (R * 1.15))
+				LG.setColor(c.get(1), c.get(2), c.get(3), (0.28 + (0.18 * pulse)))
+				LG.circle("fill", x, y, (R * 1.25))
+				LG.setColor(0.08, 0.06, 0.12, 0.92)
+				LG.circle("fill", x, y, R)
+				LG.setColor(c.get(1), c.get(2), c.get(3))
+				LG.setLineWidth(4)
+				LG.circle("line", x, y, R)
+				LG.setLineWidth(1)
+				if ((L.t(rw_2.get("item")) and L.t(HeroInv)) and L.t(HeroInv.drawTalismanIcon)):
+					LG.setColor(1, 1, 1)
+					HeroInv.drawTalismanIcon(rw_2.get("item"), x, y, (R * 0.78))
+				elif L.t(rw_2.get("icon")):
+					var ic = rw_2.get("icon")
+					var kk = L.div((R * 1.5), L.lmax(ic.getWidth(), ic.getHeight()))
+					if L.t(rw_2.get("tint")):
+						LG.setColor(rw_2.get("tint").get(1), rw_2.get("tint").get(2), rw_2.get("tint").get(3))
+					else:
+						LG.setColor(1, 1, 1)
+					LG.draw(ic, x, y, 0, kk, kk, L.div(ic.getWidth(), 2), L.div(ic.getHeight(), 2))
+				var bt = (t - st)
+				if (bt < 0.6):
+					for k_5 in range(1, int(10) + 1):
+						var a_2 = ((k_5 * 0.628) + i)
+						var d_2 = (R + (120 * bt))
+						LG.setColor(1, 0.95, 0.6, (1 - L.div(bt, 0.6)))
+						LG.circle("fill", (x + (cos(a_2) * d_2)), (y + (sin(a_2) * d_2)), 4)
+				if (p_2 >= 0.6):
+					var ta = L.lmin(1, L.div((p_2 - 0.6), 0.3))
+					if (n == 1):
+						LobbyUI.text(rw_2.get("title"), 20, ((y + R) + 36), (W - 40), "center", 1.5, {1: c.get(1), 2: c.get(2), 3: c.get(3), 4: ta})
+						if L.t(rw_2.get("sub")):
+							LobbyUI.text(rw_2.get("sub"), 20, ((y + R) + 90), (W - 40), "center", 1.0, {1: 1, 2: 1, 3: 1, 4: ta})
+					else:
+						LobbyUI.text(rw_2.get("title"), (x - 110), ((y + R) + 12), 220, "center", 0.85, {1: c.get(1), 2: c.get(2), 3: c.get(3), 4: ta})
+	var fh = LG.getFont().getHeight()
+	if (not L.t(opened)):
+		LobbyUI.text((r.get("headline") if L.t(r.get("headline")) else "두근두근..."), 0, (H * 0.7), W, "center", 1.5, {1: 1, 2: 0.92, 3: 0.55})
+	else:
+		if (L.t(mythic) and (n == 1)):
+			var s2 = (1.7 + (0.15 * sin((now * 6))))
+			LobbyUI.text(("★ 새 친구 등장! ★" if (r.get("kind") == "petEgg") else "★ 신화 등장! ★"), 0, (H * 0.1), W, "center", s2, {1: 1, 2: 0.75, 3: 0.25})
+		elif (n > 1):
+			LobbyUI.text((r.get("headline") if L.t(r.get("headline")) else ""), 0, (H * 0.12), W, "center", 1.4, {1: 1, 2: 0.92, 3: 0.55})
+		var doneT = (((REVEAL_OPEN_T + 0.35) + ((n - 1) * REVEAL_STEP)) + 0.4)
+		if (t >= doneT):
+			var a_3 = (0.55 + (0.45 * sin((now * 4))))
+			LobbyUI.text("화면을 눌러 닫기", 0, (H - 200), W, "center", 1.0, {1: 1, 2: 1, 3: 1, 4: a_3})
 

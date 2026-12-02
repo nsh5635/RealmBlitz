@@ -4,6 +4,7 @@
 
 local HeroRoster = require("hero_roster")
 local LobbyUI = require("lobby_ui")
+local SFX = require("sfx")
 local MetaSys = {}
 
 MetaSys.activeScreen = nil -- nil | "shop" | "ranking" | "quest" | "pet"
@@ -393,6 +394,7 @@ function MetaSys.buyShopItem(Account, item, HeroInv)
     elseif item.kind == "gems" then
         Account.gems = (Account.gems or 0) + item.amount
         setToast("보석 +" .. item.amount .. "개 교환 완료!", { 0.88, 0.58, 1.0 }, 2.5)
+        MetaSys.startReveal("gems", "보석 상자를 여는 중...", { { title = "보석 +" .. item.amount .. "개", sub = "보석은 부적 소환 · 펫 알 부화에 써요", color = { 0.88, 0.58, 1.0 }, icon = LobbyUI.ui.gem } }, Account)
     elseif item.kind == "heroCards" then
         Account.heroCards = (Account.heroCards or 0) + item.amount
         setToast("영웅 카드 +" .. item.amount .. "장 구매 완료!", { 0.42, 0.86, 1.0 }, 2.5)
@@ -406,8 +408,10 @@ function MetaSys.buyShopItem(Account, item, HeroInv)
         Account.petFood = (Account.petFood or 0) + item.amount
         setToast("고급 펫 먹이 +" .. item.amount .. "개 구매 완료!", { 1.0, 0.72, 0.38 }, 2.5)
     elseif item.kind == "chest" and HeroInv then
+        -- v0.21.3: 사자마자 상자를 열고 5가지 보상 연출
         HeroInv.grantVictoryChest(Account)
-        setToast("승리 보상 상자 +1개 획득! 인벤토리 [보상 상자]에서 개봉하세요.", { 1.0, 0.90, 0.35 }, 2.8)
+        local rws = HeroInv.openOneChest(Account)
+        MetaSys.revealVictoryChest(Account, HeroInv, rws)
     elseif item.kind == "epicGear" and HeroInv then
         HeroInv.init(Account)
         local kind = HeroInv.KIND_ORDER[math.random(1, #HeroInv.KIND_ORDER)]
@@ -417,6 +421,8 @@ function MetaSys.buyShopItem(Account, item, HeroInv)
         table.insert(Account.inventory, newGear)
         local rInfo = HeroInv.RARITY[rar]
         setToast("[" .. rInfo.label .. "] " .. newGear.name .. " 소환 성공! 가방에 보관됨.", rInfo.color, 3.0)
+        local km = HeroInv.KIND_META[newGear.kind]
+        MetaSys.startReveal("epicGear", "부적 소환 중...", { { title = "[" .. rInfo.label .. "] " .. newGear.name, sub = km.statLabel .. " +" .. HeroInv.getItemStatValue(newGear) .. km.unit .. " · 가방에 보관됨", color = rInfo.color, item = newGear, big = (rar == "mythic") } }, Account)
     elseif item.kind == "petEgg" then
         MetaSys.migratePets(Account)
         local pd = MetaSys.PET_DEFS[math.random(1, #MetaSys.PET_DEFS)]
@@ -425,10 +431,12 @@ function MetaSys.buyShopItem(Account, item, HeroInv)
         if have and have.owned then
             Account.petFood = (Account.petFood or 0) + 6
             setToast("중복 펫 [" .. pd.name .. "] 부화! → 펫 먹이 +6개로 바꿨어요", pd.color, 3.0)
+            MetaSys.startReveal("petEgg", "알이 꿈틀꿈틀...", { { title = pd.name, sub = "이미 있는 펫이라 펫 먹이 +6개로 바꿨어요", color = pd.color, icon = petThumb(pd.id) } }, Account)
         else
             Account.pets[chosenId] = { owned = true, level = 1 }
             if (Account.equippedPetId or "") == "" then Account.equippedPetId = chosenId end
             setToast("새 펫 [" .. pd.name .. "] 부화 성공! 영웅 → 펫 탭에서 확인하세요", pd.color, 3.2)
+            MetaSys.startReveal("petEgg", "알이 꿈틀꿈틀...", { { title = "새 펫! " .. pd.name, sub = "영웅 → 펫 탭에서 함께할 수 있어요", color = pd.color, icon = petThumb(pd.id), big = true } }, Account)
         end
     end
     return true
@@ -820,6 +828,253 @@ function MetaSys.keypressed(key)
         return true
     end
     return false
+end
+
+-- ───────── v0.21.3 상자 · 소환 여는 연출 (상자 흔들림 → 번쩍 열림 → 아이템 등장) ─────────
+MetaSys.reveal = nil
+MetaSys.revealImgs = nil
+local REVEAL_OPEN_T = 1.0      -- 열리는 순간
+local REVEAL_STEP = 0.22       -- 보상 여러 개일 때 하나씩 나오는 간격
+local function revealImg(path)
+    if love.filesystem.getInfo(path) then
+        local ok, im = pcall(love.graphics.newImage, path)
+        if ok and im then return im end
+    end
+    return nil
+end
+local function revealArt(kind)
+    if not MetaSys.revealImgs then
+        MetaSys.revealImgs = {
+            chest = { revealImg("art/ui/chest_closed.png"), revealImg("art/ui/chest_open.png") },
+            epicGear = { revealImg("art/ui/reveal_scroll.png"), revealImg("art/ui/reveal_scroll_open.png") },
+            petEgg = { revealImg("art/ui/reveal_egg.png"), revealImg("art/ui/reveal_egg_open.png") },
+            gems = { revealImg("art/ui/reveal_gembox.png"), revealImg("art/ui/reveal_gembox_open.png") }
+        }
+    end
+    return MetaSys.revealImgs[kind] or MetaSys.revealImgs.chest
+end
+
+-- rewards: { { title, sub, color, icon = 이미지, item = 부적, glow = 색, big = 신화 여부 } ... }
+function MetaSys.startReveal(kind, headline, rewards, Account)
+    MetaSys.reveal = { kind = kind, start = love.timer.getTime(), headline = headline, rewards = rewards, sfxOpen = false, shown = 0 }
+    MetaSys.toastTimer = 0
+    SFX.play("click")
+end
+
+function MetaSys.revealActive() return MetaSys.reveal ~= nil end
+
+local revealPetThumbs = {}
+local function petThumb(id)
+    if revealPetThumbs[id] == nil then
+        revealPetThumbs[id] = revealImg("art/pets/" .. id .. "_thumb.png") or false
+    end
+    return revealPetThumbs[id] or nil
+end
+
+-- 승리 보상 상자 5가지 보상 → 연출 (상점 · 보상 상자 탭 공용)
+function MetaSys.revealVictoryChest(Account, HeroInv, rws)
+    if not rws then return end
+    local item = Account.inventory[#Account.inventory]
+    local list = {}
+    for i, rw in ipairs(rws) do
+        local e = { title = rw.title, sub = rw.desc, color = rw.color }
+        if i == 1 then e.icon = LobbyUI.ui.gold
+        elseif i == 5 then
+            e.item = item
+            e.big = item and item.rarity == "mythic"
+        else
+            e.icon = LobbyUI.ic.card
+            e.tint = rw.color
+        end
+        table.insert(list, e)
+    end
+    MetaSys.startReveal("chest", "승리 보상 상자 개봉!", list, Account)
+end
+
+local function revealSlot(i, n, W, H)
+    if n == 1 then return W / 2, H * 0.34 end
+    -- 5개: 위 3개 · 아래 2개
+    local row = (i <= 3) and 0 or 1
+    local col = (i <= 3) and (i - 1) or (i - 4)
+    local cnt = (row == 0) and math.min(3, n) or (n - 3)
+    local gap = 224
+    local x0 = W / 2 - (cnt - 1) * gap / 2
+    return x0 + col * gap, H * 0.25 + row * 250
+end
+
+function MetaSys.revealClick(Account)
+    local r = MetaSys.reveal
+    if not r then return end
+    local t = love.timer.getTime() - r.start
+    local n = #r.rewards
+    local doneT = REVEAL_OPEN_T + 0.35 + (n - 1) * REVEAL_STEP + 0.4
+    if t < REVEAL_OPEN_T then
+        r.start = love.timer.getTime() - REVEAL_OPEN_T      -- 바로 열기
+    elseif t < doneT then
+        r.start = love.timer.getTime() - doneT              -- 모두 보여 주기
+    else
+        MetaSys.reveal = nil
+        SFX.play("click")
+    end
+end
+
+local function easeOutBack(x)
+    local c1, c3 = 1.70158, 2.70158
+    local m = x - 1
+    return 1 + c3 * m * m * m + c1 * m * m
+end
+
+function MetaSys.drawReveal(W, H, Account, HeroInv)
+    local r = MetaSys.reveal
+    if not r then return end
+    local now = love.timer.getTime()
+    local t = now - r.start
+    local n = #r.rewards
+    local art = revealArt(r.kind)
+    local opened = t >= REVEAL_OPEN_T
+    local mythic = false
+    for _, rw in ipairs(r.rewards) do if rw.big then mythic = true end end
+    if opened and not r.sfxOpen then
+        r.sfxOpen = true
+        SFX.play(mythic and "hero" or "coin")
+        if Account and Account.vibrateOn ~= false then love.system.vibrate(mythic and 0.25 or 0.08) end
+    end
+    -- 어두운 배경
+    love.graphics.setColor(0.03, 0.03, 0.08, math.min(0.92, t * 3))
+    love.graphics.rectangle("fill", 0, 0, W, H)
+    local cx = W / 2
+    local cy = H * 0.62
+    if opened then cy = H * 0.82 end   -- 열리면 상자는 아래로, 보상은 위에
+    local glowCol = (r.rewards[1] and r.rewards[1].color) or { 1, 0.85, 0.35 }
+    if mythic then glowCol = { 1, 0.62, 0.18 } end
+    -- 회전 빛줄기 (열린 뒤)
+    if opened then
+        local ot = t - REVEAL_OPEN_T
+        local by = (n == 1) and H * 0.34 or cy - 60
+        for k = 0, 13 do
+            local a = k * math.pi / 7 + ot * 0.6
+            love.graphics.setColor(glowCol[1], glowCol[2], glowCol[3], 0.16 * math.min(1, ot * 3))
+            love.graphics.polygon("fill", cx, by, cx + math.cos(a - 0.1) * 700, by + math.sin(a - 0.1) * 700, cx + math.cos(a + 0.1) * 700, by + math.sin(a + 0.1) * 700)
+        end
+    else
+        -- 열리기 전: 빛이 상자로 빨려 들어감
+        for k = 1, 16 do
+            local ph = ((t * 1.3) + k / 16) % 1
+            local ang = k * 2.4
+            local d = 260 * (1 - ph)
+            love.graphics.setColor(glowCol[1], glowCol[2], glowCol[3], 0.7 * ph)
+            love.graphics.circle("fill", cx + math.cos(ang) * d, cy - 90 + math.sin(ang) * d * 0.7, 3 + 4 * ph)
+        end
+        local gr = 120 + 60 * (t / REVEAL_OPEN_T)
+        love.graphics.setColor(glowCol[1], glowCol[2], glowCol[3], 0.10 + 0.25 * (t / REVEAL_OPEN_T))
+        love.graphics.circle("fill", cx, cy - 90, gr)
+    end
+    -- 상자(알 · 두루마리) 그림
+    local im = opened and (art[2] or art[1]) or art[1]
+    local size = opened and 220 or 300
+    if im then
+        local sh, rot = 0, 0
+        local pop = 1
+        if not opened then
+            local p = t / REVEAL_OPEN_T
+            if t < 0.25 then pop = easeOutBack(t / 0.25) end
+            sh = math.sin(t * 55) * 9 * p
+            rot = math.sin(t * 40) * 0.07 * p
+        else
+            pop = 1 + 0.22 * math.max(0, 1 - (t - REVEAL_OPEN_T) * 4)
+        end
+        local k = size / math.max(im:getWidth(), im:getHeight()) * pop
+        love.graphics.setColor(0, 0, 0, 0.35)
+        love.graphics.ellipse("fill", cx, cy + 6, size * 0.38, 16)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(im, cx + sh, cy, rot, k, k, im:getWidth() / 2, im:getHeight())
+    end
+    -- 열리는 순간 번쩍
+    if opened and t < REVEAL_OPEN_T + 0.3 then
+        love.graphics.setColor(1, 0.98, 0.9, 0.9 * (1 - (t - REVEAL_OPEN_T) / 0.3))
+        love.graphics.rectangle("fill", 0, 0, W, H)
+    end
+    -- 보상 등장
+    if opened then
+        for i, rw in ipairs(r.rewards) do
+            local st = REVEAL_OPEN_T + 0.12 + (i - 1) * REVEAL_STEP
+            if t >= st then
+                local p = math.min(1, (t - st) / 0.45)
+                local tx, ty = revealSlot(i, n, W, H)
+                local fx, fy = cx, cy - size * 0.45
+                local e = easeOutBack(p)
+                local x = fx + (tx - fx) * math.min(1, p * 1.4)
+                local y = fy + (ty - fy) * math.min(1, p * 1.4)
+                local sc = 0.2 + 0.8 * e
+                local c = rw.color or { 1, 1, 1 }
+                local R = ((n == 1) and 130 or 76) * sc
+                -- 등급 색 빛
+                local pulse = 0.5 + 0.5 * math.sin(now * 4 + i)
+                if rw.big then
+                    for k = 0, 5 do
+                        local hue = (now * 0.6 + k / 6) % 1
+                        local rr = 0.5 + 0.5 * math.cos(hue * 6.283)
+                        local gg = 0.5 + 0.5 * math.cos((hue - 0.333) * 6.283)
+                        local bb = 0.5 + 0.5 * math.cos((hue - 0.667) * 6.283)
+                        love.graphics.setColor(rr, gg, bb, 0.22)
+                        love.graphics.circle("fill", x + math.cos(now * 2 + k) * 10, y + math.sin(now * 2 + k) * 10, R * 1.15)
+                    end
+                end
+                love.graphics.setColor(c[1], c[2], c[3], 0.28 + 0.18 * pulse)
+                love.graphics.circle("fill", x, y, R * 1.25)
+                love.graphics.setColor(0.08, 0.06, 0.12, 0.92)
+                love.graphics.circle("fill", x, y, R)
+                love.graphics.setColor(c[1], c[2], c[3])
+                love.graphics.setLineWidth(4); love.graphics.circle("line", x, y, R); love.graphics.setLineWidth(1)
+                if rw.item and HeroInv and HeroInv.drawTalismanIcon then
+                    love.graphics.setColor(1, 1, 1)
+                    HeroInv.drawTalismanIcon(rw.item, x, y, R * 0.78)
+                elseif rw.icon then
+                    local ic = rw.icon
+                    local kk = (R * 1.5) / math.max(ic:getWidth(), ic:getHeight())
+                    if rw.tint then love.graphics.setColor(rw.tint[1], rw.tint[2], rw.tint[3]) else love.graphics.setColor(1, 1, 1) end
+                    love.graphics.draw(ic, x, y, 0, kk, kk, ic:getWidth() / 2, ic:getHeight() / 2)
+                end
+                -- 반짝이 터짐
+                local bt = t - st
+                if bt < 0.6 then
+                    for k = 1, 10 do
+                        local a = k * 0.628 + i
+                        local d = R + 120 * bt
+                        love.graphics.setColor(1, 0.95, 0.6, 1 - bt / 0.6)
+                        love.graphics.circle("fill", x + math.cos(a) * d, y + math.sin(a) * d, 4)
+                    end
+                end
+                -- 글씨
+                if p >= 0.6 then
+                    local ta = math.min(1, (p - 0.6) / 0.3)
+                    if n == 1 then
+                        LobbyUI.text(rw.title, 20, y + R + 36, W - 40, "center", 1.5, { c[1], c[2], c[3], ta })
+                        if rw.sub then LobbyUI.text(rw.sub, 20, y + R + 90, W - 40, "center", 1.0, { 1, 1, 1, ta }) end
+                    else
+                        LobbyUI.text(rw.title, x - 110, y + R + 12, 220, "center", 0.85, { c[1], c[2], c[3], ta })
+                    end
+                end
+            end
+        end
+    end
+    -- 제목 · 안내
+    local fh = love.graphics.getFont():getHeight()
+    if not opened then
+        LobbyUI.text(r.headline or "두근두근...", 0, H * 0.70, W, "center", 1.5, { 1, 0.92, 0.55 })
+    else
+        if mythic and n == 1 then
+            local s2 = 1.7 + 0.15 * math.sin(now * 6)
+            LobbyUI.text((r.kind == "petEgg") and "★ 새 친구 등장! ★" or "★ 신화 등장! ★", 0, H * 0.10, W, "center", s2, { 1, 0.75, 0.25 })
+        elseif n > 1 then
+            LobbyUI.text(r.headline or "", 0, H * 0.12, W, "center", 1.4, { 1, 0.92, 0.55 })
+        end
+        local doneT = REVEAL_OPEN_T + 0.35 + (n - 1) * REVEAL_STEP + 0.4
+        if t >= doneT then
+            local a = 0.55 + 0.45 * math.sin(now * 4)
+            LobbyUI.text("화면을 눌러 닫기", 0, H - 200, W, "center", 1.0, { 1, 1, 1, a })
+        end
+    end
 end
 
 return MetaSys

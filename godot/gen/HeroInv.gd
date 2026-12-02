@@ -1464,7 +1464,9 @@ func mousepressed(x = null, y = null, button = null, Account = null, _x1 = null,
 				return
 	elif (activeTab == "chest"):
 		if L.t(isInside(x, y, 200, 396, 320, 62)):
-			openOneChest(Account)
+			var rws = openOneChest(Account)
+			if L.t(rws):
+				MetaSys.revealVictoryChest(Account, self, rws)
 			return
 
 func keypressed(key = null, _x1 = null, _x2 = null, _x3 = null):

@@ -32,7 +32,7 @@ local AI_FLANKER = { Horseman = true, Berserker = true, Griffin = true, SkyKnigh
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.21.2"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.21.3"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -2746,7 +2746,15 @@ function love.load()
     math.randomseed(os.time())
     SaveSystem.load(Account)
     -- v0.21.2 튜토리얼은 처음 한 번만 자동: 이미 한 번 보여 준 계정은 다시 켤 때 자동으로 이어지지 않음 (도움말 ? 버튼으로 다시 보기)
-    if Account.tutSeen and not Account.tutDone then Account.tutDone = true end
+    -- v0.21.3 처음 설치(또는 이번 업데이트 첫 실행)는 무조건 튜토리얼부터
+    if (Account.tutVer or 0) < 2 then
+        Account.tutVer = 2
+        Account.tutDone = false
+        Account.tutStep = 1
+        Account.tutSeen = false
+    elseif Account.tutSeen and not Account.tutDone then
+        Account.tutDone = true
+    end
     Account.maxStage = math.max(Account.maxStage or 1, Account.stage or 1)
     if Account.nextItemUid then HeroInv.nextItemUid = math.max(HeroInv.nextItemUid, Account.nextItemUid) end
     HeroInv.init(Account)
@@ -3423,6 +3431,11 @@ function love.mousepressed(x, y, button)
             local vx, vy = x / sx, y / sy
             local mcb = UI.matchCancelBtn
             if not UI.matching.found and isInsideRect(vx, vy, mcb.x, mcb.y + 50, mcb.w, mcb.h) then UI.matching = nil; SFX.play("click") end
+            return
+        end
+        -- v0.21.3 상자 · 소환 여는 연출 중에는 화면을 누르면 다음 단계 / 닫기
+        if MetaSys.reveal then
+            if button == 1 then MetaSys.revealClick(Account) end
             return
         end
         -- v0.17: 상점·퀘스트·랭킹·영웅 화면에서도 하단 메뉴로 바로 이동 (같은 메뉴를 다시 누르면 로비)
@@ -6119,7 +6132,7 @@ local function drawPetVis()
     local lift = (fly and (34 + math.sin(t * 4 + pv.bob) * 4) or 0) + drop
     local sc = 0.62 + 0.03 * math.min(9, pv.lv)
     love.graphics.setColor(0, 0, 0, 0.22)
-    love.graphics.ellipse("fill", pv.x, pv.y + 14, 11, 3.5)
+    love.graphics.ellipse("fill", pv.x, pv.y + 14, (pv.id == "puppy") and 30 or 11, 3.5)
     if pv.enterT > 0 then   -- 등장: 빛 고리
         local a = pv.enterT / 1.3
         love.graphics.setColor(pv.color[1], pv.color[2], pv.color[3], 0.6 * a)
@@ -6130,7 +6143,7 @@ local function drawPetVis()
         local anim = ((pv.movedT or 0) > 0 and spr.run) or spr.idle or spr.run
         love.graphics.setColor(1, 1, 1)
         TeamArt.drawAnim(anim, pv.x, pv.y + 14 - lift, pv.facing, sc * TeamArt.kindScale(PET_KIND[pv.id]), t + pv.bob, (anim == spr.run) and 11 or 7)
-        top = pv.y + 14 - lift - (spr.idle and spr.idle.size or 192) * 0.36 * sc * TeamArt.kindScale(PET_KIND[pv.id])
+        top = pv.y + 14 - lift - (spr.idle and spr.idle.size or 192) * ((pv.id == "puppy") and 0.5 or 0.36) * sc * TeamArt.kindScale(PET_KIND[pv.id])   -- v0.21.3 강아지 그림이 더 커서 배지를 머리 위로
     else
         love.graphics.setColor(pv.color[1], pv.color[2], pv.color[3])
         love.graphics.circle("fill", pv.x, pv.y + 4 - lift, 9)
@@ -6331,8 +6344,9 @@ deckSlotPos = function(i)
     return World.winW / 2 - 126 + (i - 1) * 126, World.winH - 92   -- v0.20.2: 스킬 칸을 가운데로
 end
 heroBtnPos = function()
-    local x, y = deckSlotPos(1)
-    return x, y - 160, 46
+    -- v0.21.3 전장을 가리지 않게 아래 스킬 줄 오른쪽 끝(스킬 3번 옆)으로
+    local x, y = deckSlotPos(3)
+    return x + 150, y, 46
 end
 local function hexPoly(cx, cy, r)
     local pts = {}
@@ -6378,9 +6392,9 @@ local function drawHeroSummonBtn()
         love.graphics.setColor(1, 1, 1)
         love.graphics.printf(string.format("%d:%02d", math.floor(left / 60), math.floor(left % 60)), x - 50, y - 15, 100 / 1.3, "center", 0, 1.3, 1.3)
         love.graphics.setColor(0, 0, 0, 0.7)
-        love.graphics.rectangle("fill", x - 84, y - r - 40, 168, 26, 8)
+        love.graphics.rectangle("fill", x - 84, y + r + 8, 168, 26, 8)
         love.graphics.setColor(0.85, 0.85, 0.9)
-        love.graphics.printf("영웅 출전 대기", x - 84, y - r - 37, 168, "center")
+        love.graphics.printf("영웅 출전 대기", x - 84, y + r + 11, 168, "center")
         return
     end
     local x, y, r = heroBtnPos()
@@ -6394,9 +6408,9 @@ local function drawHeroSummonBtn()
     love.graphics.circle("fill", x, y, r + 4)
     LobbyUI.drawAvatar(Account.skinId, teamColor("blue"), x - r + 6, y - r + 6, r * 2 - 12, { 1, 0.85, 0.3 }, 1.05)
     love.graphics.setColor(0, 0, 0, 0.7)
-    love.graphics.rectangle("fill", x - 64, y - r - 40, 128, 26, 8)
+    love.graphics.rectangle("fill", x - 64, y + r + 8, 128, 26, 8)
     love.graphics.setColor(1, 0.9, 0.45)
-    love.graphics.printf("영웅 출전!", x - 64, y - r - 37, 128, "center")
+    love.graphics.printf("영웅 출전!", x - 64, y + r + 11, 128, "center")
 end
 local function drawDeckSkills()
     drawHeroSummonBtn()
@@ -7520,6 +7534,12 @@ function love.draw()
             ArmyUI.draw(Account, PortraitW, PortraitH)
         else
             drawMobileIntroScreen()
+        end
+        if MetaSys.reveal then   -- v0.21.3 상자 · 소환 여는 연출 (모든 로비 화면 위)
+            love.graphics.push()
+            love.graphics.scale(love.graphics.getWidth() / PortraitW, love.graphics.getHeight() / PortraitH)
+            MetaSys.drawReveal(PortraitW, PortraitH, Account, HeroInv)
+            love.graphics.pop()
         end
         return
     end

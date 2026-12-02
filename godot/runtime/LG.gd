@@ -387,7 +387,8 @@ func newImage(src, _flags = null):
 	var tex: Texture2D = null
 	if ResourceLoader.exists(path):
 		tex = load(path)
-	elif FileAccess.file_exists(path):
+	# v0.21.3: 가져오기(import) 캐시가 없거나 깨져서 load가 실패해도 PNG 파일을 직접 읽음 (새 그림이 PC에서 안 보이던 문제)
+	if tex == null and FileAccess.file_exists(path):
 		var img := Image.load_from_file(path)
 		if img and not img.is_empty():
 			tex = ImageTexture.create_from_image(img)

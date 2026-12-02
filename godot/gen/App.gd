@@ -67,7 +67,7 @@ func _lua_init() -> void:
 	AI_AGGRO_RANGED_PLUS = 130
 	AI_LANE_Y = {1: 205, 2: 370, 3: 535}
 	AI_FLANKER = {"Horseman": true, "Berserker": true, "Griffin": true, "SkyKnight": true, "PetOwl": true}
-	GAME_VERSION = "v0.21.2"
+	GAME_VERSION = "v0.21.3"
 	BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 	DEV_MODE = false
 	Assets = {"spriteSheet": null, "frames": {}, "currentFrame": 1, "animTimer": 0, "baseBlue": null, "baseRed": null, "mine": null, "treeImg": null, "treeQuad": null, "rockImg": null, "bushImg": null, "workerBlueImg": null, "workerRedImg": null, "workerQuads": {}, "towerBlueImg": null, "barracksBlueImg": null, "towerRedImg": null, "barracksRedImg": null}
@@ -2272,7 +2272,12 @@ func love_load(_x1 = null, _x2 = null, _x3 = null):
 		L.tinsert(World.get("grassPatches"), {"x": L.random(40, (World.get("mapW") - 40)), "y": L.random(80, (World.get("mapH") - 40)), "w": L.random(40, 100), "h": L.random(20, 45)})
 	L.randomseed(L.time_())
 	SaveSystem.load_(Account)
-	if (L.t(Account.get("tutSeen")) and (not L.t(Account.get("tutDone")))):
+	if ((Account.get("tutVer") if L.t(Account.get("tutVer")) else 0) < 2):
+		Account["tutVer"] = 2
+		Account["tutDone"] = false
+		Account["tutStep"] = 1
+		Account["tutSeen"] = false
+	elif (L.t(Account.get("tutSeen")) and (not L.t(Account.get("tutDone")))):
 		Account["tutDone"] = true
 	Account["maxStage"] = L.lmax((Account.get("maxStage") if L.t(Account.get("maxStage")) else 1), (Account.get("stage") if L.t(Account.get("stage")) else 1))
 	if L.t(Account.get("nextItemUid")):
@@ -2884,6 +2889,10 @@ func love_mousepressed(x = null, y = null, button = null, _x1 = null, _x2 = null
 			if ((not L.t(UI.get("matching").get("found"))) and L.t(isInsideRect(vx, vy, mcb.get("x"), (mcb.get("y") + 50), mcb.get("w"), mcb.get("h")))):
 				UI["matching"] = null
 				SFX.play("click")
+			return
+		if L.t(MetaSys.reveal):
+			if (button == 1):
+				MetaSys.revealClick(Account)
 			return
 		if (((button == 1) and (L.t(MetaSys.isOpen()) or L.t(HeroInv.isOpen()))) and (L.div(y, sy) >= LobbyUI.NAV_HIT)):
 			var nav = LobbyUI.navClick(L.div(x, sx), L.div(y, sy))
@@ -5637,7 +5646,7 @@ func drawPetVis(_x1 = null, _x2 = null, _x3 = null):
 	var lift = (((34 + (sin(((t * 4) + pv.get("bob"))) * 4)) if L.t(fly) else 0) + drop)
 	var sc = (0.62 + (0.03 * L.lmin(9, pv.get("lv"))))
 	LG.setColor(0, 0, 0, 0.22)
-	LG.ellipse("fill", pv.get("x"), (pv.get("y") + 14), 11, 3.5)
+	LG.ellipse("fill", pv.get("x"), (pv.get("y") + 14), (30 if (pv.get("id") == "puppy") else 11), 3.5)
 	if (pv.get("enterT") > 0):
 		var a_2 = L.div(pv.get("enterT"), 1.3)
 		LG.setColor(pv.get("color").get(1), pv.get("color").get(2), pv.get("color").get(3), (0.6 * a_2))
@@ -5649,7 +5658,7 @@ func drawPetVis(_x1 = null, _x2 = null, _x3 = null):
 		var anim = ((spr.get("run") if ((pv.get("movedT") if L.t(pv.get("movedT")) else 0) > 0) else spr.get("idle")) if L.t((spr.get("run") if ((pv.get("movedT") if L.t(pv.get("movedT")) else 0) > 0) else spr.get("idle"))) else spr.get("run"))
 		LG.setColor(1, 1, 1)
 		TeamArt.drawAnim(anim, pv.get("x"), ((pv.get("y") + 14) - lift), pv.get("facing"), (sc * TeamArt.kindScale(PET_KIND.get(L.k(pv.get("id"))))), (t + pv.get("bob")), (11 if (anim == spr.get("run")) else 7))
-		top = (((pv.get("y") + 14) - lift) - ((((spr.get("idle").get("size") if L.t(spr.get("idle")) else 192) * 0.36) * sc) * TeamArt.kindScale(PET_KIND.get(L.k(pv.get("id"))))))
+		top = (((pv.get("y") + 14) - lift) - ((((spr.get("idle").get("size") if L.t(spr.get("idle")) else 192) * (0.5 if (pv.get("id") == "puppy") else 0.36)) * sc) * TeamArt.kindScale(PET_KIND.get(L.k(pv.get("id"))))))
 	else:
 		LG.setColor(pv.get("color").get(1), pv.get("color").get(2), pv.get("color").get(3))
 		LG.circle("fill", pv.get("x"), ((pv.get("y") + 4) - lift), 9)
@@ -5867,10 +5876,10 @@ func deckSlotPos(i = null, _x1 = null, _x2 = null, _x3 = null):
 	return [((L.div(World.get("winW"), 2) - 126) + ((i - 1) * 126)), (World.get("winH") - 92)]
 
 func heroBtnPos(_x1 = null, _x2 = null, _x3 = null):
-	var __m = deckSlotPos(1)
+	var __m = deckSlotPos(3)
 	var x = __m[0] if __m.size() > 0 else null
 	var y = __m[1] if __m.size() > 1 else null
-	return [x, (y - 160), 46]
+	return [(x + 150), y, 46]
 
 func hexPoly(cx = null, cy = null, r = null, _x1 = null, _x2 = null, _x3 = null):
 	var pts = {}
@@ -5917,9 +5926,9 @@ func drawHeroSummonBtn(_x1 = null, _x2 = null, _x3 = null):
 		LG.setColor(1, 1, 1)
 		LG.printf(L.format("%d:%02d", [L.floor_(L.div(left, 60)), L.floor_(L.mod(left, 60))]), (x - 50), (y - 15), L.div(100, 1.3), "center", 0, 1.3, 1.3)
 		LG.setColor(0, 0, 0, 0.7)
-		LG.rectangle("fill", (x - 84), ((y - r) - 40), 168, 26, 8)
+		LG.rectangle("fill", (x - 84), ((y + r) + 8), 168, 26, 8)
 		LG.setColor(0.85, 0.85, 0.9)
-		LG.printf("영웅 출전 대기", (x - 84), ((y - r) - 37), 168, "center")
+		LG.printf("영웅 출전 대기", (x - 84), ((y + r) + 11), 168, "center")
 		return
 	var __m_2 = heroBtnPos()
 	var x_2 = __m_2[0] if __m_2.size() > 0 else null
@@ -5935,9 +5944,9 @@ func drawHeroSummonBtn(_x1 = null, _x2 = null, _x3 = null):
 	LG.circle("fill", x_2, y_2, (r_2 + 4))
 	LobbyUI.drawAvatar(Account.get("skinId"), teamColor("blue"), ((x_2 - r_2) + 6), ((y_2 - r_2) + 6), ((r_2 * 2) - 12), {1: 1, 2: 0.85, 3: 0.3}, 1.05)
 	LG.setColor(0, 0, 0, 0.7)
-	LG.rectangle("fill", (x_2 - 64), ((y_2 - r_2) - 40), 128, 26, 8)
+	LG.rectangle("fill", (x_2 - 64), ((y_2 + r_2) + 8), 128, 26, 8)
 	LG.setColor(1, 0.9, 0.45)
-	LG.printf("영웅 출전!", (x_2 - 64), ((y_2 - r_2) - 37), 128, "center")
+	LG.printf("영웅 출전!", (x_2 - 64), ((y_2 + r_2) + 11), 128, "center")
 
 func drawDeckSkills(_x1 = null, _x2 = null, _x3 = null):
 	drawHeroSummonBtn()
@@ -6969,6 +6978,11 @@ func love_draw(_x1 = null, _x2 = null, _x3 = null):
 			ArmyUI.draw_(Account, PortraitW, PortraitH)
 		else:
 			drawMobileIntroScreen()
+		if L.t(MetaSys.reveal):
+			LG.push()
+			LG.scale(L.div(LG.getWidth(), PortraitW), L.div(LG.getHeight(), PortraitH))
+			MetaSys.drawReveal(PortraitW, PortraitH, Account, HeroInv)
+			LG.pop()
 		return
 
 func drawBattleScreen(_x1 = null, _x2 = null, _x3 = null):

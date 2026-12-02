@@ -1708,7 +1708,8 @@ function HeroInv.mousepressed(x, y, button, Account)
         end
     elseif HeroInv.activeTab == "chest" then
         if isInside(x, y, 200, 396, 320, 62) then
-            HeroInv.openOneChest(Account)
+            local rws = HeroInv.openOneChest(Account)
+            if rws then MetaSys.revealVictoryChest(Account, HeroInv, rws) end   -- v0.21.3 여는 연출
             return
         end
     end
