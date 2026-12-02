@@ -4,6 +4,7 @@ extends Node
 var COUNT
 var TEST_ONLY
 var TEST_MAPS
+var HARD_MAPS
 var PATH
 var WEATHER
 var WEATHER_LABEL
@@ -19,11 +20,12 @@ func _ready() -> void:
 	_lua_init()
 
 func _lua_init() -> void:
-	COUNT = 12
+	COUNT = 22
 	TEST_ONLY = true
-	TEST_MAPS = {1: 11, 2: 12}
+	TEST_MAPS = {1: 11, 2: 12, 3: 13, 4: 14, 5: 15, 6: 16, 7: 17, 8: 18, 9: 19}
+	HARD_MAPS = {1: 20, 2: 21, 3: 22}
 	PATH = "maps/stage_%02d.lua"
-	WEATHER = {1: "clear", 2: "clear", 3: "rain", 4: "leaves", 5: "lightning", 6: "snow", 7: "rain", 8: "thunderrain", 9: "blizzard", 10: "thunderrain", 11: "clear", 12: "snow"}
+	WEATHER = {1: "clear", 2: "clear", 3: "rain", 4: "leaves", 5: "lightning", 6: "snow", 7: "rain", 8: "thunderrain", 9: "blizzard", 10: "thunderrain", 11: "clear", 12: "snow", 13: "leaves", 14: "clear", 15: "rain", 16: "clear", 17: "blizzard", 18: "clear", 19: "clear", 20: "lightning", 21: "thunderrain", 22: "thunderrain"}
 	WEATHER_LABEL = {"clear": "맑음", "leaves": "낙엽 바람", "rain": "비", "lightning": "번개", "snow": "눈", "blizzard": "눈보라", "thunderrain": "비 + 번개"}
 	DIFF_LABEL = {"easy": "쉬움", "normal": "보통", "hard": "어려움"}
 	DIFF_COLOR = {"easy": {1: 0.45, 2: 1.0, 3: 0.55}, "normal": {1: 1.0, 2: 0.85, 3: 0.35}, "hard": {1: 1.0, 2: 0.42, 3: 0.4}}

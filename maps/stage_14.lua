@@ -1,0 +1,31 @@
+-- Realm Blitz 스테이지 맵 14: 푸른 해안 (sea) — v0.19 힉스필드 배경 그림 맵
+-- bgImage = 맵 전체 바닥 그림 (1400x720), blocks = 통과 불가 사각형 (그림 속 위치를 재서 맞춤)
+return {
+  id = 14,
+  name = "푸른 해안",
+  difficulty = "normal",
+  style = "sea",
+  desc = "바닷물이 파고든 해안 절벽 맵",
+  tileColor = 1,
+  clouds = 1,
+  playerGoldBonus = 0,
+  enemyGoldBonus = 0,
+  enemyBaseHpMult = 1.0,
+  bgImage = "art/maps/sea.png",
+  blocks = { { x = 640, y = 16, w = 96, h = 16 }, { x = 592, y = 32, w = 208, h = 16 }, { x = 416, y = 48, w = 112, h = 16 }, { x = 560, y = 48, w = 256, h = 16 }, { x = 416, y = 64, w = 112, h = 16 }, { x = 544, y = 64, w = 288, h = 16 }, { x = 416, y = 80, w = 112, h = 16 }, { x = 544, y = 80, w = 288, h = 16 }, { x = 432, y = 96, w = 64, h = 16 }, { x = 560, y = 96, w = 256, h = 16 }, { x = 592, y = 112, w = 208, h = 16 }, { x = 640, y = 128, w = 96, h = 16 }, { x = 560, y = 400, w = 64, h = 16 }, { x = 768, y = 400, w = 64, h = 16 }, { x = 544, y = 416, w = 96, h = 16 }, { x = 752, y = 416, w = 96, h = 16 }, { x = 544, y = 432, w = 112, h = 16 }, { x = 752, y = 432, w = 96, h = 16 }, { x = 544, y = 448, w = 96, h = 16 }, { x = 752, y = 448, w = 96, h = 16 }, { x = 592, y = 512, w = 208, h = 16 }, { x = 544, y = 528, w = 304, h = 16 }, { x = 528, y = 544, w = 336, h = 16 }, { x = 512, y = 560, w = 352, h = 16 }, { x = 528, y = 576, w = 336, h = 16 }, { x = 560, y = 592, w = 272, h = 16 }, { x = 624, y = 608, w = 128, h = 16 } },
+  blueBasePos = { x = 110, y = 370 },
+  redBasePos = { x = 1290, y = 370 },
+  blueMinePos = { x = 140, y = 545 },
+  redMinePos = { x = 1260, y = 545 },
+  blueDefenseSpot = { x = 500, y = 355 },
+  redDefenseSpot = { x = 900, y = 355 },
+  blueSlots = { { x = 250, y = 180 }, { x = 250, y = 350 }, { x = 250, y = 520 }, { x = 390, y = 265 }, { x = 390, y = 440 } },
+  redSlots = { { x = 1150, y = 180 }, { x = 1150, y = 350 }, { x = 1150, y = 520 }, { x = 1010, y = 265 }, { x = 1010, y = 440 } },
+  trees = { },
+  rocks = { },
+  bushes = { },
+  rivers = { },
+  ponds = { },
+  sheep = { },
+  decos = { }
+}

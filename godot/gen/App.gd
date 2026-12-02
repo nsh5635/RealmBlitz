@@ -45,7 +45,7 @@ var DECK_R
 
 func _lua_init() -> void:
 	StageMaps.setParser(SaveSystem.parse)
-	GAME_VERSION = "v0.18.0"
+	GAME_VERSION = "v0.19.0"
 	BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 	DEV_MODE = false
 	Assets = {"spriteSheet": null, "frames": {}, "currentFrame": 1, "animTimer": 0, "baseBlue": null, "baseRed": null, "mine": null, "treeImg": null, "treeQuad": null, "rockImg": null, "bushImg": null, "workerBlueImg": null, "workerRedImg": null, "workerQuads": {}, "towerBlueImg": null, "barracksBlueImg": null, "towerRedImg": null, "barracksRedImg": null}
@@ -4291,7 +4291,10 @@ func pickOpponent(strong = null, _x1 = null, _x2 = null, _x3 = null):
 	var lvl = L.lmax(1, ((Account.get("level") if L.t(Account.get("level")) else 1) + (L.random(1, 4) if L.t(strong) else L.random((-2), 1))))
 	var mapIndex = (L.random(5, 10) if L.t(strong) else L.random(1, 7))
 	if L.t(StageMaps.TEST_ONLY):
-		mapIndex = StageMaps.TEST_MAPS.get(L.k(L.random(1, L.length(StageMaps.TEST_MAPS))))
+		if (L.t(strong) and (L.random() < 0.6)):
+			mapIndex = StageMaps.HARD_MAPS.get(L.k(L.random(1, L.length(StageMaps.HARD_MAPS))))
+		else:
+			mapIndex = StageMaps.TEST_MAPS.get(L.k(L.random(1, L.length(StageMaps.TEST_MAPS))))
 	var skins = LobbyUI.SKINS
 	return {"name": oname, "country": pick.get(3), "level": lvl, "tier": tier, "strong": strong, "mapIndex": mapIndex, "wins": ((lvl * 3) + L.random(2, 40)), "color": null, "skin": face, "vp": L.lmax(0, ((Account.get("vp") if L.t(Account.get("vp")) else 0) + L.random((-40), (90 if L.t(strong) else 40))))}
 

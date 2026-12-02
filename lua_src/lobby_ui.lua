@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.18.0"
+LobbyUI.version = "v0.19.0"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,10 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.19.0",
+    "· 새 맵 10개: 산 · 바다 · 묘지 · 유적 · 설산 · 유황 · 신전",
+    "· 어려운 맵 3개 (협곡 · 유황 지옥 · 망자의 신전)",
+    "",
     "v0.18.0",
     "· 펫 5종 (10단계에 전투 참여) · 영웅 화면 새 능력치판",
     "· 장비 → 부적 3칸 · 캐슬 화살 공격 · 유닛별 스킬 카드",

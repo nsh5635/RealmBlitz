@@ -18,7 +18,7 @@ local spawnSpriteFx -- 아래에서 정의 (건설 카드 적용 시 사용)
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.18.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.19.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -4795,7 +4795,11 @@ local function pickOpponent(strong)
     local tier = strong and (p + 2 + math.random(0, 1)) or math.max(0, p - math.random(0, 1))
     local lvl = math.max(1, (Account.level or 1) + (strong and math.random(1, 4) or math.random(-2, 1)))
     local mapIndex = strong and math.random(5, 10) or math.random(1, 7)
-    if StageMaps.TEST_ONLY then mapIndex = StageMaps.TEST_MAPS[math.random(1, #StageMaps.TEST_MAPS)] end
+    if StageMaps.TEST_ONLY then
+        -- v0.19: 강한 상대는 어려운 맵(20~22)이 자주 나옴
+        if strong and math.random() < 0.6 then mapIndex = StageMaps.HARD_MAPS[math.random(1, #StageMaps.HARD_MAPS)]
+        else mapIndex = StageMaps.TEST_MAPS[math.random(1, #StageMaps.TEST_MAPS)] end
+    end
     local skins = LobbyUI.SKINS
     return { name = oname, country = pick[3], level = lvl, tier = tier, strong = strong,
              mapIndex = mapIndex, wins = lvl * 3 + math.random(2, 40), color = nil,
