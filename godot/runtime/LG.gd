@@ -29,7 +29,7 @@ class LVideo extends LImage:
 		w = vw
 		h = vh
 	func play():
-		if player and not player.is_playing():
+		if player and player.is_inside_tree() and not player.is_playing():   # 첫 프레임(아직 트리에 붙기 전)에는 다음 프레임에 재생
 			player.paused = false
 			player.play()
 	func pause():
