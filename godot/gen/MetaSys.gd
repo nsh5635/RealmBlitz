@@ -32,7 +32,6 @@ var revealImgs
 var REVEAL_OPEN_T
 var REVEAL_STEP
 var revealPetThumbs
-var heroArt
 
 
 func _ready() -> void:
@@ -388,6 +387,7 @@ func buyOrSelectHero(Account = null, heroId = null, _x1 = null, _x2 = null, _x3 
 	var h = HeroRoster.getHero(heroId)
 	if (not L.t(h)):
 		return false
+	HeroRoster.refreshUnlocks(Account)
 	if L.t(Account.get("ownedHeroes").get(L.k(heroId))):
 		HeroRoster.selectHero(Account, heroId)
 		setToast(("[" + L.tostring(h.get("name")) + "] 출전 영웅으로 선택했습니다!"), h.get("color"), 2.6)
@@ -405,7 +405,8 @@ func buyOrSelectHero(Account = null, heroId = null, _x1 = null, _x2 = null, _x3 
 	Account.get("ownedHeroes")[L.k(heroId)] = true
 	HeroRoster.selectHero(Account, heroId)
 	recordEvent(Account, "shopBuys", 1)
-	setToast(("[" + L.tostring(h.get("name")) + "] 해금 & 출전 장착 완료! 전용 유닛 8종과 [" + L.tostring(h.get("skillName")) + "]이 활성화됩니다."), h.get("color"), 3.2)
+	setToast(("[" + L.tostring(h.get("name")) + "] 해금! 출전 영웅으로 골랐어요. 스킬: " + L.tostring(h.get("skillName"))), h.get("color"), 3.2)
+	startReveal("epicGear", "새 영웅 합류...", {1: {"title": h.get("name"), "sub": (L.tostring(h.get("title")) + " · 스킬: " + L.tostring(h.get("skillName"))), "color": h.get("color"), "icon": LobbyUI.heroFaceImage(heroId), "big": true}}, Account)
 	return true
 
 func computeCombatPower(Account = null, _mod_HeroInv = null, _x1 = null, _x2 = null, _x3 = null):
@@ -521,64 +522,84 @@ func shopBuyRect(i = null, _x1 = null, _x2 = null, _x3 = null):
 	var h = __m[3] if __m.size() > 3 else null
 	return [(x + 26), ((y + h) - 96), (w - 52), 70]
 
+func heroCardRect(i = null, _x1 = null, _x2 = null, _x3 = null):
+	var c = L.mod((i - 1), 2)
+	var r = L.floor_(L.div((i - 1), 2))
+	return [(18 + (c * 346)), (194 + (r * 222)), 338, 212]
+
+func heroBtnRect(i = null, _x1 = null, _x2 = null, _x3 = null):
+	var __m = heroCardRect(i)
+	var x = __m[0] if __m.size() > 0 else null
+	var y = __m[1] if __m.size() > 1 else null
+	var w = __m[2] if __m.size() > 2 else null
+	var h = __m[3] if __m.size() > 3 else null
+	return [(x + 12), (y + 142), (w - 24), 56]
+
 func drawShopScreen(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 	var LB = LobbyUI
 	if (shopTab == "hero_shop"):
 		HeroRoster.initAccount(Account)
+		HeroRoster.refreshUnlocks(Account)
+		var wins = (Account.get("stats").get("wins") if L.t(Account.get("stats")) else 0)
+		var f = LG.getFont()
 		var __it6 = HeroRoster.ORDER
 		for i in L.ipairs(__it6):
 			var hid = __it6[i]
 			var h = HeroRoster.HEROES.get(L.k(hid))
-			var y = (196 + ((i - 1) * 330))
+			var __m = heroCardRect(i)
+			var x = __m[0] if __m.size() > 0 else null
+			var y = __m[1] if __m.size() > 1 else null
+			var w = __m[2] if __m.size() > 2 else null
+			var hh = __m[3] if __m.size() > 3 else null
+			var owned = (Account.get("ownedHeroes").get(L.k(hid)) == true)
 			var selected = (Account.get("selectedHeroId") == hid)
-			LB.get("panel").call(18, y, 684, 300, ("hi" if L.t(selected) else "wood"))
-			var art = heroArt
-			if (art == null):
-				art = false
-				if L.t(LOV.filesystem_getInfo("art/hero_human/hero_human_full.png")):
-					var __m = L.pcall(Callable(LG, "newImage"), ["art/hero_human/hero_human_full.png"])
-					var ok = __m[0] if __m.size() > 0 else null
-					var im = __m[1] if __m.size() > 1 else null
-					if L.t(ok):
-						art = im
-				heroArt = art
-			if L.t(art):
-				LG.setColor(0, 0, 0, 0.35)
-				LG.rectangle("fill", 44, (y + 28), 196, 244, 14)
-				LG.setColor(1, 1, 1)
-				var k = L.lmin(L.div(188, art.getWidth()), L.div(236, art.getHeight()))
-				LG.draw(art, 142, (y + 150), 0, k, k, L.div(art.getWidth(), 2), L.div(art.getHeight(), 2))
-			LB.get("text").call(h.get("name"), 262, (y + 34), 420, "left", 1.5, {1: 1, 2: 0.95, 3: 0.75})
-			LB.get("text").call(("스킬: " + L.tostring(h.get("skillName"))), 262, (y + 84), 420, "left", 1.1, {1: 1, 2: 0.85, 3: 0.45})
-			LB.get("text").call(h.get("skillDesc"), 262, (y + 118), 400, "left", 0.95, {1: 0.95, 2: 0.92, 3: 0.85})
-			LB.get("text").call(("특수 유닛: " + L.tostring(h.get("units").get("Special1").get("name")) + " · " + L.tostring(h.get("units").get("Special2").get("name"))), 262, (y + 170), 420, "left", 0.95, {1: 0.6, 2: 1, 3: 0.75})
+			LB.get("panel").call(x, y, w, hh, ("hi" if L.t(selected) else ("wood" if L.t(owned) else "dark")))
+			LobbyUI.drawHeroFace(Account, hid, Account.get("playerColor"), (x + 12), (y + 14), 112, ({1: 1, 2: 0.85, 3: 0.3} if L.t(selected) else ({1: 0.8, 2: 0.65, 3: 0.35} if L.t(owned) else {1: 0.45, 2: 0.45, 3: 0.5})), 1.0)
+			if (not L.t(owned)):
+				LG.setColor(0, 0, 0, 0.45)
+				LG.rectangle("fill", (x + 12), (y + 14), 112, 112, 10)
+				LB.get("icon").call("lock", (x + 48), (y + 50), 40)
+			var nmS = L.lmin(1.0, L.div(192, L.lmax(1, f.getWidth(h.get("name")))))
+			LB.get("text").call(h.get("name"), (x + 134), ((y + 16) + ((1 - nmS) * 14)), 196, "left", nmS, {1: ((h.get("color").get(1) * 0.4) + 0.6), 2: ((h.get("color").get(2) * 0.4) + 0.6), 3: ((h.get("color").get(3) * 0.4) + 0.6)})
+			LB.get("text").call((h.get("title") if L.t(h.get("title")) else ""), (x + 134), (y + 50), 196, "left", 0.85, {1: 0.9, 2: 0.9, 3: 0.95})
+			LB.get("text").call(("스킬: " + L.tostring(h.get("skillName"))), (x + 134), (y + 78), 196, "left", 0.85, {1: 1, 2: 0.85, 3: 0.45})
+			LB.get("text").call(("주변: " + L.tostring((h.get("auraShort") if L.t(h.get("auraShort")) else ""))), (x + 134), (y + 106), 196, "left", 0.85, {1: 0.6, 2: 1, 3: 0.75})
+			var __m_2 = heroBtnRect(i)
+			var bx = __m_2[0] if __m_2.size() > 0 else null
+			var by = __m_2[1] if __m_2.size() > 1 else null
+			var bw = __m_2[2] if __m_2.size() > 2 else null
+			var bh = __m_2[3] if __m_2.size() > 3 else null
 			if L.t(selected):
-				LB.get("button").call(HERO_BTN.get("x"), (y + 204), HERO_BTN.get("w"), (HERO_BTN.get("h") - 10), "출전 중 ★", "green", false, 1.2)
+				LB.get("button").call(bx, by, bw, bh, "출전 중 ★", "green", false, 1.0)
+			elif L.t(owned):
+				LB.get("button").call(bx, by, bw, bh, "출전하기", "blue", true, 1.0)
 			else:
-				LB.get("button").call(HERO_BTN.get("x"), (y + 204), HERO_BTN.get("w"), (HERO_BTN.get("h") - 10), "출전 선택", "blue", true, 1.2)
+				var can = ((Account.get("gems") if L.t(Account.get("gems")) else 0) >= (h.get("unlockCost") if L.t(h.get("unlockCost")) else 0))
+				LB.get("button").call(bx, by, bw, bh, ("보석 " + L.tostring((h.get("unlockCost") if L.t(h.get("unlockCost")) else 0)) + "  ·  " + L.tostring((h.get("unlockWins") if L.t(h.get("unlockWins")) else 0)) + "승(지금 " + L.tostring(wins) + ")"), ("purple" if L.t(can) else "gray"), true, 0.85)
+		LB.get("text").call(("카드를 누르면 스킬 설명 · " + "승리 수를 채우면 무료로 열려요"), 18, 1090, 684, "center", 0.85, {1: 0.9, 2: 0.85, 3: 0.7})
 		return
 	var items = (SHOP_DAILY_ITEMS if (shopTab == "daily") else SHOP_CHEST_ITEMS)
 	for i_2 in L.ipairs(items):
 		var it = items[i_2]
-		var __m_2 = shopCardRect(i_2)
-		var x = __m_2[0] if __m_2.size() > 0 else null
-		var y_2 = __m_2[1] if __m_2.size() > 1 else null
-		var w = __m_2[2] if __m_2.size() > 2 else null
-		var h_2 = __m_2[3] if __m_2.size() > 3 else null
+		var __m_3 = shopCardRect(i_2)
+		var x_2 = __m_3[0] if __m_3.size() > 0 else null
+		var y_2 = __m_3[1] if __m_3.size() > 1 else null
+		var w_2 = __m_3[2] if __m_3.size() > 2 else null
+		var h_2 = __m_3[3] if __m_3.size() > 3 else null
 		var canAfford = (((it.get("currency") == "gold") and ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= it.get("cost"))) or ((Account.get("gems") if L.t(Account.get("gems")) else 0) >= it.get("cost")))
-		LB.get("panel").call(x, y_2, w, h_2, "wood")
+		LB.get("panel").call(x_2, y_2, w_2, h_2, "wood")
 		LG.setColor(it.get("color").get(1), it.get("color").get(2), it.get("color").get(3), 0.22)
-		LG.circle("fill", (x + L.div(w, 2)), (y_2 + 128), 92)
-		icon((SHOP_ICON.get(L.k(it.get("id"))) if L.t(SHOP_ICON.get(L.k(it.get("id")))) else "chest"), ((x + L.div(w, 2)) - 88), (y_2 + 40), 176)
-		LB.get("text").call(it.get("title"), (x + 14), (y_2 + 232), (w - 28), "center", 1.15, {1: 1, 2: 0.95, 3: 0.75})
-		LB.get("text").call(it.get("desc"), (x + 24), (y_2 + 270), (w - 48), "center", 0.9, {1: 0.95, 2: 0.9, 3: 0.82})
-		var __m_3 = shopBuyRect(i_2)
-		var bx = __m_3[0] if __m_3.size() > 0 else null
-		var by = __m_3[1] if __m_3.size() > 1 else null
-		var bw = __m_3[2] if __m_3.size() > 2 else null
-		var bh = __m_3[3] if __m_3.size() > 3 else null
+		LG.circle("fill", (x_2 + L.div(w_2, 2)), (y_2 + 128), 92)
+		icon((SHOP_ICON.get(L.k(it.get("id"))) if L.t(SHOP_ICON.get(L.k(it.get("id")))) else "chest"), ((x_2 + L.div(w_2, 2)) - 88), (y_2 + 40), 176)
+		LB.get("text").call(it.get("title"), (x_2 + 14), (y_2 + 232), (w_2 - 28), "center", 1.15, {1: 1, 2: 0.95, 3: 0.75})
+		LB.get("text").call(it.get("desc"), (x_2 + 24), (y_2 + 270), (w_2 - 48), "center", 0.9, {1: 0.95, 2: 0.9, 3: 0.82})
+		var __m_4 = shopBuyRect(i_2)
+		var bx_2 = __m_4[0] if __m_4.size() > 0 else null
+		var by_2 = __m_4[1] if __m_4.size() > 1 else null
+		var bw_2 = __m_4[2] if __m_4.size() > 2 else null
+		var bh_2 = __m_4[3] if __m_4.size() > 3 else null
 		var costText = ((L.tostring(it.get("cost")) + " 골드") if (it.get("currency") == "gold") else ("보석 " + L.tostring(it.get("cost"))))
-		LB.get("button").call(bx, by, bw, bh, costText, ("gold" if (it.get("currency") == "gold") else "purple"), canAfford, 1.2)
+		LB.get("button").call(bx_2, by_2, bw_2, bh_2, costText, ("gold" if (it.get("currency") == "gold") else "purple"), canAfford, 1.2)
 
 func questRows(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var rows = {}
@@ -722,19 +743,33 @@ func mousepressed(x = null, y = null, button = null, Account = null, _mod_HeroIn
 			var __it8 = HeroRoster.ORDER
 			for i in L.ipairs(__it8):
 				var hid = __it8[i]
-				if L.t(inRect(x, y, HERO_BTN.get("x"), ((196 + ((i - 1) * 330)) + 204), HERO_BTN.get("w"), (HERO_BTN.get("h") - 10))):
-					buyOrSelectHero(Account, hid)
-					return
-		else:
-			var items = (SHOP_DAILY_ITEMS if (shopTab == "daily") else SHOP_CHEST_ITEMS)
-			for i_2 in L.ipairs(items):
-				var it = items[i_2]
-				var __m = shopBuyRect(i_2)
+				var __m = heroBtnRect(i)
 				var bx = __m[0] if __m.size() > 0 else null
 				var by = __m[1] if __m.size() > 1 else null
 				var bw = __m[2] if __m.size() > 2 else null
 				var bh = __m[3] if __m.size() > 3 else null
 				if L.t(inRect(x, y, bx, by, bw, bh)):
+					buyOrSelectHero(Account, hid)
+					return
+				var __m_2 = heroCardRect(i)
+				var cx = __m_2[0] if __m_2.size() > 0 else null
+				var cy = __m_2[1] if __m_2.size() > 1 else null
+				var cw = __m_2[2] if __m_2.size() > 2 else null
+				var ch = __m_2[3] if __m_2.size() > 3 else null
+				if L.t(inRect(x, y, cx, cy, cw, ch)):
+					var h = HeroRoster.HEROES.get(L.k(hid))
+					setToast(("[" + L.tostring(h.get("skillName")) + "] " + L.tostring(h.get("skillDesc")) + " · 주변: " + L.tostring((h.get("auraDesc") if L.t(h.get("auraDesc")) else ""))), h.get("color"), 3.6)
+					return
+		else:
+			var items = (SHOP_DAILY_ITEMS if (shopTab == "daily") else SHOP_CHEST_ITEMS)
+			for i_2 in L.ipairs(items):
+				var it = items[i_2]
+				var __m_3 = shopBuyRect(i_2)
+				var bx_2 = __m_3[0] if __m_3.size() > 0 else null
+				var by_2 = __m_3[1] if __m_3.size() > 1 else null
+				var bw_2 = __m_3[2] if __m_3.size() > 2 else null
+				var bh_2 = __m_3[3] if __m_3.size() > 3 else null
+				if L.t(inRect(x, y, bx_2, by_2, bw_2, bh_2)):
 					buyShopItem(Account, it, HeroInv)
 					return
 	elif (activeScreen == "pet"):
@@ -757,12 +792,12 @@ func mousepressed(x = null, y = null, button = null, Account = null, _mod_HeroIn
 		var __it9 = questRows(Account)
 		for i_4 in L.ipairs(__it9):
 			var q = __it9[i_4]
-			var __m_2 = questBtnRect(i_4)
-			var bx_2 = __m_2[0] if __m_2.size() > 0 else null
-			var by_2 = __m_2[1] if __m_2.size() > 1 else null
-			var bw_2 = __m_2[2] if __m_2.size() > 2 else null
-			var bh_2 = __m_2[3] if __m_2.size() > 3 else null
-			if L.t(inRect(x, y, bx_2, by_2, bw_2, bh_2)):
+			var __m_4 = questBtnRect(i_4)
+			var bx_3 = __m_4[0] if __m_4.size() > 0 else null
+			var by_3 = __m_4[1] if __m_4.size() > 1 else null
+			var bw_3 = __m_4[2] if __m_4.size() > 2 else null
+			var bh_3 = __m_4[3] if __m_4.size() > 3 else null
+			if L.t(inRect(x, y, bx_3, by_3, bw_3, bh_3)):
 				claimQuest(Account, q, HeroInv)
 				return
 	elif (activeScreen == "ranking"):

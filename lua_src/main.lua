@@ -32,7 +32,7 @@ local AI_FLANKER = { Horseman = true, Berserker = true, Griffin = true, SkyKnigh
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.21.5"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.22.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -1072,6 +1072,11 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
         uskillLv = 0
     })
     local nu = World.units[#World.units]
+    if unitType == "King" then   -- v0.22 영웅별 전투 그림 · 주변 효과
+        local hdef = HeroRoster.getHero(heroId)
+        nu.heroAura = hdef.aura or "king"
+        if heroId ~= "human" then nu.artKind = "hero_" .. heroId end
+    end
     assignLane(nu)
     local slv = st.uskill[unitType] or 0
     if slv > 0 then applyUnitSkill(nu, slv) end
@@ -1253,7 +1258,9 @@ local function resetGame(targetPhase)
     World.redWorkerProduceTimer = World.WORKER_AUTO_PRODUCE_INTERVAL
     World.blueAiTimer = 1.6
     World.redAiTimer = 2.2
-    World.redHeroId = HeroRoster.ORDER[((math.max(1, Account.stage) - 1) % #HeroRoster.ORDER) + 1]
+    -- v0.22 적 영웅: 초보 보호·튜토리얼은 기본 영웅, 그 뒤엔 7명 중 무작위
+    if World.tutorialMatch or newbieMatch() then World.redHeroId = "human"
+    else World.redHeroId = HeroRoster.ORDER[math.random(1, #HeroRoster.ORDER)] end
     refreshTeamColors()
     World.projectiles = {}
     World.spriteFx = {}
@@ -1386,6 +1393,8 @@ local function beginMatchEnd(winningTeam)
         Account.gold = Account.gold + goldGain
         Account.gems = Account.gems + 3
         MetaSys.recordEvent(Account, "wins", 1)
+        local newHero = HeroRoster.refreshUnlocks(Account)   -- v0.22 승리 수로 새 영웅 해금
+        if newHero then LobbyUI.toast("새 영웅 해금! [" .. newHero.name .. "] 상점 → 영웅에서 출전시킬 수 있어요") end
         -- v0.21.5 스테이지: 3승마다 +1 (예전엔 오르는 곳이 없어 1에 고정 → 상자 보상 · 스테이지 업적이 멈춰 있었음)
         local newStage = math.min(30, 1 + math.floor(winCount() / 3))
         if newStage > (Account.stage or 1) then
@@ -3022,6 +3031,14 @@ local function triggerAreaMagicAt(caster, team, targetX, targetY)
         effRadius = math.max(85, caster.aoeRadius - 10)
     elseif sType == "raise" then
         effPower = math.floor(caster.aoePower * 0.68)
+    elseif sType == "bless" then        -- v0.22 성녀: 피해 약하게 + 회복
+        effPower = math.floor(caster.aoePower * 0.5)
+        effRadius = caster.aoeRadius + 20
+    elseif sType == "quake" then        -- v0.22 오크: 강한 피해 + 기절
+        effPower = math.floor(caster.aoePower * 1.15)
+        effRadius = math.max(90, caster.aoeRadius - 15)
+    elseif sType == "volley" then       -- v0.22 엘프: 큰 피해, 공중 1.5배
+        effPower = math.floor(caster.aoePower * 1.1)
     end
 
     for _, u in ipairs(World.units) do
@@ -3029,13 +3046,22 @@ local function triggerAreaMagicAt(caster, team, targetX, targetY)
             local dx, dy = u.x - targetX, u.y - targetY
             if math.sqrt(dx * dx + dy * dy) <= effRadius then
                 local dealtA = math.max(5, effPower - u.def)
+                if sType == "volley" and u.isAir then dealtA = math.floor(dealtA * 1.5) end
                 u.hp = u.hp - dealtA
                 onHit({ x = targetX, y = targetY, range = 30 }, u, dealtA, "unit")
                 if sType == "starfall" then
                     applySlow(u, 3.5, 0.55)
+                elseif sType == "quake" then
+                    applySlow(u, 1.0, 0.05)   -- 기절 (거의 멈춤)
                 end
-                local HERO_ELEM = { smite = "shock", starfall = "ice", barrage = "fire", warcry = "wind" }
+                local HERO_ELEM = { smite = "shock", starfall = "ice", barrage = "fire", warcry = "wind", quake = "fire", volley = "wind" }
                 if HERO_ELEM[sType] then setElemFx(u, HERO_ELEM[sType]) end
+            end
+        elseif u.team == team and u.hp > 0 and sType == "bless" then
+            local dx, dy = u.x - targetX, u.y - targetY
+            if math.sqrt(dx * dx + dy * dy) <= effRadius + 40 and u.hp < u.maxHp then
+                u.hp = math.min(u.maxHp, u.hp + math.floor(60 + caster.aoePower * 0.9 + u.maxHp * 0.15))
+                spawnSpriteFx("heal", u.x, u.y - 6, 0.35, 0.6)
             end
         elseif u.team == team and u.hp > 0 and sType == "warcry" then
             local dx, dy = u.x - targetX, u.y - targetY
@@ -3054,7 +3080,7 @@ local function triggerAreaMagicAt(caster, team, targetX, targetY)
     end
 
     -- 종족 영웅 고유 부가 효과
-    if sType == "barrage" then
+    if sType == "barrage" or sType == "bless" then
         local mySlots = (team == "blue") and World.blueSlots or World.redSlots
         for _, sl in ipairs(mySlots) do
             if sl.building and sl.hp > 0 and sl.hp < sl.maxHp then
@@ -3071,7 +3097,9 @@ local function triggerAreaMagicAt(caster, team, targetX, targetY)
         end
         for i = 1, math.min(2, 4 - alive) do
             spawnUnit(team, "Knight", targetX + math.random(-28, 28), targetY + math.random(-24, 24), nil, true)
-            World.units[#World.units].lifeTimer = 25
+            local sk = World.units[#World.units]
+            sk.lifeTimer = 25
+            sk.hp = math.floor(sk.hp * 0.6); sk.maxHp = sk.hp; sk.atk = math.floor(sk.atk * 0.7)   -- v0.22 해골은 기사보다 약하게
         end
     end
     if team == "blue" then SFX.play("skill") end
@@ -4503,7 +4531,7 @@ function Tut.draw(W, H)
         if r.y + r.h / 2 > H / 2 then by = math.max(90, r.y - bh - 60) else by = math.min(H - bh - 20, r.y + r.h + 40) end
     end
     UI.drawPanel(bx, by, bw, bh, 16, { 0.10, 0.08, 0.06, 0.97 }, { 1.0, 0.82, 0.32, 1 }, 3)
-    LobbyUI.drawAvatar(Account.skinId, teamColor("blue"), bx + 16, by + 20, 100, { 1, 0.85, 0.3 }, 1.0)
+    LobbyUI.drawHeroFace(Account, Account.selectedHeroId, teamColor("blue"), bx + 16, by + 20, 100, { 1, 0.85, 0.3 }, 1.0)
     local ty = by + 18
     if st.title then
         love.graphics.setColor(0.35, 0.2, 0.05)
@@ -4838,18 +4866,29 @@ function love.update(rawDt)
 
             -- 주변 아군 오라 버프 집계 (방어 오라 / 공격 오라)
             local auraDefBonus, auraAtkMult = 0, 1.0
+            local auraSpeedMult = 1.0
             for _, ally in ipairs(auraEmitters) do
                 if ally ~= u and ally.team == u.team and ally.hp > 0 and distBetween(u.x, u.y, ally.x, ally.y) <= ((ally.trait == "king") and 144 or 125) then
                     if ally.trait == "king" then
-                        auraDefBonus = math.max(auraDefBonus, 3)
-                        auraAtkMult = math.max(auraAtkMult, 1.15)
+                        -- v0.22 영웅별 주변 효과
+                        local ha = ally.heroAura or "king"
+                        local isRanged = (u.range or 0) >= 100
+                        if ha == "guard" then auraDefBonus = math.max(auraDefBonus, 5)
+                        elseif ha == "arcane" then if isRanged then auraAtkMult = math.max(auraAtkMult, 1.25) end
+                        elseif ha == "heal" then if u.hp < u.maxHp then u.hp = math.min(u.maxHp, u.hp + (4 + u.maxHp * 0.01) * dt) end
+                        elseif ha == "fury" then if not isRanged then auraAtkMult = math.max(auraAtkMult, 1.20) end
+                        elseif ha == "swift" then if isRanged then auraSpeedMult = 0.87 end
+                                    else
+                            auraDefBonus = math.max(auraDefBonus, 3)
+                            auraAtkMult = math.max(auraAtkMult, 1.15)
+                        end
                     elseif ally.trait == "def_aura" then auraDefBonus = math.max(auraDefBonus, 3)
                     else auraAtkMult = math.max(auraAtkMult, 1.15) end
                 end
             end
 
             local slowCd = (u.slowTimer > 0) and (1 + (1 - (u.slowFactor or 0.55)) * 1.2) or 1.0
-            local cdMult = slowCd * ((u.frenzyTimer and u.frenzyTimer > 0) and 0.72 or 1.0)
+            local cdMult = slowCd * ((u.frenzyTimer and u.frenzyTimer > 0) and 0.72 or 1.0) * auraSpeedMult
 
             -- 성직자(힐러) / 수리 공병 지원 행동 우선 체크
             local didSupport = false
@@ -5197,6 +5236,23 @@ function love.update(rawDt)
             spawnSpriteFx("dead", du.x, du.y - 6, 0.55 * TeamArt.SIZE_MULT * 0.7, 1.1)
             if du.type == "King" then
                 spawnPopup(du.x, du.y - 40, (du.team == "blue") and "아군 영웅 전사!" or "적 영웅 쓰러짐!", { 1, 0.8, 0.3 })
+            end
+            -- v0.22 네크로맨서 주변 효과: 근처에서 쓰러진 적 20% 확률로 해골 병사(15초, 팀당 최대 3)
+            if not du.isSummon and World.spawnEnabled then
+                for _, nk in ipairs(World.units) do
+                    if nk.heroAura == "soul" and nk.hp > 0 and nk.team ~= du.team and distBetween(nk.x, nk.y, du.x, du.y) <= 170 and math.random() < 0.20 then
+                        local alive = 0
+                        for _, q in ipairs(World.units) do if q.team == nk.team and q.isSummon and q.hp > 0 then alive = alive + 1 end end
+                        if alive < 3 then
+                            spawnUnit(nk.team, "Knight", du.x, du.y, nil, true)
+                            local sk = World.units[#World.units]
+                            sk.lifeTimer = 15
+                            sk.hp = math.floor(sk.hp * 0.6); sk.maxHp = sk.hp; sk.atk = math.floor(sk.atk * 0.7)
+                            spawnSpriteFx("heal", du.x, du.y - 6, 0.4, 0.6)
+                        end
+                        break
+                    end
+                end
             end
             table.remove(World.units, i)
         end
@@ -6031,6 +6087,11 @@ local function drawUnit(u)
         end
         love.graphics.setColor(0, 0, 0, u.isAir and 0.16 or 0.24)
         love.graphics.ellipse("fill", u.x, u.y + 14, (u.isAir and 10 or 13) * M, (u.isAir and 3 or 4) * M)
+        if string.sub(kind, 1, 5) == "hero_" then   -- v0.22 새 영웅: 발밑 팀 색 고리 (같은 영웅이 양쪽에 나와도 구분)
+            local tc = teamRGB(u.team)
+            love.graphics.setColor(tc[1], tc[2], tc[3], 0.9)
+            love.graphics.setLineWidth(3); love.graphics.ellipse("line", u.x, u.y + 14, 18 * M, 6 * M); love.graphics.setLineWidth(1)
+        end
         -- 상태별 애니메이션: 공격 > 이동 > 대기
         local anim, prog
         if (u.atkAnimT or 0) > 0 and spr.attack then
@@ -6133,7 +6194,7 @@ local function drawUnit(u)
         if u.isSummon then   -- 소환 유닛은 반투명 오라
             love.graphics.setColor(0.7, 0.5, 1, 0.25); love.graphics.circle("line", u.x, u.y + 6 - lift, 16 * M)
         end
-        local bodyH = (spr.idle and spr.idle.size or 192) * 0.42 * sc
+        local bodyH = (spr.idle and spr.idle.size or 192) * ((string.sub(kind, 1, 5) == "hero_") and 0.62 or 0.42) * sc   -- v0.22 새 영웅은 키가 커서 막대를 머리 위로
         drawUnitHpBar(u, u.x, u.y + 14 - lift - bodyH - 6)
         if u.petLv > 0 then
             if u.type == "PetPuppy" then drawPetHearts(u.x, u.y + 14 - lift - bodyH - 36, u.bobOffset) end
@@ -6476,7 +6537,7 @@ local function drawHeroSummonBtn()
         love.graphics.circle("fill", x + 2, y + 4, r + 4)
         love.graphics.setColor(0.45, 0.45, 0.5)
         love.graphics.circle("fill", x, y, r + 4)
-        LobbyUI.drawAvatar(Account.skinId, teamColor("blue"), x - r + 6, y - r + 6, r * 2 - 12, { 0.6, 0.6, 0.65 }, 1.05)
+        LobbyUI.drawHeroFace(Account, Account.selectedHeroId, teamColor("blue"), x - r + 6, y - r + 6, r * 2 - 12, { 0.6, 0.6, 0.65 }, 1.05)
         love.graphics.setColor(0, 0, 0, 0.55)
         love.graphics.circle("fill", x, y, r - 6)
         -- 남은 시간 원형 게이지
@@ -6502,7 +6563,7 @@ local function drawHeroSummonBtn()
     love.graphics.circle("fill", x + 2, y + 4, r + 4)
     love.graphics.setColor(1, 0.82, 0.3)
     love.graphics.circle("fill", x, y, r + 4)
-    LobbyUI.drawAvatar(Account.skinId, teamColor("blue"), x - r + 6, y - r + 6, r * 2 - 12, { 1, 0.85, 0.3 }, 1.05)
+    LobbyUI.drawHeroFace(Account, Account.selectedHeroId, teamColor("blue"), x - r + 6, y - r + 6, r * 2 - 12, { 1, 0.85, 0.3 }, 1.05)
     love.graphics.setColor(0, 0, 0, 0.7)
     love.graphics.rectangle("fill", x - 64, y + r + 8, 128, 26, 8)
     love.graphics.setColor(1, 0.9, 0.45)
@@ -6649,7 +6710,7 @@ local function drawHeroSkillIcon()
         local kx, ky, ks = kc.x, kc.y, kc.size
         local cd = blueState.kingChargeTimer
         UI.drawPanel(kx, ky, ks, ks, 12, { 0.08, 0.11, 0.18, 0.96 }, (cd <= 0) and { 1.0, 0.82, 0.3, 1 } or { 0.42, 0.46, 0.56, 0.8 }, 2)
-        local kim = (Assets.ui and Assets.ui.skill.king) or (teamSet("blue") and teamSet("blue").avatar)
+        local kim = LobbyUI.heroFaceImage(Account.selectedHeroId) or (Assets.ui and Assets.ui.skill.king) or (teamSet("blue") and teamSet("blue").avatar)   -- v0.22 새 영웅은 얼굴
         if kim then
             if cd <= 0 then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.5, 0.5, 0.55) end
             love.graphics.draw(kim, kx + 4, ky + 4, 0, (ks - 8) / kim:getWidth(), (ks - 8) / kim:getHeight())

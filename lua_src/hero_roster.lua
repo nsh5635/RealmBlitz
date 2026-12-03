@@ -7,7 +7,7 @@
 
 local HeroRoster = {}
 
-HeroRoster.ORDER = { "human" }
+HeroRoster.ORDER = { "human", "leo", "ella", "sera", "grom", "sylva", "morg" }   -- v0.22 영웅 6명 추가
 
 -- 전직: 기본 유닛 → 전직 유닛 (전직 후엔 새로 생산되는 유닛부터 바뀜)
 HeroRoster.CLASS_LINE = { Knight = "warrior", Swordsman = "warrior", Berserker = "warrior", Lancer = "lancer", Horseman = "lancer", Griffin = "griffin", SkyKnight = "griffin" }
@@ -55,8 +55,71 @@ HeroRoster.HEROES = {
     },
 }
 
+-- v0.22 새 영웅 6명 · 영웅만 다르고 이끄는 군대(유닛)는 인간 왕국과 같음
+--   aura: 영웅 주변(144) 아군 효과 · skillType: 영웅 광역 스킬 종류 · unlockWins 승리 수 또는 unlockGems 보석으로 해금
+local NEW_HEROES = {
+    { id = "leo", auraShort = "방어 +5", name = "사자 장군 레오", title = "근접 탱커", color = { 1.00, 0.62, 0.20 },
+      skillName = "전쟁 함성", skillType = "warcry", skillDesc = "범위 피해 + 주변 아군 6초 광폭화(공격 속도↑)",
+      aura = "guard", auraDesc = "주변 아군 방어 +5", unlockWins = 10, unlockGems = 300,
+      king = { hp = 640, atk = 40, def = 20, range = 42, area = 2, atkSpeed = 0.95, speed = 70 } },
+    { id = "ella", auraShort = "원거리 공격+25%", name = "서리 마녀 엘라", title = "원거리 마법", color = { 0.55, 0.80, 1.00 },
+      skillName = "별빛 낙하", skillType = "starfall", skillDesc = "넓은 범위 피해 + 3.5초 얼려서 느리게",
+      aura = "arcane", auraDesc = "주변 아군 원거리 유닛 공격 +25%", unlockWins = 20, unlockGems = 450,
+      king = { hp = 400, atk = 46, def = 8, range = 140, area = 3, atkSpeed = 1.30, speed = 64, canHitAir = true } },
+    { id = "sera", auraShort = "체력 회복", name = "새벽의 성녀 세라", title = "지원 · 회복", color = { 1.00, 0.90, 0.45 },
+      skillName = "치유의 빛", skillType = "bless", skillDesc = "약한 범위 피해 + 범위 안 아군 회복 · 건물과 본성 수리",
+      aura = "heal", auraDesc = "주변 아군 체력 천천히 회복", unlockWins = 30, unlockGems = 600,
+      king = { hp = 440, atk = 26, def = 10, range = 120, area = 2, atkSpeed = 1.20, speed = 66, canHitAir = true } },
+    { id = "grom", auraShort = "근접 공격+20%", name = "오크 대족장 그롬", title = "근접 돌격", color = { 0.45, 0.85, 0.35 },
+      skillName = "대지 강타", skillType = "quake", skillDesc = "강한 범위 피해 + 1초 기절",
+      aura = "fury", auraDesc = "주변 아군 근접 유닛 공격 +20%", unlockWins = 45, unlockGems = 750,
+      king = { hp = 560, atk = 56, def = 12, range = 42, area = 2, atkSpeed = 0.95, speed = 76 } },
+    { id = "sylva", auraShort = "원거리 속도+15%", name = "숲의 엘프 실바", title = "장거리 사수", color = { 0.55, 0.95, 0.45 },
+      skillName = "화살비", skillType = "volley", skillDesc = "범위 안 적에게 큰 피해 · 공중 유닛은 1.5배",
+      aura = "swift", auraDesc = "주변 아군 원거리 유닛 공격 속도 +15%", unlockWins = 60, unlockGems = 900,
+      king = { hp = 360, atk = 40, def = 6, range = 170, area = 1, atkSpeed = 0.80, speed = 74, canHitAir = true } },
+    { id = "morg", auraShort = "해골 부활", name = "네크로맨서 모르그", title = "소환사", color = { 0.75, 0.50, 1.00 },
+      skillName = "망자 소환", skillType = "raise", skillDesc = "범위 피해 + 해골 병사 2기 소환(25초)",
+      aura = "soul", auraDesc = "주변에서 적이 쓰러지면 가끔 해골 병사가 일어남", unlockWins = 80, unlockGems = 1000,
+      king = { hp = 420, atk = 34, def = 8, range = 120, area = 2, atkSpeed = 1.10, speed = 66, canHitAir = true } },
+}
+HeroRoster.HEROES.human.title = "균형형"
+HeroRoster.HEROES.human.aura = "king"
+HeroRoster.HEROES.human.auraDesc = "주변 아군 공격 +15% · 방어 +3"
+HeroRoster.HEROES.human.auraShort = "공격+15%"
+HeroRoster.HEROES.human.name = "왕국의 영웅"
+for _, d in ipairs(NEW_HEROES) do
+    local units = {}
+    for k, v in pairs(HeroRoster.HEROES.human.units) do units[k] = v end
+    local base = HeroRoster.HEROES.human.units.King
+    local kg = d.king
+    units.King = { name = d.name, mark = "영", hp = kg.hp, atk = kg.atk, def = kg.def, range = kg.range, area = kg.area,
+        atkSpeed = kg.atkSpeed, speed = kg.speed, color = d.color, trait = "king", traitDesc = d.auraDesc,
+        canHitAir = kg.canHitAir or base.canHitAir }
+    HeroRoster.HEROES[d.id] = { id = d.id, name = d.name, title = d.title, color = d.color,
+        unlockCurrency = "gems", unlockCost = d.unlockGems, unlockWins = d.unlockWins,
+        skillName = d.skillName, skillType = d.skillType, skillDesc = d.skillDesc,
+        aura = d.aura, auraDesc = d.auraDesc, auraShort = d.auraShort, units = units }
+end
+
+-- 승리 수를 채운 영웅은 자동으로 보유 처리
+function HeroRoster.refreshUnlocks(Account)
+    Account.ownedHeroes = Account.ownedHeroes or { human = true }
+    local wins = (Account.stats and Account.stats.wins) or 0
+    local newly = nil
+    for _, hid in ipairs(HeroRoster.ORDER) do
+        local h = HeroRoster.HEROES[hid]
+        if h.unlockWins and wins >= h.unlockWins and not Account.ownedHeroes[hid] then
+            Account.ownedHeroes[hid] = true
+            newly = h
+        end
+    end
+    return newly
+end
+
 function HeroRoster.initAccount(Account)
-    Account.ownedHeroes = { human = true }
+    Account.ownedHeroes = Account.ownedHeroes or { human = true }   -- v0.22 보유 영웅 유지 (예전엔 매번 초기화)
+    Account.ownedHeroes.human = true
     if not Account.selectedHeroId or not HeroRoster.HEROES[Account.selectedHeroId] then
         Account.selectedHeroId = "human"
     end

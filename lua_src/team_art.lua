@@ -49,7 +49,7 @@ end
 -- 전체 유닛 크기 배율 (1.5 = 기존의 1.5배)
 TeamArt.SIZE_MULT = 1.68   -- v0.17: 2.4 → 1.68 (30% 축소 · 그리폰 계열은 KIND_SCALE로 크기 유지)
 TeamArt.UNIT_SCALE = 0.48
-TeamArt.KIND_SCALE = { king = 0.62, pawn = 0.42, catapult = 0.42, horseman = 0.46, lancer = 0.46, swordsman = 0.44, griffin = 0.40, skyknight = 0.414 }
+TeamArt.KIND_SCALE = { hero_leo = 0.36, hero_ella = 0.36, hero_sera = 0.36, hero_grom = 0.37, hero_sylva = 0.36, hero_morg = 0.36, king = 0.62, pawn = 0.42, catapult = 0.42, horseman = 0.46, lancer = 0.46, swordsman = 0.44, griffin = 0.40, skyknight = 0.414 }
 
 local cache = {}
 local shared = nil

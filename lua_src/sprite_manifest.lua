@@ -1,5 +1,35 @@
 -- 자동 생성: 스프라이트 메타데이터 (프레임 크기·프레임 수·발 위치)
 return {
+  hero_leo = {   -- v0.22 Higgsfield 영웅
+    idle = { path = "art/units/hero_leo/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/hero_leo/{C}/Run.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/hero_leo/{C}/Attack.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+  },
+  hero_ella = {   -- v0.22 Higgsfield 영웅
+    idle = { path = "art/units/hero_ella/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/hero_ella/{C}/Run.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/hero_ella/{C}/Attack.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+  },
+  hero_sera = {   -- v0.22 Higgsfield 영웅
+    idle = { path = "art/units/hero_sera/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/hero_sera/{C}/Run.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/hero_sera/{C}/Attack.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+  },
+  hero_grom = {   -- v0.22 Higgsfield 영웅
+    idle = { path = "art/units/hero_grom/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/hero_grom/{C}/Run.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/hero_grom/{C}/Attack.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+  },
+  hero_sylva = {   -- v0.22 Higgsfield 영웅
+    idle = { path = "art/units/hero_sylva/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/hero_sylva/{C}/Run.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/hero_sylva/{C}/Attack.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+  },
+  hero_morg = {   -- v0.22 Higgsfield 영웅
+    idle = { path = "art/units/hero_morg/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/hero_morg/{C}/Run.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/hero_morg/{C}/Attack.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+  },
   king = {
     idle = { path = "Warfare/Warfare/King/King Animations/King_{C}/King_Idle_{C}.png", size = 192, frames = 8, footY = 129, cx = 98, bodyH = 75 },
     run = { path = "Warfare/Warfare/King/King Animations/King_{C}/King_Run_{C}.png", size = 192, frames = 6, footY = 130, cx = 95, bodyH = 77 },

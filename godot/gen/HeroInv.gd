@@ -760,7 +760,7 @@ func drawTalismanIcon(item = null, cx = null, cy = null, r = null, _x1 = null, _
 func heroStatBlock(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var hb = getHeroBonuses(Account)
 	var pb = MetaSys.getPetBonuses(Account)
-	var spec = HeroRoster.HEROES.get("human").get("units").get("King")
+	var spec = HeroRoster.getSelectedHero(Account).get("units").get("King")
 	var ub = getUnitBonuses(Account, "King")
 	var hp = L.floor_(((spec.get("hp") * ub.get("hpMult")) + 0.5))
 	var atk = L.floor_((((spec.get("atk") + ub.get("atkBonus")) * ub.get("atkMult")) + 0.5))
@@ -773,10 +773,11 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 	var t = LOV.timer_getTime()
 	LG.setColor(1, 0.85, 0.4, (0.14 + (0.05 * sin((t * 2)))))
 	LG.circle("fill", 134, 318, 112)
-	LobbyUI.drawAvatar(Account.get("skinId"), Account.get("playerColor"), 38, 214, 192, null, 1.0)
-	var sk = LobbyUI.skinById(Account.get("skinId"))
-	LobbyUI.text(("영웅  Lv." + L.tostring((Account.get("heroLevel") if L.t(Account.get("heroLevel")) else 1))), 30, 418, 208, "center", 1.3, {1: 1, 2: 0.95, 3: 0.7})
-	LobbyUI.text(("스킨: " + L.tostring((sk.get("name") if L.t(sk) else "영웅"))), 30, 456, 208, "center", 0.9, {1: 0.85, 2: 0.85, 3: 0.95})
+	var curH = HeroRoster.getSelectedHero(Account)
+	LobbyUI.drawHeroFace(Account, curH.get("id"), Account.get("playerColor"), 38, 214, 192, null, 1.0)
+	var hnS = L.lmin(1.15, L.div(206, L.lmax(1, LG.getFont().getWidth(curH.get("name")))))
+	LobbyUI.text(curH.get("name"), 30, (414 + ((1.15 - hnS) * 14)), 208, "center", hnS, {1: ((curH.get("color").get(1) * 0.4) + 0.6), 2: ((curH.get("color").get(2) * 0.4) + 0.6), 3: ((curH.get("color").get(3) * 0.4) + 0.6)})
+	LobbyUI.text(("Lv." + L.tostring((Account.get("heroLevel") if L.t(Account.get("heroLevel")) else 1)) + " · " + L.tostring((curH.get("title") if L.t(curH.get("title")) else ""))), 30, 454, 208, "center", 0.9, {1: 1, 2: 0.95, 3: 0.7})
 	var __m = getHeroLevelUpCost(Account)
 	var reqCards = __m[0] if __m.size() > 0 else null
 	var reqGold = __m[1] if __m.size() > 1 else null
@@ -786,7 +787,7 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 	var fh = LG.getFont().getHeight()
 	LobbyUI.text((L.tostring((Account.get("heroCards") if L.t(Account.get("heroCards")) else 0)) + " / " + L.tostring(reqCards)), 72, (506 - L.div((fh * 0.85), 2)), 164, "center", 0.85)
 	LobbyUI.button(32, 532, 206, 62, ("레벨업  " + L.tostring(reqGold) + "G"), "green", canHeroUp, 1.05)
-	LobbyUI.text("모습은 프로필 스킨을 따라가요", 24, 598, 220, "center", 0.74, {1: 0.85, 2: 0.8, 3: 0.7})
+	LobbyUI.text("영웅 바꾸기: 상점 → 영웅", 24, 598, 220, "center", 0.85, {1: 0.85, 2: 0.8, 3: 0.7})
 	var x0 = 258
 	var cw = 213
 	var x1 = ((x0 + cw) + 8)
@@ -801,7 +802,7 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 	statCell(x0, 382, cw, "아군 공격", ("+" + L.tostring(fmtNum(S.get("armyAtk"))) + "%"), "")
 	statCell(x1, 382, cw, "아군 체력", ("+" + L.tostring(fmtNum(S.get("armyHp"))) + "%"), "")
 	statCell(x0, 418, cw, "아군 방어", ("+" + L.tostring(fmtNum(S.get("armyDef")))), "")
-	statCell(x1, 418, cw, "오라 (주변)", "공격+15%", "", null, {1: 1, 2: 0.8, 3: 0.5})
+	statCell(x1, 418, cw, "오라 (주변)", (HeroRoster.getSelectedHero(Account).get("auraShort") if L.t(HeroRoster.getSelectedHero(Account).get("auraShort")) else "공격+15%"), "", null, {1: 1, 2: 0.8, 3: 0.5})
 	sectionHead("스킬 · 확률", x0, 458, 400)
 	statCell(x0, 490, cw, "광역 피해", S.get("aoe"), (("+" + L.tostring(S.get("aoeB"))) if (S.get("aoeB") > 0) else ""))
 	statCell(x1, 490, cw, "광역 범위", S.get("rad"), (("+" + L.tostring(S.get("radB"))) if (S.get("radB") > 0) else ""))

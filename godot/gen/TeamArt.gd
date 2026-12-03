@@ -33,7 +33,7 @@ func _lua_init() -> void:
 	TRAIT_KIND = {"healer": "monk", "siege": "catapult"}
 	SIZE_MULT = 1.68
 	UNIT_SCALE = 0.48
-	KIND_SCALE = {"king": 0.62, "pawn": 0.42, "catapult": 0.42, "horseman": 0.46, "lancer": 0.46, "swordsman": 0.44, "griffin": 0.4, "skyknight": 0.414}
+	KIND_SCALE = {"hero_leo": 0.36, "hero_ella": 0.36, "hero_sera": 0.36, "hero_grom": 0.37, "hero_sylva": 0.36, "hero_morg": 0.36, "king": 0.62, "pawn": 0.42, "catapult": 0.42, "horseman": 0.46, "lancer": 0.46, "swordsman": 0.44, "griffin": 0.4, "skyknight": 0.414}
 	cache = {}
 	m_shared = null
 	cleanTiles = {}

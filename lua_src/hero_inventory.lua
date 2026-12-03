@@ -914,7 +914,7 @@ HeroInv.drawTalismanIcon = drawTalismanIcon
 function HeroInv.heroStatBlock(Account)
     local hb = HeroInv.getHeroBonuses(Account)
     local pb = MetaSys.getPetBonuses(Account)
-    local spec = HeroRoster.HEROES.human.units.King
+    local spec = HeroRoster.getSelectedHero(Account).units.King   -- v0.22 고른 영웅 기준
     local ub = HeroInv.getUnitBonuses(Account, "King")
     local hp = math.floor(spec.hp * ub.hpMult + 0.5)
     local atk = math.floor((spec.atk + ub.atkBonus) * ub.atkMult + 0.5)
@@ -937,10 +937,11 @@ local function drawHeroGearTab(Account, UI, Assets)
     local t = love.timer.getTime()
     love.graphics.setColor(1, 0.85, 0.4, 0.14 + 0.05 * math.sin(t * 2))
     love.graphics.circle("fill", 134, 318, 112)
-    LobbyUI.drawAvatar(Account.skinId, Account.playerColor, 38, 214, 192, nil, 1.0)
-    local sk = LobbyUI.skinById(Account.skinId)
-    LobbyUI.text("영웅  Lv." .. (Account.heroLevel or 1), 30, 418, 208, "center", 1.3, { 1, 0.95, 0.7 })
-    LobbyUI.text("스킨: " .. (sk and sk.name or "영웅"), 30, 456, 208, "center", 0.9, { 0.85, 0.85, 0.95 })
+    local curH = HeroRoster.getSelectedHero(Account)   -- v0.22 고른 영웅 얼굴 · 이름
+    LobbyUI.drawHeroFace(Account, curH.id, Account.playerColor, 38, 214, 192, nil, 1.0)
+    local hnS = math.min(1.15, 206 / math.max(1, love.graphics.getFont():getWidth(curH.name)))
+    LobbyUI.text(curH.name, 30, 414 + (1.15 - hnS) * 14, 208, "center", hnS, { curH.color[1] * 0.4 + 0.6, curH.color[2] * 0.4 + 0.6, curH.color[3] * 0.4 + 0.6 })
+    LobbyUI.text("Lv." .. (Account.heroLevel or 1) .. " · " .. (curH.title or ""), 30, 454, 208, "center", 0.9, { 1, 0.95, 0.7 })
     local reqCards, reqGold = HeroInv.getHeroLevelUpCost(Account)
     local canHeroUp = (Account.heroCards or 0) >= reqCards and (Account.gold or 0) >= reqGold
     LobbyUI.icon("card", 34, 488, 34)
@@ -948,7 +949,7 @@ local function drawHeroGearTab(Account, UI, Assets)
     local fh = love.graphics.getFont():getHeight()
     LobbyUI.text((Account.heroCards or 0) .. " / " .. reqCards, 72, 506 - fh * 0.85 / 2, 164, "center", 0.85)
     LobbyUI.button(32, 532, 206, 62, "레벨업  " .. reqGold .. "G", "green", canHeroUp, 1.05)
-    LobbyUI.text("모습은 프로필 스킨을 따라가요", 24, 598, 220, "center", 0.74, { 0.85, 0.80, 0.70 })
+    LobbyUI.text("영웅 바꾸기: 상점 → 영웅", 24, 598, 220, "center", 0.85, { 0.85, 0.80, 0.70 })
 
     -- 오른쪽 능력치
     local x0, cw = 258, 213
@@ -965,7 +966,7 @@ local function drawHeroGearTab(Account, UI, Assets)
     statCell(x0, 382, cw, "아군 공격", "+" .. fmtNum(S.armyAtk) .. "%", "")
     statCell(x1, 382, cw, "아군 체력", "+" .. fmtNum(S.armyHp) .. "%", "")
     statCell(x0, 418, cw, "아군 방어", "+" .. fmtNum(S.armyDef), "")
-    statCell(x1, 418, cw, "오라 (주변)", "공격+15%", "", nil, { 1, 0.80, 0.50 })
+    statCell(x1, 418, cw, "오라 (주변)", HeroRoster.getSelectedHero(Account).auraShort or "공격+15%", "", nil, { 1, 0.80, 0.50 })
 
     sectionHead("스킬 · 확률", x0, 458, 400)
     statCell(x0, 490, cw, "광역 피해", S.aoe, (S.aoeB > 0) and ("+" .. S.aoeB) or "")

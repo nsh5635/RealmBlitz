@@ -453,6 +453,7 @@ function MetaSys.buyOrSelectHero(Account, heroId)
     HeroRoster.initAccount(Account)
     local h = HeroRoster.getHero(heroId)
     if not h then return false end
+    HeroRoster.refreshUnlocks(Account)
     if Account.ownedHeroes[heroId] then
         HeroRoster.selectHero(Account, heroId)
         setToast("[" .. h.name .. "] 출전 영웅으로 선택했습니다!", h.color, 2.6)
@@ -474,7 +475,8 @@ function MetaSys.buyOrSelectHero(Account, heroId)
     Account.ownedHeroes[heroId] = true
     HeroRoster.selectHero(Account, heroId)
     MetaSys.recordEvent(Account, "shopBuys", 1)
-    setToast("[" .. h.name .. "] 해금 & 출전 장착 완료! 전용 유닛 8종과 [" .. h.skillName .. "]이 활성화됩니다.", h.color, 3.2)
+    setToast("[" .. h.name .. "] 해금! 출전 영웅으로 골랐어요. 스킬: " .. h.skillName, h.color, 3.2)
+    MetaSys.startReveal("epicGear", "새 영웅 합류...", { { title = h.name, sub = h.title .. " · 스킬: " .. h.skillName, color = h.color, icon = LobbyUI.heroFaceImage(heroId), big = true } }, Account)
     return true
 end
 
@@ -608,38 +610,50 @@ local function shopBuyRect(i)
     return x + 26, y + h - 96, w - 52, 70
 end
 local HERO_BTN = { x = 450, y = 380, w = 230, h = 78 }
+-- v0.22 영웅 카드 (2열 × 4줄)
+local function heroCardRect(i)
+    local c = (i - 1) % 2
+    local r = math.floor((i - 1) / 2)
+    return 18 + c * 346, 194 + r * 222, 338, 212
+end
+local function heroBtnRect(i)
+    local x, y, w, h = heroCardRect(i)
+    return x + 12, y + 142, w - 24, 56
+end
 
 local function drawShopScreen(Account, UI)
     local LB = LobbyUI
     if MetaSys.shopTab == "hero_shop" then
+        -- v0.22 영웅 7명: 2열 카드 (얼굴 · 이름 · 역할 · 스킬 · 주변 효과 · 버튼)
         HeroRoster.initAccount(Account)
+        HeroRoster.refreshUnlocks(Account)
+        local wins = (Account.stats and Account.stats.wins) or 0
+        local f = love.graphics.getFont()
         for i, hid in ipairs(HeroRoster.ORDER) do
             local h = HeroRoster.HEROES[hid]
-            local y = 196 + (i - 1) * 330
+            local x, y, w, hh = heroCardRect(i)
+            local owned = Account.ownedHeroes[hid] == true
             local selected = (Account.selectedHeroId == hid)
-            LB.panel(18, y, 684, 300, selected and "hi" or "wood")
-            local art = MetaSys.heroArt
-            if art == nil then
-                art = false
-                if love.filesystem.getInfo("art/hero_human/hero_human_full.png") then
-                    local ok, im = pcall(love.graphics.newImage, "art/hero_human/hero_human_full.png")
-                    if ok then art = im end
-                end
-                MetaSys.heroArt = art
+            LB.panel(x, y, w, hh, selected and "hi" or (owned and "wood" or "dark"))
+            LobbyUI.drawHeroFace(Account, hid, Account.playerColor, x + 12, y + 14, 112, selected and { 1, 0.85, 0.3 } or (owned and { 0.8, 0.65, 0.35 } or { 0.45, 0.45, 0.5 }), 1.0)
+            if not owned then
+                love.graphics.setColor(0, 0, 0, 0.45); love.graphics.rectangle("fill", x + 12, y + 14, 112, 112, 10)
+                LB.icon("lock", x + 48, y + 50, 40)
             end
-            if art then
-                love.graphics.setColor(0, 0, 0, 0.35); love.graphics.rectangle("fill", 44, y + 28, 196, 244, 14)
-                love.graphics.setColor(1, 1, 1)
-                local k = math.min(188 / art:getWidth(), 236 / art:getHeight())
-                love.graphics.draw(art, 142, y + 150, 0, k, k, art:getWidth() / 2, art:getHeight() / 2)
+            local nmS = math.min(1.0, 192 / math.max(1, f:getWidth(h.name)))
+            LB.text(h.name, x + 134, y + 16 + (1 - nmS) * 14, 196, "left", nmS, { h.color[1] * 0.4 + 0.6, h.color[2] * 0.4 + 0.6, h.color[3] * 0.4 + 0.6 })
+            LB.text(h.title or "", x + 134, y + 50, 196, "left", 0.85, { 0.9, 0.9, 0.95 })
+            LB.text("스킬: " .. h.skillName, x + 134, y + 78, 196, "left", 0.85, { 1, 0.85, 0.45 })
+            LB.text("주변: " .. (h.auraShort or ""), x + 134, y + 106, 196, "left", 0.85, { 0.6, 1, 0.75 })
+            local bx, by, bw, bh = heroBtnRect(i)
+            if selected then LB.button(bx, by, bw, bh, "출전 중 ★", "green", false, 1.0)
+            elseif owned then LB.button(bx, by, bw, bh, "출전하기", "blue", true, 1.0)
+            else
+                local can = (Account.gems or 0) >= (h.unlockCost or 0)
+                LB.button(bx, by, bw, bh, "보석 " .. (h.unlockCost or 0) .. "  ·  " .. (h.unlockWins or 0) .. "승(지금 " .. wins .. ")", can and "purple" or "gray", true, 0.85)
             end
-            LB.text(h.name, 262, y + 34, 420, "left", 1.5, { 1, 0.95, 0.75 })
-            LB.text("스킬: " .. h.skillName, 262, y + 84, 420, "left", 1.1, { 1, 0.85, 0.45 })
-            LB.text(h.skillDesc, 262, y + 118, 400, "left", 0.95, { 0.95, 0.92, 0.85 })
-            LB.text("특수 유닛: " .. h.units.Special1.name .. " · " .. h.units.Special2.name, 262, y + 170, 420, "left", 0.95, { 0.6, 1, 0.75 })
-            if selected then LB.button(HERO_BTN.x, y + 204, HERO_BTN.w, HERO_BTN.h - 10, "출전 중 ★", "green", false, 1.2)
-            else LB.button(HERO_BTN.x, y + 204, HERO_BTN.w, HERO_BTN.h - 10, "출전 선택", "blue", true, 1.2) end
         end
+        LB.text("카드를 누르면 스킬 설명 · " .. "승리 수를 채우면 무료로 열려요", 18, 1090, 684, "center", 0.85, { 0.9, 0.85, 0.7 })
         return
     end
     local items = (MetaSys.shopTab == "daily") and MetaSys.SHOP_DAILY_ITEMS or MetaSys.SHOP_CHEST_ITEMS
@@ -777,8 +791,15 @@ function MetaSys.mousepressed(x, y, button, Account, HeroInv)
         if t then MetaSys.shopTab = t; return end
         if MetaSys.shopTab == "hero_shop" then
             for i, hid in ipairs(HeroRoster.ORDER) do
-                if inRect(x, y, HERO_BTN.x, 196 + (i - 1) * 330 + 204, HERO_BTN.w, HERO_BTN.h - 10) then
+                local bx, by, bw, bh = heroBtnRect(i)
+                if inRect(x, y, bx, by, bw, bh) then
                     MetaSys.buyOrSelectHero(Account, hid)
+                    return
+                end
+                local cx, cy, cw, ch = heroCardRect(i)
+                if inRect(x, y, cx, cy, cw, ch) then   -- 카드 누르면 설명
+                    local h = HeroRoster.HEROES[hid]
+                    setToast("[" .. h.skillName .. "] " .. h.skillDesc .. " · 주변: " .. (h.auraDesc or ""), h.color, 3.6)
                     return
                 end
             end

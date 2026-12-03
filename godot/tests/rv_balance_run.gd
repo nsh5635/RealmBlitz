@@ -93,7 +93,11 @@ func _process(_dt: float) -> void:
 	if OS.get_environment("RB_TIER") != "": opp["tier"] = int(OS.get_environment("RB_TIER"))
 	app.World["opponent"] = opp
 	app.UI["matching"] = null
+	if OS.get_environment("RB_HEROID") != "":
+		app.Account["ownedHeroes"][OS.get_environment("RB_HEROID")] = true
+		app.Account["selectedHeroId"] = OS.get_environment("RB_HEROID")
 	app.resetGame("prep")
+	if OS.get_environment("RB_REDHERO") != "": app.World["redHeroId"] = OS.get_environment("RB_REDHERO")
 	app.UI["autoBattle"] = true
 	var t := 0.0
 	var phaseAtDeck = ""

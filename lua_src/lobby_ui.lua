@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.21.5"
+LobbyUI.version = "v0.22.0"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,10 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.22.0",
+    "· 새 영웅 6명: 레오 · 엘라 · 세라 · 그롬 · 실바 · 모르그",
+    "· 상점 → 영웅에서 승리 수 또는 보석으로 열기",
+    "",
     "v0.21.5",
     "· 난이도 완화: 5승까지 초보 보호 · 연패하면 약한 상대",
     "· 글씨가 단어 중간에서 끊기지 않게 · 군대 화면 겹침 수정",
@@ -341,6 +345,42 @@ function LobbyUI.avatarImage(skinId, color)
 end
 
 -- 아바타 (금테 액자 + 그림). frame = 테두리 색
+-- v0.22 영웅 얼굴: 기본 영웅은 프로필 스킨, 새 영웅은 전용 초상
+LobbyUI.heroFaceCache = {}
+function LobbyUI.heroFaceImage(heroId)
+    if not heroId or heroId == "human" then return nil end
+    local c = LobbyUI.heroFaceCache[heroId]
+    if c == nil then
+        c = false
+        local path = "art/hero_" .. heroId .. "/hero_" .. heroId .. "_portrait.png"
+        if love.filesystem.getInfo(path) then
+            local ok, im = pcall(love.graphics.newImage, path)
+            if ok and im then c = im end
+        end
+        LobbyUI.heroFaceCache[heroId] = c
+    end
+    return c or nil
+end
+function LobbyUI.drawHeroFace(Account, heroId, color, x, y, size, frame, zoom)
+    local im = LobbyUI.heroFaceImage(heroId)
+    if not im then
+        LobbyUI.drawAvatar(Account.skinId, color, x, y, size, frame, zoom)
+        return
+    end
+    local fr = frame or { 0.95, 0.78, 0.28 }
+    love.graphics.setColor(0, 0, 0, 0.35)
+    love.graphics.rectangle("fill", x + 3, y + 4, size, size, 10)
+    love.graphics.setColor(0.16, 0.24, 0.38)
+    love.graphics.rectangle("fill", x, y, size, size, 10)
+    love.graphics.setColor(1, 1, 1)
+    local k = (size - 6) / math.max(im:getWidth(), im:getHeight())
+    love.graphics.draw(im, x + 3, y + 3, 0, k, k)
+    love.graphics.setLineWidth(3)
+    love.graphics.setColor(fr[1], fr[2], fr[3])
+    love.graphics.rectangle("line", x, y, size, size, 10)
+    love.graphics.setLineWidth(1)
+end
+
 function LobbyUI.drawAvatar(skinId, color, x, y, size, frame, zoom)
     local fr = frame or { 0.95, 0.78, 0.28 }
     love.graphics.setColor(0, 0, 0, 0.35)
