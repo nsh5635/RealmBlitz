@@ -33,7 +33,7 @@ func _lua_init() -> void:
 	TRAIT_KIND = {"healer": "monk", "siege": "catapult"}
 	SIZE_MULT = 1.68
 	UNIT_SCALE = 0.48
-	KIND_SCALE = {"hero_leo": 0.72, "hero_ella": 0.72, "hero_sera": 0.72, "hero_grom": 0.74, "hero_sylva": 0.72, "hero_morg": 0.72, "king": 1.24, "skeleton": 0.3, "pawn": 0.42, "catapult": 0.42, "horseman": 0.46, "lancer": 0.46, "swordsman": 0.44, "griffin": 0.4, "skyknight": 0.414}
+	KIND_SCALE = {"hero_leo": 0.43, "hero_ella": 0.43, "hero_sera": 0.43, "hero_grom": 0.44, "hero_sylva": 0.43, "hero_morg": 0.43, "king": 0.74, "skeleton": 0.3, "pawn": 0.42, "catapult": 0.42, "horseman": 0.46, "lancer": 0.46, "swordsman": 0.44, "griffin": 0.4, "skyknight": 0.414}
 	cache = {}
 	m_shared = null
 	cleanTiles = {}
@@ -240,7 +240,7 @@ func shared(_x1 = null, _x2 = null, _x3 = null):
 	m_shared = (s if L.t(any) else false)
 	return (s if L.t(any) else null)
 
-func drawAnim(anim = null, x = null, y = null, facing = null, scale = null, t = null, fps = null, progress = null, _x1 = null, _x2 = null, _x3 = null):
+func drawAnim(anim = null, x = null, y = null, facing = null, scale = null, t = null, fps = null, progress = null, ymul = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(anim)):
 		return false
 	var n = L.length(anim.get("quads"))
@@ -249,7 +249,7 @@ func drawAnim(anim = null, x = null, y = null, facing = null, scale = null, t = 
 		idx = L.lmin(n, (L.floor_((progress * n)) + 1))
 	else:
 		idx = (L.mod(L.floor_(((t if L.t(t) else 0) * (fps if L.t(fps) else 8))), n) + 1)
-	LG.draw(anim.get("img"), anim.get("quads").get(L.k(idx)), x, y, 0, ((facing if L.t(facing) else 1) * scale), scale, L.div(anim.get("size"), 2), anim.get("footY"))
+	LG.draw(anim.get("img"), anim.get("quads").get(L.k(idx)), x, y, 0, ((facing if L.t(facing) else 1) * scale), (scale * (ymul if L.t(ymul) else 1)), L.div(anim.get("size"), 2), anim.get("footY"))
 	return true
 
 func kindScale(kind = null, _x1 = null, _x2 = null, _x3 = null):

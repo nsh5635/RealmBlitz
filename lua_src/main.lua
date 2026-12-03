@@ -32,7 +32,7 @@ local AI_FLANKER = { Horseman = true, Berserker = true, Griffin = true, SkyKnigh
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.23.1"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.23.2"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -1075,6 +1075,7 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
     if unitType == "King" then   -- v0.22 영웅별 전투 그림 · 주변 효과
         local hdef = HeroRoster.getHero(heroId)
         nu.heroAura = hdef.aura or "king"
+        nu.heroColor = hdef.color or { 1, 0.85, 0.35 }   -- v0.23.2 오라 색 = 영웅 고유 색
         if heroId ~= "human" then nu.artKind = "hero_" .. heroId end
     end
     assignLane(nu)
@@ -1264,6 +1265,7 @@ local function resetGame(targetPhase)
     refreshTeamColors()
     World.projectiles = {}
     World.spriteFx = {}
+    World.summonFx = {}
     World.camX = 0
 
     UI.settingsModalOpen = false
@@ -3007,6 +3009,17 @@ local function getCardRect(index)
     return startX + (index - 1) * (cardW + gap), World.winH / 2 - cardH / 2 + 4, cardW, cardH
 end
 
+-- v0.23.2 네크로맨서 소환 마법진 (바닥 마법진 + 보라 빛기둥 + 떠오르는 영혼 입자)
+local function addSummonFx(x, y, r, dur)
+    World.summonFx = World.summonFx or {}
+    if #World.summonFx < 12 then table.insert(World.summonFx, { x = x, y = y, r = r, t = 0, dur = dur or 1.4 }) end
+end
+
+local function riseSkeleton(sk)
+    sk.artKind = "skeleton"
+    sk.riseT, sk.riseDur = 0.75, 0.75   -- 땅에서 솟아오르는 연출
+end
+
 local function triggerAreaMagicAt(caster, team, targetX, targetY)
     caster.skillTimer = caster.skillCd
     caster.castTimer = 0.6
@@ -3095,11 +3108,13 @@ local function triggerAreaMagicAt(caster, team, targetX, targetY)
         for _, u in ipairs(World.units) do
             if u.team == team and u.isSummon and u.hp > 0 then alive = alive + 1 end
         end
+        addSummonFx(targetX, targetY, 78, 1.7)
+        addSummonFx(caster.x, caster.y + 14, 30, 1.0)
         for i = 1, math.min(2, 4 - alive) do
             spawnUnit(team, "Knight", targetX + math.random(-28, 28), targetY + math.random(-24, 24), nil, true)
             local sk = World.units[#World.units]
             sk.lifeTimer = 25
-            sk.artKind = "skeleton"
+            riseSkeleton(sk)
             sk.hp = math.floor(sk.hp * 0.6); sk.maxHp = sk.hp; sk.atk = math.floor(sk.atk * 0.7)   -- v0.22 해골은 기사보다 약하게
         end
     end
@@ -4855,6 +4870,7 @@ function love.update(rawDt)
             if u.regen > 0 and u.hp < u.maxHp then u.hp = math.min(u.maxHp, u.hp + u.regen * dt) end
             if u.movedT and u.movedT > 0 then u.movedT = u.movedT - dt end
             if u.atkAnimT and u.atkAnimT > 0 then u.atkAnimT = u.atkAnimT - dt end
+            if u.riseT and u.riseT > 0 then u.riseT = u.riseT - dt end
             if u.lifeTimer then
                 u.lifeTimer = u.lifeTimer - dt
                 if u.lifeTimer <= 0 then u.hp = 0 end
@@ -4868,9 +4884,11 @@ function love.update(rawDt)
             -- 주변 아군 오라 버프 집계 (방어 오라 / 공격 오라)
             local auraDefBonus, auraAtkMult = 0, 1.0
             local auraSpeedMult = 1.0
+            u.auraColor = nil
             for _, ally in ipairs(auraEmitters) do
                 if ally ~= u and ally.team == u.team and ally.hp > 0 and distBetween(u.x, u.y, ally.x, ally.y) <= ((ally.trait == "king") and 144 or 125) then
                     if ally.trait == "king" then
+                        u.auraColor = ally.heroColor   -- v0.23.2 오라를 받는 유닛 표시
                         -- v0.22 영웅별 주변 효과
                         local ha = ally.heroAura or "king"
                         local isRanged = (u.range or 0) >= 100
@@ -5193,20 +5211,23 @@ function love.update(rawDt)
 
     -- 같은 팀 유닛끼리 살짝 벌리기 (유닛이 2배로 커져 한 덩어리로 겹치는 것 방지)
     do
-        local SEP = 15 * TeamArt.SIZE_MULT
+        -- v0.23.2 더 넓게 벌림: 몸 크기별 반경 (영웅은 크게) · 같은 팀끼리만
+        local MS = TeamArt.SIZE_MULT
         local us = World.units
+        local function rad(u) return ((u.trait == "king") and 24 or 19) * MS end
         for i = 1, #us do
             local a = us[i]
             if a.hp > 0 and not a.isAir then
                 for j = i + 1, #us do
                     local b = us[j]
                     if b.hp > 0 and not b.isAir and b.team == a.team then
+                        local SEP = (rad(a) + rad(b)) * 0.5
                         local dx, dy = b.x - a.x, b.y - a.y
                         local d2 = dx * dx + dy * dy
                         if d2 < SEP * SEP then
                             local d = math.sqrt(d2)
                             if d < 0.01 then dx, dy, d = 0, (j % 2 == 0) and 1 or -1, 1 end
-                            local push = math.min(1.5, (SEP - d) * 0.5) * dt * 30 * 0.5
+                            local push = math.min(2.5, (SEP - d) * 0.5) * dt * 30 * 0.6
                             local px, py = dx / d * push, dy / d * push * 0.6
                             if not isBlockedByObstacle(b.x + px, b.y + py, 8) then b.x, b.y = b.x + px, b.y + py end
                             if not isBlockedByObstacle(a.x - px, a.y - py, 8) then a.x, a.y = a.x - px, a.y - py end
@@ -5248,9 +5269,9 @@ function love.update(rawDt)
                             spawnUnit(nk.team, "Knight", du.x, du.y, nil, true)
                             local sk = World.units[#World.units]
                             sk.lifeTimer = 15
-                            sk.artKind = "skeleton"
+                            riseSkeleton(sk)
+                            addSummonFx(du.x, du.y + 14, 34, 1.2)
                             sk.hp = math.floor(sk.hp * 0.6); sk.maxHp = sk.hp; sk.atk = math.floor(sk.atk * 0.7)
-                            spawnSpriteFx("heal", du.x, du.y - 6, 0.4, 0.6)
                         end
                         break
                     end
@@ -5307,6 +5328,8 @@ function love.update(rawDt)
     end
     for i = #World.projectiles, 1, -1 do local p = World.projectiles[i]; p.t = p.t + dt; if p.t >= p.dur then table.remove(World.projectiles, i) end end
     for i = #World.spriteFx, 1, -1 do local e = World.spriteFx[i]; e.t = e.t + dt; if e.t >= e.dur then table.remove(World.spriteFx, i) end end
+    World.summonFx = World.summonFx or {}
+    for i = #World.summonFx, 1, -1 do local e = World.summonFx[i]; e.t = e.t + dt; if e.t >= e.dur then table.remove(World.summonFx, i) end end
 end
 
 -- 위치 기반 고정 변형 번호 (같은 나무는 항상 같은 모양)
@@ -6055,6 +6078,62 @@ local function drawWorker(w)
     end
 end
 
+-- v0.23.2 소환 마법진 그리기: ground = 바닥 마법진, 아니면 빛기둥 · 입자
+local function drawSummonFx(ground)
+    local now = love.timer.getTime()
+    for _, e in ipairs(World.summonFx or {}) do
+        local p = e.t / e.dur
+        local a = math.min(1, p * 5) * math.min(1, (1 - p) * 3.3)
+        local r = e.r * (0.55 + 0.45 * math.min(1, p * 3))
+        local sq = 0.55
+        if ground then
+            love.graphics.setColor(0.45, 0.15, 0.75, 0.22 * a)
+            love.graphics.ellipse("fill", e.x, e.y, r, r * sq)
+            love.graphics.setLineWidth(3)
+            love.graphics.setColor(0.80, 0.45, 1.0, 0.9 * a)
+            love.graphics.ellipse("line", e.x, e.y, r, r * sq)
+            love.graphics.setLineWidth(2)
+            love.graphics.ellipse("line", e.x, e.y, r * 0.78, r * 0.78 * sq)
+            -- 회전하는 룬 눈금
+            local rot = now * 1.6
+            for k = 0, 11 do
+                local ang = rot + k * math.pi / 6
+                local c, sn = math.cos(ang), math.sin(ang)
+                love.graphics.line(e.x + c * r * 0.80, e.y + sn * r * 0.80 * sq, e.x + c * r * 0.96, e.y + sn * r * 0.96 * sq)
+            end
+            -- 반대로 도는 육각별
+            for tri = 0, 1 do
+                local pts = {}
+                for k = 0, 2 do
+                    local ang = -now * 1.1 + tri * math.pi / 3 + k * 2 * math.pi / 3
+                    pts[#pts + 1] = e.x + math.cos(ang) * r * 0.74
+                    pts[#pts + 1] = e.y + math.sin(ang) * r * 0.74 * sq
+                end
+                love.graphics.polygon("line", pts)
+            end
+            love.graphics.setLineWidth(1)
+        else
+            love.graphics.setBlendMode("add")
+            local h = e.r * 2.4 * math.min(1, p * 4)
+            for k = 1, 4 do
+                local w = r * (0.9 - k * 0.18)
+                love.graphics.setColor(0.65, 0.30, 1.0, 0.16 * a)
+                love.graphics.rectangle("fill", e.x - w / 2, e.y - h * (1 - k * 0.12), w, h * (1 - k * 0.12), w / 2)
+            end
+            -- 떠오르는 영혼 입자
+            for k = 1, 10 do
+                local seed = k * 37.1 + e.x * 0.13
+                local px = e.x + math.sin(seed) * r * 0.7
+                local rise = (p * 1.6 + (k % 5) * 0.17) % 1
+                local py = e.y - rise * e.r * 2.2
+                love.graphics.setColor(0.85, 0.6, 1.0, (1 - rise) * 0.85 * a)
+                love.graphics.circle("fill", px, py, 2.5 + (k % 3))
+            end
+            love.graphics.setBlendMode("alpha")
+        end
+    end
+end
+
 local function drawUnitHpBar(u, x, topY)
     local hpRatio = math.max(0, u.hp / u.maxHp)
     local c = teamRGB(u.team)
@@ -6079,20 +6158,38 @@ local function drawUnit(u)
         local M = TeamArt.SIZE_MULT
         lift = lift * M
         if u.trait == "king" then
-            -- 왕 오라 범위 (바닥)
-            local kc = teamRGB(u.team)
-            local pulse = 0.5 + 0.5 * math.sin(love.timer.getTime() * 3)
-            love.graphics.setColor(kc[1], kc[2], kc[3], 0.10 + 0.05 * pulse)
+            -- v0.23.2 영웅 오라: 영웅 고유 색 범위 + 퍼져 나가는 물결 + 몸 주변 빛
+            local hc = u.heroColor or { 1, 0.85, 0.35 }
+            local now = love.timer.getTime()
+            local pulse = 0.5 + 0.5 * math.sin(now * 3)
+            love.graphics.setColor(hc[1], hc[2], hc[3], 0.09 + 0.05 * pulse)
             love.graphics.ellipse("fill", u.x, u.y + 14, 144, 144 * 0.62)
-            love.graphics.setColor(1, 0.85, 0.35, 0.45)
-            love.graphics.setLineWidth(2); love.graphics.ellipse("line", u.x, u.y + 14, 144, 144 * 0.62); love.graphics.setLineWidth(1)
+            love.graphics.setColor(hc[1], hc[2], hc[3], 0.65)
+            love.graphics.setLineWidth(2.5); love.graphics.ellipse("line", u.x, u.y + 14, 144, 144 * 0.62)
+            for k = 0, 1 do
+                local w = (now * 0.55 + k * 0.5) % 1
+                love.graphics.setColor(hc[1], hc[2], hc[3], 0.55 * (1 - w))
+                love.graphics.ellipse("line", u.x, u.y + 14, 30 + 114 * w, (30 + 114 * w) * 0.62)
+            end
+            love.graphics.setLineWidth(1)
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(hc[1], hc[2], hc[3], 0.30 + 0.15 * pulse)
+            love.graphics.ellipse("fill", u.x, u.y + 10, 30 * M, 11 * M)
+            love.graphics.setBlendMode("alpha")
+        elseif u.auraColor then
+            -- 오라를 받는 아군: 발밑에 영웅 색 빛
+            local hc = u.auraColor
+            love.graphics.setBlendMode("add")
+            love.graphics.setColor(hc[1], hc[2], hc[3], 0.28 + 0.12 * math.sin(love.timer.getTime() * 4 + u.bobOffset))
+            love.graphics.ellipse("fill", u.x, u.y + 14, 15 * M, 5 * M)
+            love.graphics.setBlendMode("alpha")
         end
         love.graphics.setColor(0, 0, 0, u.isAir and 0.16 or 0.24)
         love.graphics.ellipse("fill", u.x, u.y + 14, (u.isAir and 10 or 13) * M, (u.isAir and 3 or 4) * M)
-        if string.sub(kind, 1, 5) == "hero_" then   -- v0.22 새 영웅: 발밑 팀 색 고리 (같은 영웅이 양쪽에 나와도 구분)
+        if u.trait == "king" then   -- 영웅 발밑 팀 색 고리 (같은 영웅이 양쪽에 나와도 구분)
             local tc = teamRGB(u.team)
             love.graphics.setColor(tc[1], tc[2], tc[3], 0.9)
-            love.graphics.setLineWidth(3); love.graphics.ellipse("line", u.x, u.y + 14, 36 * M, 12 * M); love.graphics.setLineWidth(1)
+            love.graphics.setLineWidth(3); love.graphics.ellipse("line", u.x, u.y + 14, 24 * M, 8 * M); love.graphics.setLineWidth(1)
         end
         -- 상태별 애니메이션: 공격 > 이동 > 대기
         local anim, prog
@@ -6118,7 +6215,14 @@ local function drawUnit(u)
         elseif (u.weakenTimer or 0) > 0 then love.graphics.setColor(0.85, 0.75, 1)
         elseif (u.frenzyTimer or 0) > 0 then love.graphics.setColor(1, 0.85, 0.75)
         else love.graphics.setColor(1, 1, 1) end
-        TeamArt.drawAnim(anim, u.x, u.y + 14 - lift, u.facing or 1, sc, love.timer.getTime() + u.bobOffset, (anim == spr.run) and 11 or 8, prog)
+        local ymul = nil
+        if (u.riseT or 0) > 0 then   -- v0.23.2 해골이 땅에서 솟아오름
+            local rp = 1 - u.riseT / (u.riseDur or 0.75)
+            ymul = 0.15 + 0.85 * rp
+            local r, g, b = love.graphics.getColor()
+            love.graphics.setColor(r * 0.8, g * 0.6, b, 0.35 + 0.65 * rp)
+        end
+        TeamArt.drawAnim(anim, u.x, u.y + 14 - lift, u.facing or 1, sc, love.timer.getTime() + u.bobOffset, (anim == spr.run) and 11 or 8, prog, ymul)
         if (u.hitT or 0) > 0 then   -- 맞는 순간 하얗게 번쩍
             love.graphics.setBlendMode("add")
             love.graphics.setColor(1, 1, 1, math.min(1, u.hitT / 0.14) * 0.9)
@@ -7732,6 +7836,7 @@ drawBattleScreen = function()
     for _, b in ipairs(World.bushes) do drawBush(b) end
     -- v0.16: 건물 자리(칸) 표시 없음 — 건물은 정해진 자리에 자동으로 지어짐
 
+    drawSummonFx(true)   -- v0.23.2 소환 마법진 (바닥)
     -- ③ 깊이 정렬 그리기
     local list = {}
     local function push(y, fn, a, b) list[#list + 1] = { y = y, fn = fn, a = a, b = b } end
@@ -7751,6 +7856,7 @@ drawBattleScreen = function()
     drawPetVis()
 
     -- ④ 투사체 · 이펙트 · 번개
+    drawSummonFx(false)  -- v0.23.2 소환 빛기둥 · 영혼 입자
     drawProjectilesAndFx()
     for _, fx in ipairs(World.areaEffects) do
         local ratio = fx.timer / fx.maxTimer

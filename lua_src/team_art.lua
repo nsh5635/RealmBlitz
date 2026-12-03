@@ -49,8 +49,8 @@ end
 -- 전체 유닛 크기 배율 (1.5 = 기존의 1.5배)
 TeamArt.SIZE_MULT = 1.68   -- v0.17: 2.4 → 1.68 (30% 축소 · 그리폰 계열은 KIND_SCALE로 크기 유지)
 TeamArt.UNIT_SCALE = 0.48
--- v0.23.1 영웅 크기 2배 · 해골 병사(네크로맨서 소환) 추가
-TeamArt.KIND_SCALE = { hero_leo = 0.72, hero_ella = 0.72, hero_sera = 0.72, hero_grom = 0.74, hero_sylva = 0.72, hero_morg = 0.72, king = 1.24, skeleton = 0.30, pawn = 0.42, catapult = 0.42, horseman = 0.46, lancer = 0.46, swordsman = 0.44, griffin = 0.40, skyknight = 0.414 }
+-- v0.23.2 영웅 크기: v0.23.1의 2배에서 40% 줄임(처음의 1.2배) · 해골 병사(네크로맨서 소환)
+TeamArt.KIND_SCALE = { hero_leo = 0.43, hero_ella = 0.43, hero_sera = 0.43, hero_grom = 0.44, hero_sylva = 0.43, hero_morg = 0.43, king = 0.74, skeleton = 0.30, pawn = 0.42, catapult = 0.42, horseman = 0.46, lancer = 0.46, swordsman = 0.44, griffin = 0.40, skyknight = 0.414 }
 
 local cache = {}
 local shared = nil
@@ -253,13 +253,13 @@ function TeamArt.shared()
 end
 
 -- 애니메이션 한 프레임 그리기. x,y = 발 위치. progress(0~1)가 있으면 그 진행도의 프레임, 없으면 t로 반복 재생
-function TeamArt.drawAnim(anim, x, y, facing, scale, t, fps, progress)
+function TeamArt.drawAnim(anim, x, y, facing, scale, t, fps, progress, ymul)
     if not anim then return false end
     local n = #anim.quads
     local idx
     if progress then idx = math.min(n, math.floor(progress * n) + 1)
     else idx = math.floor((t or 0) * (fps or 8)) % n + 1 end
-    love.graphics.draw(anim.img, anim.quads[idx], x, y, 0, (facing or 1) * scale, scale, anim.size / 2, anim.footY)
+    love.graphics.draw(anim.img, anim.quads[idx], x, y, 0, (facing or 1) * scale, scale * (ymul or 1), anim.size / 2, anim.footY)
     return true
 end
 

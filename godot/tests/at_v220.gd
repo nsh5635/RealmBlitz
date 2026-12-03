@@ -22,6 +22,12 @@ func kings() -> void:
 			print("[AT] summon team=", u["team"], " art=", u.get("artKind"), " hp=", u["hp"], " x=", u["x"], " y=", u["y"])
 func mv() -> void:
 	var i := 0
+	var fx = app.World.get("summonFx")
+	if fx == null:
+		fx = {}
+		app.World["summonFx"] = fx
+	fx[fx.size() + 1] = {"x": 640.0, "y": 420.0, "r": 78, "t": 0.5, "dur": 1.7}
+	fx[fx.size() + 1] = {"x": 500.0, "y": 420.0, "r": 34, "t": 0.4, "dur": 1.2}
 	for u in app.World["units"].values():
 		if u.get("isSummon"):
 			u["x"] = 500.0 + i * 60; u["y"] = 560.0; u["speed"] = 0.0; u["hp"] = 999; i += 1
