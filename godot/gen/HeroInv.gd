@@ -802,7 +802,7 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 	statCell(x0, 382, cw, "아군 공격", ("+" + L.tostring(fmtNum(S.get("armyAtk"))) + "%"), "")
 	statCell(x1, 382, cw, "아군 체력", ("+" + L.tostring(fmtNum(S.get("armyHp"))) + "%"), "")
 	statCell(x0, 418, cw, "아군 방어", ("+" + L.tostring(fmtNum(S.get("armyDef")))), "")
-	statCell(x1, 418, cw, "오라 (주변)", (HeroRoster.getSelectedHero(Account).get("auraShort") if L.t(HeroRoster.getSelectedHero(Account).get("auraShort")) else "공격+15%"), "", null, {1: 1, 2: 0.8, 3: 0.5})
+	statCell(x1, 418, cw, "오라 (주변)", (HeroRoster.getSelectedHero(Account).get("auraShort") if L.t(HeroRoster.getSelectedHero(Account).get("auraShort")) else "공격+5%"), "", null, {1: 1, 2: 0.8, 3: 0.5})
 	sectionHead("스킬 · 확률", x0, 458, 400)
 	statCell(x0, 490, cw, "광역 피해", S.get("aoe"), (("+" + L.tostring(S.get("aoeB"))) if (S.get("aoeB") > 0) else ""))
 	statCell(x1, 490, cw, "광역 범위", S.get("rad"), (("+" + L.tostring(S.get("radB"))) if (S.get("radB") > 0) else ""))

@@ -71,13 +71,48 @@ func _lua_init() -> void:
 	TRIM_ORDER = {1: "special1", 2: "special2", 3: "griffin", 4: "mage", 5: "lancer"}
 	LINE_NAMES = {"warrior": "전사", "lancer": "창병", "special2": "공성", "archer": "궁수", "mage": "마법", "special1": "치유", "griffin": "공중"}
 	DEFAULT_DECK = {"warrior": "Knight", "lancer": "Lancer", "special2": "Special2", "archer": "Archer", "mage": "Mage", "special1": "Special1", "griffin": "Griffin"}
-	SKILLS = {1: {"id": "aoe", "name": "광역 마법", "icon": "skill_aoe", "need": 0, "cd": 0, "desc": "영웅의 광역 마법으로 범위 피해"}, 2: {"id": "king", "name": "영웅의 돌격", "icon": "skill_king", "need": 0, "cd": 0, "desc": "영웅이 돌진해 적을 쓸어버림"}, 3: {"id": "meteor", "name": "메테오", "icon": "skill_meteor", "need": 1, "cd": 28, "desc": "운석을 떨어뜨려 큰 범위 피해"}, 4: {"id": "heal", "name": "치유의 빛", "icon": "skill_heal", "need": 3, "cd": 30, "desc": "아군 전체 체력 22% 회복"}, 5: {"id": "warcry", "name": "함성", "icon": "skill_warcry", "need": 5, "cd": 32, "desc": "6초 동안 아군 공격력 +35%"}, 6: {"id": "freeze", "name": "빙결", "icon": "skill_freeze", "need": 8, "cd": 30, "desc": "범위 안의 적을 2초 동안 얼림"}, 7: {"id": "lightning", "name": "번개", "icon": "skill_lightning", "need": 12, "cd": 26, "desc": "적 5명에게 연쇄 번개"}, 8: {"id": "trap", "name": "덫", "icon": "skill_trap", "need": 16, "cd": 28, "desc": "가시 덫을 깔아 피해 + 이동 둔화"}}
+	SKILLS = {1: {"id": "king", "name": "영웅의 돌격", "icon": "skill_king", "need": 0, "cd": 0, "desc": "영웅이 돌진해 적을 쓸어버림"}, 2: {"id": "meteor", "name": "메테오", "icon": "skill_meteor", "need": 1, "cd": 28, "desc": "운석을 떨어뜨려 큰 범위 피해"}, 3: {"id": "heal", "name": "치유의 빛", "icon": "skill_heal", "need": 3, "cd": 30, "desc": "아군 전체 체력 22% 회복"}, 4: {"id": "warcry", "name": "함성", "icon": "skill_warcry", "need": 5, "cd": 32, "desc": "6초 동안 아군 공격력 +35%"}, 5: {"id": "freeze", "name": "빙결", "icon": "skill_freeze", "need": 8, "cd": 30, "desc": "범위 안의 적을 2초 동안 얼림"}, 6: {"id": "lightning", "name": "번개", "icon": "skill_lightning", "need": 12, "cd": 26, "desc": "적 5명에게 연쇄 번개"}, 7: {"id": "trap", "name": "덫", "icon": "skill_trap", "need": 16, "cd": 28, "desc": "가시 덫을 깔아 피해 + 이동 둔화"}}
 	SPECIALS = {1: {"id": "Special1", "need": 5}, 2: {"id": "Special2", "need": 10}}
 	BASIC = {"Knight": true, "Archer": true, "King": true}
 	CARD_W = 158
 	CARD_H = 222
 	DP = {"x": 36, "y": 396, "w": 648, "h": 846}
 	PROD_IV = {"Knight": 3.0, "Swordsman": 3.0, "Berserker": 3.0, "Lancer": 3.2, "Horseman": 4.0, "Archer": 3.0, "Mage": 3.0, "Special1": 4.2, "Special2": 4.8, "Griffin": 3.6, "SkyKnight": 4.4}
+
+func deckHas(deck = null, id = null, _x1 = null, _x2 = null, _x3 = null):
+	for _u in L.ipairs(deck):
+		var d = deck[_u]
+		if (d == id):
+			return true
+	return false
+
+func fixSkillDeck(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	var wcount = (Account.get("matchStats").get("wins") if L.t(Account.get("matchStats")) else 0)
+	if ((L.type_(Account.get("skillDeck")) != "table") or (L.length(Account.get("skillDeck")) == 0)):
+		Account["skillDeck"] = {1: "king", 2: "meteor", 3: ""}
+	var deck = Account.get("skillDeck")
+	for i in range(1, int(3) + 1):
+		var id = deck.get(i)
+		var known = false
+		if ((L.type_(id) == "string") and (id != "")):
+			for _u in L.ipairs(SKILLS):
+				var s = SKILLS[_u]
+				if (s.get("id") == id):
+					known = true
+			for j in range(1, int((i - 1)) + 1):
+				if (deck.get(j) == id):
+					known = false
+		if (not L.t(known)):
+			deck[i] = ""
+	for i_2 in range(1, int(3) + 1):
+		if (deck.get(i_2) == ""):
+			for _u_2 in L.ipairs(SKILLS):
+				var s_2 = SKILLS[_u_2]
+				if ((wcount >= s_2.get("need")) and (not L.t(deckHas(deck, s_2.get("id"))))):
+					deck[i_2] = s_2.get("id")
+					break
+	while (L.length(deck) > 3):
+		L.tremove(deck, L.length(deck))
 
 func img(path = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(LOV.filesystem_getInfo(path))):
@@ -156,8 +191,7 @@ func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		var b = BUILDINGS[_u]
 		if (not L.t(Account.get("buildings").get(L.k(b.get("id"))))):
 			Account.get("buildings")[L.k(b.get("id"))] = {"level": 1, "cards": 2}
-	if ((not L.t(Account.get("skillDeck"))) or (L.length(Account.get("skillDeck")) < 3)):
-		Account["skillDeck"] = {1: "aoe", 2: "king", 3: "meteor"}
+	fixSkillDeck(Account)
 	Account["promoted"] = (Account.get("promoted") if L.t(Account.get("promoted")) else {})
 	Account["armyDeck"] = (Account.get("armyDeck") if L.t(Account.get("armyDeck")) else {})
 	for line in L.pairs(DEFAULT_DECK):

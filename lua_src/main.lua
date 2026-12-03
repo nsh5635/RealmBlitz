@@ -32,7 +32,7 @@ local AI_FLANKER = { Horseman = true, Berserker = true, Griffin = true, SkyKnigh
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.23.2"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.23.3"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -189,7 +189,7 @@ local UI = {
     introDevBtn = { x = PortraitW - 116, y = PortraitH - 122, w = 98, h = 38 },
     stageUpBtn  = { x = PortraitW / 2 - 115, y = 872, w = 230, h = 44 },
     deployBtn   = { x = PortraitW / 2 - 190, y = 930, w = 380, h = 124 },  -- v0.15: Higgsfield 전투 버튼
-    armyBtns    = { { id = "hero", label = "영웅", sub = "부적 · 레벨 성장" }, { id = "units", label = "병사", sub = "유닛 영구 강화" }, { id = "skill", label = "스킬", sub = "광역 마법 · 영웅의 돌격 · 속성" } },
+    armyBtns    = { { id = "hero", label = "영웅", sub = "부적 · 레벨 성장" }, { id = "units", label = "병사", sub = "유닛 영구 강화" }, { id = "skill", label = "스킬", sub = "영웅의 돌격 · 메테오 · 속성" } },
     drawBtn     = { x = 24, y = 616, w = 360, h = 96, cost = 80 },   -- v0.20.2: 왼쪽 아래로    -- v0.15: 크게    -- 아래 가운데 건설 버튼 (망치 · 골드/비용)
     emoteBtn    = { x = 1140, y = 82, w = 64, h = 56 },
     pauseBtn    = { x = 1210, y = 82, w = 64, h = 56 },
@@ -791,6 +791,26 @@ local function isWorkerAttackable(w)
     return w and w.hp > 0 and w.state ~= "mining"
 end
 
+-- v0.23.3 스킬 · 광역 피해 공통: 금광 안에서 캐는 중인 일꾼은 피해 없음 (나르는 중 · 걷는 중 · 나오는 중은 맞음)
+local function isWorkerInMine(w)
+    return w.state == "mining"
+end
+local function hitWorkersIn(team, x, y, radius, dmg)
+    local n = 0
+    if dmg <= 0 then return 0 end
+    local r2 = radius * radius
+    for _, w in ipairs(World.workers) do
+        if w.team ~= team and w.hp > 0 and not isWorkerInMine(w) then
+            local dx, dy = w.x - x, w.y - y
+            if dx * dx + dy * dy <= r2 then
+                w.hp = w.hp - math.max(5, dmg - (w.def or 0))
+                n = n + 1
+            end
+        end
+    end
+    return n
+end
+
 local function getTeamState(team)
     return (team == "blue") and blueState or redState
 end
@@ -1069,7 +1089,9 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
         elemFx = "",           -- v0.20.2 맞은 속성 효과: fire · ice · wind · shock
         elemFxT = 0,
         dustT = 0,          -- v0.21.2 강아지 펫 발밑 먼지
-        uskillLv = 0
+        uskillLv = 0,
+        castAnimT = 0, castAnimDur = 0.9,   -- v0.23.3 영웅 스킬 시전 동작
+        shoutT = 0, shoutText = "", headY = spawnY - 60   -- v0.23.3 영웅 외침 말풍선
     })
     local nu = World.units[#World.units]
     if unitType == "King" then   -- v0.22 영웅별 전투 그림 · 주변 효과
@@ -1228,10 +1250,13 @@ local function resetGame(targetPhase)
     UI.emoteOpen = false
     World.deck = {}
     World.deckCd = {}
+    World.heroShouts = {}   -- v0.23.3
     for _, sid in ipairs(Account.skillDeck or {}) do
-        table.insert(World.deck, sid)
         local sd = ArmyUI.skillById(sid)
-        if sd and sd.cd > 0 then World.deckCd[sid] = sd.cd end   -- v0.15: 시작할 때 모든 스킬 재사용 대기 (가득)
+        if sd then   -- v0.23.3 빈 칸 · 없어진 스킬(광역 마법)은 건너뜀
+            table.insert(World.deck, sid)
+            if sd.cd > 0 then World.deckCd[sid] = sd.cd end   -- v0.15: 시작할 때 모든 스킬 재사용 대기 (가득)
+        end
     end
     local nextPhase = targetPhase or "prep"
     DevEditor.active = false
@@ -1800,7 +1825,8 @@ local function applyChoice(team, choice)
             World.shake = math.max(World.shake or 0, 5)
             SFX.play("hero", 0.9)
             if team == "blue" then vibrate(150) end
-            banner("영웅이 출격했습니다! 주변 아군 공격 +15% · 방어 +3 · [영웅의 돌격] 사용 가능", { 1, 0.85, 0.3 })
+            local bHid = (team == "blue") and (Account.selectedHeroId or "human") or (World.redHeroId or "human")   -- v0.23.3 영웅별 오라 문구
+            banner("영웅이 출격했습니다! " .. (HeroRoster.getHero(bHid).auraDesc or "") .. " · 스킬 자동 사용", { 1, 0.85, 0.3 })
             spawnPopup(basePos.x + fy * 110, basePos.y - 60, "영웅 출격!", { 1, 0.9, 0.3 })
             done = true
         end
@@ -2091,18 +2117,96 @@ local function updateSlowWorkerProduction(team, dt)
 end
 
 -- 지형/장애물 이동 판정: 나무·바위 통과불가(공중 제외) / 덤불 속도 -15% / 강가 속도 -30%
-local function isBlockedByObstacle(nx, ny, entityRadius)
-    local r = entityRadius or 12
-    for _, tr in ipairs(World.trees) do
-        local dx, dy = nx - tr.x, ny - tr.y
-        if math.sqrt(dx * dx + dy * dy) < (20 + r) then
-            return true
+-- v0.23.3 렉: 나무·바위·연못·절벽을 64px 칸으로 나눠 두고, 이동 판정 때 근처 칸만 봄 (전투 갱신 중에만 사용)
+-- 프레임마다 장애물 목록이 바뀌었는지(개수·좌표 합) 확인해 바뀌었을 때만 다시 나눔. 판정 결과(막힘 여부)는 원래와 같음
+local OBS_CELL = 64
+local obsGrid = { on = false, sig = -1, cells = {} }
+local function obsGridPut(cells, cx, cy, e)
+    local key = cy * 4096 + cx
+    local lst = cells[key]
+    if not lst then lst = { n = 0 }; cells[key] = lst end
+    lst.n = lst.n + 1
+    lst[lst.n] = e
+end
+local function obsGridAdd(cells, x, y, base)
+    obsGridPut(cells, math.floor(x / OBS_CELL), math.floor(y / OBS_CELL), { x = x, y = y, base = base, rect = false, w = 0, h = 0 })
+end
+local function obsGridAddRect(cells, p)
+    local e = { x = p.x, y = p.y, base = 0, rect = true, w = p.w, h = p.h }
+    local x0, x1 = math.min(p.x, p.x + p.w), math.max(p.x, p.x + p.w)
+    local y0, y1 = math.min(p.y, p.y + p.h), math.max(p.y, p.y + p.h)
+    for cy = math.floor(y0 / OBS_CELL), math.floor(y1 / OBS_CELL) do
+        for cx = math.floor(x0 / OBS_CELL), math.floor(x1 / OBS_CELL) do
+            obsGridPut(cells, cx, cy, e)
         end
     end
-    for _, rk in ipairs(World.rocks) do
-        local dx, dy = nx - rk.x, ny - rk.y
-        if math.sqrt(dx * dx + dy * dy) < (18 + r) then
-            return true
+end
+local function obsGridPrepare()
+    local trees, rocks = World.trees, World.rocks
+    local ponds, cliffs = World.ponds or {}, World.cliffs or {}
+    local sig = 0
+    local n = 0
+    for _, tr in ipairs(trees) do n = n + 1; sig = sig + tr.x * 1.37 + tr.y * 0.71 end
+    for _, rk in ipairs(rocks) do n = n + 1; sig = sig + rk.x * 0.53 + rk.y * 1.91 end
+    for _, p in ipairs(ponds) do n = n + 1; sig = sig + p.x * 0.29 + p.y * 1.13 + p.w * 0.61 + p.h * 1.77 end
+    for _, p in ipairs(cliffs) do n = n + 1; sig = sig + p.x * 1.59 + p.y * 0.37 + p.w * 1.21 + p.h * 0.83 end
+    sig = sig + n * 100003
+    if obsGrid.sig ~= sig then
+        local cells = {}
+        for _, tr in ipairs(trees) do obsGridAdd(cells, tr.x, tr.y, 20) end
+        for _, rk in ipairs(rocks) do obsGridAdd(cells, rk.x, rk.y, 18) end
+        for _, p in ipairs(ponds) do obsGridAddRect(cells, p) end
+        for _, p in ipairs(cliffs) do obsGridAddRect(cells, p) end
+        obsGrid.cells = cells
+        obsGrid.sig = sig
+    end
+    obsGrid.on = true
+end
+local function obsGridHit(nx, ny, r)
+    local reach = 20 + r + 1   -- 원(나무 20·바위 18) 중심이 이 안 · 사각형은 걸친 칸마다 들어 있음
+    local c0, c1 = math.floor((nx - reach) / OBS_CELL), math.floor((nx + reach) / OBS_CELL)
+    local r0, r1 = math.floor((ny - reach) / OBS_CELL), math.floor((ny + reach) / OBS_CELL)
+    local cells = obsGrid.cells
+    for cy = r0, r1 do
+        for cx = c0, c1 do
+            local lst = cells[cy * 4096 + cx]
+            if lst then
+                for k = 1, lst.n do
+                    local e = lst[k]
+                    if e.rect then
+                        if nx > e.x - r and nx < e.x + e.w + r and ny > e.y - r and ny < e.y + e.h + r then
+                            return true
+                        end
+                    else
+                        local dx, dy = nx - e.x, ny - e.y
+                        if math.sqrt(dx * dx + dy * dy) < (e.base + r) then
+                            return true
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return false
+end
+
+local function isBlockedByObstacle(nx, ny, entityRadius)
+    local r = entityRadius or 12
+    if obsGrid.on then   -- v0.23.3 (나무·바위·연못·절벽 모두 칸으로 확인)
+        return obsGridHit(nx, ny, r)
+    end
+    do
+        for _, tr in ipairs(World.trees) do
+            local dx, dy = nx - tr.x, ny - tr.y
+            if math.sqrt(dx * dx + dy * dy) < (20 + r) then
+                return true
+            end
+        end
+        for _, rk in ipairs(World.rocks) do
+            local dx, dy = nx - rk.x, ny - rk.y
+            if math.sqrt(dx * dx + dy * dy) < (18 + r) then
+                return true
+            end
         end
     end
     for _, p in ipairs(World.ponds or {}) do
@@ -2975,9 +3079,7 @@ function love.keypressed(key)
         UI.drawBanner.text = UI.autoBattle and "아군 자동 전투 ON — 건설·강화·영웅 이동/스킬 자동 진행" or "아군 자동 전투 OFF — 수동 조작 모드"
         UI.drawBanner.color = UI.autoBattle and { 0.35, 1.0, 0.72 } or { 0.85, 0.90, 1.0 }
         UI.drawBanner.timer = 2.2
-    elseif key == "q" and hero.skillTimer <= 0 and (World.gamePhase == "prep" or World.gamePhase == "battle") then
-        hero.targetingMode = not hero.targetingMode
-    elseif key == "escape" then
+    elseif key == "escape" then   -- v0.23.3 영웅 스킬은 전장의 영웅이 스스로 사용 (q 수동 시전 제거)
         hero.targetingMode = false
         hero.moveTarget = nil
     end
@@ -3083,14 +3185,7 @@ local function triggerAreaMagicAt(caster, team, targetX, targetY)
             end
         end
     end
-    for _, w in ipairs(World.workers) do
-        if w.team ~= team and isWorkerAttackable(w) then
-            local dx, dy = w.x - targetX, w.y - targetY
-            if math.sqrt(dx * dx + dy * dy) <= effRadius then
-                w.hp = w.hp - math.max(5, effPower - (w.def or 0))
-            end
-        end
-    end
+    hitWorkersIn(team, targetX, targetY, effRadius, effPower)   -- v0.23.3 공통 일꾼 피해 (금광 안 일꾼 제외)
 
     -- 종족 영웅 고유 부가 효과
     if sType == "barrage" or sType == "bless" then
@@ -3183,6 +3278,7 @@ local function hitEnemiesIn(team, x, y, radius, dmg, slowDur, slowFactor, elem)
             end
         end
     end
+    hitWorkersIn(team, x, y, radius, dmg)   -- v0.23.3 덱 스킬도 밖에 나온 일꾼은 맞음 (금광 안 일꾼 제외)
     return n
 end
 
@@ -3690,10 +3786,7 @@ function love.mousepressed(x, y, button)
             local cx, cy = deckSlotPos(i)
             local dx, dy = x - cx, y - cy
             if dx * dx + dy * dy <= (DECK_R + 2) * (DECK_R + 2) then
-                if sid == "aoe" then
-                    if hero.skillTimer <= 0 then hero.targetingMode = not hero.targetingMode
-                    else showBanner("[광역 마법] 재사용 대기 중 (" .. math.ceil(hero.skillTimer) .. "초)", { 1, 0.8, 0.5 }, 1.2) end
-                elseif sid == "king" then
+                if sid == "king" then   -- v0.23.3 광역 마법 버튼 제거 (영웅이 스스로 사용)
                     if not findKing("blue") then showBanner("영웅이 전장에 없습니다 (2분 뒤 또는 건물을 모두 지으면 [영웅 출전])", { 1, 0.8, 0.5 }, 1.5)
                     elseif not useKingCharge("blue") then showBanner("[영웅의 돌격] 재사용 대기 중 (" .. math.ceil(blueState.kingChargeTimer) .. "초)", { 1, 0.8, 0.5 }, 1.5) end
                 else
@@ -3706,7 +3799,6 @@ function love.mousepressed(x, y, button)
                         if World.aimSkill == sid then World.aimSkill = nil else World.aimSkill = sid; hero.targetingMode = false end
                     elseif not castDeckSkill("blue", sid) then showBanner("[" .. sd.name .. "] 사용할 대상이 없습니다", { 1, 0.7, 0.5 }, 1.2) end
                 end
-                if sid == "aoe" and hero.targetingMode then World.aimSkill = nil end
                 World.skillTip = { id = sid, t = 2.6 }   -- v0.15: 스킬 설명 말풍선
                 return
             end
@@ -3824,15 +3916,7 @@ function love.mousepressed(x, y, button)
         castDeckSkill("blue", sid, worldX, worldY)
         return
     end
-    if hero.targetingMode then
-        if y < 78 then return end   -- 위 HUD를 누르면 시전 안 함
-        local vsc = World.viewScale or 1
-        local worldX = math.max(30, math.min(World.mapW - 30, x / vsc))
-        local worldY = math.max(100, math.min(World.mapH - 50, (y - (World.viewOY or 0)) / vsc))
-        hero.targetingMode = false
-        triggerAreaMagicAt(hero, "blue", worldX, worldY)
-        return
-    end
+    -- v0.23.3 영웅 광역 마법 수동 조준 제거 (전장의 영웅이 스스로 시전)
 
     if isInsideRect(x, y, UI.drawBtn.x, UI.drawBtn.y, UI.drawBtn.w, UI.drawBtn.h) then
         if World.spawnEnabled and World.blueGold >= UI.drawBtn.cost then
@@ -3941,55 +4025,78 @@ local function autoKingCharge(team)
     end
 end
 
-local function updateRedHeroAutoMagic(dt)
-    if redHero.skillTimer > 0 then redHero.skillTimer = math.max(0, redHero.skillTimer - dt) end
-    if redHero.skillTimer <= 0 then
-        local targets = {}
-        for _, u in ipairs(World.units) do if u.team == "blue" and u.hp > 0 then table.insert(targets, u) end end
-        if #targets > 0 then
-            -- 적 영웅도 아군 밀집 지점을 노림 (AI 레벨이 높을수록 정확)
-            local tgt = targets[math.random(1, #targets)]
-            if math.random(1, 100) <= math.min(90, 35 + getEnemyTier() * 7) then
-                local bestHits = -1
-                for _, c in ipairs(targets) do
-                    local hits = 0
-                    for _, o in ipairs(targets) do
-                        if distBetween(c.x, c.y, o.x, o.y) <= redHero.aoeRadius then hits = hits + 1 end
-                    end
-                    if hits > bestHits then bestHits = hits; tgt = c end
-                end
-            end
-            triggerAreaMagicAt(redHero, "red", tgt.x, tgt.y)
+-- v0.23.3 전장의 영웅(King 유닛)이 스스로 영웅 스킬 시전 (재사용 대기 · 수치는 지휘 영웅 hero/redHero 것 사용)
+local HERO_CAST_RANGE = 300     -- 영웅 위치에서 이만큼 안쪽만 조준
+local HERO_CAST_MIN_SCORE = 2   -- 범위 안 대상이 이 이상일 때만 시전
+local function heroShout(king, team, heroId, facing)
+    local hDef = HeroRoster.getHero(heroId)
+    king.facing = facing
+    king.shoutText = hDef.skillShout or (hDef.skillName .. "!")
+    king.shoutT = 1.6
+    king.castAnimT = 0.9
+    king.castAnimDur = 0.9
+    World.heroShouts = World.heroShouts or {}
+    for i = #World.heroShouts, 1, -1 do
+        if World.heroShouts[i].team == team then table.remove(World.heroShouts, i) end
+    end
+    table.insert(World.heroShouts, { team = team, heroId = heroId, text = (hDef.name or "") .. ": " .. (hDef.skillName or "") .. "!", t = 1.8, dur = 1.8 })
+end
+local function updateKingAutoSkill(team)
+    local cmd = redHero
+    if team == "blue" then cmd = hero end
+    if cmd.skillTimer > 0 then return end
+    local king = findKing(team)
+    if not king then return end   -- 영웅이 전장에 있을 때만
+    local heroId = (team == "blue") and (Account.selectedHeroId or "human") or (World.redHeroId or "human")
+    local sType = HeroRoster.getHero(heroId).skillType or "smite"
+    local R = cmd.aoeRadius
+    if sType == "bless" or sType == "starfall" then R = R + 20 end
+    local R2 = R * R
+    local bestX, bestY, bestScore = nil, nil, 0
+    local cands = {}
+    for _, c in ipairs(World.units) do
+        if c.hp > 0 and distBetween(king.x, king.y, c.x, c.y) <= HERO_CAST_RANGE then
+            if c.team ~= team or (sType == "bless" and c.hp < c.maxHp * 0.8) then table.insert(cands, c) end
         end
     end
+    for _, c in ipairs(cands) do
+        local score = 0
+        for _, o in ipairs(World.units) do
+            if o.hp > 0 then
+                local dx, dy = o.x - c.x, o.y - c.y
+                local d2 = dx * dx + dy * dy
+                if o.team ~= team then
+                    if d2 <= R2 then score = score + 1 end
+                elseif sType == "bless" and o.hp < o.maxHp * 0.8 and d2 <= (R + 40) * (R + 40) then
+                    score = score + 1   -- 성녀: 다친 아군도 점수
+                end
+            end
+        end
+        if score > bestScore then bestScore = score; bestX, bestY = c.x, c.y end
+    end
+    if not bestX or bestScore < HERO_CAST_MIN_SCORE then return end
+    if team == "red" and math.random(1, 100) > math.min(90, 35 + getEnemyTier() * 7) then
+        -- 적 영웅은 실력이 낮으면 조준이 덜 정확 (범위 안 아무 적)
+        local alt = cands[math.random(1, #cands)]
+        if alt.team ~= team then bestX, bestY = alt.x, alt.y end
+    end
+    -- 시전 위치 = 전장의 영웅 (수치 · 재사용 대기는 지휘 영웅 것)
+    local caster = { x = king.x, y = king.y, facing = king.facing or 1, aoePower = cmd.aoePower, aoeRadius = cmd.aoeRadius, skillCd = cmd.skillCd, skillTimer = 0, castTimer = 0 }
+    triggerAreaMagicAt(caster, team, bestX, bestY)
+    cmd.skillTimer = caster.skillTimer
+    heroShout(king, team, heroId, caster.facing)
+end
+
+local function updateRedHeroAutoMagic(dt)
+    if redHero.skillTimer > 0 then redHero.skillTimer = math.max(0, redHero.skillTimer - dt) end
+    updateKingAutoSkill("red")   -- v0.23.3 적 영웅도 전장에 나온 뒤 스스로 시전
 end
 
 local function updateBlueAutoBattle(dt)
     if not UI.autoBattle or anyModalOpen() then return end
     if World.gamePhase ~= "prep" and World.gamePhase ~= "battle" then return end
 
-    -- 1) 아군 영웅 광역 마법 자동 시전 (적 밀집도가 가장 높은 위치 조준)
-    if hero.skillTimer <= 0 then
-        local bestX, bestY, bestHits = nil, nil, 0
-        for _, u in ipairs(World.units) do
-            if u.team == "red" and u.hp > 0 then
-                local hits = 0
-                for _, other in ipairs(World.units) do
-                    if other.team == "red" and other.hp > 0 and distBetween(u.x, u.y, other.x, other.y) <= hero.aoeRadius then
-                        hits = hits + 1
-                    end
-                end
-                if hits > bestHits then
-                    bestHits = hits
-                    bestX, bestY = u.x, u.y
-                end
-            end
-        end
-        if bestX and bestY then
-            hero.targetingMode = false
-            triggerAreaMagicAt(hero, "blue", bestX, bestY)
-        end
-    end
+    -- 1) v0.23.3 아군 영웅 스킬은 전장의 영웅이 스스로 시전 (updateKingAutoSkill)
 
     -- 2) 아군 자동 건설·강화 (모달을 띄우지 않고 추천 카드 자동 선택)
     if World.spawnEnabled and World.blueGold >= 80 then
@@ -4422,7 +4529,7 @@ Tut.STEPS = {
     { scene = "battle", kind = "act", text = "카드 1장을 고르세요.\n먼저 [병영]이 있어야 병사가 나와요.", rect = nil, top = true,
       done = function() return (not UI.choiceModalOpen) and countBuildings("blue") >= 1 end },
     { scene = "battle", kind = "tap", text = "건물이 병사를 만들어 자동으로 싸워요.\n골드가 모이면 [건설]을 계속 눌러 건물과 병사를 늘리세요!\n전투 2분이 지나면 [영웅 출전] 버튼이 켜져요." },
-    { scene = "battle", kind = "tap", text = "아래 스킬 버튼으로 광역 마법 · 영웅의 돌격 · 메테오를 써요.\n누른 뒤 전장을 누르면 그 자리에 떨어져요.",
+    { scene = "battle", kind = "tap", text = "아래 스킬 버튼으로 영웅의 돌격 · 메테오를 써요.\n메테오는 누른 뒤 전장을 누르면 그 자리에 떨어져요.\n영웅은 전장에 나오면 고유 스킬을 스스로 써요!",
       rect = tutSkillRect },
     { scene = "battle", kind = "tap", text = "적의 성을 무너뜨리면 승리!\n5분 안에 못 끝내면 병사가 남은 쪽이 이겨요.\n어려우면 왼쪽 위 [자동전투]를 켜 보세요." },
     -- ── 첫 판이 끝난 뒤: 게임 시스템 안내 ──
@@ -4430,7 +4537,7 @@ Tut.STEPS = {
     { scene = "lobby", kind = "tap", title = "군대 · 유닛 강화", rect = function() return tutNavRect(2) end,
       text = "전투에서 얻은 유닛 카드와 골드로 유닛 레벨을 올려요. (최대 Lv.20)\n· 짝수 레벨마다 스킬이 하나씩 열려요 (유닛마다 10개)\n· 플레이어 레벨이 오르면 검사 · 마법사 · 성직자 · 광전사 · 기마병이 해금돼요\n· 전투에 데려갈 유닛을 [출전]으로 골라요" },
     { scene = "lobby", kind = "tap", title = "영웅", rect = function() return tutNavRect(3) end,
-      text = "영웅 레벨을 올리면 광역 마법이 세지고 아군 전체 공격 · 체력이 올라가요.\n· 전투 2분 뒤(또는 건물 5칸 완성) [영웅 출전] 버튼으로 영웅이 직접 싸워요\n· 영웅 주변 아군은 공격 +15% · 방어 +3" },
+      text = "영웅 레벨을 올리면 영웅 스킬이 세지고 아군 전체 공격 · 체력이 올라가요.\n· 전투 2분 뒤(또는 건물 5칸 완성) [영웅 출전] 버튼으로 영웅이 직접 싸워요\n· 영웅 주변 아군은 영웅마다 다른 오라 효과를 받아요 (기본 영웅: 공격 +5% · 방어 +3)" },
     { scene = "lobby", kind = "tap", title = "부적 (영웅 → 영웅·부적)", rect = function() return tutNavRect(3) end,
       text = "부적 3칸에 장착하면 능력치가 올라가요. 종류 30가지 · 등급 5단계.\n· 같은 종류 · 같은 등급 3개를 [합성]하면 한 등급 위 + 효과 10% 더\n· [강화]는 +10까지. +5부터는 실패하면 1단계 내려가요!" },
     { scene = "lobby", kind = "tap", title = "펫 (영웅 → 펫)", rect = function() return tutNavRect(3) end,
@@ -4440,7 +4547,7 @@ Tut.STEPS = {
     { scene = "lobby", kind = "tap", title = "상점 · 퀘스트 · 랭킹", rect = function() return { x = 4, y = LobbyUI.NAV_Y - 70, w = 712, h = 1280 - LobbyUI.NAV_Y + 66 } end,
       text = "· [상점] 매일 바뀌는 상품 · 부적 상자 · 골드\n· [퀘스트] 매일 · 업적 퀘스트를 깨고 보상 받기\n· [랭킹] 이기면 승리 포인트가 올라 순위가 올라가요" },
     { scene = "lobby", kind = "tap", title = "전투 꿀팁 ①", text = "· 병영부터! 병영이 있어야 다른 건물이 유닛을 만들어요\n· 일꾼 카드는 초반에 챙기세요. 골드가 훨씬 빨리 모여요\n· 생산 속도 +30% / +60% 카드는 빨리 받을수록 이득\n· 건물은 앞줄(병영) · 뒷줄(궁수 · 마법사)로 자동 배치돼요" },
-    { scene = "lobby", kind = "tap", title = "전투 꿀팁 ②", text = "· 메테오 · 광역 마법은 적이 몰려 있는 곳에!\n· 마법사 속성: 불 = 지속 피해 · 얼음 = 느리게 · 바람 = 사거리 · 범위 증가\n· 기마병 · 광전사는 적의 궁수 · 마법사를 노려요\n· 성과 방어탑도 화살을 쏴요. 위험하면 성 근처에서 버티세요" },
+    { scene = "lobby", kind = "tap", title = "전투 꿀팁 ②", text = "· 메테오는 적이 몰려 있는 곳에! 영웅은 적이 몰리면 스킬을 스스로 써요\n· 마법사 속성: 불 = 지속 피해 · 얼음 = 느리게 · 바람 = 사거리 · 범위 증가\n· 기마병 · 광전사는 적의 궁수 · 마법사를 노려요\n· 성과 방어탑도 화살을 쏴요. 위험하면 성 근처에서 버티세요" },
     { scene = "lobby", kind = "tap", title = "준비 끝!", rect = function() return UI.settingsBtn end,
       text = "튜토리얼은 [설정 → 튜토리얼 다시 보기]에서 언제든 다시 볼 수 있어요.\n이제 마음껏 즐겨 보세요, 영주님!" }
 }
@@ -4661,6 +4768,7 @@ function love.update(rawDt)
     end
 
     Nav.budget = Nav.BUDGET_PER_FRAME
+    obsGridPrepare()   -- v0.23.3 이번 프레임 이동 판정용 장애물 칸 (프레임 끝에서 끔)
     local speedMult = (not World.spawnEnabled) and 2.0 or 1.0
     local dt = rawDt * speedMult
     -- 타격감: 큰 타격 순간 아주 짧게 멈칫 (히트스톱) · 화면 흔들림 감쇠 · 피해 숫자
@@ -4799,6 +4907,13 @@ function love.update(rawDt)
     Assets.idleTimer = (Assets.idleTimer or 0) + rawDt
     updateBlueAutoBattle(dt)
     updateRedHeroAutoMagic(dt)
+    updateKingAutoSkill("blue")   -- v0.23.3 아군 영웅 자동 스킬 (수동 버튼 없음)
+    if World.heroShouts then   -- v0.23.3 영웅 외침 배너
+        for i = #World.heroShouts, 1, -1 do
+            World.heroShouts[i].t = World.heroShouts[i].t - rawDt
+            if World.heroShouts[i].t <= 0 then table.remove(World.heroShouts, i) end
+        end
+    end
 
     for _, w in ipairs(World.workers) do
         if w.hp > 0 then
@@ -4870,6 +4985,8 @@ function love.update(rawDt)
             if u.regen > 0 and u.hp < u.maxHp then u.hp = math.min(u.maxHp, u.hp + u.regen * dt) end
             if u.movedT and u.movedT > 0 then u.movedT = u.movedT - dt end
             if u.atkAnimT and u.atkAnimT > 0 then u.atkAnimT = u.atkAnimT - dt end
+            if u.castAnimT and u.castAnimT > 0 then u.castAnimT = u.castAnimT - dt end   -- v0.23.3 영웅 시전 동작
+            if u.shoutT and u.shoutT > 0 then u.shoutT = u.shoutT - dt end               -- v0.23.3 영웅 외침 말풍선
             if u.riseT and u.riseT > 0 then u.riseT = u.riseT - dt end
             if u.lifeTimer then
                 u.lifeTimer = u.lifeTimer - dt
@@ -4899,7 +5016,7 @@ function love.update(rawDt)
                         elseif ha == "swift" then if isRanged then auraSpeedMult = 0.87 end
                                     else
                             auraDefBonus = math.max(auraDefBonus, 3)
-                            auraAtkMult = math.max(auraAtkMult, 1.15)
+                            auraAtkMult = math.max(auraAtkMult, 1.05)   -- v0.23.3 기본 영웅 오라 공격 +15% → +5%
                         end
                     elseif ally.trait == "def_aura" then auraDefBonus = math.max(auraDefBonus, 3)
                     else auraAtkMult = math.max(auraAtkMult, 1.15) end
@@ -4973,37 +5090,57 @@ function love.update(rawDt)
                 local hitRange = u.range + 28
                 local best, bestKey, bestDist = nil, math.huge, math.huge
                 local nIn = 0
-
-                local function consider(kind, obj, prio)
-                    local d = distBetween(u.x, u.y, obj.x, obj.y)
-                    local key = d + prio
-                    if key < bestKey then best, bestKey, bestDist = obj, key, d end
-                    if d <= hitRange then
-                        nIn = nIn + 1
-                        local slot = inRange[nIn]
-                        if not slot then slot = {}; inRange[nIn] = slot end
-                        slot.kind, slot.obj, slot.dist, slot.sortKey = kind, obj, d, key
-                    end
-                end
+                -- v0.23.3 렉: 유닛마다 만들던 consider 함수(클로저)를 없애고 같은 계산을 바로 씀 (순서·결과 같음)
+                local ux, uy, uteam = u.x, u.y, u.team
+                local canAir = u.canHitAir
 
                 for _, other in ipairs(World.units) do
-                    if other.team ~= u.team and other.hp > 0 and (not other.isAir or u.canHitAir) then
+                    if other.team ~= uteam and other.hp > 0 and (not other.isAir or canAir) then
                         local prio = 0
                         if isAssassin and (other.type == "Archer" or other.type == "Mage" or other.type == "Special1") then
                             prio = -120 -- 후방 원거리/지원 유닛 우선 침투
                         end
-                        consider("unit", other, prio)
+                        local cdx, cdy = other.x - ux, other.y - uy
+                        local d = math.sqrt(cdx * cdx + cdy * cdy)
+                        local key = d + prio
+                        if key < bestKey then best = other; bestKey = key; bestDist = d end
+                        if d <= hitRange then
+                            nIn = nIn + 1
+                            local slot = inRange[nIn]
+                            if not slot then slot = {}; inRange[nIn] = slot end
+                            slot.kind = "unit"; slot.obj = other; slot.dist = d; slot.sortKey = key
+                        end
                     end
                 end
                 for _, ew in ipairs(World.workers) do
-                    if ew.team ~= u.team and isWorkerAttackable(ew) then
-                        consider("worker", ew, isAssassin and -90 or 0)
+                    if ew.team ~= uteam and isWorkerAttackable(ew) then
+                        local prio = isAssassin and -90 or 0
+                        local cdx, cdy = ew.x - ux, ew.y - uy
+                        local d = math.sqrt(cdx * cdx + cdy * cdy)
+                        local key = d + prio
+                        if key < bestKey then best = ew; bestKey = key; bestDist = d end
+                        if d <= hitRange then
+                            nIn = nIn + 1
+                            local slot = inRange[nIn]
+                            if not slot then slot = {}; inRange[nIn] = slot end
+                            slot.kind = "worker"; slot.obj = ew; slot.dist = d; slot.sortKey = key
+                        end
                     end
                 end
                 local enemySlots = (u.team == "blue") and World.redSlots or World.blueSlots
                 for _, sl in ipairs(enemySlots) do
                     if sl.building and sl.hp > 0 then
-                        consider("building", sl, isSiege and -80 or 0)
+                        local prio = isSiege and -80 or 0
+                        local cdx, cdy = sl.x - ux, sl.y - uy
+                        local d = math.sqrt(cdx * cdx + cdy * cdy)
+                        local key = d + prio
+                        if key < bestKey then best = sl; bestKey = key; bestDist = d end
+                        if d <= hitRange then
+                            nIn = nIn + 1
+                            local slot = inRange[nIn]
+                            if not slot then slot = {}; inRange[nIn] = slot end
+                            slot.kind = "building"; slot.obj = sl; slot.dist = d; slot.sortKey = key
+                        end
                     end
                 end
 
@@ -5214,14 +5351,40 @@ function love.update(rawDt)
         -- v0.23.2 더 넓게 벌림: 몸 크기별 반경 (영웅은 크게) · 같은 팀끼리만
         local MS = TeamArt.SIZE_MULT
         local us = World.units
-        local function rad(u) return ((u.trait == "king") and 24 or 19) * MS end
-        for i = 1, #us do
+        -- v0.23.3 렉: 팀별로 (살아 있는 지상 유닛만) 먼저 골라 같은 팀끼리만 짝을 봄 — 전체 n² 대신 팀 안에서만.
+        -- 이 구간에서는 위치만 바뀌고 체력·팀·공중 여부는 그대로라 결과가 같음 (두 팀은 서로 영향 없음)
+        local sepList = { blue = {}, red = {} }
+        local sepIdx = { blue = {}, red = {} }
+        local sepRad = { blue = {}, red = {} }
+        local sepN = { blue = 0, red = 0 }
+        local nUs = #us
+        for i = 1, nUs do
             local a = us[i]
             if a.hp > 0 and not a.isAir then
-                for j = i + 1, #us do
-                    local b = us[j]
-                    if b.hp > 0 and not b.isAir and b.team == a.team then
-                        local SEP = (rad(a) + rad(b)) * 0.5
+                local tm = a.team
+                local L1 = sepList[tm]
+                if not L1 then
+                    L1 = {}; sepList[tm] = L1; sepIdx[tm] = {}; sepRad[tm] = {}; sepN[tm] = 0
+                end
+                local n = sepN[tm] + 1
+                sepN[tm] = n
+                L1[n] = a
+                sepIdx[tm][n] = i
+                sepRad[tm][n] = ((a.trait == "king") and 24 or 19) * MS
+            end
+        end
+        for tm, L1 in pairs(sepList) do
+            local cnt = sepN[tm]
+            local IX = sepIdx[tm]
+            local RD = sepRad[tm]
+            for ii = 1, cnt do
+                local a = L1[ii]
+                local ra = RD[ii]
+                for jj = ii + 1, cnt do
+                    local b = L1[jj]
+                    local j = IX[jj]
+                    do
+                        local SEP = (ra + RD[jj]) * 0.5
                         local dx, dy = b.x - a.x, b.y - a.y
                         local d2 = dx * dx + dy * dy
                         if d2 < SEP * SEP then
@@ -5258,6 +5421,14 @@ function love.update(rawDt)
             spawnSpriteFx("dead", du.x, du.y - 6, 0.55 * TeamArt.SIZE_MULT * 0.7, 1.1)
             if du.type == "King" then
                 spawnPopup(du.x, du.y - 40, (du.team == "blue") and "아군 영웅 전사!" or "적 영웅 쓰러짐!", { 1, 0.8, 0.3 })
+                if du.heroAura == "soul" then   -- v0.23.3 네크로맨서가 쓰러지면 그 팀 해골 병사도 모두 사라짐
+                    for _, sk in ipairs(World.units) do
+                        if sk.team == du.team and sk.isSummon and sk.hp > 0 then
+                            sk.hp = 0
+                            addSummonFx(sk.x, sk.y + 14, 26, 0.8)
+                        end
+                    end
+                end
             end
             -- v0.22 네크로맨서 주변 효과: 근처에서 쓰러진 적 20% 확률로 해골 병사(15초, 팀당 최대 3)
             if not du.isSummon and World.spawnEnabled then
@@ -5330,6 +5501,7 @@ function love.update(rawDt)
     for i = #World.spriteFx, 1, -1 do local e = World.spriteFx[i]; e.t = e.t + dt; if e.t >= e.dur then table.remove(World.spriteFx, i) end end
     World.summonFx = World.summonFx or {}
     for i = #World.summonFx, 1, -1 do local e = World.summonFx[i]; e.t = e.t + dt; if e.t >= e.dur then table.remove(World.summonFx, i) end end
+    obsGrid.on = false   -- v0.23.3
 end
 
 -- 위치 기반 고정 변형 번호 (같은 나무는 항상 같은 모양)
@@ -6193,7 +6365,9 @@ local function drawUnit(u)
         end
         -- 상태별 애니메이션: 공격 > 이동 > 대기
         local anim, prog
-        if (u.atkAnimT or 0) > 0 and spr.attack then
+        if (u.castAnimT or 0) > 0 and spr.cast then   -- v0.23.3 영웅 스킬 시전 동작 (그림이 있을 때만)
+            anim, prog = spr.cast, 1 - u.castAnimT / (u.castAnimDur or 0.9)
+        elseif (u.atkAnimT or 0) > 0 and spr.attack then
             anim, prog = spr.attack, 1 - u.atkAnimT / (u.atkAnimDur or 0.4)
         elseif (u.movedT or 0) > 0 and spr.run then
             anim = spr.run
@@ -6302,6 +6476,7 @@ local function drawUnit(u)
         end
         local bodyH = (spr.idle and spr.idle.size or 192) * ((string.sub(kind, 1, 5) == "hero_") and 0.62 or 0.42) * sc   -- v0.22 새 영웅은 키가 커서 막대를 머리 위로
         drawUnitHpBar(u, u.x, u.y + 14 - lift - bodyH - 6)
+        u.headY = u.y + 14 - lift - bodyH - 6   -- v0.23.3 외침 말풍선 위치
         if u.petLv > 0 then
             if u.type == "PetPuppy" then drawPetHearts(u.x, u.y + 14 - lift - bodyH - 36, u.bobOffset) end
             drawPetBadge(u.x, u.y + 14 - lift - bodyH - 22, u.petLv, u.color)
@@ -6435,6 +6610,81 @@ local function drawBaseHpBar(x, y, hp, isBlue)
     end
 end
 
+-- v0.23.3 성 위 일꾼 표시: 건물 생산 표시와 같은 모양 (일꾼 얼굴 동그라미 + 다음 일꾼까지 360도 고리 + 현재/정원)
+-- 현재 = 살아 있는 일꾼 · 정원 = 가진 일꾼(부활 대기 포함, 위쪽 정보 띠의 "일꾼 n/m"과 같음).
+-- 자동 생산 중(초반 3명까지)이면 정원은 그 목표 수 · 고리는 부활 대기 > 자동 생산 순으로 다음 일꾼까지의 진행
+local pawnFaceQuads = {}
+local function baseWorkerInfo(team)
+    local alive, total = getWorkerCurrentAndTotal(team)
+    local queue = getWorkerQueue(team)
+    local cap = total
+    local ratio = 0
+    local producing = false
+    if #queue > 0 then
+        producing = true
+        ratio = 1 - queue[1] / math.max(0.01, World.WORKER_RESPAWN_DELAY)
+    elseif World.spawnEnabled and (alive + #queue) < World.INITIAL_AUTO_WORKERS then
+        producing = true
+        cap = math.min(maxWorkers(team), math.max(total, World.INITIAL_AUTO_WORKERS))
+        local tm = (team == "blue") and World.blueWorkerProduceTimer or World.redWorkerProduceTimer
+        ratio = 1 - (tm or 0) / math.max(0.01, World.WORKER_AUTO_PRODUCE_INTERVAL)
+    end
+    return alive, cap, math.max(0, math.min(1, ratio)), producing
+end
+local function drawBaseWorkerBadge(team, cx, cy)
+    local alive, cap, ratio, producing = baseWorkerInfo(team)
+    local R = 17   -- 건물 표시(drawProdBadges)와 같은 크기
+    local full = (alive >= cap) and not producing
+    local tc = teamRGB(team)
+    love.graphics.setColor(0, 0, 0, 0.35)
+    love.graphics.circle("fill", cx + 2, cy + 3, R + 4)
+    love.graphics.setColor(0.10, 0.09, 0.14, 0.95)
+    love.graphics.circle("fill", cx, cy, R + 3)
+    love.graphics.setColor(tc[1] * 0.55, tc[2] * 0.55, tc[3] * 0.55, 1)
+    love.graphics.circle("fill", cx, cy, R - 2)
+    -- 일꾼 얼굴: 팀 색 일꾼 그림(대기 첫 장면)의 머리 부분
+    local set = teamSet(team)
+    local pawn = set and set.units.pawn
+    local a = pawn and (pawn.idle or pawn.run)
+    if a then
+        local key = teamColor(team)
+        local q = pawnFaceQuads[key]
+        if not q then
+            local iw, ih = a.img:getDimensions()
+            q = love.graphics.newQuad(66, 70, 58, 58, iw, ih)
+            pawnFaceQuads[key] = q
+        end
+        if full then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.78, 0.78, 0.82) end
+        local k = (R * 2 - 4) / 58
+        love.graphics.draw(a.img, q, cx, cy, 0, k, k, 29, 29)
+    end
+    -- 진행 고리 (12시 방향부터 시계 방향으로 360도)
+    love.graphics.setLineWidth(4)
+    love.graphics.setColor(0, 0, 0, 0.55)
+    love.graphics.circle("line", cx, cy, R + 1)
+    if full then
+        love.graphics.setColor(1.0, 0.82, 0.3)
+        love.graphics.circle("line", cx, cy, R + 1)
+    elseif ratio > 0.01 then
+        love.graphics.setColor(0.35, 1.0, 0.45)
+        love.graphics.arc("line", cx, cy, R + 1, -math.pi / 2, -math.pi / 2 + ratio * math.pi * 2)
+    end
+    love.graphics.setLineWidth(1)
+    -- 현재 / 정원
+    local fh = love.graphics.getFont():getHeight()
+    local txt = alive .. "/" .. cap
+    local sc = 0.85
+    local ty = cy + R - fh * sc * 0.45
+    love.graphics.setColor(0, 0, 0, 0.85)
+    for ox = -2, 2, 2 do
+        for oy = -2, 2, 2 do
+            if ox ~= 0 or oy ~= 0 then love.graphics.printf(txt, cx - 40 + ox, ty + oy, 80 / sc, "center", 0, sc, sc) end
+        end
+    end
+    if full then love.graphics.setColor(1, 0.9, 0.45) else love.graphics.setColor(1, 1, 1) end
+    love.graphics.printf(txt, cx - 40, ty, 80 / sc, "center", 0, sc, sc)
+end
+
 -- 영웅 아트셋 시트가 있으면 상태별 애니메이션(대기/이동/시전/사망)으로 그림
 -- 본성 (팀 색상 성)
 local function drawBase(team)
@@ -6455,9 +6705,14 @@ local function drawBase(team)
             love.graphics.setBlendMode("alpha")
             love.graphics.setColor(1, 1, 1)
         end
+        -- v0.23.3 성 지붕 가운데에 일꾼 표시 (건물 표시와 같은 높이 비율)
+        local bottom = pos.y + 40
+        local top = bottom - (ih - 8) * b.scale
+        drawBaseWorkerBadge(team, pos.x, top + (bottom - top) * 0.42)
     else
         local img = (team == "blue") and Assets.baseBlue or Assets.baseRed
         if img then love.graphics.draw(img, pos.x, pos.y, 0, 0.55, 0.55, img:getWidth()/2, img:getHeight()/2) end
+        drawBaseWorkerBadge(team, pos.x, pos.y - 30)   -- v0.23.3
     end
     drawBaseHpBar(pos.x, pos.y, hp, team == "blue")
 end
@@ -6597,6 +6852,78 @@ local function drawHeroEntity(hObj, isBlue, frameQuad)
     love.graphics.printf((isBlue and "영웅 Lv." or "적 영웅 Lv.") .. hObj.level, hObj.x - 40, hObj.y - 46, 80, "center")
 end
 
+-- v0.23.3 영웅 스킬 외침: 머리 위 말풍선 (월드 좌표)
+local function drawHeroShoutBubbles()
+    local font = love.graphics.getFont()
+    local vsc = World.viewScale or 1
+    local minY = (100 - (World.viewOY or 0)) / vsc   -- 위 HUD에 가리지 않게
+    for _, u in ipairs(World.units) do
+        if u.trait == "king" and u.hp > 0 and (u.shoutT or 0) > 0 and u.shoutText ~= "" then
+            local a = math.min(1, u.shoutT / 0.3)
+            local pop = math.min(1, (1.6 - u.shoutT) / 0.15)
+            local sc = 0.85 + 0.1 * (1 - pop)   -- 글자 최소 배율(0.85) 이상 · 처음에 살짝 커졌다 줄어듦
+            local tw = font:getWidth(u.shoutText) * sc
+            local bw = tw + 28
+            local bh = font:getHeight() * sc + 16
+            local bx = math.max(8, math.min(World.mapW - bw - 8, u.x - bw / 2))
+            local by = (u.headY or (u.y - 80)) - bh - 20
+            -- v0.23.3 위쪽 배너(외침 띠 · 안내 배너)에 가리면 영웅 발밑 아래에 말풍선 (꼬리는 위로)
+            local bannerOn = (World.heroShouts and #World.heroShouts > 0) or UI.drawBanner.timer > 0
+            local topLimit = bannerOn and ((260 - (World.viewOY or 0)) / vsc) or minY
+            local below = by < topLimit
+            if below then by = u.y + 30 end
+            local tc = teamRGB(u.team)
+            local tipX = math.max(bx + 14, math.min(bx + bw - 14, u.x))
+            love.graphics.setColor(0, 0, 0, 0.3 * a)
+            love.graphics.rectangle("fill", bx + 3, by + 4, bw, bh, 12)
+            love.graphics.setColor(1, 1, 1, 0.97 * a)
+            if below then love.graphics.polygon("fill", tipX - 10, by + 1, tipX + 10, by + 1, tipX, by - 14)
+            else love.graphics.polygon("fill", tipX - 10, by + bh - 1, tipX + 10, by + bh - 1, tipX, by + bh + 14) end
+            love.graphics.rectangle("fill", bx, by, bw, bh, 12)
+            love.graphics.setColor(tc[1], tc[2], tc[3], 0.95 * a)
+            love.graphics.setLineWidth(3)
+            love.graphics.rectangle("line", bx, by, bw, bh, 12)
+            love.graphics.setLineWidth(1)
+            love.graphics.setColor(0.12, 0.08, 0.04, a)
+            love.graphics.printf(u.shoutText, bx - 150, by + 8, (bw + 300) / sc, "center", 0, sc, sc)   -- 넉넉한 폭: 한 줄 유지
+        end
+    end
+end
+
+-- v0.23.3 영웅 스킬 외침: 화면 위쪽 띠 배너 (내 영웅 = 파랑 · 적 영웅 = 빨강)
+local function drawHeroShoutBanners(W)
+    if not World.heroShouts or #World.heroShouts == 0 then return end
+    local font = love.graphics.getFont()
+    local fh = font:getHeight()
+    local baseY = 104
+    if UI.drawBanner.timer > 0 or World.aimSkill then baseY = 188 end   -- 안내 배너와 겹치지 않게
+    for i, sh in ipairs(World.heroShouts) do
+        local isBlue = (sh.team == "blue")
+        local el = sh.dur - sh.t
+        local a = math.min(1, sh.t / 0.3)
+        local slide = math.min(1, el / 0.18)
+        local h = 72
+        local ts = math.min(1, 560 / math.max(1, font:getWidth(sh.text)))
+        local w = 96 + font:getWidth(sh.text) * ts + 32
+        local x = W / 2 - w / 2 + (1 - slide) * (isBlue and -160 or 160)
+        local y = baseY + (i - 1) * (h + 8)
+        local fill = isBlue and { 0.08, 0.26, 0.62 } or { 0.62, 0.10, 0.10 }
+        local edge = isBlue and { 0.55, 0.82, 1.0 } or { 1.0, 0.55, 0.50 }
+        love.graphics.setColor(0, 0, 0, 0.35 * a)
+        love.graphics.rectangle("fill", x + 4, y + 5, w, h, 14)
+        love.graphics.setColor(fill[1], fill[2], fill[3], 0.9 * a)
+        love.graphics.rectangle("fill", x, y, w, h, 14)
+        love.graphics.setColor(1, 1, 1, 0.10 * a)
+        love.graphics.rectangle("fill", x + 4, y + 4, w - 8, h * 0.42, 10)
+        love.graphics.setColor(edge[1], edge[2], edge[3], a)
+        love.graphics.setLineWidth(3)
+        love.graphics.rectangle("line", x, y, w, h, 14)
+        love.graphics.setLineWidth(1)
+        LobbyUI.drawHeroFace(Account, sh.heroId, teamColor(sh.team), x + 8, y + 6, h - 12, edge, 1.05)
+        LobbyUI.text(sh.text, x + 88, y + h / 2 - fh * ts / 2, w - 100, "left", ts, { 1, 0.95, 0.75, a })
+    end
+end
+
 -- v0.13 이모트 문구
 local EMOTES = { "좋아!", "하하하", "으악!", "GG" }
 local EMOTE_REPLY = { "어림없지!", "하하하", "덤벼라!", "GG", "좋은 승부!", "으악!" }
@@ -6622,7 +6949,6 @@ local function hexPoly(cx, cy, r)
 end
 local function deckSkillState(id)
     -- 반환: 남은 시간, 전체 시간, 사용 가능 여부
-    if id == "aoe" then return math.max(0, hero.skillTimer), hero.skillCd, hero.skillTimer <= 0 end
     if id == "king" then
         local alive = findKing("blue") ~= nil
         local cd = blueState.kingChargeTimer or 0
@@ -6680,7 +7006,7 @@ local function drawDeckSkills()
     for i, id in ipairs(World.deck or {}) do
         local cx, cy = deckSlotPos(i)
         local rem, total, ready = deckSkillState(id)
-        local sel = (id == "aoe" and hero.targetingMode) or (World.aimSkill == id)
+        local sel = (World.aimSkill == id)
         love.graphics.setColor(0, 0, 0, 0.45)
         love.graphics.polygon("fill", hexPoly(cx + 2, cy + 4, DECK_R))
         love.graphics.setColor(sel and 1 or (ready and 0.98 or 0.45), sel and 0.95 or (ready and 0.78 or 0.48), sel and 0.4 or (ready and 0.25 or 0.55))
@@ -6736,7 +7062,7 @@ local function drawDeckSkills()
             love.graphics.printf(cdTxt, px + 16, py + 14, pw - 32, "right")
             love.graphics.setColor(1, 1, 1, a)
             local how = ""
-            if AIM_SKILLS[tip.id] or tip.id == "aoe" then how = "\n누른 뒤 전장을 눌러 위치 선택" end
+            if AIM_SKILLS[tip.id] then how = "\n누른 뒤 전장을 눌러 위치 선택" end
             love.graphics.printf(sd.desc .. how, px + 16, py + 44, pw - 32, "left")
         end
     end
@@ -7765,6 +8091,68 @@ end
 
 local drawBattleScreen
 
+-- v0.23.3 렉: 깊이 정렬 그리기 — 움직이지 않는 것(바위·장식·나무)은 바뀔 때만 한 번 정렬해 두고,
+-- 움직이는 것(유닛·일꾼·건물·성·금광·양)만 매 프레임 정렬(함수 없이 삽입 정렬)한 뒤 둘을 y 순서로 합쳐 그림.
+-- 예전: 매 프레임 나무마다 함수(클로저)를 만들고 수백 개를 비교 함수로 정렬
+local depthStatic = { sig = -1, n = 0, list = {} }
+local depthDyn = { n = 0, list = {} }
+local function drawTreeItem(t) drawTree(t.x, t.y, t.kind) end
+local function depthStaticPrepare()
+    local sig, n = 0, 0
+    for _, r in ipairs(World.rocks) do n = n + 1; sig = sig + r.x * 1.31 + r.y * 0.77 end
+    for _, d in ipairs(World.decos or {}) do n = n + 1; sig = sig + d.x * 0.59 + d.y * 1.43 end
+    for _, t in ipairs(World.trees) do n = n + 1; sig = sig + t.x * 1.07 + t.y * 0.43 + (t.kind or 0) * 3.3 end
+    sig = sig + n * 100003
+    if sig == depthStatic.sig then return end
+    local L2 = {}
+    local k = 0
+    for _, r in ipairs(World.rocks) do k = k + 1; L2[k] = { y = r.y + 6, fn = drawRock, a = r } end
+    for _, d in ipairs(World.decos or {}) do k = k + 1; L2[k] = { y = d.y, fn = drawDeco, a = d } end
+    for _, t in ipairs(World.trees) do k = k + 1; L2[k] = { y = t.y + 16, fn = drawTreeItem, a = t } end
+    table.sort(L2, function(p, q) return p.y < q.y end)
+    depthStatic.list = L2
+    depthStatic.n = k
+    depthStatic.sig = sig
+end
+local function depthPush(y, fn, a, b)
+    local n = depthDyn.n + 1
+    depthDyn.n = n
+    local e = depthDyn.list[n]
+    if not e then
+        e = { y = 0, fn = false, a = false, b = false }
+        depthDyn.list[n] = e
+    end
+    e.y = y; e.fn = fn; e.a = a; e.b = b
+end
+local function depthDrawAll()
+    -- 움직이는 것: 삽입 정렬 (y 오름차순)
+    local D = depthDyn.list
+    local nD = depthDyn.n
+    for i = 2, nD do
+        local e = D[i]
+        local ey = e.y
+        local j = i - 1
+        while j >= 1 and D[j].y > ey do
+            D[j + 1] = D[j]
+            j = j - 1
+        end
+        D[j + 1] = e
+    end
+    local S = depthStatic.list
+    local nS = depthStatic.n
+    local i, j = 1, 1
+    while i <= nS or j <= nD do
+        local e
+        if j > nD or (i <= nS and S[i].y <= D[j].y) then
+            e = S[i]; i = i + 1
+        else
+            e = D[j]; j = j + 1
+        end
+        e.fn(e.a, e.b)
+    end
+    depthDyn.n = 0
+end
+
 function love.draw()
     if DevEditor.active or World.gamePhase ~= "title" then
         -- 가로 화면: 1280x720 가상 해상도를 실제 창 크기에 맞춰 확대/축소 (레터박스)
@@ -7838,21 +8226,18 @@ drawBattleScreen = function()
 
     drawSummonFx(true)   -- v0.23.2 소환 마법진 (바닥)
     -- ③ 깊이 정렬 그리기
-    local list = {}
-    local function push(y, fn, a, b) list[#list + 1] = { y = y, fn = fn, a = a, b = b } end
-    for _, r in ipairs(World.rocks) do push(r.y + 6, drawRock, r) end
-    for _, d in ipairs(World.decos or {}) do push(d.y, drawDeco, d) end
-    for _, t in ipairs(World.trees) do push(t.y + 16, function(tt) drawTree(tt.x, tt.y, tt.kind) end, t) end
-    for _, s in ipairs(World.sheep or {}) do push(s.y + 4, drawSheep, s) end
-    for _, gm in ipairs({ World.blueMinePos, World.redMinePos }) do push(gm.y + 20, drawMine, gm) end
-    push(World.blueBasePos.y + 40, drawBase, "blue")
-    push(World.redBasePos.y + 40, drawBase, "red")
-    for _, slot in ipairs(World.blueSlots) do if slot.building then push(slot.y + 30, drawBuilding, slot, "blue") end end
-    for _, slot in ipairs(World.redSlots) do if slot.building then push(slot.y + 30, drawBuilding, slot, "red") end end
-    for _, w in ipairs(World.workers) do push(w.y + 12, drawWorker, w) end
-    for _, u in ipairs(World.units) do push(u.y + 14 + (u.isAir and 40 or 0), drawUnit, u) end
-    table.sort(list, function(p, q) return p.y < q.y end)
-    for _, it in ipairs(list) do it.fn(it.a, it.b) end
+    -- v0.23.3 렉: 고정 물체는 미리 정렬 · 움직이는 것만 매 프레임 정렬해 합쳐 그림 (위 depthDrawAll)
+    depthStaticPrepare()
+    for _, s in ipairs(World.sheep or {}) do depthPush(s.y + 4, drawSheep, s) end
+    depthPush(World.blueMinePos.y + 20, drawMine, World.blueMinePos)
+    depthPush(World.redMinePos.y + 20, drawMine, World.redMinePos)
+    depthPush(World.blueBasePos.y + 40, drawBase, "blue")
+    depthPush(World.redBasePos.y + 40, drawBase, "red")
+    for _, slot in ipairs(World.blueSlots) do if slot.building then depthPush(slot.y + 30, drawBuilding, slot, "blue") end end
+    for _, slot in ipairs(World.redSlots) do if slot.building then depthPush(slot.y + 30, drawBuilding, slot, "red") end end
+    for _, w in ipairs(World.workers) do depthPush(w.y + 12, drawWorker, w) end
+    for _, u in ipairs(World.units) do depthPush(u.y + 14 + (u.isAir and 40 or 0), drawUnit, u) end
+    depthDrawAll()
     drawPetVis()
 
     -- ④ 투사체 · 이펙트 · 번개
@@ -7884,6 +8269,7 @@ drawBattleScreen = function()
     end
     love.graphics.setLineWidth(1)
     drawWeatherWorld()
+    drawHeroShoutBubbles()   -- v0.23.3 영웅 외침 말풍선 (유닛 · 이펙트 위에)
 
     if hero.targetingMode then
         local vmx, vmy = UI.getMousePos(false)
@@ -8074,6 +8460,8 @@ drawBattleScreen = function()
         love.graphics.setColor(UI.drawBanner.color[1], UI.drawBanner.color[2], UI.drawBanner.color[3], alpha)
         love.graphics.printf(UI.drawBanner.text, W / 2 - 346, 145, 692, "center")
     end
+
+    drawHeroShoutBanners(W)   -- v0.23.3 영웅 스킬 외침 배너 (위쪽)
 
     -- 오른쪽 아래: 육각형 스킬 버튼 (덱 3칸)
     drawDeckSkills()

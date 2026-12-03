@@ -110,12 +110,17 @@ func lineClear(x1 = null, y1 = null, x2 = null, y2 = null, _x1 = null, _x2 = nul
 	var steps = L.ceil_(L.div(dist, (CELL * 0.5)))
 	if (steps < 1):
 		return true
+	var CELL_2 = CELL
+	var cols_2 = cols
+	var rows_2 = rows
+	var blocked_2 = blocked
 	for i in range(1, int(steps) + 1):
 		var t = L.div(i, steps)
-		var __m = toCell((x1 + (dx * t)), (y1 + (dy * t)))
-		var c = __m[0] if __m.size() > 0 else null
-		var r = __m[1] if __m.size() > 1 else null
-		if L.t(isBlockedCell(c, r)):
+		var c = floor_.call(L.div((x1 + (dx * t)), CELL_2))
+		var r = floor_.call(L.div((y1 + (dy * t)), CELL_2))
+		if ((((c < 0) or (r < 0)) or (c >= cols_2)) or (r >= rows_2)):
+			return false
+		if (blocked_2.get(L.k(((r * cols_2) + c))) == true):
 			return false
 	return true
 
@@ -137,7 +142,8 @@ func nearestOpen(c = null, r = null, maxRing = null, _x1 = null, _x2 = null, _x3
 	return [null, null]
 
 func heapPush(h = null, node = null, f = null, _x1 = null, _x2 = null, _x3 = null):
-	var n = (L.length(h) + 1)
+	var n = (h.get("n") + 1)
+	h["n"] = n
 	h[L.k(n)] = {1: node, 2: f}
 	while (n > 1):
 		var p = floor_.call(L.div(n, 2))
@@ -151,18 +157,21 @@ func heapPush(h = null, node = null, f = null, _x1 = null, _x2 = null, _x3 = nul
 
 func heapPop(h = null, _x1 = null, _x2 = null, _x3 = null):
 	var top = h.get(1)
-	var last = h.get(L.length(h))
-	h[L.length(h)] = null
-	if (L.length(h) > 0):
+	var cnt = h.get("n")
+	var last = h.get(L.k(cnt))
+	h[L.k(cnt)] = null
+	cnt = (cnt - 1)
+	h["n"] = cnt
+	if (cnt > 0):
 		h[1] = last
 		var n = 1
 		while true:
 			var l = (n * 2)
 			var r = ((n * 2) + 1)
 			var s = n
-			if ((l <= L.length(h)) and (h.get(L.k(l)).get(2) < h.get(L.k(s)).get(2))):
+			if ((l <= cnt) and (h.get(L.k(l)).get(2) < h.get(L.k(s)).get(2))):
 				s = l
-			if ((r <= L.length(h)) and (h.get(L.k(r)).get(2) < h.get(L.k(s)).get(2))):
+			if ((r <= cnt) and (h.get(L.k(r)).get(2) < h.get(L.k(s)).get(2))):
 				s = r
 			if (s == n):
 				break
@@ -196,7 +205,7 @@ func findPath(sx = null, sy = null, tx = null, ty = null, maxNodes = null, _x1 =
 	var cols_2 = cols
 	var startI = idx(sc, sr)
 	var goalI = idx(gc, gr)
-	var open = {}
+	var open = {"n": 0}
 	var g = {L.k(startI): 0}
 	var came = {}
 	var closed = {}
@@ -208,7 +217,7 @@ func findPath(sx = null, sy = null, tx = null, ty = null, maxNodes = null, _x1 =
 	var limit = (maxNodes if L.t(maxNodes) else 2500)
 	var expanded = 0
 	var found = false
-	while (L.length(open) > 0):
+	while (open.get("n") > 0):
 		var cur = heapPop(open)
 		if (cur == goalI):
 			found = true
@@ -235,26 +244,30 @@ func findPath(sx = null, sy = null, tx = null, ty = null, maxNodes = null, _x1 =
 							heapPush(open, ni, (ng + h.call(nc, nr)))
 	if (not L.t(found)):
 		return null
-	var cells = {}
+	var rev = {}
+	var nRev = 0
 	var cur_2 = goalI
 	while L.t(cur_2):
-		L.tinsert(cells, 1, cur_2, true)
+		nRev = (nRev + 1)
+		rev[L.k(nRev)] = cur_2
 		cur_2 = came.get(L.k(cur_2))
 	var pts = {}
-	for _u_2 in L.ipairs(cells):
-		var ci = cells[_u_2]
+	var nPts = 0
+	for k in L.irange(nRev, 1, (-1)):
+		var ci = rev.get(L.k(k))
 		var __m_3 = cellCenter(L.mod(ci, cols_2), floor_.call(L.div(ci, cols_2)))
 		var cx = __m_3[0] if __m_3.size() > 0 else null
 		var cy = __m_3[1] if __m_3.size() > 1 else null
-		L.tinsert(pts, {"x": cx, "y": cy})
+		nPts = (nPts + 1)
+		pts[L.k(nPts)] = {"x": cx, "y": cy}
 	if (not L.t(goalBlocked)):
-		pts[L.length(pts)] = {"x": tx, "y": ty}
+		pts[L.k(nPts)] = {"x": tx, "y": ty}
 	var smooth = {}
 	var ax = sx
 	var ay = sy
 	var i = 1
-	while (i <= L.length(pts)):
-		var j = L.length(pts)
+	while (i <= nPts):
+		var j = nPts
 		while ((j > i) and (not L.t(lineClear(ax, ay, pts.get(L.k(j)).get("x"), pts.get(L.k(j)).get("y"))))):
 			j = (j - 1)
 		L.tinsert(smooth, pts.get(L.k(j)))

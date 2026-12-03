@@ -966,7 +966,7 @@ local function drawHeroGearTab(Account, UI, Assets)
     statCell(x0, 382, cw, "아군 공격", "+" .. fmtNum(S.armyAtk) .. "%", "")
     statCell(x1, 382, cw, "아군 체력", "+" .. fmtNum(S.armyHp) .. "%", "")
     statCell(x0, 418, cw, "아군 방어", "+" .. fmtNum(S.armyDef), "")
-    statCell(x1, 418, cw, "오라 (주변)", HeroRoster.getSelectedHero(Account).auraShort or "공격+15%", "", nil, { 1, 0.80, 0.50 })
+    statCell(x1, 418, cw, "오라 (주변)", HeroRoster.getSelectedHero(Account).auraShort or "공격+5%", "", nil, { 1, 0.80, 0.50 })
 
     sectionHead("스킬 · 확률", x0, 458, 400)
     statCell(x0, 490, cw, "광역 피해", S.aoe, (S.aoeB > 0) and ("+" .. S.aoeB) or "")

@@ -15,6 +15,7 @@ var UNIT_SCALE
 var KIND_SCALE
 var cache
 var m_shared
+var imageCache
 var cleanTiles
 
 
@@ -36,6 +37,7 @@ func _lua_init() -> void:
 	KIND_SCALE = {"hero_leo": 0.43, "hero_ella": 0.43, "hero_sera": 0.43, "hero_grom": 0.44, "hero_sylva": 0.43, "hero_morg": 0.43, "king": 0.74, "skeleton": 0.3, "pawn": 0.42, "catapult": 0.42, "horseman": 0.46, "lancer": 0.46, "swordsman": 0.44, "griffin": 0.4, "skyknight": 0.414}
 	cache = {}
 	m_shared = null
+	imageCache = {}
 	cleanTiles = {}
 
 func unitKind(unitType = null, trait_ = null, _x1 = null, _x2 = null, _x3 = null):
@@ -47,15 +49,19 @@ func exists(path = null, _x1 = null, _x2 = null, _x3 = null):
 	return (LOV.filesystem_getInfo(path) != null)
 
 func loadImage(path = null, _x1 = null, _x2 = null, _x3 = null):
-	if (not L.t(exists(path))):
-		return null
-	var __m = L.pcall(Callable(LG, "newImage"), [path])
-	var ok = __m[0] if __m.size() > 0 else null
-	var img = __m[1] if __m.size() > 1 else null
-	if L.t(ok):
-		img.setFilter("nearest", "nearest")
-		return img
-	return null
+	var c = imageCache.get(L.k(path))
+	if (c != null):
+		return (c if L.t(c) else null)
+	var img = false
+	if L.t(exists(path)):
+		var __m = L.pcall(Callable(LG, "newImage"), [path])
+		var ok = __m[0] if __m.size() > 0 else null
+		var im = __m[1] if __m.size() > 1 else null
+		if (L.t(ok) and L.t(im)):
+			im.setFilter("nearest", "nearest")
+			img = im
+	imageCache[L.k(path)] = img
+	return (img if L.t(img) else null)
 
 func stripQuads(img = null, size = null, _x1 = null, _x2 = null, _x3 = null):
 	var __m = img.getDimensions()

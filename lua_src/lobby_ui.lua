@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.23.2"
+LobbyUI.version = "v0.23.3"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,10 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.23.3",
+    "· 영웅이 스킬을 스스로 사용 · 외침 연출",
+    "· 영웅 동작 새로 · 캐슬 일꾼 표시 · 렉 줄임",
+    "",
     "v0.23.2",
     "· 영웅 오라 이펙트 · 네크로맨서 소환 마법진",
     "· 유닛 겹침 줄임",

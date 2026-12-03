@@ -158,6 +158,10 @@ class LCanvas extends RefCounted:
 	var cmds := []
 	var w := 0
 	var h := 0
+	# v0.23.3 렉: 한 번 그려 둔 내용을 고정 캔버스 아이템으로 구워 두고 매 프레임 재사용 (내용이 바뀌면 다시 구움)
+	var ver := 0
+	var baked_rid := RID()
+	var baked_ver := -1
 	func _init(a, b) -> void:
 		w = int(a); h = int(b)
 	func getWidth(): return w
@@ -169,12 +173,19 @@ class LCanvas extends RefCounted:
 class LBatch extends RefCounted:
 	var img
 	var entries := []
+	# v0.23.3 렉: 구워 둔 캔버스 아이템 (내용이 바뀌면 다시 구움)
+	var ver := 0
+	var baked_rid := RID()
+	var baked_ver := -1
 	func _init(i) -> void:
 		img = i
 	func add(quad, x = 0.0, y = 0.0, r = 0.0, sx = 1.0, sy = null, ox = 0.0, oy = 0.0):
 		entries.append([quad, x, y, r, sx, sy if sy != null else sx, ox, oy])
+		ver += 1
 		return entries.size()
-	func clear(): entries.clear()
+	func clear():
+		entries.clear()
+		ver += 1
 	func setColor(_r = null, _g = null, _b = null, _a = null): pass
 	func flush(): pass
 
@@ -200,9 +211,21 @@ var _default_font: Font
 var _font_cache := {}
 var _img_cache := {}
 var _frame_open := false
+var _baked := {}   # v0.23.3 구운 캔버스: RID → weakref(LCanvas)
+var _baking := false
+
+
+# v0.23.3 렉: 고도 Font 의 글자 모양(shaping) 캐시가 기본 64줄/여러 줄 16개뿐이라, 한 화면에 글씨가 많으면
+# 매 프레임 캐시가 넘쳐 같은 글씨를 다시 모양 계산함 → 캐시를 넉넉히 늘림 (그려지는 결과는 같음)
+const TEXT_CACHE_SINGLE := 2048
+const TEXT_CACHE_MULTI := 2048
+static func _grow_text_cache(f: Font) -> void:
+	if f != null:
+		f.set_cache_capacity(TEXT_CACHE_SINGLE, TEXT_CACHE_MULTI)
 
 
 func _ready() -> void:
+	_grow_text_cache(ThemeDB.fallback_font)
 	_add_mat = CanvasItemMaterial.new()
 	_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_default_font = _load_font_file("res://NanumGothic.ttf")
@@ -223,6 +246,7 @@ func _load_font_file(path: String) -> Font:
 		f = ThemeDB.fallback_font
 	if f is FontFile:
 		(f as FontFile).antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	_grow_text_cache(f)
 	# v0.15: 기본 글꼴에 없는 글자는 차례로 대체 — 일본어(Noto JP 일부) → 중국어 간체(Noto SC 일부) → 나눔고딕(기호·번체)
 	if f != null and f is FontFile and not path.ends_with("NanumGothic.ttf") and not path.contains("-names."):
 		var fbs: Array[Font] = []
@@ -250,6 +274,14 @@ func begin_frame(h: CanvasItem) -> void:
 	_stencil_rect = null
 	_target = null
 	_frame_open = true
+	# v0.23.3 구운 캔버스는 이번 프레임에 다시 그려질 때만 보이게 (주인이 사라졌으면 해제)
+	for rid in _baked.keys():
+		var c = _baked[rid].get_ref()
+		if c == null:
+			RenderingServer.free_rid(rid)
+			_baked.erase(rid)
+		else:
+			RenderingServer.canvas_item_set_visible(rid, false)
 	_new_item()
 
 
@@ -424,6 +456,7 @@ func newImage(src, _flags = null):
 	if tex == null:
 		if OS.get_environment("RB_LOG_MISSING") != "":
 			print("[MISSING] ", path)
+		_img_cache[path] = null   # v0.23.3 실패도 기억 → 판마다 같은 파일을 다시 읽으려다 실패·오류 기록 반복 안 함
 		return null
 	var li := LImage.new(tex)
 	_img_cache[path] = li
@@ -514,15 +547,30 @@ func _emit(kind: String, args: Array) -> void:
 		return
 	if _target != null:
 		_target.cmds.append([kind, args, color, xform, line_width, font])
+		_target.ver += 1
 		return
 	if not _frame_open:
 		return
-	call("_d_" + kind, args)
+	_dispatch(kind, args)
+
+
+# v0.23.3 렉: "_d_" + 종류 문자열을 매번 만들어 call() 하던 것을 바로 호출로
+func _dispatch(kind: String, args: Array) -> void:
+	match kind:
+		"rect": _d_rect(args)
+		"tex": _d_tex(args)
+		"text": _d_text(args)
+		"ellipse": _d_ellipse(args)
+		"arc": _d_arc(args)
+		"line": _d_line(args)
+		"poly": _d_poly(args)
+		_: call("_d_" + kind, args)
 
 
 func clear(r = null, g = null, b = null, a = null) -> void:
 	if _target != null:
 		_target.cmds.clear()
+		_target.ver += 1
 		return
 	if not _frame_open or r == null:
 		return
@@ -616,15 +664,33 @@ static func _n(v, def := 0.0) -> float:
 
 
 # ───────── 실제 그리기 ─────────
+# v0.23.3 렉: 둥근 모서리 각도(cos·sin)를 한 번만 계산해 둠 (같은 식 · 같은 값)
+static var _round_unit := PackedVector2Array()
+static func _round_table() -> PackedVector2Array:
+	if _round_unit.is_empty():
+		var seg := 5
+		for base in [-PI / 2, 0.0, PI / 2, PI]:
+			for i in seg + 1:
+				var ang: float = base + (PI / 2) * float(i) / seg
+				_round_unit.append(Vector2(cos(ang), sin(ang)))
+	return _round_unit
+
+
 func _rounded_points(x: float, y: float, w: float, h: float, r: float) -> PackedVector2Array:
-	var pts := PackedVector2Array()
 	r = minf(r, minf(w, h) * 0.5)
-	var seg := 5
-	var corners := [[x + w - r, y + r, -PI / 2], [x + w - r, y + h - r, 0.0], [x + r, y + h - r, PI / 2], [x + r, y + r, PI]]
-	for cdef in corners:
-		for i in seg + 1:
-			var ang: float = cdef[2] + (PI / 2) * float(i) / seg
-			pts.append(Vector2(cdef[0] + cos(ang) * r, cdef[1] + sin(ang) * r))
+	var u := _round_table()
+	var pts := PackedVector2Array()
+	pts.resize(24)
+	var cxs := [x + w - r, x + w - r, x + r, x + r]
+	var cys := [y + r, y + h - r, y + h - r, y + r]
+	var k := 0
+	for c in 4:
+		var cx: float = cxs[c]
+		var cy: float = cys[c]
+		for i in 6:
+			var v := u[k]
+			pts[k] = Vector2(cx + v.x * r, cy + v.y * r)
+			k += 1
 	return pts
 
 
@@ -668,15 +734,31 @@ func _d_ellipse(a: Array) -> void:
 		RenderingServer.canvas_item_add_circle(_cur, Vector2(cx, cy), rx, color)
 		return
 	var seg := clampi(int(maxf(rx, ry) * 0.6), 16, 64)
+	var u := _circle_table(seg)
 	var pts := PackedVector2Array()
+	pts.resize(seg)
 	for i in seg:
-		var ang := TAU * i / seg
-		pts.append(Vector2(cx + cos(ang) * rx, cy + sin(ang) * ry))
+		var v := u[i]
+		pts[i] = Vector2(cx + v.x * rx, cy + v.y * ry)
 	if mode == "fill":
 		RenderingServer.canvas_item_add_polygon(_cur, pts, PackedColorArray([color]))
 	else:
 		pts.append(pts[0])
 		RenderingServer.canvas_item_add_polyline(_cur, pts, PackedColorArray([color]), line_width)
+
+
+# v0.23.3 렉: 원 둘레 점의 cos·sin 을 분할 수별로 한 번만 계산
+static var _circle_tables := {}
+static func _circle_table(seg: int) -> PackedVector2Array:
+	var t = _circle_tables.get(seg)
+	if t == null:
+		var arr := PackedVector2Array()
+		for i in seg:
+			var ang := TAU * i / seg
+			arr.append(Vector2(cos(ang), sin(ang)))
+		_circle_tables[seg] = arr
+		t = arr
+	return t
 
 
 func _d_arc(a: Array) -> void:
@@ -790,7 +872,44 @@ func _d_tex(a: Array) -> void:
 	RenderingServer.canvas_item_add_set_transform(_cur, xform)
 
 
+# v0.23.3 렉: 스프라이트 배치(풀밭 타일 수백 장)도 한 번 구워 두고 재사용
 func _draw_batch(b: LBatch, base: Transform2D) -> void:
+	if _baking or host == null or b.entries.is_empty():
+		_draw_batch_cmds(b, base)
+		return
+	if not b.baked_rid.is_valid():
+		b.baked_rid = RenderingServer.canvas_item_create()
+		_baked[b.baked_rid] = weakref(b)
+	if b.baked_ver != b.ver:
+		RenderingServer.canvas_item_clear(b.baked_rid)
+		var saved_cur := _cur
+		var saved_color := color
+		var saved_x := xform
+		color = Color.WHITE
+		xform = Transform2D.IDENTITY
+		_cur = b.baked_rid
+		_baking = true
+		_draw_batch_cmds(b, Transform2D.IDENTITY)
+		_baking = false
+		_cur = saved_cur
+		color = saved_color
+		xform = saved_x
+		b.baked_ver = b.ver
+	_show_baked(b.baked_rid, base)
+
+
+func _show_baked(rid: RID, base: Transform2D) -> void:
+	RenderingServer.canvas_item_set_parent(rid, _cur)
+	RenderingServer.canvas_item_set_draw_index(rid, 0)
+	RenderingServer.canvas_item_set_transform(rid, base)
+	RenderingServer.canvas_item_set_modulate(rid, color)
+	RenderingServer.canvas_item_set_material(rid, _add_mat.get_rid() if _blend == "add" else RID())
+	RenderingServer.canvas_item_set_visible(rid, true)
+	# 이후 그림은 새 아이템에 (구운 것 위에 그려지도록)
+	_new_item()
+
+
+func _draw_batch_cmds(b: LBatch, base: Transform2D) -> void:
 	var img: LImage = b.img
 	for e in b.entries:
 		var q: LQuad = e[0]
@@ -800,7 +919,32 @@ func _draw_batch(b: LBatch, base: Transform2D) -> void:
 	RenderingServer.canvas_item_add_set_transform(_cur, xform)
 
 
+# v0.23.3 렉: 화면에 그릴 때 캔버스 명령(지형 타일 수천 개)을 매 프레임 다시 보내지 않고,
+# 한 번 구운 캔버스 아이템을 지금 그리기 아이템의 자식으로 붙여 같은 순서·위치·색으로 보여 줌
 func _replay(c: LCanvas, base: Transform2D) -> void:
+	if _baking or host == null or c.cmds.is_empty():
+		_replay_cmds(c, base)
+		return
+	if not c.baked_rid.is_valid():
+		c.baked_rid = RenderingServer.canvas_item_create()
+		_baked[c.baked_rid] = weakref(c)
+	var rid: RID = c.baked_rid
+	if c.baked_ver != c.ver:
+		RenderingServer.canvas_item_clear(rid)
+		var saved_cur := _cur
+		var saved_color := color
+		color = Color.WHITE
+		_cur = rid
+		_baking = true
+		_replay_cmds(c, Transform2D.IDENTITY)
+		_baking = false
+		_cur = saved_cur
+		color = saved_color
+		c.baked_ver = c.ver
+	_show_baked(rid, base)
+
+
+func _replay_cmds(c: LCanvas, base: Transform2D) -> void:
 	var saved_color := color
 	var saved_x := xform
 	var saved_w := line_width
@@ -813,7 +957,7 @@ func _replay(c: LCanvas, base: Transform2D) -> void:
 		line_width = cmd[4]
 		font = cmd[5]
 		RenderingServer.canvas_item_add_set_transform(_cur, xform)
-		call("_d_" + cmd[0], cmd[1])
+		_dispatch(cmd[0], cmd[1])
 	color = saved_color
 	xform = saved_x
 	line_width = saved_w

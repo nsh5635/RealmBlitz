@@ -2,28 +2,33 @@
 return {
   hero_leo = {   -- v0.22 Higgsfield 영웅
     idle = { path = "art/units/hero_leo/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
-    run = { path = "art/units/hero_leo/{C}/Run.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/hero_leo/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
     attack = { path = "art/units/hero_leo/{C}/Attack.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    cast = { path = "art/units/hero_leo/{C}/Cast.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },   -- v0.23.3 스킬 시전
   },
   hero_ella = {   -- v0.22 Higgsfield 영웅
     idle = { path = "art/units/hero_ella/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
-    run = { path = "art/units/hero_ella/{C}/Run.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/hero_ella/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
     attack = { path = "art/units/hero_ella/{C}/Attack.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    cast = { path = "art/units/hero_ella/{C}/Cast.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },   -- v0.23.3 스킬 시전
   },
   hero_sera = {   -- v0.22 Higgsfield 영웅
     idle = { path = "art/units/hero_sera/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
-    run = { path = "art/units/hero_sera/{C}/Run.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/hero_sera/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
     attack = { path = "art/units/hero_sera/{C}/Attack.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    cast = { path = "art/units/hero_sera/{C}/Cast.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },   -- v0.23.3 스킬 시전
   },
   hero_grom = {   -- v0.22 Higgsfield 영웅
     idle = { path = "art/units/hero_grom/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
-    run = { path = "art/units/hero_grom/{C}/Run.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/hero_grom/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
     attack = { path = "art/units/hero_grom/{C}/Attack.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    cast = { path = "art/units/hero_grom/{C}/Cast.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },   -- v0.23.3 스킬 시전
   },
   hero_sylva = {   -- v0.22 Higgsfield 영웅
     idle = { path = "art/units/hero_sylva/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
-    run = { path = "art/units/hero_sylva/{C}/Run.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/hero_sylva/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
     attack = { path = "art/units/hero_sylva/{C}/Attack.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    cast = { path = "art/units/hero_sylva/{C}/Cast.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },   -- v0.23.3 스킬 시전
   },
   skeleton = {   -- v0.23.1 네크로맨서 소환 해골 병사 (Higgsfield)
     idle = { path = "art/units/skeleton/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
@@ -32,8 +37,9 @@ return {
   },
   hero_morg = {   -- v0.22 Higgsfield 영웅
     idle = { path = "art/units/hero_morg/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
-    run = { path = "art/units/hero_morg/{C}/Run.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/hero_morg/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
     attack = { path = "art/units/hero_morg/{C}/Attack.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    cast = { path = "art/units/hero_morg/{C}/Cast.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },   -- v0.23.3 스킬 시전
   },
   king = {
     idle = { path = "Warfare/Warfare/King/King Animations/King_{C}/King_Idle_{C}.png", size = 192, frames = 8, footY = 129, cx = 98, bodyH = 75 },

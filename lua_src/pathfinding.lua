@@ -84,10 +84,13 @@ function Nav.lineClear(x1, y1, x2, y2)
     local dist = sqrt(dx * dx + dy * dy)
     local steps = math.ceil(dist / (Nav.CELL * 0.5))
     if steps < 1 then return true end
+    -- v0.23.3 렉: toCell · isBlockedCell 호출을 풀어 씀 (같은 계산 · 함수 호출 비용만 줄임)
+    local CELL, cols, rows, blocked = Nav.CELL, Nav.cols, Nav.rows, Nav.blocked
     for i = 1, steps do
         local t = i / steps
-        local c, r = Nav.toCell(x1 + dx * t, y1 + dy * t)
-        if Nav.isBlockedCell(c, r) then return false end
+        local c, r = floor((x1 + dx * t) / CELL), floor((y1 + dy * t) / CELL)
+        if c < 0 or r < 0 or c >= cols or r >= rows then return false end
+        if blocked[r * cols + c] == true then return false end
     end
     return true
 end
@@ -111,8 +114,10 @@ function Nav.nearestOpen(c, r, maxRing)
 end
 
 -- === 이진 힙 (A* 열린 목록) ===
+-- v0.23.3 렉: 힙 크기를 h.n에 따로 기억 (고도 변환에서 #h는 매번 처음부터 세어 A*가 매우 느렸음 · 순서·결과는 같음)
 local function heapPush(h, node, f)
-    local n = #h + 1
+    local n = h.n + 1
+    h.n = n
     h[n] = { node, f }
     while n > 1 do
         local p = floor(n / 2)
@@ -124,16 +129,19 @@ end
 
 local function heapPop(h)
     local top = h[1]
-    local last = h[#h]
-    h[#h] = nil
-    if #h > 0 then
+    local cnt = h.n
+    local last = h[cnt]
+    h[cnt] = nil
+    cnt = cnt - 1
+    h.n = cnt
+    if cnt > 0 then
         h[1] = last
         local n = 1
         while true do
             local l, r = n * 2, n * 2 + 1
             local s = n
-            if l <= #h and h[l][2] < h[s][2] then s = l end
-            if r <= #h and h[r][2] < h[s][2] then s = r end
+            if l <= cnt and h[l][2] < h[s][2] then s = l end
+            if r <= cnt and h[r][2] < h[s][2] then s = r end
             if s == n then break end
             h[s], h[n] = h[n], h[s]
             n = s
@@ -160,7 +168,7 @@ function Nav.findPath(sx, sy, tx, ty, maxNodes)
 
     local cols = Nav.cols
     local startI, goalI = idx(sc, sr), idx(gc, gr)
-    local open = {}
+    local open = { n = 0 }   -- v0.23.3 크기 = open.n
     local g = { [startI] = 0 }
     local came = {}
     local closed = {}
@@ -172,7 +180,7 @@ function Nav.findPath(sx, sy, tx, ty, maxNodes)
     local limit = maxNodes or 2500
     local expanded = 0
     local found = false
-    while #open > 0 do
+    while open.n > 0 do
         local cur = heapPop(open)
         if cur == goalI then found = true; break end
         if not closed[cur] then
@@ -201,26 +209,32 @@ function Nav.findPath(sx, sy, tx, ty, maxNodes)
     if not found then return nil end
 
     -- 셀 경로 복원
-    local cells = {}
+    -- v0.23.3 렉: 맨 앞에 끼워 넣기(매번 전체 밀기) 대신 거꾸로 모은 뒤 뒤에서부터 읽음 (결과 같음)
+    local rev = {}
+    local nRev = 0
     local cur = goalI
     while cur do
-        table.insert(cells, 1, cur)
+        nRev = nRev + 1
+        rev[nRev] = cur
         cur = came[cur]
     end
     local pts = {}
-    for _, ci in ipairs(cells) do
+    local nPts = 0
+    for k = nRev, 1, -1 do
+        local ci = rev[k]
         local cx, cy = Nav.cellCenter(ci % cols, floor(ci / cols))
-        table.insert(pts, { x = cx, y = cy })
+        nPts = nPts + 1
+        pts[nPts] = { x = cx, y = cy }
     end
     -- 실제 목표 좌표로 마무리 (목표가 장애물 안이면 가장 가까운 빈 칸까지만)
-    if not goalBlocked then pts[#pts] = { x = tx, y = ty } end
+    if not goalBlocked then pts[nPts] = { x = tx, y = ty } end
 
     -- 스무딩 (string pulling): 직선으로 갈 수 있는 웨이포인트는 건너뜀
     local smooth = {}
     local ax, ay = sx, sy
     local i = 1
-    while i <= #pts do
-        local j = #pts
+    while i <= nPts do
+        local j = nPts
         while j > i and not Nav.lineClear(ax, ay, pts[j].x, pts[j].y) do j = j - 1 end
         table.insert(smooth, pts[j])
         ax, ay = pts[j].x, pts[j].y

@@ -57,11 +57,19 @@ local shared = nil
 
 local function exists(path) return love.filesystem.getInfo(path) ~= nil end
 
+-- v0.23.3 렉: 경로별로 한 번만 읽음 (성공·실패 모두 기억) — 판이 시작될 때마다(색상 세트·대체 경로 등)
+-- 같은 PNG를 다시 읽거나, 가져오기 캐시가 없는 PC에서 실패·오류 기록을 반복하지 않게
+local imageCache = {}
 local function loadImage(path)
-    if not exists(path) then return nil end
-    local ok, img = pcall(love.graphics.newImage, path)
-    if ok then img:setFilter("nearest", "nearest"); return img end
-    return nil
+    local c = imageCache[path]
+    if c ~= nil then return c or nil end
+    local img = false
+    if exists(path) then
+        local ok, im = pcall(love.graphics.newImage, path)
+        if ok and im then im:setFilter("nearest", "nearest"); img = im end
+    end
+    imageCache[path] = img
+    return img or nil
 end
 
 -- 가로 스트립(정사각 프레임) → 쿼드 목록

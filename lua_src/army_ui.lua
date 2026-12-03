@@ -92,7 +92,7 @@ ArmyUI.DEFAULT_DECK = { warrior = "Knight", lancer = "Lancer", special2 = "Speci
 
 -- 스킬 8종 (기본 2 + 새 스킬 6). need = 해금에 필요한 누적 승리 수
 ArmyUI.SKILLS = {
-    { id = "aoe",       name = "광역 마법",  icon = "skill_aoe",       need = 0,  cd = 0,  desc = "영웅의 광역 마법으로 범위 피해" },
+    -- v0.23.3 "광역 마법"(aoe) 제거: 영웅이 전장에서 고유 스킬을 스스로 사용
     { id = "king",      name = "영웅의 돌격",  icon = "skill_king",      need = 0,  cd = 0,  desc = "영웅이 돌진해 적을 쓸어버림" },
     { id = "meteor",    name = "메테오",     icon = "skill_meteor",    need = 1,  cd = 28, desc = "운석을 떨어뜨려 큰 범위 피해" },
     { id = "heal",      name = "치유의 빛",  icon = "skill_heal",      need = 3,  cd = 30, desc = "아군 전체 체력 22% 회복" },
@@ -101,6 +101,38 @@ ArmyUI.SKILLS = {
     { id = "lightning", name = "번개",       icon = "skill_lightning", need = 12, cd = 26, desc = "적 5명에게 연쇄 번개" },
     { id = "trap",      name = "덫",         icon = "skill_trap",      need = 16, cd = 28, desc = "가시 덫을 깔아 피해 + 이동 둔화" }
 }
+
+-- v0.23.3 스킬 덱 정리: 항상 3칸 ("" = 빈 칸). 없어진 스킬(광역 마법 등)은 덱에 없는 해금 스킬로 바꾸고, 없으면 빈 칸
+local function deckHas(deck, id)
+    for _, d in ipairs(deck) do if d == id then return true end end
+    return false
+end
+function ArmyUI.fixSkillDeck(Account)
+    local wcount = (Account.matchStats and Account.matchStats.wins) or 0
+    if type(Account.skillDeck) ~= "table" or #Account.skillDeck == 0 then
+        Account.skillDeck = { "king", "meteor", "" }
+    end
+    local deck = Account.skillDeck
+    -- 중복 · 알 수 없는 스킬 정리
+    for i = 1, 3 do
+        local id = deck[i]
+        local known = false
+        if type(id) == "string" and id ~= "" then
+            for _, s in ipairs(ArmyUI.SKILLS) do if s.id == id then known = true end end
+            for j = 1, i - 1 do if deck[j] == id then known = false end end
+        end
+        if not known then deck[i] = "" end
+    end
+    -- 빈 칸은 덱에 없는 해금 스킬로 채움 (없으면 빈 칸 그대로)
+    for i = 1, 3 do
+        if deck[i] == "" then
+            for _, s in ipairs(ArmyUI.SKILLS) do
+                if wcount >= s.need and not deckHas(deck, s.id) then deck[i] = s.id; break end
+            end
+        end
+    end
+    while #deck > 3 do table.remove(deck, #deck) end
+end
 
 -- 예전 코드 호환 (특수 유닛 해금 조회)
 ArmyUI.SPECIALS = { { id = "Special1", need = 5 }, { id = "Special2", need = 10 } }
@@ -181,7 +213,7 @@ function ArmyUI.init(Account)
     for _, b in ipairs(ArmyUI.BUILDINGS) do
         if not Account.buildings[b.id] then Account.buildings[b.id] = { level = 1, cards = 2 } end
     end
-    if not Account.skillDeck or #Account.skillDeck < 3 then Account.skillDeck = { "aoe", "king", "meteor" } end
+    ArmyUI.fixSkillDeck(Account)   -- v0.23.3 기본 덱 · 광역 마법 제거 이전 저장 이전
     Account.promoted = Account.promoted or {}
     Account.armyDeck = Account.armyDeck or {}
     for line, id in pairs(ArmyUI.DEFAULT_DECK) do
