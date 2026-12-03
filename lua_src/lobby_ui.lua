@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.24.3"
+LobbyUI.version = "v0.24.4"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,9 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.24.4",
+    "· 오프닝 영상: 맨 앞 칼·도끼 장면 삭제 (16초)",
+    "",
     "v0.24.3",
     "· 오프닝 영상 배경음악을 웅장한 곡(Epic Journey)으로",
     "",
@@ -217,7 +220,7 @@ end
 LobbyUI.SPLASH_VIDEO_LEN = 8.0
 -- v0.24.0 인트로 시네마틱 (video/intro_cinematic.ogv · 세로 720x1280 · v0.24.1 약 19초 + 음악 music/intro_cinematic.ogg · 한 번만 재생 · 누르면 건너뛰기)
 LobbyUI.INTRO_VIDEO = "video/intro_cinematic.ogv"
-LobbyUI.INTRO_LEN = 19.0
+LobbyUI.INTRO_LEN = 16.4
 LobbyUI.INTRO_FADE = 0.8
 LobbyUI.splashT = LobbyUI.SPLASH_VIDEO_LEN
 LobbyUI.splashEnd = nil
@@ -247,7 +250,7 @@ function LobbyUI.trySkipSplash()
     if LobbyUI.splashLen and LobbyUI.splashT < LobbyUI.splashLen - 2.0 then LobbyUI.skipSplash() end
 end
 -- v0.24.1 인트로 영상 끝에 게임 로고 (투석기 발사 · 음악이 커지는 16.3초에 튀어오르며 등장 → 금빛 섬광 → 빛줄기 → 함께 사라짐)
-LobbyUI.INTRO_LOGO_T = 16.1   -- v0.24.3 배경음악 큰 타격 소리에 맞춤
+LobbyUI.INTRO_LOGO_T = 13.6   -- v0.24.4 맨 앞 칼·도끼 장면 삭제 → 배경음악 큰 타격(13.6초)에 맞춤
 LobbyUI.introLogoImg = nil
 LobbyUI.introLogoAt = nil
 LobbyUI.introLogoLast = nil

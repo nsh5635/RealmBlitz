@@ -2,7 +2,7 @@ extends Node
 ## v0.24.1 인트로 영상 끝 로고: 끝까지 보기 (시간별 스크린샷) · 건너뛰기 시 로고
 var app
 var t0 := -1.0
-var shots := [10.0, 16.2, 16.5, 17.0, 17.6, 18.4, 19.2, 20.0, 21.0, 22.0]
+var shots := [5.0, 13.5, 14.0, 15.0, 16.0]
 var idx := 0
 var phase := 0
 
@@ -24,7 +24,7 @@ func _process(_dt: float) -> void:
 		if idx < shots.size() and el >= shots[idx]:
 			shot("t%.2f" % shots[idx])
 			idx += 1
-		if idx >= shots.size() and el > 26.0:
+		if idx >= shots.size() and el > 20.0:
 			print("[AT] after end active=", LobbyUI.splashActive())
 			print("[AT] DONE")
 			get_tree().quit()
