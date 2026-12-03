@@ -54,7 +54,7 @@ func _lua_init() -> void:
 	liveTotal = 0
 	lastKey = null
 	RATE = 22050
-	MUSIC = {"intro": "music/intro_bgm.mp3", "loading": "music/loading_bgm.mp3", "battle_1": "music/battle_1.mp3", "battle_2": "music/battle_2.mp3", "battle_3": "music/battle_3.mp3", "battle_4": "music/battle_4.mp3", "battle_old": "music/battle_bgm.mp3"}
+	MUSIC = {"intro": "music/intro_bgm.mp3", "loading": "music/loading_bgm.mp3", "battle_1": "music/battle_1.mp3", "battle_2": "music/battle_2.mp3", "battle_3": "music/battle_3.mp3", "battle_4": "music/battle_4.mp3", "battle_old": "music/battle_bgm.mp3", "intro_cine": "music/intro_cinematic.ogg"}
 	BATTLE_TRACKS = {1: "battle_1", 2: "battle_2", 3: "battle_3", 4: "battle_4"}
 	BATTLE_WEIGHTS = {1: {1: 1.0, 2: 1.0, 3: 1.0, 4: 0.5}, 2: {1: 1.0, 2: 1.0, 3: 0.6, 4: 2.4}, 3: {1: 0.8, 2: 1.0, 3: 0.4, 4: 4.0}}
 	battleKey = null
@@ -326,10 +326,11 @@ func updateMusic(dt = null, vol = null, _x1 = null, _x2 = null, _x3 = null):
 			if L.t(ok):
 				src = s
 		if L.t(src):
-			src.setLooping(true)
+			var cine = (want == "intro_cine")
+			src.setLooping((not L.t(cine)))
 			src.setVolume(0)
 			src.play()
-			tracks[L.k(want)] = {"src": src, "f": 0}
+			tracks[L.k(want)] = {"src": src, "f": (1 if L.t(cine) else 0)}
 			L.tinsert(trackNames, want)
 		else:
 			tracks[L.k(want)] = {"src": null, "f": 0}

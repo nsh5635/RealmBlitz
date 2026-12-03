@@ -296,7 +296,9 @@ SFX.MUSIC = {
     battle_2 = "music/battle_2.mp3",   -- 빠르고 긴박한 현악
     battle_3 = "music/battle_3.mp3",   -- 숲 모험 (플루트 · 류트)
     battle_4 = "music/battle_4.mp3",   -- 어두운 최종 결전 (합창) · 강한 상대 · 어려운 맵에서 자주
-    battle_old = "music/battle_bgm.mp3"
+    battle_old = "music/battle_bgm.mp3",
+    -- v0.24.1 인트로 영상 음악·음향 (영상과 함께 시작 · 반복 없음 · 건너뛰면 자연스럽게 줄어듦)
+    intro_cine = "music/intro_cinematic.ogg"
 }
 SFX.BATTLE_TRACKS = { "battle_1", "battle_2", "battle_3", "battle_4" }
 -- v0.24.0 곡별 뽑기 가중치: 보통 판 / 강한 상대 또는 어려운 맵 / 강한 상대 + 어려운 맵
@@ -371,10 +373,12 @@ function SFX.updateMusic(dt, vol)
             if ok then src = s end
         end
         if src then
-            src:setLooping(true)
+            -- v0.24.1 인트로 영상 소리는 반복 없이 바로 최대 음량으로 시작 (첫 칼 부딪힘 소리가 묻히지 않게)
+            local cine = (want == "intro_cine")
+            src:setLooping(not cine)
             src:setVolume(0)
             src:play()
-            SFX.tracks[want] = { src = src, f = 0 }
+            SFX.tracks[want] = { src = src, f = cine and 1 or 0 }
             table.insert(SFX.trackNames, want)
         else
             SFX.tracks[want] = { src = nil, f = 0 }

@@ -163,10 +163,10 @@ func _ready() -> void:
 	seq = [
 		func(): splash_state("t0"); return 20,
 		func(): splash_state("t~0.4s"); shot("intro_a"); return 50,
-		func(): splash_state("t~1.3s"); shot("intro_hint"); return 15,
+		func(): splash_state("t~1.3s"); print("[AT] music tracks ", SFX.trackNames, " want=", SFX.wantMusic); check(SFX.wantMusic == "intro_cine", "intro cinematic music playing"); shot("intro_hint"); return 15,
 		func(): vclick(360, 640); splash_state("tapped"); return 2,
 		func(): splash_state("fading"); shot("intro_fade"); return 30,
-		func(): splash_state("after"); check(not LobbyUI.splashActive(), "tap skipped intro"); shot("lobby"); return 5,
+		func(): splash_state("after"); check(not LobbyUI.splashActive(), "tap skipped intro"); print("[AT] music after skip ", SFX.trackNames, " want=", SFX.wantMusic); check(SFX.wantMusic == "intro", "lobby music after skip"); shot("lobby"); return 5,
 		func(): sfx_tests(); music_tests(); return 5,
 		func(): app.startMatching(); return 10,
 		func(): (app.UI["matching"].set("t", 99.0) if app.UI.get("matching") else null); return 10,

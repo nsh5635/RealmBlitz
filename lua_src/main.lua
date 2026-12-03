@@ -37,7 +37,7 @@ end
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.24.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.24.1"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -4869,6 +4869,8 @@ function love.update(rawDt)
         local want = nil
         if ph == "title" then
             if UI.matching then want = "loading" else want = "intro" end
+            -- v0.24.1 인트로 영상이 나오는 동안은 영상 음악·음향
+            if LobbyUI.isIntro and LobbyUI.splashActive() then want = "intro_cine" end
         elseif ph == "prep" or ph == "battle" or ph == "dying" then
             want = "battle"
         end

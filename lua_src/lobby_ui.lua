@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.24.0"
+LobbyUI.version = "v0.24.1"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,9 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.24.1",
+    "· 오프닝 영상 새로 (19초 · 결연한 음악과 전투 소리)",
+    "",
     "v0.24.0",
     "· 영웅 전용 유닛 12종 · 대장간 탭 (부적 강화·합성 · 펫 승급)",
     "· 새 오프닝 영상 · 전투 음악 4곡 · 자연스러운 효과음 · 치명타 연출",
@@ -206,9 +209,9 @@ end
 -- v0.14: 게임 시작 시 로고 스플래시 (약 2.4초, 누르면 바로 닫힘)
 -- v0.20.2 시작 로딩 화면: Higgsfield 8초 영상 (video/loading.ogv) + 아래 로딩 바 · 영상이 없으면 예전 로고 화면 2.4초
 LobbyUI.SPLASH_VIDEO_LEN = 8.0
--- v0.24.0 인트로 시네마틱 (video/intro_cinematic.ogv · 세로 720x1280 · 약 10초 · 한 번만 재생 · 누르면 건너뛰기)
+-- v0.24.0 인트로 시네마틱 (video/intro_cinematic.ogv · 세로 720x1280 · v0.24.1 약 19초 + 음악 music/intro_cinematic.ogg · 한 번만 재생 · 누르면 건너뛰기)
 LobbyUI.INTRO_VIDEO = "video/intro_cinematic.ogv"
-LobbyUI.INTRO_LEN = 10.0
+LobbyUI.INTRO_LEN = 19.0
 LobbyUI.INTRO_FADE = 0.8
 LobbyUI.splashT = LobbyUI.SPLASH_VIDEO_LEN
 LobbyUI.splashEnd = nil

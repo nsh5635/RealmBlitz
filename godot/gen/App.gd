@@ -85,7 +85,7 @@ func _lua_init() -> void:
 		var e = __it1[_u]
 		if L.t(e.get("flanker")):
 			AI_FLANKER[L.k(e.get("id"))] = true
-	GAME_VERSION = "v0.24.0"
+	GAME_VERSION = "v0.24.1"
 	BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 	DEV_MODE = false
 	Assets = {"spriteSheet": null, "frames": {}, "currentFrame": 1, "animTimer": 0, "baseBlue": null, "baseRed": null, "mine": null, "treeImg": null, "treeQuad": null, "rockImg": null, "bushImg": null, "workerBlueImg": null, "workerRedImg": null, "workerQuads": {}, "towerBlueImg": null, "barracksBlueImg": null, "towerRedImg": null, "barracksRedImg": null}
@@ -4383,6 +4383,8 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 			want = "loading"
 		else:
 			want = "intro"
+		if (L.t(LobbyUI.isIntro) and L.t(LobbyUI.splashActive())):
+			want = "intro_cine"
 	elif (((ph == "prep") or (ph == "battle")) or (ph == "dying")):
 		want = "battle"
 	SFX.setMusic(want)
