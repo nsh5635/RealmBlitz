@@ -101,8 +101,8 @@ HeroInv.RARITY_ORDER = { "common", "rare", "epic", "unique", "mythic" }
 
 -- 5종 유닛 성장 정의 (v0.9.0: 전사·창병 라인은 전직 유닛도 같은 레벨 보너스를 받음)
 HeroInv.UNIT_DEFS = {
-    { id = "Knight", name = "전사 (검사·광전사)", role = "근접 전위 · 전직 가능", color = { 0.42, 0.78, 1.00 }, hpPctPerLv = 8, atkPerLv = 2, defPerLv = 1 },
-    { id = "Lancer", name = "창병 (기마병)",      role = "중거리 근접 · 전직 가능", color = { 0.60, 0.72, 0.98 }, hpPctPerLv = 8, atkPerLv = 3, defPerLv = 1 },
+    { id = "Knight", name = "전사 (검사·광전사)", role = "근접 전위", color = { 0.42, 0.78, 1.00 }, hpPctPerLv = 8, atkPerLv = 2, defPerLv = 1 },
+    { id = "Lancer", name = "창병 (기마병)",      role = "중거리 근접", color = { 0.60, 0.72, 0.98 }, hpPctPerLv = 8, atkPerLv = 3, defPerLv = 1 },
     { id = "Archer", name = "궁수",              role = "원거리 사수",          color = { 0.34, 0.90, 0.50 }, hpPctPerLv = 7, atkPerLv = 2, defPerLv = 0 },
     { id = "Mage",   name = "마법사",            role = "속성 광역 마법",        color = { 0.78, 0.48, 1.00 }, hpPctPerLv = 7, atkPerLv = 3, defPerLv = 0 },
     { id = "King",   name = "영웅",              role = "최종 유닛 · 아군 오라",  color = { 1.00, 0.84, 0.28 }, hpPctPerLv = 9, atkPerLv = 4, defPerLv = 1 }
@@ -110,13 +110,13 @@ HeroInv.UNIT_DEFS = {
 
 -- v0.16: 군대 화면에서 따로 성장하는 유닛 (전직 유닛 · 특수 유닛 · 그리폰 라인)
 HeroInv.EXTRA_UNITS = {
-    { id = "Swordsman", name = "검사",        role = "방어형 근접 · 전사 전직",   color = { 0.55, 0.70, 1.00 }, hpPctPerLv = 8, atkPerLv = 2, defPerLv = 1 },
-    { id = "Berserker", name = "광전사",      role = "공격형 근접 · 전사 전직",   color = { 0.95, 0.45, 0.35 }, hpPctPerLv = 7, atkPerLv = 3, defPerLv = 0 },
-    { id = "Horseman",  name = "기마병",      role = "정예 기병 · 창병 전직",     color = { 1.00, 0.78, 0.30 }, hpPctPerLv = 8, atkPerLv = 3, defPerLv = 1 },
+    { id = "Swordsman", name = "검사",        role = "방어형 근접 · 전사 칸",   color = { 0.55, 0.70, 1.00 }, hpPctPerLv = 8, atkPerLv = 2, defPerLv = 1 },
+    { id = "Berserker", name = "광전사",      role = "공격형 근접 · 전사 칸",   color = { 0.95, 0.45, 0.35 }, hpPctPerLv = 7, atkPerLv = 3, defPerLv = 0 },
+    { id = "Horseman",  name = "기마병",      role = "정예 기병 · 창병 칸",     color = { 1.00, 0.78, 0.30 }, hpPctPerLv = 8, atkPerLv = 3, defPerLv = 1 },
     { id = "Special1",  name = "성직자",      role = "아군 치유",                color = { 1.00, 0.96, 0.70 }, hpPctPerLv = 7, atkPerLv = 1, defPerLv = 0 },
     { id = "Special2",  name = "공성 투석기", role = "건물 공성",                color = { 0.76, 0.56, 0.34 }, hpPctPerLv = 7, atkPerLv = 3, defPerLv = 0 },
     { id = "Griffin",   name = "그리폰",      role = "공중 돌격",                color = { 1.00, 0.86, 0.45 }, hpPctPerLv = 8, atkPerLv = 2, defPerLv = 0 },
-    { id = "SkyKnight", name = "하늘기사단장", role = "공중 창 돌격 · 그리폰 전직", color = { 0.45, 0.75, 1.00 }, hpPctPerLv = 8, atkPerLv = 3, defPerLv = 1 }
+    { id = "SkyKnight", name = "하늘기사단장", role = "공중 창 돌격 · 공중 칸", color = { 0.45, 0.75, 1.00 }, hpPctPerLv = 8, atkPerLv = 3, defPerLv = 1 }
 }
 
 HeroInv.UNIT_BY_ID = {}

@@ -45,18 +45,18 @@ ArmyUI.BUILDINGS = {
     { id = "griffin_nest",  name = "그리폰 둥지", art = "griffin_nest",  hp = 950,  atk = 20, hpPct = 10, atkPct = 5 }
 }
 
--- 유닛: 생산 건물 · 라인(출전 칸) · 기본 유닛 · 전직 · 승리 수 해금
+-- 유닛: 생산 건물 · 라인(출전 칸) · 기본 유닛 · 플레이어 레벨 해금 (v0.23: 전직 없음 · 같은 칸 안에서 골라 출전)
 ArmyUI.UNITS = {
     { id = "Knight",    bld = "barracks",     line = "warrior",  basic = true, tags = { "근접", "지상" },
       desc = "병영의 주력 보병. 방패로 버티며 앞줄을 지킵니다." },
-    { id = "Swordsman", bld = "barracks",     line = "warrior",  from = "Knight", lvl = 8, tags = { "근접", "방어형" },
-      desc = "두꺼운 갑옷을 입은 전사의 전직. 오래 버티며 전선을 붙잡습니다." },
-    { id = "Berserker", bld = "barracks",     line = "warrior",  from = "Knight", lvl = 15, tags = { "근접", "공격형" },
-      desc = "전사의 전직. 체력이 절반 아래로 떨어지면 공격력이 크게 오릅니다." },
+    { id = "Swordsman", bld = "barracks",     line = "warrior",  lvl = 8, tags = { "근접", "방어형" },
+      desc = "두꺼운 갑옷을 입은 전사. 오래 버티며 전선을 붙잡습니다." },
+    { id = "Berserker", bld = "barracks",     line = "warrior",  lvl = 15, tags = { "근접", "공격형" },
+      desc = "광폭한 전사. 체력이 절반 아래로 떨어지면 공격력이 크게 오릅니다." },
     { id = "Lancer",    bld = "barracks",     line = "lancer",   tags = { "근접", "중거리" },
       desc = "긴 창으로 한 걸음 뒤에서 찌르는 보병." },
-    { id = "Horseman",  bld = "barracks",     line = "lancer",   from = "Lancer", lvl = 20, tags = { "근접", "기병" },
-      desc = "창병의 전직. 빠른 정예 기병으로 한 번에 두 명을 공격합니다." },
+    { id = "Horseman",  bld = "barracks",     line = "lancer",   lvl = 20, tags = { "근접", "기병" },
+      desc = "빠른 정예 기병. 한 번에 두 명을 공격합니다." },
     { id = "Special2",  bld = "barracks",     line = "special2", lvl = 7, tags = { "원거리", "공성" },
       desc = "건물과 본성에 큰 피해를 주는 공성 병기." },
     { id = "Archer",    bld = "archery",      line = "archer",   basic = true, tags = { "원거리", "대공" },
@@ -67,7 +67,7 @@ ArmyUI.UNITS = {
       desc = "주변 아군의 체력을 주기적으로 회복합니다." },
     { id = "Griffin",   bld = "griffin_nest", line = "griffin",  tags = { "공중", "근접" },
       desc = "빠르게 날아가 발톱으로 할퀴는 공중 유닛. 근접 유닛은 그리폰을 공격할 수 없습니다." },
-    { id = "SkyKnight", bld = "griffin_nest", line = "griffin",  from = "Griffin", tags = { "공중", "광역" },
+    { id = "SkyKnight", bld = "griffin_nest", line = "griffin",  lvl = 25, tags = { "공중", "광역" },
       desc = "그리폰을 탄 왕실 기사. 하늘에서 창을 내리꽂아 충격파를 일으킵니다." }
 }
 ArmyUI.UNIT_BY_ID = {}
@@ -82,6 +82,11 @@ ArmyUI.PROMO = {
 }
 -- 빼면 안 되는 라인 (기본 유닛)
 ArmyUI.FIXED_LINE = { warrior = true, archer = true, king = true }
+-- v0.23 한 판에 출전할 수 있는 칸 수 (전사 · 궁수 포함). 영웅 전용 칸이 생기면 영웅 칸 1 + 일반 4
+ArmyUI.MAX_LINES = 5
+-- 칸이 넘칠 때 먼저 빼는 순서
+ArmyUI.TRIM_ORDER = { "special1", "special2", "griffin", "mage", "lancer" }
+ArmyUI.LINE_NAMES = { warrior = "전사", lancer = "창병", special2 = "공성", archer = "궁수", mage = "마법", special1 = "치유", griffin = "공중" }
 ArmyUI.DEFAULT_DECK = { warrior = "Knight", lancer = "Lancer", special2 = "Special2", archer = "Archer",
                         mage = "Mage", special1 = "Special1", griffin = "Griffin" }
 
@@ -143,7 +148,7 @@ local function wins(Account) return (Account.matchStats and Account.matchStats.w
 function ArmyUI.isOwned(Account, id)
     local u = ArmyUI.UNIT_BY_ID[id]
     if not u then return false end
-    if u.lvl then return ArmyUI.TEST_OPEN or (Account.level or 1) >= u.lvl end   -- v0.18: 플레이어 레벨 해금
+    if u.lvl then return ArmyUI.TEST_OPEN or (Account.level or 1) >= u.lvl or (Account.promoted ~= nil and Account.promoted[id] == true) end   -- v0.18 레벨 해금 (v0.23: 예전에 전직한 유닛은 그대로 보유)
     if u.from then
         if Account.promoted and Account.promoted[id] then return true end
         return false
@@ -155,6 +160,14 @@ end
 function ArmyUI.isDeployed(Account, id)
     local u = ArmyUI.UNIT_BY_ID[id]
     return u ~= nil and Account.armyDeck ~= nil and Account.armyDeck[u.line] == id
+end
+
+function ArmyUI.deployedCount(Account)
+    local n = 0
+    for _, id in pairs(Account.armyDeck or {}) do
+        if type(id) == "string" and id ~= "" then n = n + 1 end
+    end
+    return n
 end
 
 function ArmyUI.unitName(id)
@@ -181,6 +194,11 @@ function ArmyUI.init(Account)
             local base = ArmyUI.DEFAULT_DECK[line]
             if base and ArmyUI.isOwned(Account, base) then Account.armyDeck[line] = base else Account.armyDeck[line] = "" end
         end
+    end
+    -- v0.23 출전 칸이 최대보다 많으면 덜 중요한 칸부터 뺌
+    for _, line in ipairs(ArmyUI.TRIM_ORDER) do
+        if ArmyUI.deployedCount(Account) <= ArmyUI.MAX_LINES then break end
+        if Account.armyDeck[line] and Account.armyDeck[line] ~= "" then Account.armyDeck[line] = "" end
     end
     HeroInv.init(Account)
     -- 상자에서 카드가 나오는 유닛: 보유한 유닛만
@@ -221,7 +239,22 @@ end
 function ArmyUI.applyRandomDeck(st, tier, noPromo)
     local p = math.min(0.75, 0.15 + (tier or 0) * 0.08)
     if noPromo then p = 0 end   -- v0.21.5 초보 보호: 적 전직 유닛 없음
-    st.allow = { lancer = true, mage = true, special1 = true, special2 = true, griffin = true }
+    st.allow = { lancer = false, mage = false, special1 = false, special2 = false, griffin = false }
+    -- v0.23 적도 출전 칸 5개: 전사 · 궁수 + 나머지에서 3칸 (창병 · 마법 · 공중이 조금 더 자주)
+    local pool = { { "lancer", 3 }, { "mage", 3 }, { "griffin", 3 }, { "special1", 1.5 }, { "special2", 1.5 } }
+    for _ = 1, ArmyUI.MAX_LINES - 2 do
+        local tot = 0
+        for _, e in ipairs(pool) do tot = tot + e[2] end
+        local r = math.random() * tot
+        for i, e in ipairs(pool) do
+            r = r - e[2]
+            if r <= 0 or i == #pool then
+                st.allow[e[1]] = true
+                table.remove(pool, i)
+                break
+            end
+        end
+    end
     st.warriorClass = (math.random() < p) and ((math.random() < 0.5) and "Swordsman" or "Berserker") or "Knight"
     st.lancerClass = (math.random() < p) and "Horseman" or "Lancer"
     st.griffinClass = (math.random() < p) and "SkyKnight" or "Griffin"
@@ -270,8 +303,14 @@ function ArmyUI.toggleDeploy(Account, id)
         Account.armyDeck[u.line] = ""
         LobbyUI.toast(ArmyUI.unitName(id) .. " 출전 해제")
     else
+        local cur = Account.armyDeck[u.line]
+        if (cur == nil or cur == "") and ArmyUI.deployedCount(Account) >= ArmyUI.MAX_LINES then
+            LobbyUI.toast("출전 칸은 최대 " .. ArmyUI.MAX_LINES .. "개예요. 다른 칸을 먼저 해제해 주세요")
+            SFX.play("click")
+            return
+        end
         Account.armyDeck[u.line] = id
-        LobbyUI.toast(ArmyUI.unitName(id) .. " 출전!")
+        LobbyUI.toast(ArmyUI.unitName(id) .. " 출전! (" .. ArmyUI.deployedCount(Account) .. "/" .. ArmyUI.MAX_LINES .. "칸)")
     end
     SFX.play("click")
     SaveSystem.save(Account)
@@ -575,7 +614,8 @@ end
 -- 반환: { {kind="bld", b, x,y,w,h, btn={x,y,w,h}} | {kind="unit", id, x,y,w,h} | {kind="line", y} }, 전체 높이
 local function layoutUnits()
     local items = {}
-    local y = 22
+    table.insert(items, { kind = "info", x = 16, y = 18, w = 688, h = 64 })   -- v0.23 출전 칸 n/5
+    local y = 112
     for i, b in ipairs(ArmyUI.BUILDINGS) do
         table.insert(items, { kind = "bld", b = b, x = 16, y = y, w = 688, h = 168, btn = { x = 476, y = y + 82, w = 208, h = 70 } })
         y = y + 182
@@ -649,7 +689,17 @@ local function drawUnitsTab(Account, oy)
     for _, it in ipairs(items) do
         local y = it.y + oy
         if y + (it.h or 10) > ArmyUI.TOP - 40 and y < ArmyUI.BOTTOM + 40 then
-            if it.kind == "bld" then drawBuildingPanel(Account, it, oy)
+            if it.kind == "info" then
+                local n = ArmyUI.deployedCount(Account)
+                love.graphics.setColor(0, 0, 0, 0.45)
+                love.graphics.rectangle("fill", it.x, y, it.w, it.h, 16)
+                love.graphics.setColor(1, 0.85, 0.4, 0.8)
+                love.graphics.setLineWidth(2); love.graphics.rectangle("line", it.x, y, it.w, it.h, 16); love.graphics.setLineWidth(1)
+                local fh = love.graphics.getFont():getHeight()
+                shadowText("출전 칸 " .. n .. " / " .. ArmyUI.MAX_LINES, it.x + 20, y + it.h / 2 - fh * 0.65, 260, "left", 1.3,
+                    (n >= ArmyUI.MAX_LINES) and { 1, 0.85, 0.35 } or { 0.45, 1, 0.5 })
+                shadowText("전사 · 궁수 + 3칸 선택", it.x + 280, y + it.h / 2 - fh * 0.5, it.w - 300, "right", 1.0, { 0.85, 0.85, 0.95 })
+            elseif it.kind == "bld" then drawBuildingPanel(Account, it, oy)
             elseif it.kind == "unit" then drawUnitCard(Account, it.id, it.x, y, it.w, it.h)
             elseif it.kind == "line" then
                 love.graphics.setColor(1, 0.85, 0.4, 0.35)
