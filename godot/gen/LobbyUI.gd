@@ -44,6 +44,10 @@ var isIntro
 var introStarted
 var introLenFixed
 var splashSkipped
+var INTRO_LOGO_T
+var introLogoImg
+var introLogoAt
+var introLogoLast
 var heroFaceCache
 var gaugeRect
 var CHEST_WINS
@@ -78,7 +82,7 @@ func _lua_init() -> void:
 	toastT = 0
 	promptFor = ""
 	gaugeFx = 0
-	version = "v0.24.1"
+	version = "v0.24.2"
 	colorDirty = false
 	resetDirty = false
 	chestImg = null
@@ -98,7 +102,7 @@ func _lua_init() -> void:
 		L.tinsert(FACE_IDS, ("av" + L.tostring(i_2)))
 	TRIBE = {1: {"id": "Blue", "rgb": {1: 0.25, 2: 0.55, 3: 0.95}}, 2: {"id": "Red", "rgb": {1: 0.9, 2: 0.28, 3: 0.28}}, 3: {"id": "Yellow", "rgb": {1: 0.98, 2: 0.8, 3: 0.22}}, 4: {"id": "Purple", "rgb": {1: 0.66, 2: 0.38, 3: 0.92}}, 5: {"id": "Black", "rgb": {1: 0.3, 2: 0.32, 3: 0.38}}}
 	CODES = {"REALM2026": {"gold": 500, "gems": 10, "label": "500 골드 · 보석 10개"}, "BLITZ": {"gold": 300, "gems": 0, "label": "300 골드"}}
-	NEWS = {1: "v0.24.1", 2: "· 오프닝 영상 새로 (19초 · 결연한 음악과 전투 소리)", 3: "", 4: "v0.24.0", 5: "· 영웅 전용 유닛 12종 · 대장간 탭 (부적 강화·합성 · 펫 승급)", 6: "· 새 오프닝 영상 · 전투 음악 4곡 · 자연스러운 효과음 · 치명타 연출", 7: "", 8: "v0.23.3", 9: "· 영웅이 스킬을 스스로 사용 · 외침 연출", 10: "· 영웅 동작 새로 · 캐슬 일꾼 표시 · 렉 줄임", 11: "", 12: "v0.23.2", 13: "· 영웅 오라 이펙트 · 네크로맨서 소환 마법진", 14: "· 유닛 겹침 줄임", 15: "", 16: "v0.23.1", 17: "· 영웅 1분 30초에 출전 · 영웅 크기 키움", 18: "· 네크로맨서 소환이 해골 병사 모습으로", 19: "", 20: "v0.23.0", 21: "· 출전 칸 최대 5개 (전사 · 궁수 + 3칸 선택)", 22: "· 전직 없음: 검사 · 광전사 · 기마병 · 하늘기사는 레벨 해금", 23: "", 24: "v0.22.0", 25: "· 새 영웅 6명: 레오 · 엘라 · 세라 · 그롬 · 실바 · 모르그", 26: "· 상점 → 영웅에서 승리 수 또는 보석으로 열기", 27: "", 28: "v0.21.5", 29: "· 난이도 완화: 5승까지 초보 보호 · 연패하면 약한 상대", 30: "· 글씨가 단어 중간에서 끊기지 않게 · 군대 화면 겹침 수정", 31: "", 32: "v0.21.4", 33: "· 전체 점검: 글씨 겹침 · 정렬 · 버그 수정", 34: "· 항복은 패배 처리 · 뒤로 가기 버튼 지원", 35: "", 36: "v0.21.3", 37: "· 상자 · 부적 소환 · 펫 알 · 보석 상자 여는 연출", 38: "· 영웅 출전 버튼을 스킬 줄 오른쪽으로 · 처음 설치하면 튜토리얼", 39: "", 40: "v0.21.2", 41: "· 설정 화면 새 디자인 · 인트로 도움말(?) 버튼", 42: "· 튜토리얼은 처음 한 번만 자동 · 강아지 형제 새 움직임", 43: "· 영웅은 전투 2분 뒤 출전 가능 · 스킬 쓸 때 진동", 44: "", 45: "v0.21.1", 46: "· 부적 가방: 한 화면에 5개 · 큰 부적 그림", 47: "", 48: "v0.21.0", 49: "· 새 펫: 강아지 형제 나홍준·나승준", 50: "· 튜토리얼: 쉬운 첫 판 · 시스템 안내 · 전투 꿀팁 · 다시 보기", 51: "· 글씨 크게 · 추천 카드 강조", 52: "", 53: "v0.20.3", 54: "· 시작 로딩 영상 (8초) · 처음 하는 분을 위한 튜토리얼", 55: "", 56: "v0.20.2", 57: "· 부적 합성 (같은 부적 3개 → 한 등급 위) · +5부터 강화 실패", 58: "· 마법·스킬 속성 효과 (불 · 얼음 · 바람 · 번개)", 59: "· 생산 속도 카드 +30% / +60% · 새 전투 버튼 · 건물 배치", 60: "", 61: "v0.20.1", 62: "· 적군이 더 강해졌어요 (체력 · 공격 · 골드 · 본성)", 63: "", 64: "v0.20.0", 65: "· 펫이 전장에 함께 (역할별 동행 · 10단계 빛기둥 출격)", 66: "· 건물을 모두 지으면 [영웅 등장] 버튼 · 더 똑똑한 유닛", 67: "· 부적 30종 · 5등급 · 유닛 스킬 10개 (최대 Lv20)", 68: "· 새 효과음 · 승리/패배 음악", 69: "", 70: "v0.19.0", 71: "· 새 맵 10개: 산 · 바다 · 묘지 · 유적 · 설산 · 유황 · 신전", 72: "· 어려운 맵 3개 (협곡 · 유황 지옥 · 망자의 신전)", 73: "", 74: "v0.18.0", 75: "· 펫 5종 (10단계에 전투 참여) · 영웅 화면 새 능력치판", 76: "· 장비 → 부적 3칸 · 캐슬 화살 공격 · 유닛별 스킬 카드", 77: "· 유닛 해금 레벨 · 병영이 있어야 다른 건물 생산", 78: "", 79: "v0.17.0", 80: "· 새 글꼴 (메이플스토리) · 선명한 글씨", 81: "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시", 82: "· 상점 · 영웅 · 퀘스트 · 랭킹 화면 새 디자인", 83: "· 생산 표시 건물 안으로 · 유닛·건물 크기 조정", 84: "", 85: "v0.15.0", 86: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 87: "· 배경음악 (로비 · 매칭 · 전투)", 88: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 89: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 90: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 91: "", 92: "v0.13.0", 93: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 94: "· 승리 포인트 보상 게이지 · 새 결과 화면", 95: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 96: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 97: "", 98: "v0.12.0", 99: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
+	NEWS = {1: "v0.24.2", 2: "· 오프닝 영상 끝에 RealmBlitz 로고 등장", 3: "", 4: "v0.24.1", 5: "· 오프닝 영상 새로 (19초 · 결연한 음악과 전투 소리)", 6: "", 7: "v0.24.0", 8: "· 영웅 전용 유닛 12종 · 대장간 탭 (부적 강화·합성 · 펫 승급)", 9: "· 새 오프닝 영상 · 전투 음악 4곡 · 자연스러운 효과음 · 치명타 연출", 10: "", 11: "v0.23.3", 12: "· 영웅이 스킬을 스스로 사용 · 외침 연출", 13: "· 영웅 동작 새로 · 캐슬 일꾼 표시 · 렉 줄임", 14: "", 15: "v0.23.2", 16: "· 영웅 오라 이펙트 · 네크로맨서 소환 마법진", 17: "· 유닛 겹침 줄임", 18: "", 19: "v0.23.1", 20: "· 영웅 1분 30초에 출전 · 영웅 크기 키움", 21: "· 네크로맨서 소환이 해골 병사 모습으로", 22: "", 23: "v0.23.0", 24: "· 출전 칸 최대 5개 (전사 · 궁수 + 3칸 선택)", 25: "· 전직 없음: 검사 · 광전사 · 기마병 · 하늘기사는 레벨 해금", 26: "", 27: "v0.22.0", 28: "· 새 영웅 6명: 레오 · 엘라 · 세라 · 그롬 · 실바 · 모르그", 29: "· 상점 → 영웅에서 승리 수 또는 보석으로 열기", 30: "", 31: "v0.21.5", 32: "· 난이도 완화: 5승까지 초보 보호 · 연패하면 약한 상대", 33: "· 글씨가 단어 중간에서 끊기지 않게 · 군대 화면 겹침 수정", 34: "", 35: "v0.21.4", 36: "· 전체 점검: 글씨 겹침 · 정렬 · 버그 수정", 37: "· 항복은 패배 처리 · 뒤로 가기 버튼 지원", 38: "", 39: "v0.21.3", 40: "· 상자 · 부적 소환 · 펫 알 · 보석 상자 여는 연출", 41: "· 영웅 출전 버튼을 스킬 줄 오른쪽으로 · 처음 설치하면 튜토리얼", 42: "", 43: "v0.21.2", 44: "· 설정 화면 새 디자인 · 인트로 도움말(?) 버튼", 45: "· 튜토리얼은 처음 한 번만 자동 · 강아지 형제 새 움직임", 46: "· 영웅은 전투 2분 뒤 출전 가능 · 스킬 쓸 때 진동", 47: "", 48: "v0.21.1", 49: "· 부적 가방: 한 화면에 5개 · 큰 부적 그림", 50: "", 51: "v0.21.0", 52: "· 새 펫: 강아지 형제 나홍준·나승준", 53: "· 튜토리얼: 쉬운 첫 판 · 시스템 안내 · 전투 꿀팁 · 다시 보기", 54: "· 글씨 크게 · 추천 카드 강조", 55: "", 56: "v0.20.3", 57: "· 시작 로딩 영상 (8초) · 처음 하는 분을 위한 튜토리얼", 58: "", 59: "v0.20.2", 60: "· 부적 합성 (같은 부적 3개 → 한 등급 위) · +5부터 강화 실패", 61: "· 마법·스킬 속성 효과 (불 · 얼음 · 바람 · 번개)", 62: "· 생산 속도 카드 +30% / +60% · 새 전투 버튼 · 건물 배치", 63: "", 64: "v0.20.1", 65: "· 적군이 더 강해졌어요 (체력 · 공격 · 골드 · 본성)", 66: "", 67: "v0.20.0", 68: "· 펫이 전장에 함께 (역할별 동행 · 10단계 빛기둥 출격)", 69: "· 건물을 모두 지으면 [영웅 등장] 버튼 · 더 똑똑한 유닛", 70: "· 부적 30종 · 5등급 · 유닛 스킬 10개 (최대 Lv20)", 71: "· 새 효과음 · 승리/패배 음악", 72: "", 73: "v0.19.0", 74: "· 새 맵 10개: 산 · 바다 · 묘지 · 유적 · 설산 · 유황 · 신전", 75: "· 어려운 맵 3개 (협곡 · 유황 지옥 · 망자의 신전)", 76: "", 77: "v0.18.0", 78: "· 펫 5종 (10단계에 전투 참여) · 영웅 화면 새 능력치판", 79: "· 장비 → 부적 3칸 · 캐슬 화살 공격 · 유닛별 스킬 카드", 80: "· 유닛 해금 레벨 · 병영이 있어야 다른 건물 생산", 81: "", 82: "v0.17.0", 83: "· 새 글꼴 (메이플스토리) · 선명한 글씨", 84: "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시", 85: "· 상점 · 영웅 · 퀘스트 · 랭킹 화면 새 디자인", 86: "· 생산 표시 건물 안으로 · 유닛·건물 크기 조정", 87: "", 88: "v0.15.0", 89: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 90: "· 배경음악 (로비 · 매칭 · 전투)", 91: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 92: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 93: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 94: "", 95: "v0.13.0", 96: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 97: "· 승리 포인트 보상 게이지 · 새 결과 화면", 98: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 99: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 100: "", 101: "v0.12.0", 102: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
 	SPLASH_VIDEO_LEN = 8.0
 	INTRO_VIDEO = "video/intro_cinematic.ogv"
 	INTRO_LEN = 19.0
@@ -112,6 +116,10 @@ func _lua_init() -> void:
 	introStarted = false
 	introLenFixed = false
 	splashSkipped = false
+	INTRO_LOGO_T = 16.3
+	introLogoImg = null
+	introLogoAt = null
+	introLogoLast = null
 	heroFaceCache = {}
 	gaugeRect = {"x": 30, "y": 896, "w": 660, "h": 128}
 	CHEST_WINS = 3
@@ -173,11 +181,62 @@ func trySkipSplash(_x1 = null, _x2 = null, _x3 = null):
 		if ((now - (splashStart if L.t(splashStart) else now)) < 0.3):
 			return
 		splashSkipped = true
-		if ((splashEnd - now) > 0.45):
-			splashEnd = (now + 0.45)
+		introLogoAt = (introLogoAt if L.t(introLogoAt) else now)
+		if ((splashEnd - now) > 0.8):
+			splashEnd = (now + 0.8)
 		return
 	if (L.t(splashLen) and (splashT < (splashLen - 2.0))):
 		skipSplash()
+
+func easeOutBack(x = null, _x1 = null, _x2 = null, _x3 = null):
+	var c1 = 1.70158
+	var c3 = (c1 + 1)
+	return ((1 + (c3 * pow((x - 1), 3))) + (c1 * pow((x - 1), 2)))
+
+func drawIntroLogo(W = null, H = null, t = null, a = null, _x1 = null, _x2 = null, _x3 = null):
+	if (t < 0):
+		return
+	if (introLogoImg == null):
+		introLogoImg = false
+		if L.t(LOV.filesystem_getInfo("art/ui/logo.png")):
+			introLogoImg = (LG.newImage("art/ui/logo.png") if L.t(LG.newImage("art/ui/logo.png")) else false)
+	var im = introLogoImg
+	if (not L.t(im)):
+		return
+	var iw = im.getWidth()
+	var ih = im.getHeight()
+	var base = L.div((W * 0.84), iw)
+	var p = L.lmin(1, L.div(t, 0.45))
+	var sc = (base * (0.55 + (0.45 * easeOutBack(p))))
+	var cx = L.div(W, 2)
+	var cy = (H * 0.2)
+	var la = (a * L.lmin(1, L.div(t, 0.15)))
+	LG.setBlendMode("add")
+	for i in range(1, int(6) + 1):
+		var r = ((iw * base) * (0.28 + (i * 0.09)))
+		LG.setColor(1.0, 0.72, 0.3, (0.05 * la))
+		LG.circle("fill", cx, cy, r)
+	if (t < 0.4):
+		var fa = ((1 - L.div(t, 0.4)) * a)
+		LG.setColor(1.0, 0.85, 0.5, (0.55 * fa))
+		LG.rectangle("fill", 0, 0, W, H)
+	LG.setBlendMode("alpha")
+	LG.setColor(1, 1, 1, la)
+	LG.draw(im, (cx - L.div((iw * sc), 2)), (cy - L.div((ih * sc), 2)), 0, sc, sc)
+	var st = L.div((t - 0.6), 0.8)
+	if ((st > 0) and (st < 1)):
+		var lw = (iw * sc)
+		var lx0 = (cx - L.div((iw * sc), 2))
+		var bx = ((lx0 - (lw * 0.2)) + ((st * lw) * 1.4))
+		LG.setBlendMode("add")
+		var bands = {1: {1: 70, 2: 0.35}, 2: {1: 34, 2: 0.55}}
+		for _u in L.ipairs(bands):
+			var b = bands[_u]
+			LG.setScissor(L.floor_((bx - L.div(b.get(1), 2))), 0, b.get(1), H)
+			LG.setColor(1, 1, 1, (b.get(2) * la))
+			LG.draw(im, (cx - L.div((iw * sc), 2)), (cy - L.div((ih * sc), 2)), 0, sc, sc)
+		LG.setScissor()
+		LG.setBlendMode("alpha")
 
 func drawIntroVideo(vid = null, W = null, H = null, now = null, _x1 = null, _x2 = null, _x3 = null):
 	var el = (now - (splashStart if L.t(splashStart) else now))
@@ -193,10 +252,16 @@ func drawIntroVideo(vid = null, W = null, H = null, now = null, _x1 = null, _x2 
 			introLenFixed = true
 			splashLen = L.lmin(20, d)
 			splashEnd = (splashStart + splashLen)
+	if (((L.t(introStarted) and L.t(vid.isPlaying())) and (not L.t(splashSkipped))) and ((now - splashStart) < 30)):
+		if (splashEnd < ((now + INTRO_FADE) + 0.1)):
+			splashEnd = ((now + INTRO_FADE) + 0.1)
 	splashT = (splashEnd - now)
 	var a = L.lmin(1, L.div(splashT, INTRO_FADE))
 	if L.t(splashSkipped):
 		a = L.lmin(1, L.div(splashT, 0.45))
+	var vt = el
+	if L.t(introStarted):
+		vt = vid.tell()
 	var fin = L.lmin(1, L.div(el, 0.35))
 	LG.setColor(0, 0, 0, a)
 	LG.rectangle("fill", 0, 0, W, H)
@@ -205,6 +270,16 @@ func drawIntroVideo(vid = null, W = null, H = null, now = null, _x1 = null, _x2 
 	var vh = vid.getHeight()
 	var sc = L.lmax(L.div(W, vw), L.div(H, vh))
 	LG.draw(vid, L.div((W - (vw * sc)), 2), L.div((H - (vh * sc)), 2), 0, sc, sc)
+	var lt = (vt - INTRO_LOGO_T)
+	if (not L.t(introStarted)):
+		lt = (-1)
+	if (L.t(introLogoLast) and (lt < introLogoLast.get("t"))):
+		lt = (introLogoLast.get("t") + (now - introLogoLast.get("at")))
+	else:
+		introLogoLast = {"t": lt, "at": now}
+	if L.t(introLogoAt):
+		lt = L.lmax(lt, (now - introLogoAt))
+	drawIntroLogo(W, H, lt, a)
 	var p = L.lmax(0, L.lmin(1, L.div(el, splashLen)))
 	if L.t(splashSkipped):
 		p = 1

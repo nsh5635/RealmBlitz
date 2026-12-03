@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.24.1"
+LobbyUI.version = "v0.24.2"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,9 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.24.2",
+    "· 오프닝 영상 끝에 RealmBlitz 로고 등장",
+    "",
     "v0.24.1",
     "· 오프닝 영상 새로 (19초 · 결연한 음악과 전투 소리)",
     "",
@@ -233,10 +236,71 @@ function LobbyUI.trySkipSplash()
         local now = love.timer.getTime()
         if now - (LobbyUI.splashStart or now) < 0.3 then return end
         LobbyUI.splashSkipped = true
-        if LobbyUI.splashEnd - now > 0.45 then LobbyUI.splashEnd = now + 0.45 end
+        -- v0.24.1 건너뛰어도 로고를 잠깐 보여주고 넘어감
+        LobbyUI.introLogoAt = LobbyUI.introLogoAt or now
+        if LobbyUI.splashEnd - now > 0.8 then LobbyUI.splashEnd = now + 0.8 end
         return
     end
     if LobbyUI.splashLen and LobbyUI.splashT < LobbyUI.splashLen - 2.0 then LobbyUI.skipSplash() end
+end
+-- v0.24.1 인트로 영상 끝에 게임 로고 (투석기 발사 · 음악이 커지는 16.3초에 튀어오르며 등장 → 금빛 섬광 → 빛줄기 → 함께 사라짐)
+LobbyUI.INTRO_LOGO_T = 16.3
+LobbyUI.introLogoImg = nil
+LobbyUI.introLogoAt = nil
+LobbyUI.introLogoLast = nil
+local function easeOutBack(x)
+    local c1 = 1.70158
+    local c3 = c1 + 1
+    return 1 + c3 * (x - 1) ^ 3 + c1 * (x - 1) ^ 2
+end
+local function drawIntroLogo(W, H, t, a)
+    if t < 0 then return end
+    if LobbyUI.introLogoImg == nil then
+        LobbyUI.introLogoImg = false
+        if love.filesystem.getInfo("art/ui/logo.png") then
+            LobbyUI.introLogoImg = love.graphics.newImage("art/ui/logo.png") or false
+        end
+    end
+    local im = LobbyUI.introLogoImg
+    if not im then return end
+    local iw, ih = im:getWidth(), im:getHeight()
+    local base = (W * 0.84) / iw
+    local p = math.min(1, t / 0.45)
+    local sc = base * (0.55 + 0.45 * easeOutBack(p))
+    local cx, cy = W / 2, H * 0.2
+    local la = a * math.min(1, t / 0.15)
+    -- 하늘에 깔리는 은은한 빛
+    love.graphics.setBlendMode("add")
+    for i = 1, 6 do
+        local r = (iw * base) * (0.28 + i * 0.09)
+        love.graphics.setColor(1.0, 0.72, 0.30, 0.05 * la)
+        love.graphics.circle("fill", cx, cy, r)
+    end
+    -- 등장 순간 금빛 섬광
+    if t < 0.4 then
+        local fa = (1 - t / 0.4) * a
+        love.graphics.setColor(1.0, 0.85, 0.5, 0.55 * fa)
+        love.graphics.rectangle("fill", 0, 0, W, H)
+    end
+    love.graphics.setBlendMode("alpha")
+    -- 로고
+    love.graphics.setColor(1, 1, 1, la)
+    love.graphics.draw(im, cx - iw * sc / 2, cy - ih * sc / 2, 0, sc, sc)
+    -- 로고 위로 지나가는 빛줄기 (0.6초 뒤 0.8초 동안)
+    local st = (t - 0.6) / 0.8
+    if st > 0 and st < 1 then
+        local lw, lx0 = iw * sc, cx - iw * sc / 2
+        local bx = lx0 - lw * 0.2 + st * lw * 1.4
+        love.graphics.setBlendMode("add")
+        local bands = { { 70, 0.35 }, { 34, 0.55 } }
+        for _, b in ipairs(bands) do
+            love.graphics.setScissor(math.floor(bx - b[1] / 2), 0, b[1], H)
+            love.graphics.setColor(1, 1, 1, b[2] * la)
+            love.graphics.draw(im, cx - iw * sc / 2, cy - ih * sc / 2, 0, sc, sc)
+        end
+        love.graphics.setScissor()
+        love.graphics.setBlendMode("alpha")
+    end
 end
 -- v0.24.0 인트로 시네마틱 그리기 (꽉 차게 · 아래 얇은 로딩 바 · 1초 뒤 건너뛰기 안내)
 local function drawIntroVideo(vid, W, H, now)
@@ -255,9 +319,15 @@ local function drawIntroVideo(vid, W, H, now)
             LobbyUI.splashEnd = LobbyUI.splashStart + LobbyUI.splashLen
         end
     end
+    -- v0.24.1 느린 기기에서도 영상(과 끝 로고)을 끝까지 보여줌: 재생 중이면 끝 시간을 늦춤 (최대 30초)
+    if LobbyUI.introStarted and vid:isPlaying() and not LobbyUI.splashSkipped and now - LobbyUI.splashStart < 30 then
+        if LobbyUI.splashEnd < now + LobbyUI.INTRO_FADE + 0.1 then LobbyUI.splashEnd = now + LobbyUI.INTRO_FADE + 0.1 end
+    end
     LobbyUI.splashT = LobbyUI.splashEnd - now
     local a = math.min(1, LobbyUI.splashT / LobbyUI.INTRO_FADE)
     if LobbyUI.splashSkipped then a = math.min(1, LobbyUI.splashT / 0.45) end
+    local vt = el
+    if LobbyUI.introStarted then vt = vid:tell() end
     local fin = math.min(1, el / 0.35)   -- 처음엔 검은 화면에서 살짝 밝아짐
     love.graphics.setColor(0, 0, 0, a)
     love.graphics.rectangle("fill", 0, 0, W, H)
@@ -265,6 +335,17 @@ local function drawIntroVideo(vid, W, H, now)
     local vw, vh = vid:getWidth(), vid:getHeight()
     local sc = math.max(W / vw, H / vh)   -- 화면을 꽉 채움 (검은 띠 없음)
     love.graphics.draw(vid, (W - vw * sc) / 2, (H - vh * sc) / 2, 0, sc, sc)
+    -- v0.24.1 게임 로고 (영상 끝 · 건너뛰면 바로)
+    local lt = vt - LobbyUI.INTRO_LOGO_T
+    if not LobbyUI.introStarted then lt = -1 end
+    -- 영상이 끝나면 tell()이 0으로 돌아갈 수 있어 마지막 값에서 이어서 셈
+    if LobbyUI.introLogoLast and lt < LobbyUI.introLogoLast.t then
+        lt = LobbyUI.introLogoLast.t + (now - LobbyUI.introLogoLast.at)
+    else
+        LobbyUI.introLogoLast = { t = lt, at = now }
+    end
+    if LobbyUI.introLogoAt then lt = math.max(lt, now - LobbyUI.introLogoAt) end
+    drawIntroLogo(W, H, lt, a)
     -- 아래 얇은 로딩 바
     local p = math.max(0, math.min(1, el / LobbyUI.splashLen))
     if LobbyUI.splashSkipped then p = 1 end
