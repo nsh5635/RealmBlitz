@@ -69,6 +69,20 @@ class LVideo extends LImage:
 	func rewind():
 		if player:
 			player.stop()
+	# v0.24.0 인트로 영상: 한 번만 재생 · 길이 · 현재 위치
+	func setLooping(b):
+		if player:
+			player.loop = bool(b)
+	func getDuration():
+		if player == null or player.stream == null:
+			return 0.0
+		if player.is_inside_tree():
+			return float(player.get_stream_length())
+		return 0.0
+	func tell():
+		if player and player.is_inside_tree():
+			return float(player.stream_position)
+		return 0.0
 	func refresh() -> bool:
 		if player == null:
 			return false

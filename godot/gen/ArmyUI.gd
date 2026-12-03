@@ -30,6 +30,7 @@ var DEFAULT_DECK
 var SKILLS
 var SPECIALS
 var BASIC
+var HERO_SHORT
 var CARD_W
 var CARD_H
 var DP
@@ -61,9 +62,13 @@ func _lua_init() -> void:
 	BOTTOM = 1126
 	BUILDINGS = {1: {"id": "castle", "name": "캐슬", "art": "base", "hp": 1500, "atk": 38, "hpPct": 8, "atkPct": 8, "stat2": "공격", "stat2Desc": "화살 공격"}, 2: {"id": "defense_tower", "name": "방어 타워", "art": "defense_tower", "hp": 650, "atk": 34, "hpPct": 10, "atkPct": 8}, 3: {"id": "barracks", "name": "병영", "art": "barracks", "hp": 1000, "atk": 19, "hpPct": 10, "atkPct": 5}, 4: {"id": "archery", "name": "궁술장", "art": "archery", "hp": 900, "atk": 16, "hpPct": 10, "atkPct": 5}, 5: {"id": "mage_tower", "name": "마법사 건물", "art": "mage_tower", "hp": 800, "atk": 26, "hpPct": 10, "atkPct": 5}, 6: {"id": "griffin_nest", "name": "그리폰 둥지", "art": "griffin_nest", "hp": 950, "atk": 20, "hpPct": 10, "atkPct": 5}}
 	UNITS = {1: {"id": "Knight", "bld": "barracks", "line": "warrior", "basic": true, "tags": {1: "근접", 2: "지상"}, "desc": "병영의 주력 보병. 방패로 버티며 앞줄을 지킵니다."}, 2: {"id": "Swordsman", "bld": "barracks", "line": "warrior", "lvl": 8, "tags": {1: "근접", 2: "방어형"}, "desc": "두꺼운 갑옷을 입은 전사. 오래 버티며 전선을 붙잡습니다."}, 3: {"id": "Berserker", "bld": "barracks", "line": "warrior", "lvl": 15, "tags": {1: "근접", 2: "공격형"}, "desc": "광폭한 전사. 체력이 절반 아래로 떨어지면 공격력이 크게 오릅니다."}, 4: {"id": "Lancer", "bld": "barracks", "line": "lancer", "tags": {1: "근접", 2: "중거리"}, "desc": "긴 창으로 한 걸음 뒤에서 찌르는 보병."}, 5: {"id": "Horseman", "bld": "barracks", "line": "lancer", "lvl": 20, "tags": {1: "근접", 2: "기병"}, "desc": "빠른 정예 기병. 한 번에 두 명을 공격합니다."}, 6: {"id": "Special2", "bld": "barracks", "line": "special2", "lvl": 7, "tags": {1: "원거리", 2: "공성"}, "desc": "건물과 본성에 큰 피해를 주는 공성 병기."}, 7: {"id": "Archer", "bld": "archery", "line": "archer", "basic": true, "tags": {1: "원거리", 2: "대공"}, "desc": "멀리서 화살을 쏘는 사수. 공중 유닛도 맞힐 수 있습니다."}, 8: {"id": "Mage", "bld": "mage_tower", "line": "mage", "lvl": 7, "tags": {1: "원거리", 2: "광역", 3: "대공"}, "desc": "불·물·바람 속성 마법으로 여러 적을 한 번에 공격합니다."}, 9: {"id": "Special1", "bld": "mage_tower", "line": "special1", "lvl": 10, "tags": {1: "원거리", 2: "치유"}, "desc": "주변 아군의 체력을 주기적으로 회복합니다."}, 10: {"id": "Griffin", "bld": "griffin_nest", "line": "griffin", "tags": {1: "공중", 2: "근접"}, "desc": "빠르게 날아가 발톱으로 할퀴는 공중 유닛. 근접 유닛은 그리폰을 공격할 수 없습니다."}, 11: {"id": "SkyKnight", "bld": "griffin_nest", "line": "griffin", "lvl": 25, "tags": {1: "공중", 2: "광역"}, "desc": "그리폰을 탄 왕실 기사. 하늘에서 창을 내리꽂아 충격파를 일으킵니다."}}
+	var __it1 = HeroRoster.EXCLUSIVE
+	for _u in L.ipairs(__it1):
+		var e = __it1[_u]
+		L.tinsert(UNITS, {"id": e.get("id"), "bld": e.get("bld"), "line": e.get("line"), "hero": e.get("hero"), "tags": e.get("tags"), "desc": e.get("desc")})
 	UNIT_BY_ID = {}
-	for _u in L.ipairs(UNITS):
-		var u = UNITS[_u]
+	for _u_2 in L.ipairs(UNITS):
+		var u = UNITS[_u_2]
 		UNIT_BY_ID[L.k(u.get("id"))] = u
 	PROMO = {"Swordsman": {"lv": 5, "gold": 1500}, "Berserker": {"lv": 5, "gold": 1500}, "Horseman": {"lv": 5, "gold": 1800}, "SkyKnight": {"lv": 5, "gold": 2000}}
 	FIXED_LINE = {"warrior": true, "archer": true, "king": true}
@@ -74,10 +79,15 @@ func _lua_init() -> void:
 	SKILLS = {1: {"id": "king", "name": "영웅의 돌격", "icon": "skill_king", "need": 0, "cd": 0, "desc": "영웅이 돌진해 적을 쓸어버림"}, 2: {"id": "meteor", "name": "메테오", "icon": "skill_meteor", "need": 1, "cd": 28, "desc": "운석을 떨어뜨려 큰 범위 피해"}, 3: {"id": "heal", "name": "치유의 빛", "icon": "skill_heal", "need": 3, "cd": 30, "desc": "아군 전체 체력 22% 회복"}, 4: {"id": "warcry", "name": "함성", "icon": "skill_warcry", "need": 5, "cd": 32, "desc": "6초 동안 아군 공격력 +35%"}, 5: {"id": "freeze", "name": "빙결", "icon": "skill_freeze", "need": 8, "cd": 30, "desc": "범위 안의 적을 2초 동안 얼림"}, 6: {"id": "lightning", "name": "번개", "icon": "skill_lightning", "need": 12, "cd": 26, "desc": "적 5명에게 연쇄 번개"}, 7: {"id": "trap", "name": "덫", "icon": "skill_trap", "need": 16, "cd": 28, "desc": "가시 덫을 깔아 피해 + 이동 둔화"}}
 	SPECIALS = {1: {"id": "Special1", "need": 5}, 2: {"id": "Special2", "need": 10}}
 	BASIC = {"Knight": true, "Archer": true, "King": true}
+	HERO_SHORT = {"leo": "레오", "ella": "엘라", "sera": "세라", "grom": "그롬", "sylva": "실바", "morg": "모르그"}
 	CARD_W = 158
 	CARD_H = 222
 	DP = {"x": 36, "y": 396, "w": 648, "h": 846}
 	PROD_IV = {"Knight": 3.0, "Swordsman": 3.0, "Berserker": 3.0, "Lancer": 3.2, "Horseman": 4.0, "Archer": 3.0, "Mage": 3.0, "Special1": 4.2, "Special2": 4.8, "Griffin": 3.6, "SkyKnight": 4.4}
+	var __it5 = HeroRoster.EXCLUSIVE
+	for _u_3 in L.ipairs(__it5):
+		var e_2 = __it5[_u_3]
+		PROD_IV[L.k(e_2.get("id"))] = e_2.get("iv")
 
 func deckHas(deck = null, id = null, _x1 = null, _x2 = null, _x3 = null):
 	for _u in L.ipairs(deck):
@@ -158,6 +168,8 @@ func isOwned(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
 	var u = UNIT_BY_ID.get(L.k(id))
 	if (not L.t(u)):
 		return false
+	if L.t(u.get("hero")):
+		return ((Account.get("ownedHeroes") != null) and (Account.get("ownedHeroes").get(L.k(u.get("hero"))) == true))
 	if L.t(u.get("lvl")):
 		return ((TEST_OPEN if L.t(TEST_OPEN) else ((Account.get("level") if L.t(Account.get("level")) else 1) >= u.get("lvl"))) if L.t((TEST_OPEN if L.t(TEST_OPEN) else ((Account.get("level") if L.t(Account.get("level")) else 1) >= u.get("lvl")))) else ((Account.get("promoted") != null) and (Account.get("promoted").get(L.k(id)) == true)))
 	if L.t(u.get("from")):
@@ -174,9 +186,9 @@ func isDeployed(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
 
 func deployedCount(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var n = 0
-	var __it1 = (Account.get("armyDeck") if L.t(Account.get("armyDeck")) else {})
-	for _u in L.pairs(__it1):
-		var id = __it1[_u]
+	var __it2 = (Account.get("armyDeck") if L.t(Account.get("armyDeck")) else {})
+	for _u in L.pairs(__it2):
+		var id = __it2[_u]
 		if ((L.type_(id) == "string") and (id != "")):
 			n = (n + 1)
 	return n
@@ -184,6 +196,17 @@ func deployedCount(Account = null, _x1 = null, _x2 = null, _x3 = null):
 func unitName(id = null, _x1 = null, _x2 = null, _x3 = null):
 	var spec = HeroRoster.HEROES.get("human").get("units").get(L.k(id))
 	return (spec.get("name") if L.t(spec) else id)
+
+func heroShort(hid = null, _x1 = null, _x2 = null, _x3 = null):
+	return (HERO_SHORT.get(L.k(hid)) if L.t(HERO_SHORT.get(L.k(hid))) else hid)
+
+func heroFull(hid = null, _x1 = null, _x2 = null, _x3 = null):
+	var h = HeroRoster.HEROES.get(L.k(hid))
+	return (h.get("name") if L.t(h) else hid)
+
+func hasSynergy(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
+	var e = HeroRoster.EX_BY_ID.get(L.k(id))
+	return ((e != null) and (Account.get("selectedHeroId") == e.get("hero")))
 
 func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	Account["buildings"] = (Account.get("buildings") if L.t(Account.get("buildings")) else {})
@@ -198,9 +221,9 @@ func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		var id = DEFAULT_DECK[line]
 		if (Account.get("armyDeck").get(L.k(line)) == null):
 			Account.get("armyDeck")[L.k(line)] = id
-	var __it2 = Account.get("armyDeck")
-	for line_2 in L.pairs(__it2):
-		var id_2 = __it2[line_2]
+	var __it3 = Account.get("armyDeck")
+	for line_2 in L.pairs(__it3):
+		var id_2 = __it3[line_2]
 		if (L.type_(id_2) != "string"):
 			Account.get("armyDeck")[L.k(line_2)] = ""
 			id_2 = ""
@@ -237,7 +260,10 @@ func applyDeck(Account = null, st = null, _x1 = null, _x2 = null, _x3 = null):
 	st["allow"] = (st.get("allow") if L.t(st.get("allow")) else {})
 	st.get("allow")["lancer"] = (lancer != null)
 	st["lancerClass"] = (lancer if L.t(lancer) else "Lancer")
-	st.get("allow")["mage"] = (pick.call("mage", null) != null)
+	var mg = pick.call("mage", null)
+	st.get("allow")["mage"] = (mg != null)
+	st["mageClass"] = (mg if L.t(mg) else "Mage")
+	st["archerClass"] = pick.call("archer", "Archer")
 	st.get("allow")["special1"] = (pick.call("special1", null) != null)
 	st.get("allow")["special2"] = (pick.call("special2", null) != null)
 	var gr = pick.call("griffin", null)
@@ -248,7 +274,7 @@ func applyDeck(Account = null, st = null, _x1 = null, _x2 = null, _x3 = null):
 		var u = UNITS[_u]
 		st.get("prodMult")[L.k(u.get("id"))] = (HeroInv.getUnitBonuses(Account, u.get("id")).get("prodMult") if L.t(HeroInv.getUnitBonuses(Account, u.get("id")).get("prodMult")) else 1)
 
-func applyRandomDeck(st = null, tier = null, noPromo = null, _x1 = null, _x2 = null, _x3 = null):
+func applyRandomDeck(st = null, tier = null, noPromo = null, heroId = null, _x1 = null, _x2 = null, _x3 = null):
 	var p = L.lmin(0.75, (0.15 + ((tier if L.t(tier) else 0) * 0.08)))
 	if L.t(noPromo):
 		p = 0
@@ -270,6 +296,18 @@ func applyRandomDeck(st = null, tier = null, noPromo = null, _x1 = null, _x2 = n
 	st["warriorClass"] = (("Swordsman" if (L.random() < 0.5) else "Berserker") if (L.random() < p) else "Knight")
 	st["lancerClass"] = ("Horseman" if (L.random() < p) else "Lancer")
 	st["griffinClass"] = ("SkyKnight" if (L.random() < p) else "Griffin")
+	st["archerClass"] = "Archer"
+	st["mageClass"] = "Mage"
+	var exList = (HeroRoster.EX_OF_HERO.get(L.k(heroId)) if L.t(heroId) else heroId)
+	if (L.t(exList) and (not L.t(noPromo))):
+		var pe = L.lmin(0.65, (0.35 + ((tier if L.t(tier) else 0) * 0.04)))
+		var KEY = {"warrior": "warriorClass", "lancer": "lancerClass", "griffin": "griffinClass", "archer": "archerClass", "mage": "mageClass"}
+		for _u_3 in L.ipairs(exList):
+			var eid = exList[_u_3]
+			var e_3 = HeroRoster.EX_BY_ID.get(L.k(eid))
+			var open_2 = (((e_3.get("line") == "warrior") or (e_3.get("line") == "archer")) or (st.get("allow").get(L.k(e_3.get("line"))) == true))
+			if (L.t(open_2) and (L.random() < pe)):
+				st[L.k(KEY.get(L.k(e_3.get("line"))))] = eid
 	st["prodMult"] = {}
 
 func promoteState(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
@@ -516,6 +554,8 @@ func drawThumb(id = null, x = null, y = null, w = null, h = null, Account = null
 		return
 	var spec = HeroRoster.HEROES.get("human").get("units").get(L.k(id))
 	var kind = TeamArt.unitKind(id, (spec.get("trait") if L.t(spec) else spec))
+	if (not L.t(set.get("units").get(L.k(kind)))):
+		kind = TeamArt.unitKind(HeroRoster.baseType(id))
 	var u = set.get("units").get(L.k(kind))
 	var anim = ((u.get("idle") if L.t(u.get("idle")) else u.get("run")) if L.t(u) else u)
 	if L.t(anim):
@@ -577,18 +617,34 @@ func drawUnitCard(Account = null, id = null, x = null, y = null, w = null, h = n
 		var fh = LG.getFont().getHeight()
 		LG.setColor(0.4, 0.2, 0.02)
 		LG.printf("기본", ((x + L.div(w, 2)) - 32), ((y + 2) - L.div(fh, 2)), 64, "center")
+	if (L.t(u) and L.t(u.get("hero"))):
+		var syn = (hasSynergy(Account, id) if L.t(owned) else owned)
+		var rw = (96 if L.t(syn) else 84)
+		var fh_2 = LG.getFont().getHeight()
+		var hc = (HeroRoster.HEROES.get(L.k(u.get("hero"))).get("color") if L.t(HeroRoster.HEROES.get(L.k(u.get("hero")))) else {1: 1, 2: 0.85, 3: 0.4})
+		LG.setColor(0.18, 0.1, 0.04)
+		LG.rectangle("fill", (((x + L.div(w, 2)) - L.div(rw, 2)) - 2), (y - 12), (rw + 4), 28, 14)
+		if L.t(syn):
+			LG.setColor(1, 0.8, 0.25)
+		else:
+			LG.setColor((hc.get(1) * 0.75), (hc.get(2) * 0.75), (hc.get(3) * 0.75))
+		LG.rectangle("fill", ((x + L.div(w, 2)) - L.div(rw, 2)), (y - 10), rw, 24, 12)
+		LG.setColor(0.25, 0.12, 0.02)
+		LG.printf(("영웅 연계" if L.t(syn) else heroShort(u.get("hero"))), ((x + L.div(w, 2)) - L.div(rw, 2)), ((y + 2) - L.div((fh_2 * 0.9), 2)), L.div(rw, 0.9), "center", 0, 0.9, 0.9)
 	var by = ((y + ph) + 8)
 	if L.t(owned):
 		bar((x + 34), by, (w - 42), 28, L.div(p.get("cards"), needC), ({1: 0.35, 2: 0.95, 3: 0.4} if L.t(ready) else {1: 0.3, 2: 0.62, 3: 1.0}))
 		upArrow((x + 6), (by - 4), 32, ready)
-		var fh_2 = LG.getFont().getHeight()
-		shadowText((L.tostring(p.get("cards")) + "/" + L.tostring(needC)), (x + 34), (((by + 14) - L.div(fh_2, 2)) - 1), (w - 42), "center", 1.0)
+		var fh_3 = LG.getFont().getHeight()
+		shadowText((L.tostring(p.get("cards")) + "/" + L.tostring(needC)), (x + 34), (((by + 14) - L.div(fh_3, 2)) - 1), (w - 42), "center", 1.0)
 	else:
 		LG.setColor(0, 0, 0, 0.5)
 		LG.rectangle("fill", (x + 6), (y + 6), (w - 12), (ph - 10), 10)
 		LobbyUI.icon("lock", ((x + L.div(w, 2)) - 24), (y + (ph * 0.1)), 48)
 		var txt = null
-		if L.t(u.get("lvl")):
+		if L.t(u.get("hero")):
+			txt = (L.tostring(heroShort(u.get("hero"))) + "\n영웅 해금")
+		elif L.t(u.get("lvl")):
 			txt = ("Lv." + L.tostring(u.get("lvl")) + "\n해금")
 		elif L.t(u.get("from")):
 			var pr = PROMO.get(L.k(id))
@@ -598,8 +654,8 @@ func drawUnitCard(Account = null, id = null, x = null, y = null, w = null, h = n
 		shadowText(txt, x, ((y + (ph * 0.1)) + 48), w, "center", 1.0, {1: 1, 2: 0.88, 3: 0.5})
 		LG.setColor(0.06, 0.05, 0.08, 0.9)
 		LG.rectangle("fill", (x + 14), by, (w - 28), 28, 14)
-		var fh_3 = LG.getFont().getHeight()
-		shadowText(("전직 가능" if (L.t(u.get("from")) and (not L.t(u.get("lvl")))) else "미획득"), (x + 14), (((by + 14) - L.div(fh_3, 2)) - 1), (w - 28), "center", 0.95, {1: 0.65, 2: 0.65, 3: 0.7})
+		var fh_4 = LG.getFont().getHeight()
+		shadowText(("영웅 전용" if L.t(u.get("hero")) else ("전직 가능" if (L.t(u.get("from")) and (not L.t(u.get("lvl")))) else "미획득")), (x + 14), (((by + 14) - L.div(fh_4, 2)) - 1), (w - 28), "center", 0.95, {1: 0.65, 2: 0.65, 3: 0.7})
 	if (L.t(ready) and (sin((LOV.timer_getTime() * 5)) > 0)):
 		LG.setColor(0.4, 1, 0.5, 0.5)
 		LG.setLineWidth(3)
@@ -757,9 +813,9 @@ func skillLists(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	for _u in L.ipairs(SKILLS):
 		var s = SKILLS[_u]
 		var inDeck = false
-		var __it3 = Account.get("skillDeck")
-		for _u_2 in L.ipairs(__it3):
-			var d = __it3[_u_2]
+		var __it4 = Account.get("skillDeck")
+		for _u_2 in L.ipairs(__it4):
+			var d = __it4[_u_2]
 			if (d == s.get("id")):
 				inDeck = true
 		if (not L.t(inDeck)):
@@ -917,11 +973,16 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.rectangle("fill", nx, (ny + 72), nw, 174, 12)
 	LG.setColor(1, 1, 1)
 	LG.printf((u.get("desc") if L.t(u.get("desc")) else ""), (nx + 14), (ny + 84), L.div((nw - 28), 1.05), "left", 0, 1.05, 1.05)
+	if L.t(u.get("hero")):
+		var syn = hasSynergy(Account, id)
+		var pct = L.floor_(((HeroRoster.SYNERGY_ATK * 100) + 0.5))
+		var stxt = (("영웅 연계 적용 중: 공격 +" + L.tostring(pct) + "%") if L.t(syn) else ("영웅 연계: " + L.tostring(heroShort(u.get("hero"))) + " 출전 시 공격 +" + L.tostring(pct) + "%"))
+		shadowText(stxt, (nx + 14), (ny + 168), (nw - 28), "left", 0.85, ({1: 0.45, 2: 1, 3: 0.5} if L.t(syn) else {1: 1, 2: 0.82, 3: 0.4}))
 	var tx = (nx + 14)
 	var TAGC = {"공중": {1: 0.62, 2: 0.4, 3: 0.95}, "지상": {1: 0.25, 2: 0.68, 3: 0.3}, "근접": {1: 0.85, 2: 0.45, 3: 0.25}, "원거리": {1: 0.25, 2: 0.62, 3: 0.9}, "광역": {1: 0.9, 2: 0.55, 3: 0.15}, "치유": {1: 0.3, 2: 0.78, 3: 0.55}, "공성": {1: 0.65, 2: 0.48, 3: 0.3}, "대공": {1: 0.35, 2: 0.55, 3: 0.95}}
-	var __it4 = (u.get("tags") if L.t(u.get("tags")) else {})
-	for _u in L.ipairs(__it4):
-		var tg = __it4[_u]
+	var __it6 = (u.get("tags") if L.t(u.get("tags")) else {})
+	for _u in L.ipairs(__it6):
+		var tg = __it6[_u]
 		var tw = (30 + LG.getFont().getWidth(tg))
 		chip(tx, (ny + 200), tw, 34, tg, (TAGC.get(L.k(tg)) if L.t(TAGC.get(L.k(tg))) else {1: 0.5, 2: 0.5, 3: 0.6}))
 		tx = ((tx + tw) + 10)
@@ -990,6 +1051,8 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 			goldButton(r.get("b2").get("x"), r.get("b2").get("y"), r.get("b2").get("w"), r.get("b2").get("h"), (L.tostring(shortNum(needG)) + "G\n업그레이드"), "green", canUp, 1.15)
 		if (L.length(r.get("promos")) > 0):
 			goldButton(r.get("b3").get("x"), r.get("b3").get("y"), r.get("b3").get("w"), r.get("b3").get("h"), "전직", "purple", true, 1.3)
+	elif L.t(u.get("hero")):
+		shadowText(("[" + L.tostring(heroFull(u.get("hero"))) + "] 영웅을 해금하면 함께 합류합니다"), DP.get("x"), (r.get("b2").get("y") + 20), DP.get("w"), "center", 1.1, {1: 1, 2: 0.85, 3: 0.5})
 	elif L.t(u.get("lvl")):
 		shadowText(("플레이어 Lv." + L.tostring(u.get("lvl")) + "에 해금됩니다 (지금 Lv." + L.tostring((Account.get("level") if L.t(Account.get("level")) else 1)) + ")"), DP.get("x"), (r.get("b2").get("y") + 20), DP.get("w"), "center", 1.2, {1: 1, 2: 0.85, 3: 0.5})
 	elif L.t(u.get("from")):
@@ -1023,9 +1086,9 @@ func detailClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3
 		SFX.play("click")
 		return
 	var owned = isOwned(Account, id)
-	var __it5 = (perkRects if L.t(perkRects) else {})
-	for _u in L.ipairs(__it5):
-		var pr = __it5[_u]
+	var __it7 = (perkRects if L.t(perkRects) else {})
+	for _u in L.ipairs(__it7):
+		var pr = __it7[_u]
 		if L.t(inside(x, y, pr.get("x"), pr.get("y"), pr.get("w"), pr.get("h"))):
 			LobbyUI.toast(("Lv." + L.tostring(pr.get("pk").get("lv")) + " " + L.tostring(pr.get("pk").get("name")) + ": " + L.tostring(pr.get("pk").get("desc"))))
 			SFX.play("click")
@@ -1041,9 +1104,9 @@ func detailClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3
 				SaveSystem.save(Account)
 		elif ((L.length(r.get("promos")) > 0) and L.t(inside(x, y, r.get("b3").get("x"), r.get("b3").get("y"), r.get("b3").get("w"), r.get("b3").get("h")))):
 			var nextId = r.get("promos").get(1)
-			var __it6 = r.get("promos")
-			for _u_2 in L.ipairs(__it6):
-				var pid = __it6[_u_2]
+			var __it8 = r.get("promos")
+			for _u_2 in L.ipairs(__it8):
+				var pid = __it8[_u_2]
 				if (not L.t(isOwned(Account, pid))):
 					nextId = pid
 					break
@@ -1127,23 +1190,23 @@ func mousepressed(x = null, y = null, Account = null, _x1 = null, _x2 = null, _x
 		if (nav == "army"):
 			open = false
 		return null
-	var __it7 = {1: "units", 2: "skills"}
-	for i in L.ipairs(__it7):
-		var id = __it7[i]
+	var __it9 = {1: "units", 2: "skills"}
+	for i in L.ipairs(__it9):
+		var id = __it9[i]
 		if L.t(inside(x, y, (80 + ((i - 1) * 290)), 104, 270, 62)):
 			tab = id
 			scroll = 0
 			SFX.play("click")
 			return null
 	if ((y >= TOP) and (y <= BOTTOM)):
-		var __a8 = x
-		var __a9 = y
-		var __a10 = scroll
-		var __a11 = false
-		pressX = __a8
-		pressY = __a9
-		pressScroll = __a10
-		dragged = __a11
+		var __a10 = x
+		var __a11 = y
+		var __a12 = scroll
+		var __a13 = false
+		pressX = __a10
+		pressY = __a11
+		pressScroll = __a12
+		dragged = __a13
 	return null
 
 func tapUnits(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):

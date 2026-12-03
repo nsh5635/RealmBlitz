@@ -32,10 +32,18 @@ var TRIBE
 var CODES
 var NEWS
 var SPLASH_VIDEO_LEN
+var INTRO_VIDEO
+var INTRO_LEN
+var INTRO_FADE
 var splashT
 var splashEnd
 var splashLen
+var splashStart
 var loadVideo
+var isIntro
+var introStarted
+var introLenFixed
+var splashSkipped
 var heroFaceCache
 var gaugeRect
 var CHEST_WINS
@@ -70,7 +78,7 @@ func _lua_init() -> void:
 	toastT = 0
 	promptFor = ""
 	gaugeFx = 0
-	version = "v0.23.3"
+	version = "v0.24.0"
 	colorDirty = false
 	resetDirty = false
 	chestImg = null
@@ -90,12 +98,20 @@ func _lua_init() -> void:
 		L.tinsert(FACE_IDS, ("av" + L.tostring(i_2)))
 	TRIBE = {1: {"id": "Blue", "rgb": {1: 0.25, 2: 0.55, 3: 0.95}}, 2: {"id": "Red", "rgb": {1: 0.9, 2: 0.28, 3: 0.28}}, 3: {"id": "Yellow", "rgb": {1: 0.98, 2: 0.8, 3: 0.22}}, 4: {"id": "Purple", "rgb": {1: 0.66, 2: 0.38, 3: 0.92}}, 5: {"id": "Black", "rgb": {1: 0.3, 2: 0.32, 3: 0.38}}}
 	CODES = {"REALM2026": {"gold": 500, "gems": 10, "label": "500 골드 · 보석 10개"}, "BLITZ": {"gold": 300, "gems": 0, "label": "300 골드"}}
-	NEWS = {1: "v0.23.3", 2: "· 영웅이 스킬을 스스로 사용 · 외침 연출", 3: "· 영웅 동작 새로 · 캐슬 일꾼 표시 · 렉 줄임", 4: "", 5: "v0.23.2", 6: "· 영웅 오라 이펙트 · 네크로맨서 소환 마법진", 7: "· 유닛 겹침 줄임", 8: "", 9: "v0.23.1", 10: "· 영웅 1분 30초에 출전 · 영웅 크기 키움", 11: "· 네크로맨서 소환이 해골 병사 모습으로", 12: "", 13: "v0.23.0", 14: "· 출전 칸 최대 5개 (전사 · 궁수 + 3칸 선택)", 15: "· 전직 없음: 검사 · 광전사 · 기마병 · 하늘기사는 레벨 해금", 16: "", 17: "v0.22.0", 18: "· 새 영웅 6명: 레오 · 엘라 · 세라 · 그롬 · 실바 · 모르그", 19: "· 상점 → 영웅에서 승리 수 또는 보석으로 열기", 20: "", 21: "v0.21.5", 22: "· 난이도 완화: 5승까지 초보 보호 · 연패하면 약한 상대", 23: "· 글씨가 단어 중간에서 끊기지 않게 · 군대 화면 겹침 수정", 24: "", 25: "v0.21.4", 26: "· 전체 점검: 글씨 겹침 · 정렬 · 버그 수정", 27: "· 항복은 패배 처리 · 뒤로 가기 버튼 지원", 28: "", 29: "v0.21.3", 30: "· 상자 · 부적 소환 · 펫 알 · 보석 상자 여는 연출", 31: "· 영웅 출전 버튼을 스킬 줄 오른쪽으로 · 처음 설치하면 튜토리얼", 32: "", 33: "v0.21.2", 34: "· 설정 화면 새 디자인 · 인트로 도움말(?) 버튼", 35: "· 튜토리얼은 처음 한 번만 자동 · 강아지 형제 새 움직임", 36: "· 영웅은 전투 2분 뒤 출전 가능 · 스킬 쓸 때 진동", 37: "", 38: "v0.21.1", 39: "· 부적 가방: 한 화면에 5개 · 큰 부적 그림", 40: "", 41: "v0.21.0", 42: "· 새 펫: 강아지 형제 나홍준·나승준", 43: "· 튜토리얼: 쉬운 첫 판 · 시스템 안내 · 전투 꿀팁 · 다시 보기", 44: "· 글씨 크게 · 추천 카드 강조", 45: "", 46: "v0.20.3", 47: "· 시작 로딩 영상 (8초) · 처음 하는 분을 위한 튜토리얼", 48: "", 49: "v0.20.2", 50: "· 부적 합성 (같은 부적 3개 → 한 등급 위) · +5부터 강화 실패", 51: "· 마법·스킬 속성 효과 (불 · 얼음 · 바람 · 번개)", 52: "· 생산 속도 카드 +30% / +60% · 새 전투 버튼 · 건물 배치", 53: "", 54: "v0.20.1", 55: "· 적군이 더 강해졌어요 (체력 · 공격 · 골드 · 본성)", 56: "", 57: "v0.20.0", 58: "· 펫이 전장에 함께 (역할별 동행 · 10단계 빛기둥 출격)", 59: "· 건물을 모두 지으면 [영웅 등장] 버튼 · 더 똑똑한 유닛", 60: "· 부적 30종 · 5등급 · 유닛 스킬 10개 (최대 Lv20)", 61: "· 새 효과음 · 승리/패배 음악", 62: "", 63: "v0.19.0", 64: "· 새 맵 10개: 산 · 바다 · 묘지 · 유적 · 설산 · 유황 · 신전", 65: "· 어려운 맵 3개 (협곡 · 유황 지옥 · 망자의 신전)", 66: "", 67: "v0.18.0", 68: "· 펫 5종 (10단계에 전투 참여) · 영웅 화면 새 능력치판", 69: "· 장비 → 부적 3칸 · 캐슬 화살 공격 · 유닛별 스킬 카드", 70: "· 유닛 해금 레벨 · 병영이 있어야 다른 건물 생산", 71: "", 72: "v0.17.0", 73: "· 새 글꼴 (메이플스토리) · 선명한 글씨", 74: "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시", 75: "· 상점 · 영웅 · 퀘스트 · 랭킹 화면 새 디자인", 76: "· 생산 표시 건물 안으로 · 유닛·건물 크기 조정", 77: "", 78: "v0.15.0", 79: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 80: "· 배경음악 (로비 · 매칭 · 전투)", 81: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 82: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 83: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 84: "", 85: "v0.13.0", 86: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 87: "· 승리 포인트 보상 게이지 · 새 결과 화면", 88: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 89: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 90: "", 91: "v0.12.0", 92: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
+	NEWS = {1: "v0.24.0", 2: "· 영웅 전용 유닛 12종 · 대장간 탭 (부적 강화·합성 · 펫 승급)", 3: "· 새 오프닝 영상 · 전투 음악 4곡 · 자연스러운 효과음 · 치명타 연출", 4: "", 5: "v0.23.3", 6: "· 영웅이 스킬을 스스로 사용 · 외침 연출", 7: "· 영웅 동작 새로 · 캐슬 일꾼 표시 · 렉 줄임", 8: "", 9: "v0.23.2", 10: "· 영웅 오라 이펙트 · 네크로맨서 소환 마법진", 11: "· 유닛 겹침 줄임", 12: "", 13: "v0.23.1", 14: "· 영웅 1분 30초에 출전 · 영웅 크기 키움", 15: "· 네크로맨서 소환이 해골 병사 모습으로", 16: "", 17: "v0.23.0", 18: "· 출전 칸 최대 5개 (전사 · 궁수 + 3칸 선택)", 19: "· 전직 없음: 검사 · 광전사 · 기마병 · 하늘기사는 레벨 해금", 20: "", 21: "v0.22.0", 22: "· 새 영웅 6명: 레오 · 엘라 · 세라 · 그롬 · 실바 · 모르그", 23: "· 상점 → 영웅에서 승리 수 또는 보석으로 열기", 24: "", 25: "v0.21.5", 26: "· 난이도 완화: 5승까지 초보 보호 · 연패하면 약한 상대", 27: "· 글씨가 단어 중간에서 끊기지 않게 · 군대 화면 겹침 수정", 28: "", 29: "v0.21.4", 30: "· 전체 점검: 글씨 겹침 · 정렬 · 버그 수정", 31: "· 항복은 패배 처리 · 뒤로 가기 버튼 지원", 32: "", 33: "v0.21.3", 34: "· 상자 · 부적 소환 · 펫 알 · 보석 상자 여는 연출", 35: "· 영웅 출전 버튼을 스킬 줄 오른쪽으로 · 처음 설치하면 튜토리얼", 36: "", 37: "v0.21.2", 38: "· 설정 화면 새 디자인 · 인트로 도움말(?) 버튼", 39: "· 튜토리얼은 처음 한 번만 자동 · 강아지 형제 새 움직임", 40: "· 영웅은 전투 2분 뒤 출전 가능 · 스킬 쓸 때 진동", 41: "", 42: "v0.21.1", 43: "· 부적 가방: 한 화면에 5개 · 큰 부적 그림", 44: "", 45: "v0.21.0", 46: "· 새 펫: 강아지 형제 나홍준·나승준", 47: "· 튜토리얼: 쉬운 첫 판 · 시스템 안내 · 전투 꿀팁 · 다시 보기", 48: "· 글씨 크게 · 추천 카드 강조", 49: "", 50: "v0.20.3", 51: "· 시작 로딩 영상 (8초) · 처음 하는 분을 위한 튜토리얼", 52: "", 53: "v0.20.2", 54: "· 부적 합성 (같은 부적 3개 → 한 등급 위) · +5부터 강화 실패", 55: "· 마법·스킬 속성 효과 (불 · 얼음 · 바람 · 번개)", 56: "· 생산 속도 카드 +30% / +60% · 새 전투 버튼 · 건물 배치", 57: "", 58: "v0.20.1", 59: "· 적군이 더 강해졌어요 (체력 · 공격 · 골드 · 본성)", 60: "", 61: "v0.20.0", 62: "· 펫이 전장에 함께 (역할별 동행 · 10단계 빛기둥 출격)", 63: "· 건물을 모두 지으면 [영웅 등장] 버튼 · 더 똑똑한 유닛", 64: "· 부적 30종 · 5등급 · 유닛 스킬 10개 (최대 Lv20)", 65: "· 새 효과음 · 승리/패배 음악", 66: "", 67: "v0.19.0", 68: "· 새 맵 10개: 산 · 바다 · 묘지 · 유적 · 설산 · 유황 · 신전", 69: "· 어려운 맵 3개 (협곡 · 유황 지옥 · 망자의 신전)", 70: "", 71: "v0.18.0", 72: "· 펫 5종 (10단계에 전투 참여) · 영웅 화면 새 능력치판", 73: "· 장비 → 부적 3칸 · 캐슬 화살 공격 · 유닛별 스킬 카드", 74: "· 유닛 해금 레벨 · 병영이 있어야 다른 건물 생산", 75: "", 76: "v0.17.0", 77: "· 새 글꼴 (메이플스토리) · 선명한 글씨", 78: "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시", 79: "· 상점 · 영웅 · 퀘스트 · 랭킹 화면 새 디자인", 80: "· 생산 표시 건물 안으로 · 유닛·건물 크기 조정", 81: "", 82: "v0.15.0", 83: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 84: "· 배경음악 (로비 · 매칭 · 전투)", 85: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 86: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 87: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 88: "", 89: "v0.13.0", 90: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 91: "· 승리 포인트 보상 게이지 · 새 결과 화면", 92: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 93: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 94: "", 95: "v0.12.0", 96: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
 	SPLASH_VIDEO_LEN = 8.0
+	INTRO_VIDEO = "video/intro_cinematic.ogv"
+	INTRO_LEN = 10.0
+	INTRO_FADE = 0.8
 	splashT = SPLASH_VIDEO_LEN
 	splashEnd = null
 	splashLen = null
+	splashStart = null
 	loadVideo = null
+	isIntro = false
+	introStarted = false
+	introLenFixed = false
+	splashSkipped = false
 	heroFaceCache = {}
 	gaugeRect = {"x": 30, "y": 896, "w": 660, "h": 128}
 	CHEST_WINS = 3
@@ -152,8 +168,60 @@ func skipSplash(_x1 = null, _x2 = null, _x3 = null):
 		loadVideo.pause()
 
 func trySkipSplash(_x1 = null, _x2 = null, _x3 = null):
+	if (L.t(isIntro) and L.t(splashEnd)):
+		var now = LOV.timer_getTime()
+		if ((now - (splashStart if L.t(splashStart) else now)) < 0.3):
+			return
+		splashSkipped = true
+		if ((splashEnd - now) > 0.45):
+			splashEnd = (now + 0.45)
+		return
 	if (L.t(splashLen) and (splashT < (splashLen - 2.0))):
 		skipSplash()
+
+func drawIntroVideo(vid = null, W = null, H = null, now = null, _x1 = null, _x2 = null, _x3 = null):
+	var el = (now - (splashStart if L.t(splashStart) else now))
+	if (not L.t(introStarted)):
+		vid.play()
+		if L.t(vid.isPlaying()):
+			introStarted = true
+	elif ((not L.t(vid.isPlaying())) and ((splashEnd - now) > INTRO_FADE)):
+		splashEnd = (now + INTRO_FADE)
+	if ((not L.t(introLenFixed)) and (not L.t(splashSkipped))):
+		var d = vid.getDuration()
+		if (L.t(d) and (d > 1)):
+			introLenFixed = true
+			splashLen = L.lmin(20, d)
+			splashEnd = (splashStart + splashLen)
+	splashT = (splashEnd - now)
+	var a = L.lmin(1, L.div(splashT, INTRO_FADE))
+	if L.t(splashSkipped):
+		a = L.lmin(1, L.div(splashT, 0.45))
+	var fin = L.lmin(1, L.div(el, 0.35))
+	LG.setColor(0, 0, 0, a)
+	LG.rectangle("fill", 0, 0, W, H)
+	LG.setColor(fin, fin, fin, a)
+	var vw = vid.getWidth()
+	var vh = vid.getHeight()
+	var sc = L.lmax(L.div(W, vw), L.div(H, vh))
+	LG.draw(vid, L.div((W - (vw * sc)), 2), L.div((H - (vh * sc)), 2), 0, sc, sc)
+	var p = L.lmax(0, L.lmin(1, L.div(el, splashLen)))
+	if L.t(splashSkipped):
+		p = 1
+	var bh = 6
+	LG.setColor(0, 0, 0, (0.45 * a))
+	LG.rectangle("fill", 0, ((H - bh) - 4), W, (bh + 4))
+	LG.setColor(1.0, 0.82, 0.35, (0.9 * a))
+	LG.rectangle("fill", 0, ((H - bh) - 2), (W * p), bh)
+	if ((el > 1.0) and (not L.t(splashSkipped))):
+		var ha = ((L.lmin(1, L.div((el - 1.0), 0.4)) * a) * (0.75 + (0.25 * sin((now * 3)))))
+		var tx = (W - 300)
+		var ty = (H - 64)
+		var tw = 280
+		LG.setColor(0, 0, 0, (0.45 * ha))
+		LG.rectangle("fill", tx, (ty - 6), tw, 40, 20)
+		LG.setColor(1, 1, 1, ha)
+		LG.printf("화면을 누르면 건너뛰기", tx, ty, tw, "center")
 
 func drawSplash(W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
 	if (splashT <= 0):
@@ -161,13 +229,26 @@ func drawSplash(W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
 	var now = LOV.timer_getTime()
 	if (loadVideo == null):
 		loadVideo = false
-		if L.t(LOV.filesystem_getInfo("video/loading.ogv")):
+		if L.t(LOV.filesystem_getInfo(INTRO_VIDEO)):
+			loadVideo = (LG.newVideo(INTRO_VIDEO) if L.t(LG.newVideo(INTRO_VIDEO)) else false)
+			if L.t(loadVideo):
+				isIntro = true
+				loadVideo.setLooping(false)
+		if ((not L.t(loadVideo)) and L.t(LOV.filesystem_getInfo("video/loading.ogv"))):
 			loadVideo = (LG.newVideo("video/loading.ogv") if L.t(LG.newVideo("video/loading.ogv")) else false)
 	if (not L.t(splashEnd)):
 		splashLen = (SPLASH_VIDEO_LEN if L.t(loadVideo) else 2.4)
+		if L.t(isIntro):
+			splashLen = INTRO_LEN
+		splashStart = now
 		splashEnd = (now + splashLen)
 		if L.t(loadVideo):
 			loadVideo.play()
+	if (L.t(isIntro) and L.t(loadVideo)):
+		drawIntroVideo(loadVideo, W, H, now)
+		if (splashT <= 0):
+			loadVideo.pause()
+		return
 	splashT = (splashEnd - now)
 	if (splashT <= 0):
 		if L.t(loadVideo):
@@ -1543,7 +1624,11 @@ func drawTabs(tabs = null, active = null, _x1 = null, _x2 = null, _x3 = null):
 		var w = __m[2] if __m.size() > 2 else null
 		var h = __m[3] if __m.size() > 3 else null
 		var on = (tb.get("id") == active)
-		button(x, y, w, h, tb.get("label"), ("gold" if L.t(on) else "blue"), true, (1.15 if (L.length(tabs) >= 3) else 1.35))
+		var tsc = (1.15 if (L.length(tabs) >= 3) else 1.35)
+		var lw = LG.getFont().getWidth(tb.get("label"))
+		if ((lw * tsc) > (w - 16)):
+			tsc = L.div((w - 16), L.lmax(1, lw))
+		button(x, y, w, h, tb.get("label"), ("gold" if L.t(on) else "blue"), true, tsc)
 		if (not L.t(on)):
 			LG.setColor(0, 0, 0, 0.25)
 			LG.rectangle("fill", x, y, w, h, 14)

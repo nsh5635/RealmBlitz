@@ -70,6 +70,10 @@ ArmyUI.UNITS = {
     { id = "SkyKnight", bld = "griffin_nest", line = "griffin",  lvl = 25, tags = { "공중", "광역" },
       desc = "그리폰을 탄 왕실 기사. 하늘에서 창을 내리꽂아 충격파를 일으킵니다." }
 }
+-- v0.24.0 영웅 전용 유닛 12종 (영웅을 해금하면 보유 · 같은 칸의 다른 유닛 대신 출전)
+for _, e in ipairs(HeroRoster.EXCLUSIVE) do
+    table.insert(ArmyUI.UNITS, { id = e.id, bld = e.bld, line = e.line, hero = e.hero, tags = e.tags, desc = e.desc })
+end
 ArmyUI.UNIT_BY_ID = {}
 for _, u in ipairs(ArmyUI.UNITS) do ArmyUI.UNIT_BY_ID[u.id] = u end
 
@@ -180,6 +184,10 @@ local function wins(Account) return (Account.matchStats and Account.matchStats.w
 function ArmyUI.isOwned(Account, id)
     local u = ArmyUI.UNIT_BY_ID[id]
     if not u then return false end
+    -- v0.24.0 영웅 전용 유닛: 그 영웅을 보유하면 보유 (예전 저장도 그대로 적용)
+    if u.hero then
+        return Account.ownedHeroes ~= nil and Account.ownedHeroes[u.hero] == true
+    end
     if u.lvl then return ArmyUI.TEST_OPEN or (Account.level or 1) >= u.lvl or (Account.promoted ~= nil and Account.promoted[id] == true) end   -- v0.18 레벨 해금 (v0.23: 예전에 전직한 유닛은 그대로 보유)
     if u.from then
         if Account.promoted and Account.promoted[id] then return true end
@@ -205,6 +213,20 @@ end
 function ArmyUI.unitName(id)
     local spec = HeroRoster.HEROES.human.units[id]
     return spec and spec.name or id
+end
+
+-- v0.24.0 영웅 전용 유닛 도우미: 영웅 짧은 이름 · 전체 이름 · 영웅 연계(출전 영웅 = 유닛의 영웅)
+local HERO_SHORT = { leo = "레오", ella = "엘라", sera = "세라", grom = "그롬", sylva = "실바", morg = "모르그" }
+function ArmyUI.heroShort(hid)
+    return HERO_SHORT[hid] or hid
+end
+function ArmyUI.heroFull(hid)
+    local h = HeroRoster.HEROES[hid]
+    return h and h.name or hid
+end
+function ArmyUI.hasSynergy(Account, id)
+    local e = HeroRoster.EX_BY_ID[id]
+    return e ~= nil and Account.selectedHeroId == e.hero
 end
 
 
@@ -255,7 +277,11 @@ function ArmyUI.applyDeck(Account, st)
     st.allow = st.allow or {}
     st.allow.lancer = lancer ~= nil
     st.lancerClass = lancer or "Lancer"
-    st.allow.mage = pick("mage", nil) ~= nil
+    local mg = pick("mage", nil)
+    st.allow.mage = mg ~= nil
+    -- v0.24.0 궁수 칸 · 마법 칸에도 영웅 전용 유닛을 넣을 수 있음
+    st.mageClass = mg or "Mage"
+    st.archerClass = pick("archer", "Archer")
     st.allow.special1 = pick("special1", nil) ~= nil
     st.allow.special2 = pick("special2", nil) ~= nil
     local gr = pick("griffin", nil)
@@ -268,7 +294,7 @@ function ArmyUI.applyDeck(Account, st)
 end
 
 -- 적(AI): 실력(tier)이 높을수록 전직 유닛이 자주 나옴
-function ArmyUI.applyRandomDeck(st, tier, noPromo)
+function ArmyUI.applyRandomDeck(st, tier, noPromo, heroId)
     local p = math.min(0.75, 0.15 + (tier or 0) * 0.08)
     if noPromo then p = 0 end   -- v0.21.5 초보 보호: 적 전직 유닛 없음
     st.allow = { lancer = false, mage = false, special1 = false, special2 = false, griffin = false }
@@ -290,6 +316,19 @@ function ArmyUI.applyRandomDeck(st, tier, noPromo)
     st.warriorClass = (math.random() < p) and ((math.random() < 0.5) and "Swordsman" or "Berserker") or "Knight"
     st.lancerClass = (math.random() < p) and "Horseman" or "Lancer"
     st.griffinClass = (math.random() < p) and "SkyKnight" or "Griffin"
+    st.archerClass = "Archer"
+    st.mageClass = "Mage"
+    -- v0.24.0 적 영웅의 전용 유닛을 가끔 출전 (실력이 높을수록 자주 · 초보 보호 판엔 없음)
+    local exList = heroId and HeroRoster.EX_OF_HERO[heroId]
+    if exList and not noPromo then
+        local pe = math.min(0.65, 0.35 + (tier or 0) * 0.04)
+        local KEY = { warrior = "warriorClass", lancer = "lancerClass", griffin = "griffinClass", archer = "archerClass", mage = "mageClass" }
+        for _, eid in ipairs(exList) do
+            local e = HeroRoster.EX_BY_ID[eid]
+            local open = (e.line == "warrior" or e.line == "archer") or st.allow[e.line] == true
+            if open and math.random() < pe then st[KEY[e.line]] = eid end
+        end
+    end
     st.prodMult = {}
 end
 
@@ -542,6 +581,10 @@ local function drawThumb(id, x, y, w, h, Account, dim)
     if not set then return end
     local spec = HeroRoster.HEROES.human.units[id]
     local kind = TeamArt.unitKind(id, spec and spec.trait)
+    if not set.units[kind] then
+        -- v0.24.0 전용 유닛 그림이 없으면 따르는 기본 유닛 그림
+        kind = TeamArt.unitKind(HeroRoster.baseType(id))
+    end
     local u = set.units[kind]
     local anim = u and (u.idle or u.run)
     if anim then TeamArt.drawAnim(anim, x + w / 2, y + h - 8, 1, TeamArt.kindScale(kind) * 0.8, love.timer.getTime(), 7) end
@@ -602,6 +645,19 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
         love.graphics.setColor(0.4, 0.2, 0.02)
         love.graphics.printf("기본", x + w / 2 - 32, y + 2 - fh / 2, 64, "center")
     end
+    -- v0.24.0 영웅 전용 유닛: 위쪽 리본 (출전 영웅이 같으면 "영웅 연계" 금색)
+    if u and u.hero then
+        local syn = owned and ArmyUI.hasSynergy(Account, id)
+        local rw = syn and 96 or 84
+        local fh = love.graphics.getFont():getHeight()
+        local hc = (HeroRoster.HEROES[u.hero] and HeroRoster.HEROES[u.hero].color) or { 1, 0.85, 0.4 }
+        love.graphics.setColor(0.18, 0.10, 0.04)
+        love.graphics.rectangle("fill", x + w / 2 - rw / 2 - 2, y - 12, rw + 4, 28, 14)
+        if syn then love.graphics.setColor(1, 0.80, 0.25) else love.graphics.setColor(hc[1] * 0.75, hc[2] * 0.75, hc[3] * 0.75) end
+        love.graphics.rectangle("fill", x + w / 2 - rw / 2, y - 10, rw, 24, 12)
+        love.graphics.setColor(0.25, 0.12, 0.02)
+        love.graphics.printf(syn and "영웅 연계" or ArmyUI.heroShort(u.hero), x + w / 2 - rw / 2, y + 2 - fh * 0.9 / 2, rw / 0.9, "center", 0, 0.9, 0.9)
+    end
     -- 아래: 카드 진행 / 잠김 표시
     local by = y + ph + 8
     if owned then
@@ -614,7 +670,10 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
         love.graphics.rectangle("fill", x + 6, y + 6, w - 12, ph - 10, 10)
         LobbyUI.icon("lock", x + w / 2 - 24, y + ph * 0.10, 48)   -- v0.21.5 아래 유닛 이름과 겹치지 않게 위로
         local txt
-        if u.lvl then
+        -- v0.24.0
+        if u.hero then
+            txt = ArmyUI.heroShort(u.hero) .. "\n영웅 해금"
+        elseif u.lvl then
             txt = "Lv." .. u.lvl .. "\n해금"
         elseif u.from then
             local pr = ArmyUI.PROMO[id]
@@ -626,7 +685,7 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
         love.graphics.setColor(0.06, 0.05, 0.08, 0.9)
         love.graphics.rectangle("fill", x + 14, by, w - 28, 28, 14)
         local fh = love.graphics.getFont():getHeight()
-        shadowText((u.from and not u.lvl) and "전직 가능" or "미획득", x + 14, by + 14 - fh / 2 - 1, w - 28, "center", 0.95, { 0.65, 0.65, 0.7 })
+        shadowText(u.hero and "영웅 전용" or ((u.from and not u.lvl) and "전직 가능" or "미획득"), x + 14, by + 14 - fh / 2 - 1, w - 28, "center", 0.95, { 0.65, 0.65, 0.7 })
     end
     if ready and math.sin(love.timer.getTime() * 5) > 0 then
         love.graphics.setColor(0.4, 1, 0.5, 0.5)
@@ -883,6 +942,8 @@ end
 
 local PROD_IV = { Knight = 3.0, Swordsman = 3.0, Berserker = 3.0, Lancer = 3.2, Horseman = 4.0, Archer = 3.0, Mage = 3.0,
                   Special1 = 4.2, Special2 = 4.8, Griffin = 3.6, SkyKnight = 4.4 }
+-- v0.24.0
+for _, e in ipairs(HeroRoster.EXCLUSIVE) do PROD_IV[e.id] = e.iv end
 local function unitStats(Account, id)
     local spec = HeroRoster.HEROES.human.units[id] or {}
     local ub = HeroInv.getUnitBonuses(Account, id)
@@ -936,6 +997,13 @@ local function drawDetail(Account)
     love.graphics.rectangle("fill", nx, ny + 72, nw, 174, 12)
     love.graphics.setColor(1, 1, 1)
     love.graphics.printf(u.desc or "", nx + 14, ny + 84, (nw - 28) / 1.05, "left", 0, 1.05, 1.05)
+    if u.hero then
+        -- v0.24.0 영웅 연계 안내 (출전 영웅이 같으면 초록 "적용 중")
+        local syn = ArmyUI.hasSynergy(Account, id)
+        local pct = math.floor(HeroRoster.SYNERGY_ATK * 100 + 0.5)
+        local stxt = syn and ("영웅 연계 적용 중: 공격 +" .. pct .. "%") or ("영웅 연계: " .. ArmyUI.heroShort(u.hero) .. " 출전 시 공격 +" .. pct .. "%")
+        shadowText(stxt, nx + 14, ny + 168, nw - 28, "left", 0.85, syn and { 0.45, 1, 0.5 } or { 1, 0.82, 0.4 })
+    end
     local tx = nx + 14
     local TAGC = { ["공중"] = { 0.62, 0.40, 0.95 }, ["지상"] = { 0.25, 0.68, 0.30 }, ["근접"] = { 0.85, 0.45, 0.25 },
                    ["원거리"] = { 0.25, 0.62, 0.90 }, ["광역"] = { 0.90, 0.55, 0.15 }, ["치유"] = { 0.30, 0.78, 0.55 },
@@ -1015,6 +1083,9 @@ local function drawDetail(Account)
         if #r.promos > 0 then
             goldButton(r.b3.x, r.b3.y, r.b3.w, r.b3.h, "전직", "purple", true, 1.3)
         end
+    elseif u.hero then
+        -- v0.24.0
+        shadowText("[" .. ArmyUI.heroFull(u.hero) .. "] 영웅을 해금하면 함께 합류합니다", DP.x, r.b2.y + 20, DP.w, "center", 1.1, { 1, 0.85, 0.5 })
     elseif u.lvl then
         shadowText("플레이어 Lv." .. u.lvl .. "에 해금됩니다 (지금 Lv." .. (Account.level or 1) .. ")", DP.x, r.b2.y + 20, DP.w, "center", 1.2, { 1, 0.85, 0.5 })
     elseif u.from then

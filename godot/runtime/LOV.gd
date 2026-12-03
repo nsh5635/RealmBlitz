@@ -284,6 +284,11 @@ func audio_newSource(src, _kind = null):
 		var mp3 := AudioStreamMP3.new()
 		mp3.data = FileAccess.get_file_as_bytes(path)
 		return LSource.new(mp3, self)
+	# v0.24.0: 아직 가져오기되지 않은 ogg 도 바로 재생 (새 효과음 파일을 넣고 --import 전이어도)
+	if path.get_extension().to_lower() == "ogg" and FileAccess.file_exists(path):
+		var ogg = AudioStreamOggVorbis.load_from_file(path)
+		if ogg != null:
+			return LSource.new(ogg, self)
 	return null
 
 

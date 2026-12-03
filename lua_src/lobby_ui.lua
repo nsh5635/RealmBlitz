@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.23.3"
+LobbyUI.version = "v0.24.0"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,10 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.24.0",
+    "· 영웅 전용 유닛 12종 · 대장간 탭 (부적 강화·합성 · 펫 승급)",
+    "· 새 오프닝 영상 · 전투 음악 4곡 · 자연스러운 효과음 · 치명타 연출",
+    "",
     "v0.23.3",
     "· 영웅이 스킬을 스스로 사용 · 외침 연출",
     "· 영웅 동작 새로 · 캐슬 일꾼 표시 · 렉 줄임",
@@ -202,32 +206,107 @@ end
 -- v0.14: 게임 시작 시 로고 스플래시 (약 2.4초, 누르면 바로 닫힘)
 -- v0.20.2 시작 로딩 화면: Higgsfield 8초 영상 (video/loading.ogv) + 아래 로딩 바 · 영상이 없으면 예전 로고 화면 2.4초
 LobbyUI.SPLASH_VIDEO_LEN = 8.0
+-- v0.24.0 인트로 시네마틱 (video/intro_cinematic.ogv · 세로 720x1280 · 약 10초 · 한 번만 재생 · 누르면 건너뛰기)
+LobbyUI.INTRO_VIDEO = "video/intro_cinematic.ogv"
+LobbyUI.INTRO_LEN = 10.0
+LobbyUI.INTRO_FADE = 0.8
 LobbyUI.splashT = LobbyUI.SPLASH_VIDEO_LEN
 LobbyUI.splashEnd = nil
 LobbyUI.splashLen = nil
+LobbyUI.splashStart = nil
 LobbyUI.loadVideo = nil
+LobbyUI.isIntro = false
+LobbyUI.introStarted = false
+LobbyUI.introLenFixed = false
+LobbyUI.splashSkipped = false
 function LobbyUI.splashActive() return LobbyUI.splashT > 0 end
 function LobbyUI.skipSplash()
     LobbyUI.splashT = 0
     if LobbyUI.loadVideo then LobbyUI.loadVideo:pause() end
 end
--- 눌러서 건너뛰기 (처음 2초는 무시)
+-- 눌러서 건너뛰기 (예전 로딩 영상: 처음 2초는 무시 · v0.24.0 인트로: 0.3초 뒤부터 · 짧게 어두워지며 넘어감)
 function LobbyUI.trySkipSplash()
+    if LobbyUI.isIntro and LobbyUI.splashEnd then
+        local now = love.timer.getTime()
+        if now - (LobbyUI.splashStart or now) < 0.3 then return end
+        LobbyUI.splashSkipped = true
+        if LobbyUI.splashEnd - now > 0.45 then LobbyUI.splashEnd = now + 0.45 end
+        return
+    end
     if LobbyUI.splashLen and LobbyUI.splashT < LobbyUI.splashLen - 2.0 then LobbyUI.skipSplash() end
+end
+-- v0.24.0 인트로 시네마틱 그리기 (꽉 차게 · 아래 얇은 로딩 바 · 1초 뒤 건너뛰기 안내)
+local function drawIntroVideo(vid, W, H, now)
+    local el = now - (LobbyUI.splashStart or now)
+    if not LobbyUI.introStarted then
+        vid:play()   -- 첫 프레임에는 아직 재생 준비가 안 될 수 있어 시작될 때까지 확인 (끝난 뒤 다시 틀지 않음)
+        if vid:isPlaying() then LobbyUI.introStarted = true end
+    elseif not vid:isPlaying() and LobbyUI.splashEnd - now > LobbyUI.INTRO_FADE then
+        LobbyUI.splashEnd = now + LobbyUI.INTRO_FADE   -- 영상이 먼저 끝나면 바로 넘어감
+    end
+    if not LobbyUI.introLenFixed and not LobbyUI.splashSkipped then
+        local d = vid:getDuration()
+        if d and d > 1 then
+            LobbyUI.introLenFixed = true
+            LobbyUI.splashLen = math.min(20, d)
+            LobbyUI.splashEnd = LobbyUI.splashStart + LobbyUI.splashLen
+        end
+    end
+    LobbyUI.splashT = LobbyUI.splashEnd - now
+    local a = math.min(1, LobbyUI.splashT / LobbyUI.INTRO_FADE)
+    if LobbyUI.splashSkipped then a = math.min(1, LobbyUI.splashT / 0.45) end
+    local fin = math.min(1, el / 0.35)   -- 처음엔 검은 화면에서 살짝 밝아짐
+    love.graphics.setColor(0, 0, 0, a)
+    love.graphics.rectangle("fill", 0, 0, W, H)
+    love.graphics.setColor(fin, fin, fin, a)
+    local vw, vh = vid:getWidth(), vid:getHeight()
+    local sc = math.max(W / vw, H / vh)   -- 화면을 꽉 채움 (검은 띠 없음)
+    love.graphics.draw(vid, (W - vw * sc) / 2, (H - vh * sc) / 2, 0, sc, sc)
+    -- 아래 얇은 로딩 바
+    local p = math.max(0, math.min(1, el / LobbyUI.splashLen))
+    if LobbyUI.splashSkipped then p = 1 end
+    local bh = 6
+    love.graphics.setColor(0, 0, 0, 0.45 * a)
+    love.graphics.rectangle("fill", 0, H - bh - 4, W, bh + 4)
+    love.graphics.setColor(1.0, 0.82, 0.35, 0.9 * a)
+    love.graphics.rectangle("fill", 0, H - bh - 2, W * p, bh)
+    -- 1초 뒤 건너뛰기 안내
+    if el > 1.0 and not LobbyUI.splashSkipped then
+        local ha = math.min(1, (el - 1.0) / 0.4) * a * (0.75 + 0.25 * math.sin(now * 3))
+        local tx, ty, tw = W - 300, H - 64, 280
+        love.graphics.setColor(0, 0, 0, 0.45 * ha)
+        love.graphics.rectangle("fill", tx, ty - 6, tw, 40, 20)
+        love.graphics.setColor(1, 1, 1, ha)
+        love.graphics.printf("화면을 누르면 건너뛰기", tx, ty, tw, "center")
+    end
 end
 function LobbyUI.drawSplash(W, H)
     if LobbyUI.splashT <= 0 then return end
     local now = love.timer.getTime()
     if LobbyUI.loadVideo == nil then
         LobbyUI.loadVideo = false
-        if love.filesystem.getInfo("video/loading.ogv") then
+        if love.filesystem.getInfo(LobbyUI.INTRO_VIDEO) then
+            LobbyUI.loadVideo = love.graphics.newVideo(LobbyUI.INTRO_VIDEO) or false
+            if LobbyUI.loadVideo then
+                LobbyUI.isIntro = true
+                LobbyUI.loadVideo:setLooping(false)
+            end
+        end
+        if not LobbyUI.loadVideo and love.filesystem.getInfo("video/loading.ogv") then
             LobbyUI.loadVideo = love.graphics.newVideo("video/loading.ogv") or false
         end
     end
     if not LobbyUI.splashEnd then
         LobbyUI.splashLen = LobbyUI.loadVideo and LobbyUI.SPLASH_VIDEO_LEN or 2.4
+        if LobbyUI.isIntro then LobbyUI.splashLen = LobbyUI.INTRO_LEN end
+        LobbyUI.splashStart = now
         LobbyUI.splashEnd = now + LobbyUI.splashLen
         if LobbyUI.loadVideo then LobbyUI.loadVideo:play() end
+    end
+    if LobbyUI.isIntro and LobbyUI.loadVideo then
+        drawIntroVideo(LobbyUI.loadVideo, W, H, now)
+        if LobbyUI.splashT <= 0 then LobbyUI.loadVideo:pause() end
+        return
     end
     LobbyUI.splashT = LobbyUI.splashEnd - now
     if LobbyUI.splashT <= 0 then
@@ -1611,7 +1690,11 @@ function LobbyUI.drawTabs(tabs, active)
     for i, tb in ipairs(tabs) do
         local x, y, w, h = tabRect(#tabs, i)
         local on = (tb.id == active)
-        LobbyUI.button(x, y, w, h, tb.label, on and "gold" or "blue", true, (#tabs >= 3) and 1.15 or 1.35)
+        -- v0.24.0 탭 4개면 글씨가 칸을 넘지 않게 줄임
+        local tsc = (#tabs >= 3) and 1.15 or 1.35
+        local lw = love.graphics.getFont():getWidth(tb.label)
+        if lw * tsc > w - 16 then tsc = (w - 16) / math.max(1, lw) end
+        LobbyUI.button(x, y, w, h, tb.label, on and "gold" or "blue", true, tsc)
         if not on then
             love.graphics.setColor(0, 0, 0, 0.25)
             love.graphics.rectangle("fill", x, y, w, h, 14)

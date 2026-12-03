@@ -44,6 +44,84 @@ for _, pd in ipairs(MetaSys.PET_DEFS) do
     MetaSys.PET_BY_ID[pd.id] = pd
 end
 
+-- v0.24.0 펫 조각 승급 (★) : 알에서 같은 펫이 또 나오면 그 펫의 조각이 됨 → 대장간에서 ★ 승급
+--   steps[n] = ★n → ★n+1 : need 조각 · gold 골드 · rate 성공 % · lose 실패 시 잃는 조각 (펫 · ★는 절대 잃지 않음)
+--   bonusPerStar : ★1 위로 한 단계마다 펫 효과 · 전투 펫 체력/공격 +% (★5 = +32%)
+MetaSys.PET_STAR = {
+    max = 5,
+    dupShards = 1,
+    bonusPerStar = 8,
+    steps = {
+        { need = 2, gold = 200,  rate = 100, lose = 0 },
+        { need = 3, gold = 400,  rate = 85,  lose = 1 },
+        { need = 4, gold = 700,  rate = 70,  lose = 2 },
+        { need = 6, gold = 1000, rate = 55,  lose = 3 }
+    }
+}
+-- v0.24.0 테스트용 강제 결과 ("success" | "fail" | nil)
+MetaSys.forceRoll = nil
+function MetaSys.rollPct(pct)
+    if MetaSys.forceRoll == "success" then return true end
+    if MetaSys.forceRoll == "fail" then return false end
+    if pct >= 100 then return true end
+    if pct <= 0 then return false end
+    return math.random(1, 100) <= pct
+end
+function MetaSys.petStar(prog)
+    if not prog then return 1 end
+    local s = prog.star or 1
+    if s < 1 then s = 1 end
+    if s > MetaSys.PET_STAR.max then s = MetaSys.PET_STAR.max end
+    return s
+end
+function MetaSys.petStarBonusPct(prog)
+    return (MetaSys.petStar(prog) - 1) * MetaSys.PET_STAR.bonusPerStar
+end
+function MetaSys.petStarMult(prog)
+    return 1 + MetaSys.petStarBonusPct(prog) / 100
+end
+function MetaSys.petStarStep(prog)
+    local s = MetaSys.petStar(prog)
+    if s >= MetaSys.PET_STAR.max then return nil end
+    return MetaSys.PET_STAR.steps[s]
+end
+function MetaSys.petShards(Account, petId)
+    local pr = Account.pets and Account.pets[petId]
+    if not pr then return 0 end
+    return pr.shards or 0
+end
+-- 승급 시도. 반환: "ok" | "fail" | nil(조건 부족)
+function MetaSys.starUpPet(Account, petId)
+    MetaSys.init(Account)
+    local prog = Account.pets[petId]
+    local pd = MetaSys.PET_BY_ID[petId]
+    if not prog or not prog.owned or not pd then return nil end
+    local st = MetaSys.petStarStep(prog)
+    if not st then
+        setToast("[" .. pd.name .. "] 이미 최고 ★" .. MetaSys.PET_STAR.max .. "이에요!", pd.color, 2.4)
+        return nil
+    end
+    local sh = prog.shards or 0
+    if sh < st.need then
+        setToast("펫 조각이 부족해요! (" .. sh .. "/" .. st.need .. "개)", { 1.0, 0.50, 0.45 }, 2.4)
+        return nil
+    end
+    if (Account.gold or 0) < st.gold then
+        setToast("골드가 부족합니다! (필요: " .. st.gold .. "G)", { 1.0, 0.50, 0.45 }, 2.4)
+        return nil
+    end
+    Account.gold = Account.gold - st.gold
+    if MetaSys.rollPct(st.rate) then
+        prog.shards = sh - st.need
+        prog.star = MetaSys.petStar(prog) + 1
+        setToast("[" .. pd.name .. "] ★" .. prog.star .. " 승급 성공! 능력치 +" .. MetaSys.petStarBonusPct(prog) .. "%", pd.color, 2.8)
+        return "ok"
+    end
+    prog.shards = math.max(0, sh - st.lose)
+    setToast("[" .. pd.name .. "] 승급 실패… 조각 " .. st.lose .. "개를 잃었어요. (펫 · ★ 유지)", { 0.75, 0.75, 0.80 }, 2.8)
+    return "fail"
+end
+
 MetaSys.RARITY = {
     common    = { label = "일반", color = { 0.68, 0.75, 0.84 }, bg = { 0.14, 0.17, 0.24 } },
     rare      = { label = "희귀", color = { 0.34, 0.74, 1.00 }, bg = { 0.10, 0.20, 0.34 } },
@@ -64,7 +142,7 @@ MetaSys.SHOP_DAILY_ITEMS = {
 MetaSys.SHOP_CHEST_ITEMS = {
     { id = "buy_victory_chest", title = "승리 보상 상자 (1개)", desc = "골드·영웅카드·유닛카드2종·부적 (5종 보상)", currency = "gold", cost = 600, color = { 1.00, 0.80, 0.22 }, kind = "chest",     amount = 1 },
     { id = "buy_epic_gear",     title = "유니크~신화 부적 소환",  desc = "부적 30종 중 유니크(80%) / 신화(20%) 1개",  currency = "gems", cost = 25,  color = { 0.78, 0.46, 1.00 }, kind = "epicGear",  amount = 1 },
-    { id = "buy_pet_egg",       title = "신비한 펫 알 부화",    desc = "랜덤 펫 1마리 획득 (중복 시 펫 먹이 +6)",   currency = "gems", cost = 20,  color = { 0.36, 0.92, 0.86 }, kind = "petEgg",    amount = 1 },
+    { id = "buy_pet_egg",       title = "신비한 펫 알 부화",    desc = "랜덤 펫 1마리 획득 (중복 시 펫 조각)",   currency = "gems", cost = 20,  color = { 0.36, 0.92, 0.86 }, kind = "petEgg",    amount = 1 },
     -- 교환비 주의: 보석→골드(약 53G/개)보다 골드→보석(150G/개)이 항상 비싸야 무한 증식이 불가능
     { id = "buy_gem_pack",      title = "보석 지원 상자",       desc = "보석 +20개 지급 (골드 교환 상품)",          currency = "gold", cost = 3000, color = { 0.86, 0.52, 1.00 }, kind = "gems",     amount = 20 }
 }
@@ -212,6 +290,16 @@ end
 -- === 펫 보너스 계산 (실제 전투 반영) ===
 -- v0.18 예전 펫(슬라임·늑대 등) → 새 펫 5종으로 (예전 펫 1마리당 먹이 +6)
 function MetaSys.migratePets(Account)
+    -- v0.24.0 예전 저장: 펫마다 ★1 · 조각 0 (펫은 id별로 1마리만 저장되므로 중복 펫은 없음)
+    if not Account.petsV24 and Account.petsV18 then
+        Account.petsV24 = true
+        for pid, pr in pairs(Account.pets or {}) do
+            if type(pr) == "table" then
+                if pr.star == nil then pr.star = 1 end
+                if pr.shards == nil then pr.shards = 0 end
+            end
+        end
+    end
     if Account.petsV18 then return end
     Account.petsV18 = true
     local food = 0
@@ -246,7 +334,7 @@ function MetaSys.claimFreePet(Account, petId)
     if not MetaSys.petsUnlocked(Account) or MetaSys.ownsAnyPet(Account) then return false end
     local pd = MetaSys.PET_BY_ID[petId]
     if not pd then return false end
-    Account.pets[petId] = { owned = true, level = 1 }
+    Account.pets[petId] = { owned = true, level = 1, star = 1, shards = 0 }
     Account.equippedPetId = petId
     setToast("[" .. pd.name .. "] 펫을 데려왔어요! 먹이로 10단계까지 키워 보세요.", pd.color, 3.0)
     return true
@@ -289,6 +377,9 @@ function MetaSys.getPetBonuses(Account)
     end
     -- v0.20 부적 '동물 친구 방울': 펫 보너스 % 강화 (getHeroBonuses가 Account.petBoostCache에 기록)
     local boost = Account.petBoostCache or 0
+    -- v0.24.0 펫 ★ 승급 보너스 (★마다 +8%)
+    local starPct = MetaSys.petStarBonusPct(prog)
+    boost = boost + starPct
     if boost > 0 then
         for k, v in pairs(b) do b[k] = math.floor(v * (1 + boost / 100) * 10 + 0.5) / 10 end
     end
@@ -436,11 +527,13 @@ function MetaSys.buyShopItem(Account, item, HeroInv)
         local chosenId = pd.id
         local have = Account.pets[chosenId]
         if have and have.owned then
-            Account.petFood = (Account.petFood or 0) + 6
-            setToast("중복 펫 [" .. pd.name .. "] 부화! → 펫 먹이 +6개로 바꿨어요", pd.color, 3.0)
-            MetaSys.startReveal("petEgg", "알이 꿈틀꿈틀...", { { title = pd.name, sub = "이미 있는 펫이라 펫 먹이 +6개로 바꿨어요", color = pd.color, icon = petThumb(pd.id) } }, Account)
+            -- v0.24.0 중복 펫 → 그 펫의 조각 (대장간에서 ★ 승급)
+            local add = MetaSys.PET_STAR.dupShards
+            have.shards = (have.shards or 0) + add
+            setToast("중복 펫 [" .. pd.name .. "] 부화! → " .. pd.name .. " 조각 +" .. add .. "개 (대장간에서 ★ 승급)", pd.color, 3.0)
+            MetaSys.startReveal("petEgg", "알이 꿈틀꿈틀...", { { title = pd.name .. " 조각 +" .. add, sub = "이미 있는 펫이라 조각으로 바꿨어요 · 대장간에서 ★ 승급", color = pd.color, icon = petThumb(pd.id) } }, Account)
         else
-            Account.pets[chosenId] = { owned = true, level = 1 }
+            Account.pets[chosenId] = { owned = true, level = 1, star = 1, shards = 0 }
             if (Account.equippedPetId or "") == "" then Account.equippedPetId = chosenId end
             setToast("새 펫 [" .. pd.name .. "] 부화 성공! 영웅 → 펫 탭에서 확인하세요", pd.color, 3.2)
             MetaSys.startReveal("petEgg", "알이 꿈틀꿈틀...", { { title = "새 펫! " .. pd.name, sub = "영웅 → 펫 탭에서 함께할 수 있어요", color = pd.color, icon = petThumb(pd.id), big = true } }, Account)
@@ -476,7 +569,9 @@ function MetaSys.buyOrSelectHero(Account, heroId)
     HeroRoster.selectHero(Account, heroId)
     MetaSys.recordEvent(Account, "shopBuys", 1)
     setToast("[" .. h.name .. "] 해금! 출전 영웅으로 골랐어요. 스킬: " .. h.skillName, h.color, 3.2)
-    MetaSys.startReveal("epicGear", "새 영웅 합류...", { { title = h.name, sub = h.title .. " · 스킬: " .. h.skillName, color = h.color, icon = LobbyUI.heroFaceImage(heroId), big = true } }, Account)
+    -- v0.24.0 영웅 전용 유닛 2종도 함께 합류 (군대 화면에서 출전)
+    MetaSys.startReveal("epicGear", "새 영웅 합류...", { { title = h.name, sub = h.title .. " · 스킬: " .. h.skillName, color = h.color, icon = LobbyUI.heroFaceImage(heroId), big = true },
+        { title = "전용 유닛 합류!", sub = HeroRoster.exclusiveNames(heroId) .. " · 군대 화면에서 출전", color = h.color } }, Account)
     return true
 end
 

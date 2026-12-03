@@ -56,6 +56,91 @@ HeroRoster.HEROES = {
     },
 }
 
+-- v0.24.0 ===== 영웅 전용 유닛 12종 (능력치 · 특성 · 생산 건물 · 출전 칸을 모두 여기 한 곳에서 정함) =====
+--   hero: 이 영웅을 해금하면 보유 (예전 저장의 해금 영웅도 바로 보유) · line: 들어가는 출전 칸 (같은 칸의 기본 유닛 대신 출전)
+--   bld: 생산 건물 · base: 성장(레벨 스킬)·카드 강화를 따르는 기본 유닛 · iv: 생산 간격(초)
+--   특성: def_aura(주변 아군 방어+3) · slow_shot(맞으면 둔화) · curse(맞으면 공격 약화) · healPulse(주변 아군 주기 회복)
+--         charge(5초마다 돌격 피해 배수) · lifesteal(흡혈) · stun(맞으면 확률로 잠깐 묶기) · flanker(후방 원거리 우선)
+--   proj: 마법탄 모양 · tint: 마법탄 색 · 영웅 연계: 자기 영웅이 출전 영웅이면 공격 +SYNERGY_ATK
+HeroRoster.SYNERGY_ATK = 0.10
+HeroRoster.EXCLUSIVE = {
+    { id = "u_lionshield", hero = "leo", line = "warrior", bld = "barracks", base = "Knight", iv = 3.2,
+      name = "사자 방패기사", mark = "방", hp = 270, atk = 20, def = 10, range = 36, area = 1, atkSpeed = 1.00, speed = 70,
+      color = { 1.00, 0.70, 0.30 }, trait = "def_aura", traitDesc = "단단한 방패 · 주변 아군 방어 +3",
+      tags = { "근접", "탱커" }, desc = "사자 문장의 큰 방패로 앞줄을 막습니다. 곁에 있는 아군의 방어도 올려 줍니다." },
+    { id = "u_lionhalberd", hero = "leo", line = "lancer", bld = "barracks", base = "Lancer", iv = 3.4,
+      name = "사자 미늘창병", mark = "미", hp = 210, atk = 26, def = 5, range = 58, area = 2, atkSpeed = 1.05, speed = 74,
+      color = { 1.00, 0.62, 0.25 }, traitDesc = "긴 미늘창 · 2명 동시 공격",
+      tags = { "근접", "중거리" }, desc = "창병보다 긴 미늘창으로 한 번에 두 명을 베어 넘깁니다." },
+    { id = "u_frostmage", hero = "ella", line = "mage", bld = "mage_tower", base = "Mage", iv = 3.2,
+      name = "서리 마법사", mark = "서", hp = 100, atk = 24, def = 1, range = 140, area = 3, atkSpeed = 1.35, speed = 64,
+      color = { 0.45, 0.85, 1.00 }, canHitAir = true, trait = "slow_shot", traitDesc = "서리 광역 마법 · 맞은 적 둔화",
+      proj = "p_water", tint = { 0.65, 0.90, 1.00 },
+      tags = { "원거리", "광역", "대공" }, desc = "얼음 결정을 터뜨려 여러 적을 한 번에 얼리고 느리게 만듭니다." },
+    { id = "u_frosthawk", hero = "ella", line = "griffin", bld = "griffin_nest", base = "Griffin", iv = 3.6,
+      name = "서리 매 기수", mark = "매", hp = 165, atk = 22, def = 2, range = 42, area = 1, atkSpeed = 0.80, speed = 112,
+      color = { 0.60, 0.88, 1.00 }, isAir = true, canHitAir = true, trait = "slow_shot", flanker = true, traitDesc = "아주 빠른 공중 기수 · 맞은 적 둔화",
+      tags = { "공중", "근접" }, desc = "서리 매를 탄 정찰 기수. 빠르게 날아가 차가운 발톱으로 적을 느리게 만듭니다." },
+    { id = "u_paladin", hero = "sera", line = "warrior", bld = "barracks", base = "Knight", iv = 3.3,
+      name = "성기사", mark = "성", hp = 250, atk = 22, def = 7, range = 36, area = 1, atkSpeed = 1.00, speed = 70,
+      color = { 1.00, 0.92, 0.55 }, healPulse = 10, traitDesc = "근접 · 3초마다 주변 아군 체력 회복",
+      tags = { "근접", "치유" }, desc = "빛의 망치를 든 기사. 싸우면서 곁에 있는 아군을 조금씩 치유합니다." },
+    { id = "u_angel", hero = "sera", line = "griffin", bld = "griffin_nest", base = "Griffin", iv = 4.0,
+      name = "빛의 천사", mark = "천", hp = 170, atk = 22, def = 3, range = 120, area = 2, atkSpeed = 1.15, speed = 90,
+      color = { 1.00, 0.88, 0.40 }, isAir = true, canHitAir = true, traitDesc = "공중 · 성광탄으로 2명 동시 공격",
+      proj = "p_arcane", tint = { 1.00, 0.88, 0.40 },
+      tags = { "공중", "원거리", "대공" }, desc = "하늘에서 성스러운 빛의 화살을 쏘아 두 적을 함께 공격합니다." },
+    { id = "u_orcaxe", hero = "grom", line = "warrior", bld = "barracks", base = "Knight", iv = 3.3,
+      name = "오크 도끼전사", mark = "도", hp = 230, atk = 30, def = 4, range = 38, area = 2, atkSpeed = 0.95, speed = 82,
+      color = { 0.55, 0.85, 0.35 }, charge = 1.6, traitDesc = "돌격 · 2명 동시 베기 · 5초마다 강타 1.6배",
+      tags = { "근접", "공격형" }, desc = "거대한 도끼를 휘두르며 돌진하는 오크 전사. 한 번에 두 명을 벱니다." },
+    { id = "u_wolfrider", hero = "grom", line = "lancer", bld = "barracks", base = "Lancer", iv = 3.6,
+      name = "늑대 기수", mark = "늑", hp = 240, atk = 27, def = 5, range = 44, area = 1, atkSpeed = 0.85, speed = 112,
+      color = { 0.70, 0.80, 0.45 }, flanker = true, traitDesc = "아주 빠른 기병 · 뒤쪽 원거리 유닛 먼저 노림",
+      tags = { "근접", "기병" }, desc = "늑대를 탄 날쌘 기수. 적진 뒤쪽의 궁수와 마법사를 먼저 노립니다." },
+    { id = "u_elflongbow", hero = "sylva", line = "archer", bld = "archery", base = "Archer", iv = 3.3,
+      name = "엘프 장궁수", mark = "장", hp = 95, atk = 20, def = 0, range = 185, area = 1, atkSpeed = 1.15, speed = 68,
+      color = { 0.55, 0.95, 0.45 }, canHitAir = true, traitDesc = "아주 긴 사거리 · 공중 유닛도 공격",
+      tags = { "원거리", "대공" }, desc = "숲의 장궁으로 누구보다 멀리서 활을 쏘는 엘프 명사수." },
+    { id = "u_elfdruid", hero = "sylva", line = "mage", bld = "mage_tower", base = "Mage", iv = 3.4,
+      name = "엘프 숲 마법사", mark = "숲", hp = 105, atk = 20, def = 1, range = 130, area = 2, atkSpeed = 1.40, speed = 64,
+      color = { 0.45, 0.95, 0.50 }, canHitAir = true, stun = 0.30, traitDesc = "자연 마법 · 30% 확률로 덩굴이 묶음",
+      proj = "p_arcane", tint = { 0.50, 1.00, 0.45 },
+      tags = { "원거리", "광역", "대공" }, desc = "덩굴 마법으로 두 적을 공격하고, 가끔 땅에 묶어 잠깐 멈춰 세웁니다." },
+    { id = "u_skelknight", hero = "morg", line = "warrior", bld = "barracks", base = "Knight", iv = 3.2,
+      name = "해골 기사", mark = "해", hp = 250, atk = 24, def = 8, range = 36, area = 1, atkSpeed = 0.95, speed = 70,
+      color = { 0.80, 0.70, 1.00 }, lifesteal = 0.20, traitDesc = "단단한 근접 · 준 피해 20% 흡혈",
+      tags = { "근접", "탱커" }, desc = "죽음에서 돌아온 기사. 벨 때마다 생명력을 빨아들여 오래 버팁니다." },
+    { id = "u_wraith", hero = "morg", line = "griffin", bld = "griffin_nest", base = "Griffin", iv = 4.0,
+      name = "망령", mark = "망", hp = 150, atk = 26, def = 1, range = 110, area = 2, atkSpeed = 1.25, speed = 92,
+      color = { 0.75, 0.45, 1.00 }, isAir = true, canHitAir = true, trait = "curse", traitDesc = "공중 · 저주탄 2명 · 맞은 적 공격 약화",
+      proj = "p_arcane", tint = { 0.72, 0.40, 1.00 },
+      tags = { "공중", "원거리", "대공" }, desc = "떠도는 망령. 보랏빛 저주를 날려 적의 공격력을 떨어뜨립니다." },
+}
+HeroRoster.EX_BY_ID = {}
+HeroRoster.EX_OF_HERO = {}
+HeroRoster.BASE_TYPE = {}
+for _, e in ipairs(HeroRoster.EXCLUSIVE) do
+    HeroRoster.EX_BY_ID[e.id] = e
+    HeroRoster.EX_OF_HERO[e.hero] = HeroRoster.EX_OF_HERO[e.hero] or {}
+    table.insert(HeroRoster.EX_OF_HERO[e.hero], e.id)
+    HeroRoster.BASE_TYPE[e.id] = e.base
+    if e.line == "warrior" or e.line == "lancer" or e.line == "griffin" then HeroRoster.CLASS_LINE[e.id] = e.line end
+    HeroRoster.HEROES.human.units[e.id] = { name = e.name, mark = e.mark, hp = e.hp, atk = e.atk, def = e.def, range = e.range,
+        area = e.area, atkSpeed = e.atkSpeed, speed = e.speed, color = e.color, trait = e.trait, traitDesc = e.traitDesc,
+        isAir = e.isAir, canHitAir = e.canHitAir, hero = e.hero }
+end
+-- 영웅 전용 유닛 이름 ("사자 방패기사 · 사자 미늘창병") · 해금 안내 문구에 사용
+function HeroRoster.exclusiveNames(heroId)
+    local names = {}
+    for _, eid in ipairs(HeroRoster.EX_OF_HERO[heroId] or {}) do table.insert(names, HeroRoster.EX_BY_ID[eid].name) end
+    return table.concat(names, " · ")
+end
+-- 기본 유닛 종류 (전용 유닛 → 따르는 기본 유닛, 나머지는 그대로)
+function HeroRoster.baseType(t)
+    return HeroRoster.BASE_TYPE[t] or t
+end
+
 -- v0.22 새 영웅 6명 · 영웅만 다르고 이끄는 군대(유닛)는 인간 왕국과 같음
 --   skillShout: 영웅이 스킬을 쓸 때 외치는 말 (v0.23.3)
 --   aura: 영웅 주변(144) 아군 효과 · skillType: 영웅 광역 스킬 종류 · unlockWins 승리 수 또는 unlockGems 보석으로 해금

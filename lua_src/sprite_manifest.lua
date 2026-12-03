@@ -41,6 +41,66 @@ return {
     attack = { path = "art/units/hero_morg/{C}/Attack.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
     cast = { path = "art/units/hero_morg/{C}/Cast.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },   -- v0.23.3 스킬 시전
   },
+  u_lionshield = {   -- v0.24.0 영웅 전용 유닛 (Higgsfield)
+    idle = { path = "art/units/u_lionshield/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/u_lionshield/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/u_lionshield/{C}/Attack.png", size = 288, frames = 6, footY = 204, cx = 144, bodyH = 130 },
+  },
+  u_lionhalberd = {   -- v0.24.0 영웅 전용 유닛 (Higgsfield)
+    idle = { path = "art/units/u_lionhalberd/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/u_lionhalberd/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/u_lionhalberd/{C}/Attack.png", size = 288, frames = 6, footY = 204, cx = 144, bodyH = 130 },
+  },
+  u_frostmage = {   -- v0.24.0 영웅 전용 유닛 (Higgsfield)
+    idle = { path = "art/units/u_frostmage/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/u_frostmage/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/u_frostmage/{C}/Attack.png", size = 288, frames = 6, footY = 204, cx = 144, bodyH = 130 },
+  },
+  u_frosthawk = {   -- v0.24.0 영웅 전용 유닛 (Higgsfield)
+    idle = { path = "art/units/u_frosthawk/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/u_frosthawk/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/u_frosthawk/{C}/Attack.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+  },
+  u_paladin = {   -- v0.24.0 영웅 전용 유닛 (Higgsfield)
+    idle = { path = "art/units/u_paladin/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/u_paladin/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/u_paladin/{C}/Attack.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+  },
+  u_angel = {   -- v0.24.0 영웅 전용 유닛 (Higgsfield)
+    idle = { path = "art/units/u_angel/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/u_angel/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/u_angel/{C}/Attack.png", size = 288, frames = 6, footY = 204, cx = 144, bodyH = 130 },
+  },
+  u_orcaxe = {   -- v0.24.0 영웅 전용 유닛 (Higgsfield)
+    idle = { path = "art/units/u_orcaxe/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/u_orcaxe/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/u_orcaxe/{C}/Attack.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+  },
+  u_wolfrider = {   -- v0.24.0 영웅 전용 유닛 (Higgsfield)
+    idle = { path = "art/units/u_wolfrider/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/u_wolfrider/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/u_wolfrider/{C}/Attack.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+  },
+  u_elflongbow = {   -- v0.24.0 영웅 전용 유닛 (Higgsfield)
+    idle = { path = "art/units/u_elflongbow/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/u_elflongbow/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/u_elflongbow/{C}/Attack.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+  },
+  u_elfdruid = {   -- v0.24.0 영웅 전용 유닛 (Higgsfield)
+    idle = { path = "art/units/u_elfdruid/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/u_elfdruid/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/u_elfdruid/{C}/Attack.png", size = 288, frames = 6, footY = 204, cx = 144, bodyH = 130 },
+  },
+  u_skelknight = {   -- v0.24.0 영웅 전용 유닛 (Higgsfield)
+    idle = { path = "art/units/u_skelknight/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/u_skelknight/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/u_skelknight/{C}/Attack.png", size = 288, frames = 6, footY = 204, cx = 144, bodyH = 130 },
+  },
+  u_wraith = {   -- v0.24.0 영웅 전용 유닛 (Higgsfield)
+    idle = { path = "art/units/u_wraith/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/u_wraith/{C}/Run.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/u_wraith/{C}/Attack.png", size = 192, frames = 6, footY = 156, cx = 96, bodyH = 130 },
+  },
   king = {
     idle = { path = "Warfare/Warfare/King/King Animations/King_{C}/King_Idle_{C}.png", size = 192, frames = 8, footY = 129, cx = 98, bodyH = 75 },
     run = { path = "Warfare/Warfare/King/King Animations/King_{C}/King_Run_{C}.png", size = 192, frames = 6, footY = 130, cx = 95, bodyH = 77 },

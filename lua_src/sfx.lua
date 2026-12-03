@@ -14,14 +14,64 @@ SFX.FILES = {
     hit = "sfx/hit.ogg", build = "sfx/build.ogg", skill = "sfx/skill.ogg",
     click = "sfx/click.ogg", win = "sfx/win.ogg", lose = "sfx/lose.ogg",
     coin = "sfx/coin.ogg", death = "sfx/death.ogg", boom = "sfx/boom.ogg",
-    arrow = "sfx/arrow.ogg", hero = "sfx/hero.ogg", pet = "sfx/pet.ogg"   -- v0.20 Higgsfield 효과음 (Mirelo · ElevenLabs)
+    arrow = "sfx/arrow.ogg", hero = "sfx/hero.ogg", pet = "sfx/pet.ogg",
+    -- v0.24.0 전투 효과음 (Higgsfield 자연음) · 파일이 없으면 FALLBACK 으로 대체 · 없으면 무음
+    spawn = "sfx/spawn.ogg", bow = "sfx/bow.ogg",
+    sword1 = "sfx/sword1.ogg", sword2 = "sfx/sword2.ogg", sword3 = "sfx/sword3.ogg", sword4 = "sfx/sword4.ogg",
+    fire = "sfx/fire.ogg", wind = "sfx/wind.ogg", water = "sfx/water.ogg",
+    summon = "sfx/summon.ogg", hero_cast = "sfx/hero_cast.ogg",
+    crit1 = "sfx/crit1.ogg", crit2 = "sfx/crit2.ogg",
+    forge_hammer = "sfx/forge_hammer.ogg", forge_success = "sfx/forge_success.ogg", forge_fail = "sfx/forge_fail.ogg"
 }
 
+-- v0.24.0 여러 변형 중 무작위 (같은 변형이 두 번 연달아 나지 않게)
+SFX.VARIANTS = {
+    sword = { "sword1", "sword2", "sword3", "sword4" },
+    crit = { "crit1", "crit2" }
+}
+SFX.lastVariant = {}
+
+-- v0.24.0 새 파일이 아직 없을 때 대신 낼 소리 (없으면 무음 · 절대 오류 없음)
+SFX.FALLBACK = {
+    sword = "hit", bow = "arrow", crit = "hit",
+    fire = "m_fire", wind = "m_wind", water = "m_water",
+    summon = "skill", hero_cast = "skill",
+    forge_hammer = "build", forge_success = "coin", forge_fail = "click"
+}
+
+-- v0.24.0 합성 마법음은 진짜 파일이 있으면 만들지 않음
+SFX.SYNTH_REPLACED_BY = { m_fire = "fire", m_wind = "wind", m_water = "water" }
+
 -- 최소 재생 간격 (같은 효과음이 프레임마다 겹쳐 시끄러워지는 것 방지)
-SFX.MIN_GAP = { arrow = 0.09, skill = 0.15, hit = 0.07, coin = 0.12, death = 0.08, boom = 0.12, m_fire = 0.1, m_wind = 0.1, m_water = 0.1 }
+SFX.MIN_GAP = {
+    arrow = 0.09, skill = 0.15, hit = 0.07, coin = 0.12, death = 0.08, boom = 0.12, m_fire = 0.1, m_wind = 0.1, m_water = 0.1,
+    -- v0.24.0
+    sword = 0.06, bow = 0.08, spawn = 0.25, fire = 0.1, wind = 0.1, water = 0.1, summon = 0.3, hero_cast = 0.5,
+    crit = 0.1, forge_hammer = 0.06
+}
 
 -- 효과음별 크기 (자주 나는 소리는 작게)
-SFX.VOL = { hit = 0.55, arrow = 0.45, death = 0.6, click = 0.8, win = 1.8, lose = 1.8, hero = 1.5, pet = 1.4 }
+SFX.VOL = {
+    hit = 0.55, arrow = 0.45, death = 0.25, click = 0.8, win = 1.8, lose = 1.8, hero = 1.5, pet = 1.4,
+    -- v0.24.0 전투가 시끄럽지 않게 (파일 평균 음량 측정값으로 맞춤 · 잦은 소리 · 큰 소리일수록 작게)
+    sword = 0.28, bow = 0.28, spawn = 0.4, fire = 0.18, wind = 0.16, water = 0.55,
+    summon = 0.22, hero_cast = 0.18, boom = 0.15, crit = 0.18,
+    forge_hammer = 0.6, forge_success = 1.0, forge_fail = 0.9
+}
+
+-- v0.24.0 전투 효과음: 재생마다 음높이를 살짝(0.92~1.08) 바꿔 기계음처럼 들리지 않게
+SFX.BATTLE = {
+    hit = true, sword = true, bow = true, arrow = true, fire = true, wind = true, water = true,
+    m_fire = true, m_wind = true, m_water = true, summon = true, hero_cast = true, boom = true,
+    death = true, crit = true, spawn = true, build = true, skill = true, hero = true, pet = true
+}
+SFX.PITCH_VAR = 0.08
+-- v0.24.0 같은 소리 동시 재생 최대 수 · 전투 효과음 전체 최대 수 (대규모 전투에서 소음 방지)
+SFX.MAX_ACTIVE = { sword = 3, hit = 3, bow = 3, arrow = 3, death = 3, boom = 2, spawn = 2, fire = 2, wind = 2, water = 2, crit = 2, summon = 1, hero_cast = 1 }
+SFX.MAX_BATTLE_ACTIVE = 10
+SFX.live = {}
+SFX.liveTotal = 0
+SFX.lastKey = nil
 
 local RATE = 22050
 
@@ -119,27 +169,33 @@ local function makeDefaults()
     }
 end
 
+local function loadFile(path)
+    if not path or not love.filesystem.getInfo(path) then return nil end
+    local ok, s = pcall(love.audio.newSource, path, "static")
+    if ok and s then return s end
+    return nil
+end
+
 function SFX.init()
     if not love.audio or not love.sound then return end
     local defaults = makeDefaults()
     for name, builder in pairs(defaults) do
-        local src
-        local path = SFX.FILES[name]
-        if path and love.filesystem.getInfo(path) then
-            local ok, s = pcall(love.audio.newSource, path, "static")
-            if ok then src = s end
-        end
-        if not src then
+        local src = loadFile(SFX.FILES[name])
+        -- v0.24.0 m_fire · m_wind · m_water: 진짜 fire/wind/water.ogg 가 있으면 합성하지 않음
+        local realKey = SFX.SYNTH_REPLACED_BY[name]
+        local hasReal = false
+        if realKey and SFX.FILES[realKey] and love.filesystem.getInfo(SFX.FILES[realKey]) then hasReal = true end
+        if not src and not hasReal then
             local ok, s = pcall(builder)
             if ok then src = s end
         end
         if src then SFX.sources[name] = src end
     end
-    -- 합성 효과음이 없는 이름도 파일이 있으면 사용 (v0.20: arrow · hero · pet)
+    -- 합성 효과음이 없는 이름도 파일이 있으면 사용 (v0.20: arrow · hero · pet · v0.24.0 새 전투음)
     for name, path in pairs(SFX.FILES) do
-        if not SFX.sources[name] and love.filesystem.getInfo(path) then
-            local ok, s = pcall(love.audio.newSource, path, "static")
-            if ok then SFX.sources[name] = s end
+        if not SFX.sources[name] then
+            local src = loadFile(path)
+            if src then SFX.sources[name] = src end
         end
     end
 end
@@ -148,34 +204,160 @@ function SFX.setEnabled(on)
     SFX.enabled = on and true or false
 end
 
-function SFX.play(name, pitchVar)
-    if not SFX.enabled then return end
-    local src = SFX.sources[name]
-    if not src then return end
+-- v0.24.0 변형 고르기 (있는 파일 중 무작위 · 직전과 다른 것)
+local function pickVariant(name)
+    local vars = SFX.VARIANTS[name]
+    if not vars then return nil end
+    local avail = {}
+    for _, v in ipairs(vars) do
+        if SFX.sources[v] then table.insert(avail, v) end
+    end
+    if #avail == 0 then return nil end
+    local cand = {}
+    for _, v in ipairs(avail) do
+        if #avail == 1 or v ~= SFX.lastVariant[name] then table.insert(cand, v) end
+    end
+    local pick = cand[math.random(1, #cand)]
+    SFX.lastVariant[name] = pick
+    return pick
+end
+
+-- v0.24.0 실제로 낼 소리 이름 (변형 → 자기 파일 → 대체음 순서 · 없으면 nil = 무음)
+function SFX.resolve(name)
+    local key = name
+    for _ = 1, 4 do
+        if key == nil then return nil end
+        local v = pickVariant(key)
+        if v then return v end
+        if SFX.sources[key] then return key end
+        key = SFX.FALLBACK[key]
+    end
+    return nil
+end
+
+-- v0.24.0 지금 재생 중인 같은 소리 수 (끝난 것은 목록에서 정리 · 3초 넘은 것도 끝난 것으로 봄)
+local function countActive(name, now)
+    local n = 0
+    local keep = {}
+    for _, e in ipairs(SFX.live) do
+        if now - e.t < 3.0 and e.inst:isPlaying() then
+            table.insert(keep, e)
+            if e.name == name then n = n + 1 end
+        end
+    end
+    SFX.live = keep
+    SFX.liveTotal = #keep
+    return n
+end
+
+-- name: 효과음 이름 · pitchVar: 음높이 흔들림 (전투음은 최대 0.08) · volMul: 추가 크기 배율 (예: 적 팀 소리 작게)
+function SFX.play(name, pitchVar, volMul)
+    if not SFX.enabled then return false end
+    local key = SFX.resolve(name)
+    if not key then return false end
+    local src = SFX.sources[key]
+    if not src then return false end
     local now = love.timer.getTime()
     local gap = SFX.MIN_GAP[name]
-    if gap and SFX.cooldowns[name] and now - SFX.cooldowns[name] < gap then return end
+    if gap and SFX.cooldowns[name] and now - SFX.cooldowns[name] < gap then return false end
+    local battle = SFX.BATTLE[name]
+    if battle then
+        local maxN = SFX.MAX_ACTIVE[name]
+        local n = countActive(name, now)
+        if maxN and n >= maxN then return false end
+        if SFX.liveTotal >= SFX.MAX_BATTLE_ACTIVE then return false end
+    end
     SFX.cooldowns[name] = now
     local inst = src:clone()
-    inst:setVolume(math.min(1, SFX.volume * (SFX.VOL[name] or 1)))
-    if pitchVar then
-        inst:setPitch(1 + (math.random() * 2 - 1) * pitchVar)
+    inst:setVolume(math.min(1, SFX.volume * (SFX.VOL[name] or 1) * (volMul or 1)))
+    local pv = pitchVar
+    if battle then
+        pv = SFX.PITCH_VAR
+        if pitchVar and pitchVar < pv then pv = pitchVar end
+    end
+    if pv then
+        inst:setPitch(1 + (math.random() * 2 - 1) * pv)
     end
     inst:play()
+    if battle then
+        table.insert(SFX.live, { name = name, inst = inst, t = now })
+        SFX.liveTotal = SFX.liveTotal + 1
+    end
+    SFX.lastKey = key
+    return true
 end
 
 -- ───────── v0.15 배경음악 (인트로 · 로딩 · 전투, 바뀔 때 1초 겹쳐 넘어감) ─────────
 SFX.MUSIC = {
     intro = "music/intro_bgm.mp3",
     loading = "music/loading_bgm.mp3",
-    battle = "music/intro_bgm.mp3"   -- v0.20.2: 전투도 처음(로비) 음악으로 (원래 전투곡: music/battle_bgm.mp3)
+    -- v0.24.0 전투곡 4곡 (판마다 무작위) · 새 곡이 하나도 없으면 예전 전투곡
+    battle_1 = "music/battle_1.mp3",   -- 웅장한 행진 (기본)
+    battle_2 = "music/battle_2.mp3",   -- 빠르고 긴박한 현악
+    battle_3 = "music/battle_3.mp3",   -- 숲 모험 (플루트 · 류트)
+    battle_4 = "music/battle_4.mp3",   -- 어두운 최종 결전 (합창) · 강한 상대 · 어려운 맵에서 자주
+    battle_old = "music/battle_bgm.mp3"
 }
+SFX.BATTLE_TRACKS = { "battle_1", "battle_2", "battle_3", "battle_4" }
+-- v0.24.0 곡별 뽑기 가중치: 보통 판 / 강한 상대 또는 어려운 맵 / 강한 상대 + 어려운 맵
+SFX.BATTLE_WEIGHTS = {
+    { 1.0, 1.0, 1.0, 0.5 },
+    { 1.0, 1.0, 0.6, 2.4 },
+    { 0.8, 1.0, 0.4, 4.0 }
+}
+SFX.battleKey = nil
+SFX.lastBattleKey = nil
 SFX.MUSIC_FADE = 1.0
 SFX.tracks = {}
 SFX.trackNames = {}
 SFX.wantMusic = nil
 
+-- v0.24.0 판 시작 때 전투곡 고르기. dark: 0 = 보통 · 1 = 강한 상대나 어려운 맵 · 2 = 둘 다
+-- 직전 판과 같은 곡은 피함. 고른 음악 이름을 돌려줌 (없으면 nil)
+function SFX.pickBattleTrack(dark)
+    local lvl = math.max(0, math.min(2, math.floor(dark or 0)))
+    local wt = SFX.BATTLE_WEIGHTS[lvl + 1]
+    local avail = {}
+    local ws = {}
+    for i, k in ipairs(SFX.BATTLE_TRACKS) do
+        local path = SFX.MUSIC[k]
+        if path and love.filesystem.getInfo(path) then
+            table.insert(avail, k)
+            table.insert(ws, wt[i] or 1)
+        end
+    end
+    if #avail == 0 then
+        SFX.battleKey = "battle_old"
+        if not love.filesystem.getInfo(SFX.MUSIC.battle_old) then SFX.battleKey = nil end
+        return SFX.battleKey
+    end
+    local total = 0
+    for i, k in ipairs(avail) do
+        if #avail > 1 and k == SFX.lastBattleKey then ws[i] = 0 end
+        total = total + ws[i]
+    end
+    local pick = avail[1]
+    if total > 0 then
+        local r = math.random() * total
+        for i, k in ipairs(avail) do
+            r = r - ws[i]
+            if r <= 0 then
+                pick = k
+                break
+            end
+        end
+    end
+    SFX.battleKey = pick
+    SFX.lastBattleKey = pick
+    return pick
+end
+
 function SFX.setMusic(name)
+    -- v0.24.0 "battle" = 이번 판에 고른 전투곡 (아직 안 골랐으면 지금 고름)
+    if name == "battle" then
+        if not SFX.battleKey then SFX.pickBattleTrack(0) end
+        name = SFX.battleKey
+    end
     SFX.wantMusic = name
 end
 

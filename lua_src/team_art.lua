@@ -42,6 +42,8 @@ local TYPE_KIND = {
 local TRAIT_KIND = { healer = "monk", siege = "catapult" }
 function TeamArt.unitKind(unitType, trait)
     if TYPE_KIND[unitType] then return TYPE_KIND[unitType] end
+    -- v0.24.0 영웅 전용 유닛: 종류 id = 그림 폴더 이름 (art/units/u_*/)
+    if type(unitType) == "string" and string.sub(unitType, 1, 2) == "u_" then return unitType end
     return (trait and TRAIT_KIND[trait]) or "warrior"
 end
 
@@ -50,7 +52,14 @@ end
 TeamArt.SIZE_MULT = 1.68   -- v0.17: 2.4 → 1.68 (30% 축소 · 그리폰 계열은 KIND_SCALE로 크기 유지)
 TeamArt.UNIT_SCALE = 0.48
 -- v0.23.2 영웅 크기: v0.23.1의 2배에서 40% 줄임(처음의 1.2배) · 해골 병사(네크로맨서 소환)
-TeamArt.KIND_SCALE = { hero_leo = 0.43, hero_ella = 0.43, hero_sera = 0.43, hero_grom = 0.44, hero_sylva = 0.43, hero_morg = 0.43, king = 0.74, skeleton = 0.30, pawn = 0.42, catapult = 0.42, horseman = 0.46, lancer = 0.46, swordsman = 0.44, griffin = 0.40, skyknight = 0.414 }
+-- v0.24.0 기본 영웅(왕국의 영웅 · king 그림)만 40% 축소: 0.74 → 0.44 (hero_* 영웅은 그대로)
+-- v0.24.0 영웅 전용 유닛 12종 크기 (실제 그림 Idle 0 몸 높이 측정 · C_tools/fit_scale.py)
+TeamArt.KIND_SCALE_EX = { u_lionshield = 0.36, u_lionhalberd = 0.34, u_paladin = 0.36, u_orcaxe = 0.37, u_skelknight = 0.35,
+    u_wolfrider = 0.40, u_frostmage = 0.33, u_elflongbow = 0.33, u_elfdruid = 0.32,
+    u_frosthawk = 0.34, u_angel = 0.33, u_wraith = 0.35 }
+TeamArt.KIND_SCALE = { hero_leo = 0.43, hero_ella = 0.43, hero_sera = 0.43, hero_grom = 0.44, hero_sylva = 0.43, hero_morg = 0.43, king = 0.44, skeleton = 0.30, pawn = 0.42, catapult = 0.42, horseman = 0.46, lancer = 0.46, swordsman = 0.44, griffin = 0.40, skyknight = 0.414 }
+
+for k, v in pairs(TeamArt.KIND_SCALE_EX) do TeamArt.KIND_SCALE[k] = v end
 
 local cache = {}
 local shared = nil
@@ -224,6 +233,17 @@ function TeamArt.shared()
     end
     fx2("m_fire", "mage_fire"); fx2("m_wind", "mage_wind"); fx2("m_water", "mage_water")
     fx2("griffin_claw", "griffin_claw"); fx2("sky_lance", "sky_lance")
+    -- v0.24.0 치명타 별 터짐: 128x128 x 6장 가로 스트립 (없으면 main.lua에서 그려서 대신)
+    fx2("crit", "crit/crit")
+    if s.fx.crit then
+        -- 배경이 검은(불투명) 그림이면 더하기 섞기, 투명 배경이면 보통 섞기
+        local ok, data = pcall(love.image.newImageData, "art/fx/crit/crit.png")
+        s.fx.crit.additive = false
+        if ok and data then
+            local _, _, _, ca = data:getPixel(1, 1)
+            if ca > 0.5 then s.fx.crit.additive = true end
+        end
+    end
     -- 시전 빛 (한 장짜리)
     local function one(name, file)
         local img = loadImage("art/fx/" .. file .. ".png")
@@ -269,6 +289,13 @@ function TeamArt.drawAnim(anim, x, y, facing, scale, t, fps, progress, ymul)
     else idx = math.floor((t or 0) * (fps or 8)) % n + 1 end
     love.graphics.draw(anim.img, anim.quads[idx], x, y, 0, (facing or 1) * scale, scale * (ymul or 1), anim.size / 2, anim.footY)
     return true
+end
+
+-- v0.24.0 영웅 발밑 고리 · 몸 빛 등 장식 배율 (예전 king 0.74 기준으로 맞춘 값 → 지금 크기 비율)
+TeamArt.KING_OLD_SCALE = 0.74
+function TeamArt.heroDecoScale(kind)
+    if kind == "king" then return TeamArt.KIND_SCALE.king / TeamArt.KING_OLD_SCALE end
+    return 1
 end
 
 function TeamArt.kindScale(kind)

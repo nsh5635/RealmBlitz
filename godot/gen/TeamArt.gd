@@ -12,10 +12,12 @@ var TYPE_KIND
 var TRAIT_KIND
 var SIZE_MULT
 var UNIT_SCALE
+var KIND_SCALE_EX
 var KIND_SCALE
 var cache
 var m_shared
 var imageCache
+var KING_OLD_SCALE
 var cleanTiles
 
 
@@ -34,15 +36,22 @@ func _lua_init() -> void:
 	TRAIT_KIND = {"healer": "monk", "siege": "catapult"}
 	SIZE_MULT = 1.68
 	UNIT_SCALE = 0.48
-	KIND_SCALE = {"hero_leo": 0.43, "hero_ella": 0.43, "hero_sera": 0.43, "hero_grom": 0.44, "hero_sylva": 0.43, "hero_morg": 0.43, "king": 0.74, "skeleton": 0.3, "pawn": 0.42, "catapult": 0.42, "horseman": 0.46, "lancer": 0.46, "swordsman": 0.44, "griffin": 0.4, "skyknight": 0.414}
+	KIND_SCALE_EX = {"u_lionshield": 0.36, "u_lionhalberd": 0.34, "u_paladin": 0.36, "u_orcaxe": 0.37, "u_skelknight": 0.35, "u_wolfrider": 0.4, "u_frostmage": 0.33, "u_elflongbow": 0.33, "u_elfdruid": 0.32, "u_frosthawk": 0.34, "u_angel": 0.33, "u_wraith": 0.35}
+	KIND_SCALE = {"hero_leo": 0.43, "hero_ella": 0.43, "hero_sera": 0.43, "hero_grom": 0.44, "hero_sylva": 0.43, "hero_morg": 0.43, "king": 0.44, "skeleton": 0.3, "pawn": 0.42, "catapult": 0.42, "horseman": 0.46, "lancer": 0.46, "swordsman": 0.44, "griffin": 0.4, "skyknight": 0.414}
+	for k in L.pairs(KIND_SCALE_EX):
+		var v = KIND_SCALE_EX[k]
+		KIND_SCALE[L.k(k)] = v
 	cache = {}
 	m_shared = null
 	imageCache = {}
+	KING_OLD_SCALE = 0.74
 	cleanTiles = {}
 
 func unitKind(unitType = null, trait_ = null, _x1 = null, _x2 = null, _x3 = null):
 	if L.t(TYPE_KIND.get(L.k(unitType))):
 		return TYPE_KIND.get(L.k(unitType))
+	if ((L.type_(unitType) == "string") and (L.ssub(unitType, 1, 2) == "u_")):
+		return unitType
 	return (TRAIT_KIND.get(L.k(trait_)) if L.t(trait_) else "warrior")
 
 func exists(path = null, _x1 = null, _x2 = null, _x3 = null):
@@ -211,6 +220,20 @@ func shared(_x1 = null, _x2 = null, _x3 = null):
 	fx2.call("m_water", "mage_water")
 	fx2.call("griffin_claw", "griffin_claw")
 	fx2.call("sky_lance", "sky_lance")
+	fx2.call("crit", "crit/crit")
+	if L.t(s.get("fx").get("crit")):
+		var __m_5 = L.pcall(Callable(LOV, "image_newImageData"), ["art/fx/crit/crit.png"])
+		var ok_2 = __m_5[0] if __m_5.size() > 0 else null
+		var data_2 = __m_5[1] if __m_5.size() > 1 else null
+		s.get("fx").get("crit")["additive"] = false
+		if (L.t(ok_2) and L.t(data_2)):
+			var __m_6 = data_2.getPixel(1, 1)
+			var _u_4 = __m_6[0] if __m_6.size() > 0 else null
+			var _u_5 = __m_6[1] if __m_6.size() > 1 else null
+			var _u_6 = __m_6[2] if __m_6.size() > 2 else null
+			var ca = __m_6[3] if __m_6.size() > 3 else null
+			if (ca > 0.5):
+				s.get("fx").get("crit")["additive"] = true
 	var one = func(name = null, file = null, _x1 = null, _x2 = null, _x3 = null):
 		var img_5 = loadImage(("art/fx/" + L.tostring(file) + ".png"))
 		if L.t(img_5):
@@ -231,9 +254,9 @@ func shared(_x1 = null, _x2 = null, _x3 = null):
 		s.get("fx")["stone_hit"] = {"img": hit, "quads": stripQuads(hit, hit.getHeight()), "size": hit.getHeight()}
 	var dead = loadImage("Tiny Swords/Tiny Swords (Update 010)/Factions/Knights/Troops/Dead/Dead.png")
 	if L.t(dead):
-		var __m_5 = dead.getDimensions()
-		var dw = __m_5[0] if __m_5.size() > 0 else null
-		var dh = __m_5[1] if __m_5.size() > 1 else null
+		var __m_7 = dead.getDimensions()
+		var dw = __m_7[0] if __m_7.size() > 0 else null
+		var dh = __m_7[1] if __m_7.size() > 1 else null
 		var q_2 = {}
 		for row in range(0, int((L.floor_(L.div(dh, 128)) - 1)) + 1):
 			for c_4 in range(0, int((L.floor_(L.div(dw, 128)) - 1)) + 1):
@@ -257,6 +280,11 @@ func drawAnim(anim = null, x = null, y = null, facing = null, scale = null, t = 
 		idx = (L.mod(L.floor_(((t if L.t(t) else 0) * (fps if L.t(fps) else 8))), n) + 1)
 	LG.draw(anim.get("img"), anim.get("quads").get(L.k(idx)), x, y, 0, ((facing if L.t(facing) else 1) * scale), (scale * (ymul if L.t(ymul) else 1)), L.div(anim.get("size"), 2), anim.get("footY"))
 	return true
+
+func heroDecoScale(kind = null, _x1 = null, _x2 = null, _x3 = null):
+	if (kind == "king"):
+		return L.div(KIND_SCALE.get("king"), KING_OLD_SCALE)
+	return 1
 
 func kindScale(kind = null, _x1 = null, _x2 = null, _x3 = null):
 	return ((KIND_SCALE.get(L.k(kind)) if L.t(KIND_SCALE.get(L.k(kind))) else UNIT_SCALE) * SIZE_MULT)
