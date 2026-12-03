@@ -345,9 +345,10 @@ local function drawIntroVideo(vid, W, H, now)
     local lt = vt - LobbyUI.INTRO_LOGO_T
     if not LobbyUI.introStarted then lt = -1 end
     -- 영상이 끝나면 tell()이 0으로 돌아갈 수 있어 마지막 값에서 이어서 셈
+    -- (로고가 이미 나온 뒤에만 이어서 셈 · v0.24.4 영상 시작 전 값 때문에 로고가 일찍 나오던 문제 수정)
     if LobbyUI.introLogoLast and lt < LobbyUI.introLogoLast.t then
         lt = LobbyUI.introLogoLast.t + (now - LobbyUI.introLogoLast.at)
-    else
+    elseif lt >= 0 then
         LobbyUI.introLogoLast = { t = lt, at = now }
     end
     if LobbyUI.introLogoAt then lt = math.max(lt, now - LobbyUI.introLogoAt) end

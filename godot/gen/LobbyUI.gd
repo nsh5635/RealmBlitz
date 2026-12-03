@@ -275,7 +275,7 @@ func drawIntroVideo(vid = null, W = null, H = null, now = null, _x1 = null, _x2 
 		lt = (-1)
 	if (L.t(introLogoLast) and (lt < introLogoLast.get("t"))):
 		lt = (introLogoLast.get("t") + (now - introLogoLast.get("at")))
-	else:
+	elif (lt >= 0):
 		introLogoLast = {"t": lt, "at": now}
 	if L.t(introLogoAt):
 		lt = L.lmax(lt, (now - introLogoAt))
