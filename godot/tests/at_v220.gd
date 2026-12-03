@@ -18,6 +18,13 @@ func kings() -> void:
 	for u in app.World["units"].values():
 		if u["type"] == "King":
 			print("[AT] king team=", u["team"], " art=", u.get("artKind"), " aura=", u.get("heroAura"), " hp=", u["hp"])
+		if u.get("isSummon"):
+			print("[AT] summon team=", u["team"], " art=", u.get("artKind"), " hp=", u["hp"], " x=", u["x"], " y=", u["y"])
+func mv() -> void:
+	var i := 0
+	for u in app.World["units"].values():
+		if u.get("isSummon"):
+			u["x"] = 500.0 + i * 60; u["y"] = 560.0; u["speed"] = 0.0; u["hp"] = 999; i += 1
 func _ready() -> void:
 	var hero := OS.get_environment("RB_HERO")
 	if hero == "": hero = "leo"
@@ -32,10 +39,11 @@ func _ready() -> void:
 		func(): (app.UI["matching"].set("t", 99.0) if app.UI.get("matching") else null); return 10,
 		func(): (app.UI["matching"].set("foundT", 9.0) if app.UI.get("matching") else null); return 200,
 		func(): app.World["redHeroId"] = redh; app.UI["autoBattle"] = true; app.World["blueGold"] = 2000; app.World["redGold"] = 2000; app.World["gameTimer"] = 179.0; return 240,
-		func(): shot("b1"); return 90,
-		func(): shot("b2"); return 90,
+		func(): shot("b1"); kings(); return 90,
+		func(): shot("b2"); kings(); return 90,
+		func(): mv(); return 2,
 		func(): shot("b3"); kings(); return 120,
-		func(): shot("b4"); get_tree().quit(); return 100,
+		func(): shot("b4"); kings(); get_tree().quit(); return 100,
 	]
 func _process(_dt: float) -> void:
 	wait -= 1

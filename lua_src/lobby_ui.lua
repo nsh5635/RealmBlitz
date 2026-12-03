@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.23.0"
+LobbyUI.version = "v0.23.1"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,10 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.23.1",
+    "· 영웅 1분 30초에 출전 · 영웅 크기 2배",
+    "· 네크로맨서 소환이 해골 병사 모습으로",
+    "",
     "v0.23.0",
     "· 출전 칸 최대 5개 (전사 · 궁수 + 3칸 선택)",
     "· 전직 없음: 검사 · 광전사 · 기마병 · 하늘기사는 레벨 해금",

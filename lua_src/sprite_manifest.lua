@@ -25,6 +25,11 @@ return {
     run = { path = "art/units/hero_sylva/{C}/Run.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
     attack = { path = "art/units/hero_sylva/{C}/Attack.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
   },
+  skeleton = {   -- v0.23.1 네크로맨서 소환 해골 병사 (Higgsfield)
+    idle = { path = "art/units/skeleton/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    run = { path = "art/units/skeleton/{C}/Run.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+    attack = { path = "art/units/skeleton/{C}/Attack.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
+  },
   hero_morg = {   -- v0.22 Higgsfield 영웅
     idle = { path = "art/units/hero_morg/{C}/Idle.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },
     run = { path = "art/units/hero_morg/{C}/Run.png", size = 192, frames = 4, footY = 156, cx = 96, bodyH = 130 },

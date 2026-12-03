@@ -5,7 +5,7 @@ local MetaSys = require("meta_systems")
 local SaveSystem = require("save_system")
 local SFX = require("sfx")
 local vibrate              -- v0.21.2 모바일 진동 (Account 아래에서 정의)
-local HERO_UNLOCK_SEC = 120   -- v0.21.2 전투 2분이 지나면 영웅 출전 가능 (건물을 모두 지어도 가능)
+local HERO_UNLOCK_SEC = 90    -- v0.23.1 1분 30초 (v0.21.2: 2분)가 지나면 영웅 출전 가능 (건물을 모두 지어도 가능)
 local Nav = require("pathfinding")
 local TeamArt = require("team_art")
 local StageMaps = require("stage_maps")
@@ -32,7 +32,7 @@ local AI_FLANKER = { Horseman = true, Berserker = true, Griffin = true, SkyKnigh
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.23.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.23.1"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -3099,6 +3099,7 @@ local function triggerAreaMagicAt(caster, team, targetX, targetY)
             spawnUnit(team, "Knight", targetX + math.random(-28, 28), targetY + math.random(-24, 24), nil, true)
             local sk = World.units[#World.units]
             sk.lifeTimer = 25
+            sk.artKind = "skeleton"
             sk.hp = math.floor(sk.hp * 0.6); sk.maxHp = sk.hp; sk.atk = math.floor(sk.atk * 0.7)   -- v0.22 해골은 기사보다 약하게
         end
     end
@@ -5247,6 +5248,7 @@ function love.update(rawDt)
                             spawnUnit(nk.team, "Knight", du.x, du.y, nil, true)
                             local sk = World.units[#World.units]
                             sk.lifeTimer = 15
+                            sk.artKind = "skeleton"
                             sk.hp = math.floor(sk.hp * 0.6); sk.maxHp = sk.hp; sk.atk = math.floor(sk.atk * 0.7)
                             spawnSpriteFx("heal", du.x, du.y - 6, 0.4, 0.6)
                         end
@@ -6090,7 +6092,7 @@ local function drawUnit(u)
         if string.sub(kind, 1, 5) == "hero_" then   -- v0.22 새 영웅: 발밑 팀 색 고리 (같은 영웅이 양쪽에 나와도 구분)
             local tc = teamRGB(u.team)
             love.graphics.setColor(tc[1], tc[2], tc[3], 0.9)
-            love.graphics.setLineWidth(3); love.graphics.ellipse("line", u.x, u.y + 14, 18 * M, 6 * M); love.graphics.setLineWidth(1)
+            love.graphics.setLineWidth(3); love.graphics.ellipse("line", u.x, u.y + 14, 36 * M, 12 * M); love.graphics.setLineWidth(1)
         end
         -- 상태별 애니메이션: 공격 > 이동 > 대기
         local anim, prog

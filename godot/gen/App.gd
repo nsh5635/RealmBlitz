@@ -60,7 +60,7 @@ var DECK_R
 
 
 func _lua_init() -> void:
-	HERO_UNLOCK_SEC = 120
+	HERO_UNLOCK_SEC = 90
 	StageMaps.setParser(SaveSystem.parse)
 	Tut = null
 	AI_RALLY_DX = 330
@@ -68,7 +68,7 @@ func _lua_init() -> void:
 	AI_AGGRO_RANGED_PLUS = 130
 	AI_LANE_Y = {1: 205, 2: 370, 3: 535}
 	AI_FLANKER = {"Horseman": true, "Berserker": true, "Griffin": true, "SkyKnight": true, "PetOwl": true}
-	GAME_VERSION = "v0.23.0"
+	GAME_VERSION = "v0.23.1"
 	BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 	DEV_MODE = false
 	Assets = {"spriteSheet": null, "frames": {}, "currentFrame": 1, "animTimer": 0, "baseBlue": null, "baseRed": null, "mine": null, "treeImg": null, "treeQuad": null, "rockImg": null, "bushImg": null, "workerBlueImg": null, "workerRedImg": null, "workerQuads": {}, "towerBlueImg": null, "barracksBlueImg": null, "towerRedImg": null, "barracksRedImg": null}
@@ -2611,6 +2611,7 @@ func triggerAreaMagicAt(caster = null, team = null, targetX = null, targetY = nu
 			spawnUnit(team, "Knight", (targetX + L.random((-28), 28)), (targetY + L.random((-24), 24)), null, true)
 			var sk = World.get("units").get(L.length(World.get("units")))
 			sk["lifeTimer"] = 25
+			sk["artKind"] = "skeleton"
 			sk["hp"] = L.floor_((sk.get("hp") * 0.6))
 			sk["maxHp"] = sk.get("hp")
 			sk["atk"] = L.floor_((sk.get("atk") * 0.7))
@@ -4757,6 +4758,7 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 							spawnUnit(nk.get("team"), "Knight", du.get("x"), du.get("y"), null, true)
 							var sk = World.get("units").get(L.length(World.get("units")))
 							sk["lifeTimer"] = 15
+							sk["artKind"] = "skeleton"
 							sk["hp"] = L.floor_((sk.get("hp") * 0.6))
 							sk["maxHp"] = sk.get("hp")
 							sk["atk"] = L.floor_((sk.get("atk") * 0.7))
@@ -5651,7 +5653,7 @@ func drawUnit(u = null, _x1 = null, _x2 = null, _x3 = null):
 			var tc = teamRGB(u.get("team"))
 			LG.setColor(tc.get(1), tc.get(2), tc.get(3), 0.9)
 			LG.setLineWidth(3)
-			LG.ellipse("line", u.get("x"), (u.get("y") + 14), (18 * M), (6 * M))
+			LG.ellipse("line", u.get("x"), (u.get("y") + 14), (36 * M), (12 * M))
 			LG.setLineWidth(1)
 		var anim = null
 		var prog = null
