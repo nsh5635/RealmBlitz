@@ -37,7 +37,7 @@ end
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.24.4"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.24.5"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -3367,7 +3367,8 @@ local function triggerAreaMagicAt(caster, team, targetX, targetY)
         table.insert(World.areaEffects, {
             x = targetX, y = targetY, radius = effRadius, color = fxCol,
             timer = 0.85, maxTimer = 0.85,
-            sprite = art.fx, frames = art.fxFrames, enemyTint = (team == "red")
+            sprite = art.fx, frames = art.fxFrames, enemyTint = (team == "red"),
+            blend = (sType == "quake") and "alpha" or "add"   -- v0.24.5 대지 강타(바위·먼지)는 보통 섞기, 빛 효과는 더하기
         })
     else
         table.insert(World.areaEffects, {
@@ -8483,8 +8484,10 @@ drawBattleScreen = function()
             local idx = math.min(n, math.floor((1 - ratio) * n) + 1)
             local _, _, fw = fx.frames[idx]:getViewport()
             local s = fx.radius / (fw * 0.31)
-            if fx.enemyTint then love.graphics.setColor(1, 0.45, 0.7) else love.graphics.setColor(1, 1, 1) end
-            love.graphics.setBlendMode("add")
+            if fx.enemyTint then
+                if fx.blend == "alpha" then love.graphics.setColor(1, 0.72, 0.78) else love.graphics.setColor(1, 0.45, 0.7) end   -- v0.24.5 보통 섞기는 적 색을 옅게
+            else love.graphics.setColor(1, 1, 1) end
+            love.graphics.setBlendMode(fx.blend or "add")
             love.graphics.draw(fx.sprite, fx.frames[idx], fx.x, fx.y, 0, s, s, fw * 0.5, fw * 0.65)
             love.graphics.setBlendMode("alpha")
         else

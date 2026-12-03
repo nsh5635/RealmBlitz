@@ -85,7 +85,7 @@ func _lua_init() -> void:
 		var e = __it1[_u]
 		if L.t(e.get("flanker")):
 			AI_FLANKER[L.k(e.get("id"))] = true
-	GAME_VERSION = "v0.24.4"
+	GAME_VERSION = "v0.24.5"
 	BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 	DEV_MODE = false
 	Assets = {"spriteSheet": null, "frames": {}, "currentFrame": 1, "animTimer": 0, "baseBlue": null, "baseRed": null, "mine": null, "treeImg": null, "treeQuad": null, "rockImg": null, "bushImg": null, "workerBlueImg": null, "workerRedImg": null, "workerQuads": {}, "towerBlueImg": null, "barracksBlueImg": null, "towerRedImg": null, "barracksRedImg": null}
@@ -2908,7 +2908,7 @@ func triggerAreaMagicAt(caster = null, team = null, targetX = null, targetY = nu
 	var fxCol = (hDef.get("color") if (team == "blue") else {1: 0.9, 2: 0.25, 3: 0.85})
 	var art = (Assets.get("heroArt").get(L.k(heroId)) if L.t(Assets.get("heroArt")) else Assets.get("heroArt"))
 	if (((L.t(art) and L.t(art.get("fx"))) and L.t(art.get("fxFrames"))) and (L.length(art.get("fxFrames")) > 0)):
-		L.tinsert(World.get("areaEffects"), {"x": targetX, "y": targetY, "radius": effRadius, "color": fxCol, "timer": 0.85, "maxTimer": 0.85, "sprite": art.get("fx"), "frames": art.get("fxFrames"), "enemyTint": (team == "red")})
+		L.tinsert(World.get("areaEffects"), {"x": targetX, "y": targetY, "radius": effRadius, "color": fxCol, "timer": 0.85, "maxTimer": 0.85, "sprite": art.get("fx"), "frames": art.get("fxFrames"), "enemyTint": (team == "red"), "blend": ("alpha" if (sType == "quake") else "add")})
 	else:
 		L.tinsert(World.get("areaEffects"), {"x": targetX, "y": targetY, "radius": effRadius, "color": fxCol, "timer": 0.45, "maxTimer": 0.45})
 	spawnPopup(targetX, (targetY - 25), (L.tostring(hDef.get("skillName")) + " -" + L.tostring(effPower)), fxCol)
@@ -8032,10 +8032,13 @@ func drawBattleScreen(_x1 = null, _x2 = null, _x3 = null):
 			var fw = __m[2] if __m.size() > 2 else null
 			var s_2 = L.div(fx.get("radius"), (fw * 0.31))
 			if L.t(fx.get("enemyTint")):
-				LG.setColor(1, 0.45, 0.7)
+				if (fx.get("blend") == "alpha"):
+					LG.setColor(1, 0.72, 0.78)
+				else:
+					LG.setColor(1, 0.45, 0.7)
 			else:
 				LG.setColor(1, 1, 1)
-			LG.setBlendMode("add")
+			LG.setBlendMode((fx.get("blend") if L.t(fx.get("blend")) else "add"))
 			LG.draw(fx.get("sprite"), fx.get("frames").get(L.k(idx)), fx.get("x"), fx.get("y"), 0, s_2, s_2, (fw * 0.5), (fw * 0.65))
 			LG.setBlendMode("alpha")
 		else:
