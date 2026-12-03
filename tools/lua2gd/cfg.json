@@ -1,63 +1,63 @@
 {
- "out": "/home/claude/wk/M/godot/gen",
+ "out": "/home/claude/rb/RealmBlitz/godot/gen",
  "modules": [
   {
-   "src": "/home/claude/wk/M/lua_src/match_names.lua",
+   "src": "/home/claude/rb/RealmBlitz/lua_src/match_names.lua",
    "autoload": "MatchNames"
   },
   {
-   "src": "/home/claude/wk/M/lua_src/hero_roster.lua",
+   "src": "/home/claude/rb/RealmBlitz/lua_src/hero_roster.lua",
    "autoload": "HeroRoster"
   },
   {
-   "src": "/home/claude/wk/M/lua_src/meta_systems.lua",
+   "src": "/home/claude/rb/RealmBlitz/lua_src/meta_systems.lua",
    "autoload": "MetaSys"
   },
   {
-   "src": "/home/claude/wk/M/lua_src/hero_inventory.lua",
+   "src": "/home/claude/rb/RealmBlitz/lua_src/hero_inventory.lua",
    "autoload": "HeroInv"
   },
   {
-   "src": "/home/claude/wk/M/lua_src/sprite_manifest.lua",
+   "src": "/home/claude/rb/RealmBlitz/lua_src/sprite_manifest.lua",
    "autoload": "SpriteManifest"
   },
   {
-   "src": "/home/claude/wk/M/lua_src/team_art.lua",
+   "src": "/home/claude/rb/RealmBlitz/lua_src/team_art.lua",
    "autoload": "TeamArt"
   },
   {
-   "src": "/home/claude/wk/M/lua_src/pathfinding.lua",
+   "src": "/home/claude/rb/RealmBlitz/lua_src/pathfinding.lua",
    "autoload": "Nav"
   },
   {
-   "src": "/home/claude/wk/M/lua_src/stage_maps.lua",
+   "src": "/home/claude/rb/RealmBlitz/lua_src/stage_maps.lua",
    "autoload": "StageMaps"
   },
   {
-   "src": "/home/claude/wk/M/lua_src/sfx.lua",
+   "src": "/home/claude/rb/RealmBlitz/lua_src/sfx.lua",
    "autoload": "SFX"
   },
   {
-   "src": "/home/claude/wk/M/lua_src/ui_skin.lua",
+   "src": "/home/claude/rb/RealmBlitz/lua_src/ui_skin.lua",
    "autoload": "UISkin"
   },
   {
-   "src": "/home/claude/wk/M/lua_src/intro_scene.lua",
+   "src": "/home/claude/rb/RealmBlitz/lua_src/intro_scene.lua",
    "autoload": "IntroScene"
   },
   {
-   "src": "/home/claude/wk/M/lua_src/lobby_ui.lua",
+   "src": "/home/claude/rb/RealmBlitz/lua_src/lobby_ui.lua",
    "autoload": "LobbyUI"
   },
   {
-   "src": "/home/claude/wk/M/lua_src/army_ui.lua",
+   "src": "/home/claude/rb/RealmBlitz/lua_src/army_ui.lua",
    "autoload": "ArmyUI"
   },
   {
-   "src": "/home/claude/wk/M/lua_src/main.lua",
+   "src": "/home/claude/rb/RealmBlitz/lua_src/main.lua",
    "autoload": "App",
    "app": true
   }
  ],
- "glue": "/home/claude/wk/M/tools/lua2gd/app_glue.gd"
+ "glue": "/home/claude/rb/RealmBlitz/tools/lua2gd/app_glue.gd"
 }
