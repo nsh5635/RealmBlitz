@@ -31,6 +31,23 @@ if (Have 'node') { Say ("  = Node.js " + (node -v)) } else { Say '  ! Node.js �
 Say '[2/5] Git 확인'
 if (Have 'git') { Say '  = 이미 설치됨' } else { WingetInstall 'Git.Git' 'Git' }
 
+# 2-1) 프로젝트 폴더가 없으면 깃허브에서 받기 (설치 파일을 다른 곳에서 실행한 경우)
+if (-not (Test-Path (Join-Path $proj 'project.godot'))) {
+    $desk = [Environment]::GetFolderPath('Desktop')
+    $target = Join-Path $desk 'RealmBlitz'
+    if (Test-Path (Join-Path $target 'project.godot')) {
+        Say "  = 프로젝트 폴더가 이미 있음: $target"
+        $proj = $target
+    } elseif (Have 'git') {
+        Say "  - 깃허브에서 프로젝트 받는 중 → $target (깃허브 로그인 창이 뜨면 로그인해 주세요)"
+        git clone https://github.com/nsh5635/realmblitz.git "$target" 2>&1 | Out-Host
+        if (Test-Path (Join-Path $target 'project.godot')) { $proj = $target; Say '  = 프로젝트 받기 완료' }
+        else { Say '  ! 프로젝트를 받지 못했습니다. 깃허브 로그인을 확인해 주세요.' }
+    } else {
+        Say '  ! Git이 없어 프로젝트를 받지 못했습니다.'
+    }
+}
+
 # 3) Godot 4.7.2
 Say "[3/5] Godot $GodotVer 확인"
 $cfgCandidates = @("$env:APPDATA\Claude\claude_desktop_config.json")
@@ -130,8 +147,10 @@ if ($godotExe -and (Test-Path (Join-Path $proj 'project.godot'))) {
 }
 
 $logPath = Join-Path $proj 'setup_this_pc_결과.txt'
+if (-not (Test-Path $proj)) { $logPath = Join-Path $env:TEMP 'setup_this_pc_결과.txt' }
 [IO.File]::WriteAllLines($logPath, $log, (New-Object System.Text.UTF8Encoding($true)))
 Write-Host ''
 Write-Host '=== 끝났습니다 ===' -ForegroundColor Green
 Write-Host 'Claude 데스크톱 앱을 완전히 종료(트레이 아이콘에서 Quit)했다가 다시 켜 주세요.'
+Write-Host "그다음 Claude 앱 대화창의 + 버튼 → '폴더 추가'에서 이 폴더를 연결해 주세요: $proj" -ForegroundColor Yellow
 Write-Host "결과 기록: $logPath"
