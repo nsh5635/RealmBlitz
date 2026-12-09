@@ -1,5 +1,5 @@
 ﻿# RealmBlitz - 이 컴퓨터 작업 환경 자동 설치
-# 설치/설정 항목: Node.js LTS, Git, Godot 4.7.2, Claude 데스크톱 앱의 godot MCP 설정, 프로젝트 가져오기(import)
+# 설치/설정 항목: Node.js LTS, Git, Godot 4.7.2, Claude 데스크톱 앱의 godot · ollama(로컬 AI) MCP 설정, 프로젝트 가져오기(import)
 # 이미 있는 것은 건너뜁니다. 기존 Claude 설정 파일은 바꾸기 전에 백업합니다.
 
 $ErrorActionPreference = 'Continue'
@@ -125,6 +125,13 @@ foreach ($c in $cfgCandidates) {
         $j.mcpServers | Add-Member -NotePropertyName godot -NotePropertyValue $g
         Say "  = godot MCP 새로 등록"
     }
+    # 로컬 AI(Ollama, 예: Qwen3 8B) MCP — 이미 있으면 그대로 둠
+    if (-not $j.mcpServers.PSObject.Properties['ollama']) {
+        $oEnv = [pscustomobject]@{ OLLAMA_HOST = 'http://127.0.0.1:11434' }
+        $o = [pscustomobject]@{ command = 'cmd'; args = @('/c', 'npx', '-y', 'ollama-mcp'); env = $oEnv }
+        $j.mcpServers | Add-Member -NotePropertyName ollama -NotePropertyValue $o
+        Say "  = ollama MCP 새로 등록 (로컬 AI)"
+    } else { Say "  = 기존 ollama 설정 유지" }
     $json = $j | ConvertTo-Json -Depth 30
     [IO.File]::WriteAllText($c, $json, (New-Object System.Text.UTF8Encoding($false)))
     Say "  = 저장: $c"
@@ -134,6 +141,8 @@ if (-not $wrote) { Say '  ! Claude 데스크톱 앱 설정 폴더를 찾지 못�
 if (Have 'npm') {
     Say '  - godot MCP 미리 받아두는 중...'
     npm cache add '@coding-solo/godot-mcp' 2>&1 | Out-Null
+    Say '  - ollama MCP 미리 받아두는 중...'
+    npm cache add 'ollama-mcp' 2>&1 | Out-Null
 }
 
 # 5) 프로젝트 가져오기 (이미지·소리 캐시를 이 컴퓨터에 맞게 새로 만듦 → 실행 시 경고 줄어듦)

@@ -1,7 +1,7 @@
 -- Realm Blitz v0.13 로비 UI (lobby_ui.lua)
 -- 플레이어 프로필 카드·팝업(플레이어/설정 탭) · 승리 포인트 보상 게이지 · 보물 상자 위젯
 -- 승리/패배 결과 화면 · 아바타(스킨 5종) · 하단 아이콘 내비게이션 · 픽셀 아이콘
--- 세로 화면 720x1280 / 결과 화면은 가로 1280x720 기준
+-- 세로 화면 720x1280 (v0.25: 결과 화면도 세로)
 
 local TeamArt = require("team_art")
 local SaveSystem = require("save_system")
@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.24.5"
+LobbyUI.version = "v0.25.0"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,10 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.25.0",
+    "· 전투 화면도 세로로! (아군 아래 · 적군 위)",
+    "· 전투 화면 버튼 · 카드 · 결과 화면 세로 배치",
+    "",
     "v0.24.5",
     "· 영웅 6명 스킬 이펙트 · 스킬 아이콘 새로",
     "",
@@ -1442,20 +1446,20 @@ local function drawUnitMini(unitId, cx, cy, color)
     end
 end
 
--- 결과 화면 버튼 위치 (가로 1280x720)
-LobbyUI.RES_CLAIM = { x = 470, y = 560, w = 340, h = 84 }
-LobbyUI.RES_CONT = { x = 520, y = 560, w = 240, h = 70 }
+-- 결과 화면 버튼 위치 (v0.25 세로 720x1280)
+LobbyUI.RES_CLAIM = { x = 190, y = 1120, w = 340, h = 84 }
+LobbyUI.RES_CONT = { x = 240, y = 1126, w = 240, h = 70 }
 
 function LobbyUI.drawResult(Account)
     local R = LobbyUI.result
     if not R then return end
     local res = R.res
-    local W, H = 1280, 720
+    local W, H = 720, 1280   -- v0.25 세로 전투 결과 화면
     local win = res.win
     local t = R.t
     -- 배경 (승리: 보라·파랑 / 패배: 빨강)
-    for i = 0, 17 do
-        local k = i / 17
+    for i = 0, 31 do
+        local k = i / 31
         if win then love.graphics.setColor(0.30 - k * 0.18, 0.18 + k * 0.05, 0.55 - k * 0.15, 0.97)
         else love.graphics.setColor(0.55 - k * 0.25, 0.10, 0.12, 0.97) end
         love.graphics.rectangle("fill", 0, i * 40, W, 41)
@@ -1464,7 +1468,7 @@ function LobbyUI.drawResult(Account)
     love.graphics.setColor(1, 1, 1, 0.05)
     for k = 0, 11 do
         local a = t * 0.2 + k * math.pi / 6
-        love.graphics.polygon("fill", W / 2, 170, W / 2 + math.cos(a) * 900, 170 + math.sin(a) * 900, W / 2 + math.cos(a + 0.18) * 900, 170 + math.sin(a + 0.18) * 900)
+        love.graphics.polygon("fill", W / 2, 200, W / 2 + math.cos(a) * 1300, 200 + math.sin(a) * 1300, W / 2 + math.cos(a + 0.18) * 1300, 200 + math.sin(a + 0.18) * 1300)
     end
     -- 상단 자원 바
     love.graphics.setColor(0, 0, 0, 0.35)
@@ -1476,24 +1480,24 @@ function LobbyUI.drawResult(Account)
     LobbyUI.icon("gem", 220, 12, 32)
     love.graphics.setColor(0.9, 0.75, 1)
     love.graphics.print(tostring(Account.gems or 0), 258, 18, 0, 1.1, 1.1)
-    LobbyUI.icon("medal", W - 300, 10, 36)
+    LobbyUI.icon("medal", W - 300 + 20, 10, 36)
     love.graphics.setColor(1, 1, 1)
-    love.graphics.print(tostring(Account.vp or 0), W - 258, 18, 0, 1.1, 1.1)
-    LobbyUI.icon("trophy", W - 160, 10, 36)
-    love.graphics.print(tostring(Account.rankScore or 0), W - 118, 18, 0, 1.1, 1.1)
+    love.graphics.print(tostring(Account.vp or 0), W - 258 + 20, 18, 0, 1.1, 1.1)
+    LobbyUI.icon("trophy", W - 160 + 20, 10, 36)
+    love.graphics.print(tostring(Account.rankScore or 0), W - 118 + 20, 18, 0, 1.1, 1.1)
     -- 큰 제목
     local pop = math.min(1, t * 3)
     local sc = 3.4 * (0.6 + 0.4 * pop) + 0.15 * math.max(0, 1 - math.abs(t * 3 - 1))
     love.graphics.setColor(0, 0, 0, 0.5)
-    love.graphics.printf(win and "승리" or "패배", 0 + 4, 70 + 5, W / sc, "center", 0, sc, sc)
+    love.graphics.printf(win and "승리" or "패배", 0 + 4, 100 + 5, W / sc, "center", 0, sc, sc)
     love.graphics.setColor(win and 1 or 1, win and 0.88 or 0.55, win and 0.3 or 0.5)
-    love.graphics.printf(win and "승리" or "패배", 0, 70, W / sc, "center", 0, sc, sc)
+    love.graphics.printf(win and "승리" or "패배", 0, 100, W / sc, "center", 0, sc, sc)
     if R.opp ~= "" then
         love.graphics.setColor(0.9, 0.9, 1, 0.8)
-        love.graphics.printf("VS " .. R.opp, 30, 196, 600 / 1.0, "center", 0, 1.0, 1.0)   -- v0.21.4 보상 칸에 가려지지 않게 왼쪽 칸 위로
+        love.graphics.printf("VS " .. R.opp, 40, 232, (W - 80) / 1.0, "center", 0, 1.0, 1.0)   -- v0.25 세로: 제목 아래 가운데
     end
     -- 월계관 + 🏅 변화
-    local cx, cy = 330, 300
+    local cx, cy = W / 2, 370
     laurel(cx, cy, 70, win and { 0.95, 0.78, 0.25 } or { 0.6, 0.55, 0.5 })
     LobbyUI.icon("medal", cx - 40, cy - 52, 80)
     love.graphics.setColor(0, 0, 0, 0.45)
@@ -1513,7 +1517,7 @@ function LobbyUI.drawResult(Account)
         love.graphics.print("+" .. res.rankDelta, cx + 76, cy + 168, 0, 1.2, 1.2)
     end
     -- 승리 팩 / 패배 팩
-    local px, py, pw, ph = 560, 190, 640, 330
+    local px, py, pw, ph = 40, 640, 640, 420   -- v0.25 세로: 아래쪽 넓은 칸
     UI.drawPanel(px, py, pw, ph, 18, { 0.08, 0.06, 0.14, 0.85 }, win and { 0.85, 0.65, 1.0, 0.9 } or { 1.0, 0.5, 0.5, 0.9 }, 2)
     love.graphics.setColor(1, 0.92, 0.6)
     love.graphics.printf(win and "승리 팩" or "패배 팩", px, py + 18, pw / 1.3, "center", 0, 1.3, 1.3)
@@ -1544,7 +1548,7 @@ function LobbyUI.drawResult(Account)
     end
     -- 골드 주머니
     local ga = math.max(0, math.min(1, (t - 1.0) * 3))
-    local gx, gy = px + 450, py + 100
+    local gx, gy = px + 450, py + 90
     LobbyUI.icon("bag", gx + 10, gy + (1 - ga) * 30, 140, ga)
     love.graphics.setColor(1, 0.9, 0.4, ga)
     love.graphics.printf("+" .. res.gold, gx, gy + 150, 160 / 1.3, "center", 0, 1.3, 1.3)
@@ -1577,7 +1581,7 @@ function LobbyUI.drawResult(Account)
         local k = math.min(1, R.claimT * 2)
         if k < 1 then
             for i = 1, 8 do
-                local sx, sy = 960 + math.cos(i) * 60, 380 + math.sin(i * 2) * 40
+                local sx, sy = px + 530 + math.cos(i) * 60, py + 170 + math.sin(i * 2) * 40
                 local ex, ey = 66, 28
                 love.graphics.setColor(1, 0.85, 0.3, 1 - k)
                 love.graphics.circle("fill", sx + (ex - sx) * k, sy + (ey - sy) * k, 10)
