@@ -11,9 +11,14 @@ except ImportError:  # Eldoria patch: numpy fallback when scikit-learn is not in
     class KMeans:
         def __init__(self, n_clusters=8, n_init="auto", random_state=0, max_iter=60):
             self.k, self.seed, self.max_iter = n_clusters, random_state, max_iter
+        @staticmethod
+        def _assign(X, C, chunk=65536):
+            return np.concatenate([np.argmin(((X[i:i + chunk, None, :] - C[None]) ** 2).sum(-1), axis=1)
+                                   for i in range(0, len(X), chunk)])
         def fit(self, data):
-            X = np.asarray(data, dtype=np.float64)
+            full = np.asarray(data, dtype=np.float32)
             rng = np.random.default_rng(self.seed)
+            X = full[rng.choice(len(full), 20000, replace=False)] if len(full) > 20000 else full
             k = min(self.k, len(np.unique(X, axis=0)))
             # k-means++ init
             C = [X[rng.integers(len(X))]]
@@ -27,7 +32,7 @@ except ImportError:  # Eldoria patch: numpy fallback when scikit-learn is not in
                 if np.allclose(N, C):
                     break
                 C = N
-            self.labels_, self.cluster_centers_ = L, C
+            self.labels_, self.cluster_centers_ = self._assign(full, C), C
             return self
 import logging
 import time
@@ -462,6 +467,7 @@ class PixelArtScaler:
 
         # Порог можно сделать параметром, 10000 это квадрат 100
         threshold_sq = 10000 
+        _pal = np.unique(np_img.reshape(-1, 3), axis=0).astype(np.float64)
 
         for y in range(1, h - 1):
             for x in range(1, w - 1):
@@ -476,7 +482,8 @@ class PixelArtScaler:
                 dist_sq_to_avg = color_distance(current_color, avg_neighbor_color)
 
                 if dist_sq_to_avg > threshold_sq:
-                    out_img[y, x] = avg_neighbor_color.astype(np.uint8)
+                    # Eldoria patch: snap to the existing palette so cleanup never adds new colours
+                    out_img[y, x] = _pal[np.argmin(((_pal - avg_neighbor_color) ** 2).sum(1))]
 
         return Image.fromarray(out_img, mode='RGB')
 
