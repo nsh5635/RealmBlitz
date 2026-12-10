@@ -44,7 +44,7 @@ func _ready() -> void:
 		# 4) 덱 스킬 탭 (조준 스킬이면 배너)
 		func(): deck_test(); return 10,
 		func(): shot("aim"); return 5,
-		func(): tap(50, 600); chk("aim ignores side column", app.World.get("aimSkill") != null); tap(360, 600); chk("aim cast on map", app.World.get("aimSkill") == null); return 5,
+		func(): tap(360, 60); chk("aim ignores top HUD", app.World.get("aimSkill") != null); tap(360, 600); chk("aim cast on map", app.World.get("aimSkill") == null); return 5,
 		func(): var c = ctr(app.UI["emoteBtn"]); tap(c.x, c.y); app.UI["drawBanner"]["timer"] = 2.0; return 5,
 		func(): shot("emote2"); var c = ctr(app.UI["emoteBtn"]); tap(c.x, c.y); return 5,
 		# 5) 영웅 출전 버튼 (대기 중 → 안내 배너)
