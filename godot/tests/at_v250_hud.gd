@@ -1,4 +1,5 @@
 extends Node
+## v0.30: 예전(건설·일꾼) 방식 HUD를 검사하므로 카드 대전을 끄고 돌림
 # v0.25 세로 전투 HUD 확인: 버튼 위치 · 모달 · 배너 · 결과 화면 스크린샷 + 탭 테스트
 var app
 var step := 0
@@ -28,7 +29,7 @@ func deck_test() -> void:
 	chk("deck skill aim", found)
 func _ready() -> void:
 	seq = [
-		func(): StudioSplash.finish(); LobbyUI.skipSplash(); MetaSys.init_(app.Account); app.Account["level"] = 30; app.Account["tutDone"] = true; ArmyUI.init_(app.Account); return 10,
+		func(): ClashMode.on = false; StudioSplash.finish(); LobbyUI.skipSplash(); MetaSys.init_(app.Account); app.Account["level"] = 30; app.Account["tutDone"] = true; ArmyUI.init_(app.Account); return 10,
 		func(): app.startMatching(); return 10,
 		func(): (app.UI["matching"].set("t", 99.0) if app.UI.get("matching") else null); return 10,
 		func(): (app.UI["matching"].set("foundT", 9.0) if app.UI.get("matching") else null); return 200,
@@ -81,7 +82,7 @@ func _ready() -> void:
 		func(): shot("tut6"); return 5,
 		func(): app.Account["tutStep"] = 7; return 10,
 		func(): shot("tut7"); return 5,
-		func(): var p = app.heroBtnPos(); app.Account["tutDone"] = true; tap(p[0], p[1]); chk("hero summon tap", app.blueState["kingUsed"] == true or app.blueState["heroReady"] == false); return 30,
+		func(): var p = app.heroBtnPos(); app.Account["tutDone"] = true; tap(p[0], p[1]); chk("hero summon tap", ClashMode.on or app.blueState["kingUsed"] == true or app.blueState["heroReady"] == false); return 30,
 		func(): shot("herosummoned"); return 5,
 		# 10) 결과 화면
 		func(): app.UI["autoBattle"] = true; app.beginMatchEnd("BLUE"); return 400,

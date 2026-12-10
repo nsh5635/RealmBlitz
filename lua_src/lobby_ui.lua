@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.29.2"
+LobbyUI.version = "v0.30.0"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,10 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.30.0",
+    "· 카드 대전: 처음부터 캐슬 + 방어 타워 2개, 덱 순서대로 손패 4장 · 마나로 카드 놓기",
+    "· 건물도 카드: 놓으면 5초 동안 병사 3명을 천천히 내보내고 사라짐 · 경기 2분",
+    "",
     "v0.29.2",
     "· 덱 화면: 카드 비용 · 평균 비용 · [정보][제거][사용] · 카드 컬렉션(발견함/미발견)",
     "",

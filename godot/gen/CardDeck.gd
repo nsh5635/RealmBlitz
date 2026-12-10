@@ -12,9 +12,9 @@ func _ready() -> void:
 
 func _lua_init() -> void:
 	SIZE = 8
-	COST = {"Knight": 3, "Swordsman": 4, "Berserker": 4, "Lancer": 3, "Horseman": 4, "Special2": 5, "Archer": 3, "Mage": 4, "Special1": 4, "Griffin": 4, "SkyKnight": 6}
-	DEFAULT = {1: "Knight", 2: "Archer", 3: "Lancer", 4: "Mage", 5: "Swordsman", 6: "Special1", 7: "Special2", 8: "Griffin"}
-	ROLE_NAME = {"melee": "근접", "ranged": "활", "magic": "마법"}
+	COST = {"Knight": 3, "Swordsman": 4, "Berserker": 4, "Lancer": 3, "Horseman": 4, "Special2": 5, "Archer": 3, "Mage": 4, "Special1": 4, "Griffin": 4, "SkyKnight": 6, "BarracksCard": 4, "ArcheryCard": 4, "MageCard": 5, "GriffinCard": 5}
+	DEFAULT = {1: "Knight", 2: "Archer", 3: "BarracksCard", 4: "Mage", 5: "Lancer", 6: "ArcheryCard", 7: "Special1", 8: "Griffin"}
+	ROLE_NAME = {"melee": "근접", "ranged": "활", "magic": "마법", "building": "건물"}
 
 func costOf(id = null, u = null, baseOf = null, _x1 = null, _x2 = null, _x3 = null):
 	if L.t(COST.get(L.k(id))):
@@ -44,6 +44,8 @@ func removeAt(Account = null, i = null, _x1 = null, _x2 = null, _x3 = null):
 func roleOf(u = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(u)):
 		return "melee"
+	if (u.get("kind") == "building"):
+		return "building"
 	if ((u.get("line") == "mage") or (u.get("line") == "special1")):
 		return "magic"
 	if ((u.get("line") == "archer") or (u.get("line") == "special2")):
@@ -51,19 +53,24 @@ func roleOf(u = null, _x1 = null, _x2 = null, _x3 = null):
 	return "melee"
 
 func collectionOrder(units = null, _x1 = null, _x2 = null, _x3 = null):
-	var by = {"melee": {}, "ranged": {}, "magic": {}}
+	var by = {"melee": {}, "ranged": {}, "magic": {}, "building": {}}
 	for _u in L.ipairs(units):
 		var u = units[_u]
 		L.tinsert(by.get(L.k(roleOf(u))), u.get("id"))
 	var out = {}
 	var i = 1
-	while (L.length(out) < L.length(units)):
+	var n = (L.length(units) - L.length(by.get("building")))
+	while (L.length(out) < n):
 		var __it2 = {1: "melee", 2: "ranged", 3: "magic"}
 		for _u_2 in L.ipairs(__it2):
 			var r = __it2[_u_2]
 			if L.t(by.get(L.k(r)).get(L.k(i))):
 				L.tinsert(out, by.get(L.k(r)).get(L.k(i)))
 		i = (i + 1)
+	var __it3 = by.get("building")
+	for _u_3 in L.ipairs(__it3):
+		var id = __it3[_u_3]
+		L.tinsert(out, id)
 	return out
 
 func ensure(Account = null, isOwned = null, allIds = null, _x1 = null, _x2 = null, _x3 = null):
@@ -99,18 +106,18 @@ func ensure(Account = null, isOwned = null, allIds = null, _x1 = null, _x2 = nul
 	return clean
 
 func slotOf(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
-	var __it3 = (Account.get("cardDeck") if L.t(Account.get("cardDeck")) else {})
-	for i in L.ipairs(__it3):
-		var d = __it3[i]
+	var __it4 = (Account.get("cardDeck") if L.t(Account.get("cardDeck")) else {})
+	for i in L.ipairs(__it4):
+		var d = __it4[i]
 		if (d == id):
 			return i
 	return null
 
 func count(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var n = 0
-	var __it4 = (Account.get("cardDeck") if L.t(Account.get("cardDeck")) else {})
-	for _u in L.ipairs(__it4):
-		var d = __it4[_u]
+	var __it5 = (Account.get("cardDeck") if L.t(Account.get("cardDeck")) else {})
+	for _u in L.ipairs(__it5):
+		var d = __it5[_u]
 		if (d != ""):
 			n = (n + 1)
 	return n
@@ -121,19 +128,19 @@ func put(Account = null, i = null, id = null, _x1 = null, _x2 = null, _x3 = null
 		return false
 	var j = slotOf(Account, id)
 	if L.t(j):
-		var __a5 = deck.get(L.k(j))
-		var __a6 = deck.get(L.k(i))
-		deck[L.k(i)] = __a5
-		deck[L.k(j)] = __a6
+		var __a6 = deck.get(L.k(j))
+		var __a7 = deck.get(L.k(i))
+		deck[L.k(i)] = __a6
+		deck[L.k(j)] = __a7
 	else:
 		deck[L.k(i)] = id
 	return true
 
 func syncLines(Account = null, unitById = null, _x1 = null, _x2 = null, _x3 = null):
 	var lines = {}
-	var __it7 = (Account.get("cardDeck") if L.t(Account.get("cardDeck")) else {})
-	for _u in L.ipairs(__it7):
-		var id = __it7[_u]
+	var __it8 = (Account.get("cardDeck") if L.t(Account.get("cardDeck")) else {})
+	for _u in L.ipairs(__it8):
+		var id = __it8[_u]
 		var u = unitById.get(L.k(id))
 		if ((L.t(u) and L.t(u.get("line"))) and (lines.get(L.k(u.get("line"))) == null)):
 			lines[L.k(u.get("line"))] = id

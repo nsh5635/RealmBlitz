@@ -79,8 +79,22 @@ ArmyUI.UNITS = {
 for _, e in ipairs(HeroRoster.EXCLUSIVE) do
     table.insert(ArmyUI.UNITS, { id = e.id, bld = e.bld, line = e.line, hero = e.hero, tags = e.tags, desc = e.desc })
 end
+-- v0.30 건물 카드 (방어 타워 빼고 생산 건물 4종): 덱에 넣어 전장에 놓으면 5초 동안 유닛 3마리
+ArmyUI.BLD_CARDS = {
+    { id = "BarracksCard", kind = "building", bld = "barracks", name = "병영", tags = { "건물", "근접" },
+      desc = "놓으면 5초 동안 서 있으며 전사 라인 유닛을 3마리까지 천천히 내보냅니다." },
+    { id = "ArcheryCard", kind = "building", bld = "archery", name = "궁술장", tags = { "건물", "원거리" },
+      desc = "놓으면 5초 동안 서 있으며 궁수 라인 유닛을 3마리까지 천천히 내보냅니다." },
+    { id = "MageCard", kind = "building", bld = "mage_tower", name = "마법사 건물", tags = { "건물", "광역" },
+      desc = "놓으면 5초 동안 서 있으며 마법사를 3마리까지 천천히 내보냅니다." },
+    { id = "GriffinCard", kind = "building", bld = "griffin_nest", name = "그리폰 둥지", tags = { "건물", "공중" },
+      desc = "놓으면 5초 동안 서 있으며 그리폰을 3마리까지 천천히 내보냅니다." },
+}
+ArmyUI.ALL_CARDS = {}
+for _, u in ipairs(ArmyUI.UNITS) do table.insert(ArmyUI.ALL_CARDS, u) end
+for _, u in ipairs(ArmyUI.BLD_CARDS) do table.insert(ArmyUI.ALL_CARDS, u) end
 ArmyUI.UNIT_BY_ID = {}
-for _, u in ipairs(ArmyUI.UNITS) do ArmyUI.UNIT_BY_ID[u.id] = u end
+for _, u in ipairs(ArmyUI.ALL_CARDS) do ArmyUI.UNIT_BY_ID[u.id] = u end
 
 -- 전직 조건: 전직 전 유닛 레벨 + 골드
 ArmyUI.PROMO = {
@@ -193,6 +207,7 @@ local function wins(Account) return (Account.matchStats and Account.matchStats.w
 function ArmyUI.isOwned(Account, id)
     local u = ArmyUI.UNIT_BY_ID[id]
     if not u then return false end
+    if u.kind == "building" then return true end   -- v0.30 건물 카드는 처음부터 보유
     -- v0.24.0 영웅 전용 유닛: 그 영웅을 보유하면 보유 (예전 저장도 그대로 적용)
     if u.hero then
         return Account.ownedHeroes ~= nil and Account.ownedHeroes[u.hero] == true
@@ -223,6 +238,8 @@ function ArmyUI.costOf(id)
 end
 
 function ArmyUI.unitName(id)
+    local bu = ArmyUI.UNIT_BY_ID[id]
+    if bu and bu.kind == "building" then return bu.name end
     local spec = HeroRoster.HEROES.human.units[id]
     return spec and spec.name or id
 end
@@ -269,7 +286,7 @@ function ArmyUI.init(Account)
     HeroInv.init(Account)
     -- v0.29 카드 덱 8장 → 전투용 라인 덱
     local allIds = {}
-    for _, u in ipairs(ArmyUI.UNITS) do table.insert(allIds, u.id) end
+    for _, u in ipairs(ArmyUI.ALL_CARDS) do table.insert(allIds, u.id) end
     CardDeck.ensure(Account, function(id) return ArmyUI.isOwned(Account, id) end, allIds)
     CardDeck.syncLines(Account, ArmyUI.UNIT_BY_ID)
     -- 상자에서 카드가 나오는 유닛: 보유한 유닛만
@@ -590,6 +607,12 @@ end
 
 -- 유닛 썸네일 (없으면 전장 스프라이트)
 local function drawThumb(id, x, y, w, h, Account, dim)
+    local bu = ArmyUI.UNIT_BY_ID[id]
+    if bu and bu.kind == "building" then   -- v0.30 건물 카드: 우리 팀 색 건물 그림
+        local sz = math.min(w, h) * 0.95
+        drawBuildingArt(bu.bld, Account.playerColor, x + (w - sz) / 2, y + (h - sz) / 2 - 8, sz)
+        return
+    end
     local th = ArmyUI.art and ArmyUI.art.thumbs[id]
     if dim then love.graphics.setColor(0.31, 0.32, 0.39) else love.graphics.setColor(1, 1, 1) end
     if th then
@@ -668,6 +691,15 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
         love.graphics.line(x + w - 23, y + 8, x + w - 16, y + 15, x + w - 5, y + 0)
         love.graphics.setLineWidth(1)
     end
+    if u and u.kind == "building" then
+        love.graphics.setColor(0.20, 0.28, 0.45)
+        love.graphics.rectangle("fill", x + w / 2 - 34, y - 12, 68, 28, 14)
+        love.graphics.setColor(0.55, 0.80, 1.00)
+        love.graphics.rectangle("fill", x + w / 2 - 32, y - 10, 64, 24, 12)
+        local fhb = love.graphics.getFont():getHeight()
+        love.graphics.setColor(0.10, 0.16, 0.30)
+        love.graphics.printf("건물", x + w / 2 - 32, y + 2 - fhb / 2, 64, "center")
+    end
     if u and u.basic then
         love.graphics.setColor(0.39, 0.23, 0.12)
         love.graphics.rectangle("fill", x + w / 2 - 34, y - 12, 68, 28, 14)
@@ -728,6 +760,39 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
         love.graphics.rectangle("line", x - 2, y - 2, w + 4, h + 4, 15)
         love.graphics.setLineWidth(1)
     end
+end
+
+-- v0.30 전투 손패용 작은 카드 (그림 · 비용 · 이름). dim = 마나 부족
+function ArmyUI.drawMiniCard(Account, id, x, y, w, h, dim, sel)
+    ArmyUI.load()
+    love.graphics.setColor(0, 0, 0, 0.45)
+    love.graphics.rectangle("fill", x + 2, y + 5, w, h, 12)
+    love.graphics.setColor(0.12, 0.11, 0.18)
+    love.graphics.rectangle("fill", x, y, w, h, 12)
+    local bu = ArmyUI.UNIT_BY_ID[id]
+    if bu and bu.kind == "building" then love.graphics.setColor(0.22, 0.34, 0.55) else love.graphics.setColor(0.28, 0.41, 0.74) end
+    love.graphics.rectangle("fill", x + 4, y + 4, w - 8, h - 8, 10)
+    drawThumb(id, x + 4, y + 4, w - 8, h - 30, Account, false)
+    love.graphics.setColor(0, 0, 0, 0.5)
+    love.graphics.rectangle("fill", x + 4, y + h - 28, w - 8, 24, 0)
+    shadowText(ArmyUI.unitName(id), x, y + h - 26, w, "center", 0.78, { 1, 1, 1 })
+    love.graphics.setColor(1, 1, 1)
+    frame(ArmyUI.art and ArmyUI.art.card, x, y, w, h, 0.16, 16)
+    if dim then
+        love.graphics.setColor(0.05, 0.05, 0.1, 0.55)
+        love.graphics.rectangle("fill", x, y, w, h, 12)
+    end
+    if sel then
+        love.graphics.setColor(1.00, 0.90, 0.35)
+        love.graphics.setLineWidth(4); love.graphics.rectangle("line", x - 2, y - 2, w + 4, h + 4, 13); love.graphics.setLineWidth(1)
+    end
+    local cr = 15
+    love.graphics.setColor(0.20, 0.06, 0.30)
+    love.graphics.circle("fill", x + 8, y + 10, cr + 3)
+    love.graphics.setColor(0.82, 0.30, 0.95)
+    love.graphics.circle("fill", x + 8, y + 8, cr)
+    local fh0 = love.graphics.getFont():getHeight()
+    shadowText(tostring(ArmyUI.costOf(id)), x + 8 - cr, y + 8 - fh0 * 1.0 / 2, cr * 2, "center", 1.0, { 1, 1, 1 })
 end
 
 -- ───────── 레이아웃 (병사 탭) ─────────
@@ -968,7 +1033,7 @@ end
 -- v0.29.2 덱 탭 아래 "카드 컬렉션": 덱에 없는 보유 카드(발견함) / 못 얻은 카드(미발견)
 local function deckCollectionLayout(Account, top)
     local found, missing = {}, {}
-    for _, id in ipairs(CardDeck.collectionOrder(ArmyUI.UNITS)) do
+    for _, id in ipairs(CardDeck.collectionOrder(ArmyUI.ALL_CARDS)) do
         if ArmyUI.isOwned(Account, id) then
             if not CardDeck.slotOf(Account, id) then table.insert(found, id) end
         else table.insert(missing, id) end
@@ -1012,8 +1077,8 @@ local function drawDeckTab(Account, oy)
     sectionTitle("건물", oy + items[1].y - 64)
     for _, it in ipairs(items) do drawBuildingPanel(Account, it, oy) end
     -- 카드 컬렉션
-    local own, all = 0, #ArmyUI.UNITS
-    for _, u in ipairs(ArmyUI.UNITS) do if ArmyUI.isOwned(Account, u.id) then own = own + 1 end end
+    local own, all = 0, #ArmyUI.ALL_CARDS
+    for _, u in ipairs(ArmyUI.ALL_CARDS) do if ArmyUI.isOwned(Account, u.id) then own = own + 1 end end
     local citems, foundY, missY, nFound, total = deckCollectionLayout(Account, btop)
     sectionTitle("카드 컬렉션", oy + btop + 8, "찾음: " .. own .. " / " .. all)
     divider("발견함", oy + foundY)
@@ -1072,7 +1137,7 @@ end
 local PK = { x = 24, y = 150, w = 672, h = 1000 }
 local function pickerList(Account)
     local list = {}
-    for _, id in ipairs(CardDeck.collectionOrder(ArmyUI.UNITS)) do
+    for _, id in ipairs(CardDeck.collectionOrder(ArmyUI.ALL_CARDS)) do
         if ArmyUI.isOwned(Account, id) and not CardDeck.slotOf(Account, id) then table.insert(list, id) end
     end
     return list
@@ -1126,7 +1191,7 @@ end
 local HERO_W, HERO_H = 208, 290
 local function collectionLayout()
     local items = {}
-    local order = CardDeck.collectionOrder(ArmyUI.UNITS)
+    local order = CardDeck.collectionOrder(ArmyUI.ALL_CARDS)
     local top = 76
     for k, id in ipairs(order) do
         local c = (k - 1) % 4
@@ -1182,7 +1247,7 @@ end
 local function drawCollectionTab(Account, oy)
     local items, hy, total = collectionLayout()
     local own, all = 0, 0
-    for _, u in ipairs(ArmyUI.UNITS) do all = all + 1; if ArmyUI.isOwned(Account, u.id) then own = own + 1 end end
+    for _, u in ipairs(ArmyUI.ALL_CARDS) do all = all + 1; if ArmyUI.isOwned(Account, u.id) then own = own + 1 end end
     sectionTitle("유닛", oy + 8, "보유 " .. own .. " / " .. all .. " · 근접 · 활 · 마법")
     local hown = 0
     for _, hid in ipairs(HeroRoster.ORDER) do if Account.ownedHeroes and Account.ownedHeroes[hid] then hown = hown + 1 end end
@@ -1493,6 +1558,12 @@ local function drawDetail(Account)
 end
 
 function ArmyUI.openDetail(id)
+    local bu = ArmyUI.UNIT_BY_ID[id]
+    if bu and bu.kind == "building" then   -- v0.30 건물 카드는 설명만
+        LobbyUI.toast(bu.name .. " (비용 " .. ArmyUI.costOf(id) .. "): " .. bu.desc)
+        SFX.play("click")
+        return
+    end
     ArmyUI.detail = id
     ArmyUI.detailT = 0
     SFX.play("click")

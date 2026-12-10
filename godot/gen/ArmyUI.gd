@@ -23,6 +23,8 @@ var TOP
 var BOTTOM
 var BUILDINGS
 var UNITS
+var BLD_CARDS
+var ALL_CARDS
 var UNIT_BY_ID
 var PROMO
 var FIXED_LINE
@@ -79,10 +81,18 @@ func _lua_init() -> void:
 	for _u in L.ipairs(__it1):
 		var e = __it1[_u]
 		L.tinsert(UNITS, {"id": e.get("id"), "bld": e.get("bld"), "line": e.get("line"), "hero": e.get("hero"), "tags": e.get("tags"), "desc": e.get("desc")})
-	UNIT_BY_ID = {}
+	BLD_CARDS = {1: {"id": "BarracksCard", "kind": "building", "bld": "barracks", "name": "병영", "tags": {1: "건물", 2: "근접"}, "desc": "놓으면 5초 동안 서 있으며 전사 라인 유닛을 3마리까지 천천히 내보냅니다."}, 2: {"id": "ArcheryCard", "kind": "building", "bld": "archery", "name": "궁술장", "tags": {1: "건물", 2: "원거리"}, "desc": "놓으면 5초 동안 서 있으며 궁수 라인 유닛을 3마리까지 천천히 내보냅니다."}, 3: {"id": "MageCard", "kind": "building", "bld": "mage_tower", "name": "마법사 건물", "tags": {1: "건물", 2: "광역"}, "desc": "놓으면 5초 동안 서 있으며 마법사를 3마리까지 천천히 내보냅니다."}, 4: {"id": "GriffinCard", "kind": "building", "bld": "griffin_nest", "name": "그리폰 둥지", "tags": {1: "건물", 2: "공중"}, "desc": "놓으면 5초 동안 서 있으며 그리폰을 3마리까지 천천히 내보냅니다."}}
+	ALL_CARDS = {}
 	for _u_2 in L.ipairs(UNITS):
 		var u = UNITS[_u_2]
-		UNIT_BY_ID[L.k(u.get("id"))] = u
+		L.tinsert(ALL_CARDS, u)
+	for _u_3 in L.ipairs(BLD_CARDS):
+		var u_2 = BLD_CARDS[_u_3]
+		L.tinsert(ALL_CARDS, u_2)
+	UNIT_BY_ID = {}
+	for _u_4 in L.ipairs(ALL_CARDS):
+		var u_3 = ALL_CARDS[_u_4]
+		UNIT_BY_ID[L.k(u_3.get("id"))] = u_3
 	PROMO = {"Swordsman": {"lv": 5, "gold": 1500}, "Berserker": {"lv": 5, "gold": 1500}, "Horseman": {"lv": 5, "gold": 1800}, "SkyKnight": {"lv": 5, "gold": 2000}}
 	FIXED_LINE = {"warrior": true, "archer": true, "king": true}
 	MAX_LINES = 8
@@ -105,8 +115,8 @@ func _lua_init() -> void:
 	DP = {"x": 36, "y": 396, "w": 648, "h": 846}
 	PROD_IV = {"Knight": 3.0, "Swordsman": 3.0, "Berserker": 3.0, "Lancer": 3.2, "Horseman": 4.0, "Archer": 3.0, "Mage": 3.0, "Special1": 4.2, "Special2": 4.8, "Griffin": 3.6, "SkyKnight": 4.4}
 	var __it12 = HeroRoster.EXCLUSIVE
-	for _u_3 in L.ipairs(__it12):
-		var e_2 = __it12[_u_3]
+	for _u_5 in L.ipairs(__it12):
+		var e_2 = __it12[_u_5]
 		PROD_IV[L.k(e_2.get("id"))] = e_2.get("iv")
 
 func deckHas(deck = null, id = null, _x1 = null, _x2 = null, _x3 = null):
@@ -193,6 +203,8 @@ func isOwned(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
 	var u = UNIT_BY_ID.get(L.k(id))
 	if (not L.t(u)):
 		return false
+	if (u.get("kind") == "building"):
+		return true
 	if L.t(u.get("hero")):
 		return ((Account.get("ownedHeroes") != null) and (Account.get("ownedHeroes").get(L.k(u.get("hero"))) == true))
 	if L.t(u.get("lvl")):
@@ -221,6 +233,9 @@ func costOf(id = null, _x1 = null, _x2 = null, _x3 = null):
 	return CardDeck.costOf(id, UNIT_BY_ID.get(L.k(id)), HeroRoster.baseType)
 
 func unitName(id = null, _x1 = null, _x2 = null, _x3 = null):
+	var bu = UNIT_BY_ID.get(L.k(id))
+	if (L.t(bu) and (bu.get("kind") == "building")):
+		return bu.get("name")
 	var spec = HeroRoster.HEROES.get("human").get("units").get(L.k(id))
 	return (spec.get("name") if L.t(spec) else id)
 
@@ -268,8 +283,8 @@ func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
 			Account.get("armyDeck")[L.k(line_3)] = ""
 	HeroInv.init_(Account)
 	var allIds = {}
-	for _u_3 in L.ipairs(UNITS):
-		var u = UNITS[_u_3]
+	for _u_3 in L.ipairs(ALL_CARDS):
+		var u = ALL_CARDS[_u_3]
 		L.tinsert(allIds, u.get("id"))
 	var __lf5 = func(id_3 = null, _x1 = null, _x2 = null, _x3 = null):
 		return isOwned(Account, id_3)
@@ -578,6 +593,11 @@ func drawBuildingArt(art_2 = null, color = null, x = null, y = null, size = null
 		LG.draw(b.get("img"), (x + L.div(size, 2)), (y + size), 0, k, k, L.div(b.get("img").getWidth(), 2), b.get("img").getHeight())
 
 func drawThumb(id = null, x = null, y = null, w = null, h = null, Account = null, dim = null, _x1 = null, _x2 = null, _x3 = null):
+	var bu = UNIT_BY_ID.get(L.k(id))
+	if (L.t(bu) and (bu.get("kind") == "building")):
+		var sz = (L.lmin(w, h) * 0.95)
+		drawBuildingArt(bu.get("bld"), Account.get("playerColor"), (x + L.div((w - sz), 2)), ((y + L.div((h - sz), 2)) - 8), sz)
+		return
 	var th = (art.get("thumbs").get(L.k(id)) if L.t(art) else art)
 	if L.t(dim):
 		LG.setColor(0.31, 0.32, 0.39)
@@ -661,6 +681,14 @@ func drawUnitCard(Account = null, id = null, x = null, y = null, w = null, h = n
 		LG.setLineWidth(5)
 		LG.line(((x + w) - 23), (y + 8), ((x + w) - 16), (y + 15), ((x + w) - 5), (y + 0))
 		LG.setLineWidth(1)
+	if (L.t(u) and (u.get("kind") == "building")):
+		LG.setColor(0.2, 0.28, 0.45)
+		LG.rectangle("fill", ((x + L.div(w, 2)) - 34), (y - 12), 68, 28, 14)
+		LG.setColor(0.55, 0.8, 1.0)
+		LG.rectangle("fill", ((x + L.div(w, 2)) - 32), (y - 10), 64, 24, 12)
+		var fhb = LG.getFont().getHeight()
+		LG.setColor(0.1, 0.16, 0.3)
+		LG.printf("건물", ((x + L.div(w, 2)) - 32), ((y + 2) - L.div(fhb, 2)), 64, "center")
 	if (L.t(u) and L.t(u.get("basic"))):
 		LG.setColor(0.39, 0.23, 0.12)
 		LG.rectangle("fill", ((x + L.div(w, 2)) - 34), (y - 12), 68, 28, 14)
@@ -716,6 +744,40 @@ func drawUnitCard(Account = null, id = null, x = null, y = null, w = null, h = n
 		LG.setLineWidth(3)
 		LG.rectangle("line", (x - 2), (y - 2), (w + 4), (h + 4), 15)
 		LG.setLineWidth(1)
+
+func drawMiniCard(Account = null, id = null, x = null, y = null, w = null, h = null, dim = null, sel = null, _x1 = null, _x2 = null, _x3 = null):
+	load_()
+	LG.setColor(0, 0, 0, 0.45)
+	LG.rectangle("fill", (x + 2), (y + 5), w, h, 12)
+	LG.setColor(0.12, 0.11, 0.18)
+	LG.rectangle("fill", x, y, w, h, 12)
+	var bu = UNIT_BY_ID.get(L.k(id))
+	if (L.t(bu) and (bu.get("kind") == "building")):
+		LG.setColor(0.22, 0.34, 0.55)
+	else:
+		LG.setColor(0.28, 0.41, 0.74)
+	LG.rectangle("fill", (x + 4), (y + 4), (w - 8), (h - 8), 10)
+	drawThumb(id, (x + 4), (y + 4), (w - 8), (h - 30), Account, false)
+	LG.setColor(0, 0, 0, 0.5)
+	LG.rectangle("fill", (x + 4), ((y + h) - 28), (w - 8), 24, 0)
+	shadowText(unitName(id), x, ((y + h) - 26), w, "center", 0.78, {1: 1, 2: 1, 3: 1})
+	LG.setColor(1, 1, 1)
+	frame((art.get("card") if L.t(art) else art), x, y, w, h, 0.16, 16)
+	if L.t(dim):
+		LG.setColor(0.05, 0.05, 0.1, 0.55)
+		LG.rectangle("fill", x, y, w, h, 12)
+	if L.t(sel):
+		LG.setColor(1.0, 0.9, 0.35)
+		LG.setLineWidth(4)
+		LG.rectangle("line", (x - 2), (y - 2), (w + 4), (h + 4), 13)
+		LG.setLineWidth(1)
+	var cr = 15
+	LG.setColor(0.2, 0.06, 0.3)
+	LG.circle("fill", (x + 8), (y + 10), (cr + 3))
+	LG.setColor(0.82, 0.3, 0.95)
+	LG.circle("fill", (x + 8), (y + 8), cr)
+	var fh0 = LG.getFont().getHeight()
+	shadowText(L.tostring(costOf(id)), ((x + 8) - cr), ((y + 8) - L.div((fh0 * 1.0), 2)), (cr * 2), "center", 1.0, {1: 1, 2: 1, 3: 1})
 
 func unitsOf(bid = null, _x1 = null, _x2 = null, _x3 = null):
 	var list = {}
@@ -966,7 +1028,7 @@ func divider(txt = null, y = null, _x1 = null, _x2 = null, _x3 = null):
 func deckCollectionLayout(Account = null, top = null, _x1 = null, _x2 = null, _x3 = null):
 	var found = {}
 	var missing = {}
-	var __it7 = CardDeck.collectionOrder(UNITS)
+	var __it7 = CardDeck.collectionOrder(ALL_CARDS)
 	for _u in L.ipairs(__it7):
 		var id = __it7[_u]
 		if L.t(isOwned(Account, id)):
@@ -1020,9 +1082,9 @@ func drawDeckTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null):
 		var it = items[_u]
 		drawBuildingPanel(Account, it, oy)
 	var own = 0
-	var all = L.length(UNITS)
-	for _u_2 in L.ipairs(UNITS):
-		var u = UNITS[_u_2]
+	var all = L.length(ALL_CARDS)
+	for _u_2 in L.ipairs(ALL_CARDS):
+		var u = ALL_CARDS[_u_2]
 		if L.t(isOwned(Account, u.get("id"))):
 			own = (own + 1)
 	var __m_3 = deckCollectionLayout(Account, btop)
@@ -1092,7 +1154,7 @@ func menuClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 =
 
 func pickerList(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var list = {}
-	var __it8 = CardDeck.collectionOrder(UNITS)
+	var __it8 = CardDeck.collectionOrder(ALL_CARDS)
 	for _u in L.ipairs(__it8):
 		var id = __it8[_u]
 		if (L.t(isOwned(Account, id)) and (not L.t(CardDeck.slotOf(Account, id)))):
@@ -1157,7 +1219,7 @@ func pickerClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3
 
 func collectionLayout(_x1 = null, _x2 = null, _x3 = null):
 	var items = {}
-	var order = CardDeck.collectionOrder(UNITS)
+	var order = CardDeck.collectionOrder(ALL_CARDS)
 	var top = 76
 	for k in L.ipairs(order):
 		var id = order[k]
@@ -1220,8 +1282,8 @@ func drawCollectionTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = 
 	var total = __m[2] if __m.size() > 2 else null
 	var own = 0
 	var all = 0
-	for _u in L.ipairs(UNITS):
-		var u = UNITS[_u]
+	for _u in L.ipairs(ALL_CARDS):
+		var u = ALL_CARDS[_u]
 		all = (all + 1)
 		if L.t(isOwned(Account, u.get("id"))):
 			own = (own + 1)
@@ -1523,6 +1585,11 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.setLineWidth(1)
 
 func openDetail(id = null, _x1 = null, _x2 = null, _x3 = null):
+	var bu = UNIT_BY_ID.get(L.k(id))
+	if (L.t(bu) and (bu.get("kind") == "building")):
+		LobbyUI.toast((L.tostring(bu.get("name")) + " (비용 " + L.tostring(costOf(id)) + "): " + L.tostring(bu.get("desc"))))
+		SFX.play("click")
+		return
 	detail = id
 	detailT = 0
 	SFX.play("click")

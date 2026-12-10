@@ -54,6 +54,10 @@
    "autoload": "CardDeck"
   },
   {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/clash_mode.lua",
+   "autoload": "ClashMode"
+  },
+  {
    "src": "/home/claude/rb/RealmBlitz/lua_src/army_ui.lua",
    "autoload": "ArmyUI"
   },

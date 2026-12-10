@@ -8,7 +8,9 @@ local CardDeck = {}
 CardDeck.SIZE = 8
 -- v0.29.2 카드 비용 (가안 — 새 전투 방식의 충전 자원에 씀, 지금은 덱 평균 비용 표시만)
 CardDeck.COST = { Knight = 3, Swordsman = 4, Berserker = 4, Lancer = 3, Horseman = 4, Special2 = 5,
-                  Archer = 3, Mage = 4, Special1 = 4, Griffin = 4, SkyKnight = 6 }
+                  Archer = 3, Mage = 4, Special1 = 4, Griffin = 4, SkyKnight = 6,
+                  -- v0.30 건물 카드 (5초 동안 유닛 3마리)
+                  BarracksCard = 4, ArcheryCard = 4, MageCard = 5, GriffinCard = 5 }
 -- u = 유닛 정의 (영웅 전용 유닛은 따르는 기본 유닛 비용 + 1)
 function CardDeck.costOf(id, u, baseOf)
     if CardDeck.COST[id] then return CardDeck.COST[id] end
@@ -28,28 +30,31 @@ function CardDeck.removeAt(Account, i)
     if Account.cardDeck and Account.cardDeck[i] then Account.cardDeck[i] = "" end
 end
 -- 새 계정 기본 덱 (보유한 것만 들어감, 모자라면 보유 유닛으로 채움)
-CardDeck.DEFAULT = { "Knight", "Archer", "Lancer", "Mage", "Swordsman", "Special1", "Special2", "Griffin" }
+CardDeck.DEFAULT = { "Knight", "Archer", "BarracksCard", "Mage", "Lancer", "ArcheryCard", "Special1", "Griffin" }
 
 -- 유닛 역할: 근접 · 활(원거리 물리) · 마법
 function CardDeck.roleOf(u)
     if not u then return "melee" end
+    if u.kind == "building" then return "building" end
     if u.line == "mage" or u.line == "special1" then return "magic" end
     if u.line == "archer" or u.line == "special2" then return "ranged" end
     return "melee"
 end
-CardDeck.ROLE_NAME = { melee = "근접", ranged = "활", magic = "마법" }
+CardDeck.ROLE_NAME = { melee = "근접", ranged = "활", magic = "마법", building = "건물" }
 
 -- 컬렉션 순서: 근접 · 활 · 마법을 번갈아 섞음 (같은 역할끼리 몰리지 않게)
 function CardDeck.collectionOrder(units)
-    local by = { melee = {}, ranged = {}, magic = {} }
+    local by = { melee = {}, ranged = {}, magic = {}, building = {} }
     for _, u in ipairs(units) do table.insert(by[CardDeck.roleOf(u)], u.id) end
     local out, i = {}, 1
-    while #out < #units do
+    local n = #units - #by.building
+    while #out < n do
         for _, r in ipairs({ "melee", "ranged", "magic" }) do
             if by[r][i] then table.insert(out, by[r][i]) end
         end
         i = i + 1
     end
+    for _, id in ipairs(by.building) do table.insert(out, id) end   -- 건물 카드는 맨 뒤
     return out
 end
 
