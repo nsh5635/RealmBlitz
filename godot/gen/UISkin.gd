@@ -157,9 +157,9 @@ func bar(x = null, y = null, w = null, h = null, ratio = null, rgb = null, small
 	var by = (y + L.div((h - bh), 2))
 	var rad = L.div(bh, 2)
 	var r = L.lmax(0, L.lmin(1, ratio))
-	LG.setColor(0.05, 0.06, 0.1, 0.9)
+	LG.setColor(0.08, 0.1, 0.17, 0.9)
 	LG.rectangle("fill", (x - 2), (by - 2), (w + 4), (bh + 4), (rad + 2))
-	LG.setColor(0.16, 0.18, 0.26, 1)
+	LG.setColor(0.18, 0.2, 0.29, 1)
 	LG.rectangle("fill", x, by, w, bh, rad)
 	if (r > 0):
 		var fw = L.lmax(bh, (w * r))

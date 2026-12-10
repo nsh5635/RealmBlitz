@@ -224,14 +224,14 @@ func drawExtras(t = null, _x1 = null, _x2 = null, _x3 = null):
 		var y = (880 + L.mod((i * 89), 380))
 		var a = L.lmax(0, sin(((t * 2.2) + (i * 1.7))))
 		if (a > 0.6):
-			LG.setColor(1, 0.95, 0.75, ((a - 0.6) * 2.2))
+			LG.setColor(1.0, 0.95, 0.66, ((a - 0.6) * 2.2))
 			LG.rectangle("fill", (x - 1), (y - 5), 2, 10)
 			LG.rectangle("fill", (x - 5), (y - 1), 10, 2)
 	for i_2 in range(1, int(3) + 1):
 		var bx = (L.mod(((t * (26 + (i_2 * 5))) + (i_2 * 260)), 900) - 90)
 		var by = ((120 + (i_2 * 46)) + (sin(((t * 1.3) + i_2)) * 10))
 		var f = (sin(((t * 9) + (i_2 * 2))) * 4)
-		LG.setColor(0.15, 0.12, 0.1, 0.75)
+		LG.setColor(0.15, 0.11, 0.13, 0.75)
 		LG.setLineWidth(2)
 		LG.line((bx - 7), (by - f), bx, by, (bx + 7), (by - f))
 		LG.setLineWidth(1)
@@ -239,7 +239,7 @@ func drawExtras(t = null, _x1 = null, _x2 = null, _x3 = null):
 func drawChimneySmoke(x = null, y = null, t = null, _x1 = null, _x2 = null, _x3 = null):
 	for k in range(0, int(3) + 1):
 		var p = L.mod(((t * 0.35) + (k * 0.25)), 1)
-		LG.setColor(0.95, 0.95, 0.95, (0.35 * (1 - p)))
+		LG.setColor(0.98, 0.96, 0.91, (0.35 * (1 - p)))
 		LG.circle("fill", (x + (sin(((p * 5) + k)) * 6)), (y - (p * 60)), (5 + (p * 9)))
 
 func drawObjects(color = null, t = null, painted = null, _x1 = null, _x2 = null, _x3 = null):
@@ -271,23 +271,23 @@ func drawObjects(color = null, t = null, painted = null, _x1 = null, _x2 = null,
 			if L.t(castle):
 				still(castle, o.get("x"), (o.get("y") + 8), 1.05, 248)
 		elif (o.get("kind") == "farm"):
-			LG.setColor(0.45, 0.3, 0.16)
+			LG.setColor(0.47, 0.3, 0.18)
 			LG.rectangle("fill", (o.get("x") - 64), (o.get("y") - 18), 128, 44, 6)
 			for r in range(0, int(3) + 1):
-				LG.setColor(0.36, 0.22, 0.11)
+				LG.setColor(0.36, 0.22, 0.16)
 				LG.rectangle("fill", (o.get("x") - 60), ((o.get("y") - 14) + (r * 11)), 120, 4, 2)
 				for k in range(0, int(6) + 1):
 					var sway = (sin((((t * 2) + k) + r)) * 1.5)
-					LG.setColor(0.35, 0.75, 0.25)
+					LG.setColor(0.43, 0.73, 0.28)
 					LG.rectangle("fill", (((o.get("x") - 54) + (k * 17)) + sway), ((o.get("y") - 20) + (r * 11)), 4, 7, 2)
-					LG.setColor(0.55, 0.9, 0.35)
+					LG.setColor(0.58, 0.86, 0.38)
 					LG.rectangle("fill", (((o.get("x") - 56) + (k * 17)) + sway), ((o.get("y") - 19) + (r * 11)), 3, 3, 1)
 		elif (o.get("kind") == "pen"):
 			var x0 = (o.get("x") - 92)
 			var x1 = (o.get("x") + 92)
 			var y0 = (o.get("y") - 14)
 			var y1 = (o.get("y") + 40)
-			LG.setColor(0.42, 0.26, 0.12)
+			LG.setColor(0.44, 0.27, 0.15)
 			LG.rectangle("fill", x0, y0, (x1 - x0), 4)
 			LG.rectangle("fill", x0, (y0 + 12), (x1 - x0), 3)
 			LG.rectangle("fill", x0, y1, 70, 4)
@@ -296,7 +296,7 @@ func drawObjects(color = null, t = null, painted = null, _x1 = null, _x2 = null,
 			LG.rectangle("fill", (x1 - 70), (y1 + 10), 70, 3)
 			for k_2 in range(0, int(8) + 1):
 				var px = (x0 + (k_2 * L.div((x1 - x0), 8)))
-				LG.setColor(0.55, 0.36, 0.18)
+				LG.setColor(0.55, 0.36, 0.21)
 				LG.rectangle("fill", (px - 3), (y0 - 8), 6, 26, 2)
 				if ((k_2 <= 3) or (k_2 >= 5)):
 					LG.rectangle("fill", (px - 3), (y1 - 8), 6, 26, 2)
@@ -353,18 +353,18 @@ func draw_(color = null, t = null, tileColor = null, _x1 = null, _x2 = null, _x3
 	LG.setColor(0, 0, 0, 0.18)
 	LG.rectangle("fill", (dx + 6), (dy + 8), 164, 46)
 	for k in range(0, int(2) + 1):
-		LG.setColor(0.36, 0.22, 0.1)
+		LG.setColor(0.36, 0.22, 0.16)
 		LG.rectangle("fill", ((dx + 8) + (k * 70)), (dy + 28), 8, 40)
 	for k_2 in range(0, int(9) + 1):
 		LG.setColor((0.66 if (L.mod(k_2, 2) == 0) else 0.58), (0.45 if (L.mod(k_2, 2) == 0) else 0.39), (0.24 if (L.mod(k_2, 2) == 0) else 0.2))
 		LG.rectangle("fill", (dx + (k_2 * 16)), dy, 15, 36)
-	LG.setColor(0.36, 0.22, 0.1)
+	LG.setColor(0.36, 0.22, 0.16)
 	LG.rectangle("fill", dx, (dy - 2), 162, 4)
 	var fp = strip((L.tostring(TS) + "Units/" + L.tostring(color) + " Units/Pawn/Pawn_Idle.png"))
 	if L.t(fp):
 		LG.setColor(1, 1, 1)
 		anim(fp, (dx + 132), (dy + 22), 0.45, t, 6, false, 140)
-	LG.setColor(0.3, 0.2, 0.1)
+	LG.setColor(0.32, 0.19, 0.15)
 	LG.setLineWidth(2)
 	LG.line((dx + 142), (dy - 18), (dx + 188), (dy - 46))
 	LG.line((dx + 188), (dy - 46), (dx + 196), ((dy + 48) + (sin((t * 2)) * 3)))
@@ -392,7 +392,7 @@ func draw_(color = null, t = null, tileColor = null, _x1 = null, _x2 = null, _x3
 			LG.push()
 			LG.translate(fx, fy)
 			LG.rotate(ang)
-			LG.setColor(1.0, 0.55, 0.2)
+			LG.setColor(0.9, 0.57, 0.23)
 			LG.ellipse("fill", 0, 0, 11, 5)
 			LG.polygon("fill", (-9), 0, (-17), (-6), (-17), 6)
 			LG.setColor(1, 1, 1)

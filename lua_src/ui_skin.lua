@@ -126,9 +126,9 @@ function UISkin.bar(x, y, w, h, ratio, rgb, small)
     local by = y + (h - bh) / 2
     local rad = bh / 2
     local r = math.max(0, math.min(1, ratio))
-    love.graphics.setColor(0.05, 0.06, 0.10, 0.9)
+    love.graphics.setColor(0.08, 0.10, 0.17, 0.9)
     love.graphics.rectangle("fill", x - 2, by - 2, w + 4, bh + 4, rad + 2)
-    love.graphics.setColor(0.16, 0.18, 0.26, 1)
+    love.graphics.setColor(0.18, 0.20, 0.29, 1)
     love.graphics.rectangle("fill", x, by, w, bh, rad)
     if r > 0 then
         local fw = math.max(bh, w * r)

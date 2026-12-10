@@ -1,5 +1,14 @@
 # Realm Blitz 변경 기록
 
+## 2026-12-10 (45) v0.27.0 — 게임 전체 색감 통일 (밝은 카툰 팔레트)
+
+1. **공통 팔레트:** 다크 판타지 대신 밝은 카툰 32색 `art/palette/eldoria_cartoon.hex`(하늘·물 / 풀 / 나무 / 돌 / 금빛 / UI 남색 / 글자 / 빨강 / 파랑 / 보라). 공통 빛: 그림자는 브랜드 남색 #24397a 쪽, 밝은 곳은 금빛 #ffd45a 쪽.
+2. **그림 1,261장:** 3D LUT(`tools/palette_unify/byeol_cartoon.cube`)로 일괄 보정. 가까운 팔레트 색 쪽으로 75% 끌어당김(채도 높은 색일수록 강하게), 너무 진한 채도는 제한, 투명도는 그대로. 로고·팔레트 원본·개발 도구 폴더는 제외. 다시 돌리는 코드 `tools/palette_unify/lut.py`·`apply.py`.
+3. **영상 2개:** `intro_cinematic.ogv`, `vs_bg.ogv`를 같은 LUT로 다시 인코딩(같은 화질).
+4. **코드 속 색 746곳:** setColor 459곳 + 색 표 287곳을 같은 규칙으로 맞춤(순수 흰색·검정은 그대로, 팀 색 `TeamArt.RGB`는 그대로). 결과 화면 승리 배경은 보라 → 브랜드 남색.
+5. 전·후 비교: `art/palette/palette_unify_ingame.png`.
+6. 테스트: at_v250(전투) · at_v250_hud(버튼 22개) · at_v260(로고 → 인트로) 모두 통과.
+
 ## 2026-12-10 (44) v0.26.0 — 별 스튜디오 로고 인트로
 
 1. **회사 이름·로고 확정:** 별 스튜디오(BYEOL STUDIO). byeol의 o 자리에 금색 반짝임 별, 아래 STUDIO(자간을 넓혀 폭 일치), 정사각형 가는 금색 테두리(C1). 글꼴 Poppins SemiBold(OFL). 색 남색 #14214a · 금색 #e2b85c · 크림 #f6f1e6. 파일 `art/studio_logo/final/`, 만드는 코드 `tools/logo/`.

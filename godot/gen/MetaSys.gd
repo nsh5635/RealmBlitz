@@ -47,21 +47,21 @@ func _lua_init() -> void:
 	selectedPetId = null
 	toastMsg = ""
 	toastTimer = 0
-	toastColor = {1: 0.78, 2: 1.0, 3: 0.84}
+	toastColor = {1: 0.85, 2: 0.97, 3: 0.92}
 	TEST_OPEN = true
 	PET_MAX = 10
 	PET_UNLOCK_HERO_LV = 10
-	PET_DEFS = {1: {"id": "mole", "name": "금광 두더지", "nick": "두디", "role": "일꾼 지원", "color": {1: 0.95, 2: 0.8, 3: 0.3}, "unit": "PetMole", "lv10": "땅속으로 이동해 기습 · 맞은 적 잠깐 기절"}, 2: {"id": "boar", "name": "전투 멧돼지", "nick": "부르", "role": "근접 지원", "color": {1: 0.9, 2: 0.55, 3: 0.35}, "unit": "PetBoar", "lv10": "돌진해 적을 밀쳐내는 탱커"}, 3: {"id": "owl", "name": "정찰 부엉이", "nick": "호루", "role": "원거리 · 공중 지원", "color": {1: 0.55, 2: 0.75, 3: 1.0}, "unit": "PetOwl", "lv10": "공중에서 깃털 화살 · 공중 유닛도 공격"}, 4: {"id": "fox", "name": "불꽃 여우", "nick": "루나", "role": "마법 지원", "color": {1: 1.0, 2: 0.5, 3: 0.25}, "unit": "PetFox", "lv10": "여우불 범위 공격 · 불태우기"}, 5: {"id": "turtle", "name": "수호 거북", "nick": "단단이", "role": "방어 지원", "color": {1: 0.4, 2: 0.85, 3: 0.6}, "unit": "PetTurtle", "lv10": "성 앞에서 버티며 주변 아군 방어 +3"}, 6: {"id": "puppy", "name": "나홍준·나승준", "cardName": "홍준·승준", "nick": "강아지 형제", "role": "영웅의 삶의 이유", "color": {1: 1.0, 2: 0.8, 3: 0.55}, "unit": "PetPuppy", "desc": "게임 개발자의 아들들로, 영웅에게 삶의 이유가 된다.", "lv10": "영웅과 같은 공격력으로 함께 싸워요"}}
+	PET_DEFS = {1: {"id": "mole", "name": "금광 두더지", "nick": "두디", "role": "일꾼 지원", "color": {1: 0.96, 2: 0.8, 3: 0.32}, "unit": "PetMole", "lv10": "땅속으로 이동해 기습 · 맞은 적 잠깐 기절"}, 2: {"id": "boar", "name": "전투 멧돼지", "nick": "부르", "role": "근접 지원", "color": {1: 0.95, 2: 0.53, 3: 0.38}, "unit": "PetBoar", "lv10": "돌진해 적을 밀쳐내는 탱커"}, 3: {"id": "owl", "name": "정찰 부엉이", "nick": "호루", "role": "원거리 · 공중 지원", "color": {1: 0.46, 2: 0.74, 3: 0.94}, "unit": "PetOwl", "lv10": "공중에서 깃털 화살 · 공중 유닛도 공격"}, 4: {"id": "fox", "name": "불꽃 여우", "nick": "루나", "role": "마법 지원", "color": {1: 0.98, 2: 0.52, 3: 0.36}, "unit": "PetFox", "lv10": "여우불 범위 공격 · 불태우기"}, 5: {"id": "turtle", "name": "수호 거북", "nick": "단단이", "role": "방어 지원", "color": {1: 0.48, 2: 0.79, 3: 0.48}, "unit": "PetTurtle", "lv10": "성 앞에서 버티며 주변 아군 방어 +3"}, 6: {"id": "puppy", "name": "나홍준·나승준", "cardName": "홍준·승준", "nick": "강아지 형제", "role": "영웅의 삶의 이유", "color": {1: 0.97, 2: 0.8, 3: 0.56}, "unit": "PetPuppy", "desc": "게임 개발자의 아들들로, 영웅에게 삶의 이유가 된다.", "lv10": "영웅과 같은 공격력으로 함께 싸워요"}}
 	PET_BY_ID = {}
 	for _u in L.ipairs(PET_DEFS):
 		var pd = PET_DEFS[_u]
 		PET_BY_ID[L.k(pd.get("id"))] = pd
 	PET_STAR = {"max": 5, "dupShards": 1, "bonusPerStar": 8, "steps": {1: {"need": 2, "gold": 200, "rate": 100, "lose": 0}, 2: {"need": 3, "gold": 400, "rate": 85, "lose": 1}, 3: {"need": 4, "gold": 700, "rate": 70, "lose": 2}, 4: {"need": 6, "gold": 1000, "rate": 55, "lose": 3}}}
 	forceRoll = null
-	RARITY = {"common": {"label": "일반", "color": {1: 0.68, 2: 0.75, 3: 0.84}, "bg": {1: 0.14, 2: 0.17, 3: 0.24}}, "rare": {"label": "희귀", "color": {1: 0.34, 2: 0.74, 3: 1.0}, "bg": {1: 0.1, 2: 0.2, 3: 0.34}}, "epic": {"label": "영웅", "color": {1: 0.78, 2: 0.46, 3: 1.0}, "bg": {1: 0.2, 2: 0.12, 3: 0.32}}, "legendary": {"label": "전설", "color": {1: 1.0, 2: 0.82, 3: 0.22}, "bg": {1: 0.28, 2: 0.2, 3: 0.08}}}
-	SHOP_DAILY_ITEMS = {1: {"id": "buy_gold_pack", "title": "왕실 골드 주머니", "desc": "골드 +800G 즉시 지급", "currency": "gems", "cost": 15, "color": {1: 1.0, 2: 0.82, 3: 0.2}, "kind": "gold", "amount": 800}, 2: {"id": "buy_hero_cards", "title": "영웅 카드 5장 묶음", "desc": "영웅 레벨업용 영웅 카드 +5장", "currency": "gold", "cost": 450, "color": {1: 0.34, 2: 0.8, 3: 1.0}, "kind": "heroCards", "amount": 5}, 3: {"id": "buy_unit_bundle", "title": "5종 유닛 훈련 세트", "desc": "5종 유닛 전체 카드 각 +3장 지급", "currency": "gold", "cost": 550, "color": {1: 0.36, 2: 0.9, 3: 0.54}, "kind": "allUnits", "amount": 3}, 4: {"id": "buy_pet_food", "title": "고급 펫 먹이 5개", "desc": "펫 레벨업에 필요한 펫 먹이 +5개", "currency": "gold", "cost": 350, "color": {1: 0.96, 2: 0.58, 3: 0.3}, "kind": "petFood", "amount": 5}}
-	SHOP_CHEST_ITEMS = {1: {"id": "buy_victory_chest", "title": "승리 보상 상자 (1개)", "desc": "골드·영웅카드·유닛카드2종·부적 (5종 보상)", "currency": "gold", "cost": 600, "color": {1: 1.0, 2: 0.8, 3: 0.22}, "kind": "chest", "amount": 1}, 2: {"id": "buy_epic_gear", "title": "유니크~신화 부적 소환", "desc": "부적 30종 중 유니크(80%) / 신화(20%) 1개", "currency": "gems", "cost": 25, "color": {1: 0.78, 2: 0.46, 3: 1.0}, "kind": "epicGear", "amount": 1}, 3: {"id": "buy_pet_egg", "title": "신비한 펫 알 부화", "desc": "랜덤 펫 1마리 획득 (중복 시 펫 조각)", "currency": "gems", "cost": 20, "color": {1: 0.36, 2: 0.92, 3: 0.86}, "kind": "petEgg", "amount": 1}, 4: {"id": "buy_gem_pack", "title": "보석 지원 상자", "desc": "보석 +20개 지급 (골드 교환 상품)", "currency": "gold", "cost": 3000, "color": {1: 0.86, 2: 0.52, 3: 1.0}, "kind": "gems", "amount": 20}}
-	HERO_SHOP_CATALOG = {1: {"id": "human", "name": "인간 영웅 (보유 중)", "desc": "성광 폭격 · 기사/궁수/매지션/그리핀/그랜드마스터", "status": "owned", "color": {1: 0.32, 2: 0.74, 3: 1.0}}, 2: {"id": "orc", "name": "오크 영웅 (출시 예정)", "desc": "전쟁의 함성 · 오크전사/도끼병/주술사/와이번/워치프", "status": "coming", "color": {1: 0.96, 2: 0.42, 3: 0.28}}, 3: {"id": "elf", "name": "엘프 영웅 (출시 예정)", "desc": "별빛 화살비 · 파수병/장궁수/드루이드/히포그리프", "status": "coming", "color": {1: 0.34, 2: 0.9, 3: 0.56}}, 4: {"id": "dwarf", "name": "드워프 영웅 (출시 예정)", "desc": "룬 포격 · 방패병/소총수/대장장이/자이로콥터/전차", "status": "coming", "color": {1: 0.95, 2: 0.74, 3: 0.26}}, 5: {"id": "necromancer", "name": "네크로맨서 (출시 예정)", "desc": "망자의 부름 · 해골병/저주술사/본드래곤/데스나이트", "status": "coming", "color": {1: 0.76, 2: 0.44, 3: 1.0}}}
+	RARITY = {"common": {"label": "일반", "color": {1: 0.7, 2: 0.74, 3: 0.8}, "bg": {1: 0.16, 2: 0.19, 3: 0.27}}, "rare": {"label": "희귀", "color": {1: 0.38, 2: 0.72, 3: 0.92}, "bg": {1: 0.12, 2: 0.18, 3: 0.35}}, "epic": {"label": "영웅", "color": {1: 0.72, 2: 0.49, 3: 0.99}, "bg": {1: 0.12, 2: 0.14, 3: 0.32}}, "legendary": {"label": "전설", "color": {1: 0.99, 2: 0.82, 3: 0.32}, "bg": {1: 0.31, 2: 0.19, 3: 0.14}}}
+	SHOP_DAILY_ITEMS = {1: {"id": "buy_gold_pack", "title": "왕실 골드 주머니", "desc": "골드 +800G 즉시 지급", "currency": "gems", "cost": 15, "color": {1: 0.99, 2: 0.82, 3: 0.31}, "kind": "gold", "amount": 800}, 2: {"id": "buy_hero_cards", "title": "영웅 카드 5장 묶음", "desc": "영웅 레벨업용 영웅 카드 +5장", "currency": "gold", "cost": 450, "color": {1: 0.42, 2: 0.76, 3: 0.95}, "kind": "heroCards", "amount": 5}, 3: {"id": "buy_unit_bundle", "title": "5종 유닛 훈련 세트", "desc": "5종 유닛 전체 카드 각 +3장 지급", "currency": "gold", "cost": 550, "color": {1: 0.49, 2: 0.83, 3: 0.48}, "kind": "allUnits", "amount": 3}, 4: {"id": "buy_pet_food", "title": "고급 펫 먹이 5개", "desc": "펫 레벨업에 필요한 펫 먹이 +5개", "currency": "gold", "cost": 350, "color": {1: 0.89, 2: 0.58, 3: 0.25}, "kind": "petFood", "amount": 5}}
+	SHOP_CHEST_ITEMS = {1: {"id": "buy_victory_chest", "title": "승리 보상 상자 (1개)", "desc": "골드·영웅카드·유닛카드2종·부적 (5종 보상)", "currency": "gold", "cost": 600, "color": {1: 0.98, 2: 0.81, 3: 0.31}, "kind": "chest", "amount": 1}, 2: {"id": "buy_epic_gear", "title": "유니크~신화 부적 소환", "desc": "부적 30종 중 유니크(80%) / 신화(20%) 1개", "currency": "gems", "cost": 25, "color": {1: 0.72, 2: 0.49, 3: 0.99}, "kind": "epicGear", "amount": 1}, 3: {"id": "buy_pet_egg", "title": "신비한 펫 알 부화", "desc": "랜덤 펫 1마리 획득 (중복 시 펫 조각)", "currency": "gems", "cost": 20, "color": {1: 0.56, 2: 0.88, 3: 0.92}, "kind": "petEgg", "amount": 1}, 4: {"id": "buy_gem_pack", "title": "보석 지원 상자", "desc": "보석 +20개 지급 (골드 교환 상품)", "currency": "gold", "cost": 3000, "color": {1: 0.78, 2: 0.53, 3: 1.0}, "kind": "gems", "amount": 20}}
+	HERO_SHOP_CATALOG = {1: {"id": "human", "name": "인간 영웅 (보유 중)", "desc": "성광 폭격 · 기사/궁수/매지션/그리핀/그랜드마스터", "status": "owned", "color": {1: 0.38, 2: 0.72, 3: 0.92}}, 2: {"id": "orc", "name": "오크 영웅 (출시 예정)", "desc": "전쟁의 함성 · 오크전사/도끼병/주술사/와이번/워치프", "status": "coming", "color": {1: 0.98, 2: 0.38, 3: 0.29}}, 3: {"id": "elf", "name": "엘프 영웅 (출시 예정)", "desc": "별빛 화살비 · 파수병/장궁수/드루이드/히포그리프", "status": "coming", "color": {1: 0.49, 2: 0.83, 3: 0.48}}, 4: {"id": "dwarf", "name": "드워프 영웅 (출시 예정)", "desc": "룬 포격 · 방패병/소총수/대장장이/자이로콥터/전차", "status": "coming", "color": {1: 0.94, 2: 0.76, 3: 0.28}}, 5: {"id": "necromancer", "name": "네크로맨서 (출시 예정)", "desc": "망자의 부름 · 해골병/저주술사/본드래곤/데스나이트", "status": "coming", "color": {1: 0.71, 2: 0.48, 3: 0.98}}}
 	QUEST_DEFS = {1: {"id": "dq_win_1", "tab": "daily", "title": "오늘의 첫 승리", "desc": "전투에서 1회 승리하기", "statKey": "wins", "target": 1, "rewardType": "gold", "rewardAmt": 300, "rewardLabel": "+300G"}, 2: {"id": "dq_skill_3", "tab": "daily", "title": "지휘관의 일격", "desc": "영웅 광역 마법 3회 시전하기", "statKey": "heroSkills", "target": 3, "rewardType": "heroCards", "rewardAmt": 3, "rewardLabel": "영웅카드 +3"}, 3: {"id": "dq_chest_1", "tab": "daily", "title": "보물 상자 개봉", "desc": "승리 보상 상자 1회 열기", "statKey": "chestsOpened", "target": 1, "rewardType": "gems", "rewardAmt": 15, "rewardLabel": "보석 +15"}, 4: {"id": "dq_shop_1", "tab": "daily", "title": "상점 첫 거래", "desc": "상점에서 상품 1회 구매하기", "statKey": "shopBuys", "target": 1, "rewardType": "petFood", "rewardAmt": 4, "rewardLabel": "펫먹이 +4"}, 5: {"id": "aq_win_5", "tab": "achieve", "title": "백전노장 지휘관", "desc": "누적 전투 5회 승리 달성", "statKey": "wins", "target": 5, "rewardType": "chest", "rewardAmt": 1, "rewardLabel": "보상상자 +1"}, 6: {"id": "aq_equip_up_3", "tab": "achieve", "title": "대장간의 달인", "desc": "부적 강화 누적 3회 달성", "statKey": "equipUpgrades", "target": 3, "rewardType": "gems", "rewardAmt": 25, "rewardLabel": "보석 +25"}, 7: {"id": "aq_pet_lv_3", "tab": "achieve", "title": "든든한 동반자", "desc": "펫 레벨업 누적 2회 달성", "statKey": "petUpgrades", "target": 2, "rewardType": "gold", "rewardAmt": 600, "rewardLabel": "+600G"}, 8: {"id": "aq_stage_8", "tab": "achieve", "title": "왕국 정복자", "desc": "스테이지 8단계 이상 도달", "statKey": "stage", "target": 8, "rewardType": "heroCards", "rewardAmt": 6, "rewardLabel": "영웅카드 +6"}}
 	RANK_NPCS = {1: {"name": "태양왕 아서", "hero": "인간 영웅", "power": 4850, "stage": 24, "wins": 68}, 2: {"name": "강철군주 발드", "hero": "인간 영웅", "power": 3920, "stage": 19, "wins": 52}, 3: {"name": "성광기사 루나", "hero": "인간 영웅", "power": 3180, "stage": 16, "wins": 41}, 4: {"name": "폭풍마도사 카인", "hero": "인간 영웅", "power": 2540, "stage": 13, "wins": 30}, 5: {"name": "황금그리핀단", "hero": "인간 영웅", "power": 1980, "stage": 10, "wins": 21}, 6: {"name": "초원수호자 레오", "hero": "인간 영웅", "power": 1420, "stage": 8, "wins": 12}, 7: {"name": "신입사령관 민수", "hero": "인간 영웅", "power": 980, "stage": 5, "wins": 5}, 8: {"name": "견습기사 하루", "hero": "인간 영웅", "power": 620, "stage": 3, "wins": 2}}
 	SHOP_ICON = {"buy_gold_pack": "gold_pack", "buy_hero_cards": "hero_cards", "buy_unit_bundle": "unit_kit", "buy_pet_food": "pet_food", "buy_victory_chest": "chest", "buy_epic_gear": "epic_gear", "buy_pet_egg": "pet_egg", "buy_gem_pack": "gems"}
@@ -131,7 +131,7 @@ func starUpPet(Account = null, petId = null, _x1 = null, _x2 = null, _x3 = null)
 		setToast(("펫 조각이 부족해요! (" + L.tostring(sh) + "/" + L.tostring(st.get("need")) + "개)"), {1: 1.0, 2: 0.5, 3: 0.45}, 2.4)
 		return null
 	if ((Account.get("gold") if L.t(Account.get("gold")) else 0) < st.get("gold")):
-		setToast(("골드가 부족합니다! (필요: " + L.tostring(st.get("gold")) + "G)"), {1: 1.0, 2: 0.5, 3: 0.45}, 2.4)
+		setToast(("골드가 부족합니다! (필요: " + L.tostring(st.get("gold")) + "G)"), {1: 0.98, 2: 0.52, 3: 0.41}, 2.4)
 		return null
 	Account["gold"] = (Account.get("gold") - st.get("gold"))
 	if L.t(rollPct(st.get("rate"))):
@@ -148,7 +148,7 @@ func isInside(px = null, py = null, rx = null, ry = null, rw = null, rh = null, 
 
 func setToast(msg = null, col = null, sec = null, _x1 = null, _x2 = null, _x3 = null):
 	toastMsg = msg
-	toastColor = (col if L.t(col) else {1: 0.78, 2: 1.0, 3: 0.84})
+	toastColor = (col if L.t(col) else {1: 0.85, 2: 0.97, 3: 0.92})
 	toastTimer = (sec if L.t(sec) else 2.6)
 
 func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
@@ -364,7 +364,7 @@ func equipPet(Account = null, petId = null, _x1 = null, _x2 = null, _x3 = null):
 		return false
 	Account["equippedPetId"] = petId
 	var pd = PET_BY_ID.get(L.k(petId))
-	setToast(("[" + L.tostring((pd.get("name") if L.t(pd) else petId)) + "] 동행 펫으로 장착했습니다! 전투에 함께 출격합니다."), (pd.get("color") if L.t(pd) else {1: 0.48, 2: 1.0, 3: 0.72}), 2.6)
+	setToast(("[" + L.tostring((pd.get("name") if L.t(pd) else petId)) + "] 동행 펫으로 장착했습니다! 전투에 함께 출격합니다."), (pd.get("color") if L.t(pd) else {1: 0.6, 2: 0.91, 3: 0.58}), 2.6)
 	return true
 
 func levelUpPet(Account = null, petId = null, _x1 = null, _x2 = null, _x3 = null):
@@ -417,7 +417,7 @@ func buyShopItem(Account = null, item = null, _mod_HeroInv = null, _x1 = null, _
 	elif (item.get("kind") == "gems"):
 		Account["gems"] = ((Account.get("gems") if L.t(Account.get("gems")) else 0) + item.get("amount"))
 		setToast(("보석 +" + L.tostring(item.get("amount")) + "개 교환 완료!"), {1: 0.88, 2: 0.58, 3: 1.0}, 2.5)
-		startReveal("gems", "보석 상자를 여는 중...", {1: {"title": ("보석 +" + L.tostring(item.get("amount")) + "개"), "sub": "보석은 부적 소환 · 펫 알 부화에 써요", "color": {1: 0.88, 2: 0.58, 3: 1.0}, "icon": LobbyUI.ui.get("gem")}}, Account)
+		startReveal("gems", "보석 상자를 여는 중...", {1: {"title": ("보석 +" + L.tostring(item.get("amount")) + "개"), "sub": "보석은 부적 소환 · 펫 알 부화에 써요", "color": {1: 0.81, 2: 0.57, 3: 1.0}, "icon": LobbyUI.ui.get("gem")}}, Account)
 	elif (item.get("kind") == "heroCards"):
 		Account["heroCards"] = ((Account.get("heroCards") if L.t(Account.get("heroCards")) else 0) + item.get("amount"))
 		setToast(("영웅 카드 +" + L.tostring(item.get("amount")) + "장 구매 완료!"), {1: 0.42, 2: 0.86, 3: 1.0}, 2.5)
@@ -571,10 +571,10 @@ func drawBattlePet(Account = null, heroObj = null, _x1 = null, _x2 = null, _x3 =
 	LG.setColor(1, 1, 1, 0.85)
 	LG.circle("fill", (px - 3), (py - 3), 3)
 	LG.circle("fill", (px + 3), (py - 3), 3)
-	LG.setColor(0.08, 0.08, 0.12)
+	LG.setColor(0.1, 0.11, 0.18)
 	LG.circle("fill", (px - 3), (py - 3), 1.5)
 	LG.circle("fill", (px + 3), (py - 3), 1.5)
-	LG.setColor(1, 0.96, 0.72)
+	LG.setColor(1.0, 0.95, 0.66)
 	LG.printf(("펫 Lv." + L.tostring(prog.get("level"))), (px - 28), (py - 24), 56, "center")
 
 func drawPetScreen(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
@@ -586,7 +586,7 @@ func icon(name = null, x = null, y = null, size = null, dim = null, _x1 = null, 
 	if (not L.t(im)):
 		return
 	if L.t(dim):
-		LG.setColor(0.45, 0.45, 0.5)
+		LG.setColor(0.45, 0.46, 0.52)
 	else:
 		LG.setColor(1, 1, 1)
 	var k = L.div(size, L.lmax(im.getWidth(), im.getHeight()))
@@ -637,7 +637,7 @@ func drawShopScreen(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = nul
 			var owned = (Account.get("ownedHeroes").get(L.k(hid)) == true)
 			var selected = (Account.get("selectedHeroId") == hid)
 			LB.get("panel").call(x, y, w, hh, ("hi" if L.t(selected) else ("wood" if L.t(owned) else "dark")))
-			LobbyUI.drawHeroFace(Account, hid, Account.get("playerColor"), (x + 12), (y + 14), 112, ({1: 1, 2: 0.85, 3: 0.3} if L.t(selected) else ({1: 0.8, 2: 0.65, 3: 0.35} if L.t(owned) else {1: 0.45, 2: 0.45, 3: 0.5})), 1.0)
+			LobbyUI.drawHeroFace(Account, hid, Account.get("playerColor"), (x + 12), (y + 14), 112, ({1: 1.0, 2: 0.84, 3: 0.35} if L.t(selected) else ({1: 0.82, 2: 0.62, 3: 0.37} if L.t(owned) else {1: 0.45, 2: 0.46, 3: 0.52})), 1.0)
 			if (not L.t(owned)):
 				LG.setColor(0, 0, 0, 0.45)
 				LG.rectangle("fill", (x + 12), (y + 14), 112, 112, 10)
@@ -754,11 +754,11 @@ func drawRankingScreen(Account = null, UI = null, _mod_HeroInv = null, _x1 = nul
 			LG.setColor(0, 0, 0, 0.35)
 			LG.rectangle("fill", 21, (y + 5), 684, 76, 14)
 			if L.t(entry.get("isPlayer")):
-				LG.setColor(0.22, 0.38, 0.62)
+				LG.setColor(0.16, 0.4, 0.62)
 			else:
-				LG.setColor(0.24, 0.17, 0.3)
+				LG.setColor(0.17, 0.17, 0.34)
 			LG.rectangle("fill", 18, y, 684, 76, 14)
-			LG.setColor(1, 0.8, 0.35, (0.95 if L.t(entry.get("isPlayer")) else 0.45))
+			LG.setColor(0.99, 0.81, 0.34, (0.95 if L.t(entry.get("isPlayer")) else 0.45))
 			LG.setLineWidth(2)
 			LG.rectangle("line", 18, y, 684, 76, 14)
 			LG.setLineWidth(1)
@@ -799,9 +799,9 @@ func draw_(Account = null, UI = null, _mod_HeroInv = null, PortraitW = null, Por
 	LB.get("drawNav").call(activeScreen, {"quest": countClaimableQuests(Account)})
 	if (toastTimer > 0):
 		var a = L.lmin(1, toastTimer)
-		LG.setColor(0.08, 0.06, 0.12, (0.92 * a))
+		LG.setColor(0.09, 0.1, 0.18, (0.92 * a))
 		LG.rectangle("fill", 40, 1040, 640, 56, 14)
-		LG.setColor(1, 0.82, 0.35, (0.8 * a))
+		LG.setColor(0.99, 0.82, 0.35, (0.8 * a))
 		LG.setLineWidth(2)
 		LG.rectangle("line", 40, 1040, 640, 56, 14)
 		LG.setLineWidth(1)
@@ -998,15 +998,15 @@ func drawReveal(W = null, H = null, Account = null, _mod_HeroInv = null, _x1 = n
 		SFX.play(("hero" if L.t(mythic) else "coin"))
 		if (L.t(Account) and (Account.get("vibrateOn") != false)):
 			LOV.system_vibrate((0.25 if L.t(mythic) else 0.08))
-	LG.setColor(0.03, 0.03, 0.08, L.lmin(0.92, (t * 3)))
+	LG.setColor(0.07, 0.08, 0.15, L.lmin(0.92, (t * 3)))
 	LG.rectangle("fill", 0, 0, W, H)
 	var cx = L.div(W, 2)
 	var cy = (H * 0.62)
 	if L.t(opened):
 		cy = (H * 0.82)
-	var glowCol = (r.get("rewards").get(1).get("color") if L.t(r.get("rewards").get(1)) else {1: 1, 2: 0.85, 3: 0.35})
+	var glowCol = (r.get("rewards").get(1).get("color") if L.t(r.get("rewards").get(1)) else {1: 1.0, 2: 0.84, 3: 0.36})
 	if L.t(mythic):
-		glowCol = {1: 1, 2: 0.62, 3: 0.18}
+		glowCol = {1: 0.95, 2: 0.65, 3: 0.18}
 	if L.t(opened):
 		var ot = (t - REVEAL_OPEN_T)
 		var by = ((H * 0.34) if (n == 1) else (cy - 60))
@@ -1044,7 +1044,7 @@ func drawReveal(W = null, H = null, Account = null, _mod_HeroInv = null, _x1 = n
 		LG.setColor(1, 1, 1)
 		LG.draw(im, (cx + sh), cy, rot, k_3, k_3, L.div(im.getWidth(), 2), im.getHeight())
 	if (L.t(opened) and (t < (REVEAL_OPEN_T + 0.3))):
-		LG.setColor(1, 0.98, 0.9, (0.9 * (1 - L.div((t - REVEAL_OPEN_T), 0.3))))
+		LG.setColor(1.0, 0.98, 0.88, (0.9 * (1 - L.div((t - REVEAL_OPEN_T), 0.3))))
 		LG.rectangle("fill", 0, 0, W, H)
 	if L.t(opened):
 		var __it12 = r.get("rewards")
@@ -1075,7 +1075,7 @@ func drawReveal(W = null, H = null, Account = null, _mod_HeroInv = null, _x1 = n
 						LG.circle("fill", (x + (cos(((now * 2) + k_4)) * 10)), (y + (sin(((now * 2) + k_4)) * 10)), (R * 1.15))
 				LG.setColor(c.get(1), c.get(2), c.get(3), (0.28 + (0.18 * pulse)))
 				LG.circle("fill", x, y, (R * 1.25))
-				LG.setColor(0.08, 0.06, 0.12, 0.92)
+				LG.setColor(0.09, 0.1, 0.18, 0.92)
 				LG.circle("fill", x, y, R)
 				LG.setColor(c.get(1), c.get(2), c.get(3))
 				LG.setLineWidth(4)
@@ -1097,7 +1097,7 @@ func drawReveal(W = null, H = null, Account = null, _mod_HeroInv = null, _x1 = n
 					for k_5 in range(1, int(10) + 1):
 						var a_2 = ((k_5 * 0.628) + i)
 						var d_2 = (R + (120 * bt))
-						LG.setColor(1, 0.95, 0.6, (1 - L.div(bt, 0.6)))
+						LG.setColor(1.0, 0.94, 0.63, (1 - L.div(bt, 0.6)))
 						LG.circle("fill", (x + (cos(a_2) * d_2)), (y + (sin(a_2) * d_2)), 4)
 				if (p_2 >= 0.6):
 					var ta = L.lmin(1, L.div((p_2 - 0.6), 0.3))

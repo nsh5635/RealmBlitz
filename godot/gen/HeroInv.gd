@@ -90,7 +90,7 @@ func _lua_init() -> void:
 	selectedBagIndex = null
 	toastMsg = ""
 	toastTimer = 0
-	toastColor = {1: 0.78, 2: 1.0, 3: 0.84}
+	toastColor = {1: 0.85, 2: 0.97, 3: 0.92}
 	lastOpenedRewards = null
 	chestAnimTimer = 0
 	nextItemUid = 100
@@ -103,13 +103,13 @@ func _lua_init() -> void:
 		var sd = SLOT_DEFS[_u]
 		SLOT_BY_KEY[L.k(sd.get("key"))] = sd
 	MAX_ITEM_LEVEL = 10
-	KIND_META = {"t_atk": {"label": "용맹의 부적", "mark": "공", "group": "talisman", "names": {1: "용맹의 부적", 2: "용맹의 부적", 3: "용맹의 부적", 4: "용맹의 부적", 5: "용맹의 부적"}, "statKey": "armyAtkPct", "statLabel": "아군 공격력", "baseVal": 3, "perLv": 1, "unit": "%", "col": {1: 1.0, 2: 0.45, 3: 0.35}}, "t_hp": {"label": "수호의 부적", "mark": "수", "group": "talisman", "names": {1: "수호의 부적", 2: "수호의 부적", 3: "수호의 부적", 4: "수호의 부적", 5: "수호의 부적"}, "statKey": "armyHpPct", "statLabel": "아군 체력", "baseVal": 4, "perLv": 1.5, "unit": "%", "col": {1: 0.4, 2: 0.9, 3: 0.5}}, "t_def": {"label": "철벽 문장", "mark": "철", "group": "talisman", "names": {1: "철벽 문장", 2: "철벽 문장", 3: "철벽 문장", 4: "철벽 문장", 5: "철벽 문장"}, "statKey": "armyDef", "statLabel": "아군 방어력", "baseVal": 1, "perLv": 0.5, "unit": "", "col": {1: 0.65, 2: 0.75, 3: 0.9}}, "t_crit": {"label": "매의 눈 반지", "mark": "치", "group": "talisman", "names": {1: "매의 눈 반지", 2: "매의 눈 반지", 3: "매의 눈 반지", 4: "매의 눈 반지", 5: "매의 눈 반지"}, "statKey": "critChance", "statLabel": "치명타 확률", "baseVal": 3, "perLv": 0.8, "unit": "%", "col": {1: 1.0, 2: 0.7, 3: 0.15}}, "t_critdmg": {"label": "사자 송곳니 목걸이", "mark": "사", "group": "talisman", "names": {1: "사자 송곳니 목걸이", 2: "사자 송곳니 목걸이", 3: "사자 송곳니 목걸이", 4: "사자 송곳니 목걸이", 5: "사자 송곳니 목걸이"}, "statKey": "critDmgPct", "statLabel": "치명타 피해", "baseVal": 10, "perLv": 4, "unit": "%", "col": {1: 1.0, 2: 0.55, 3: 0.2}}, "t_skill": {"label": "태양 메달", "mark": "성", "group": "talisman", "names": {1: "태양 메달", 2: "태양 메달", 3: "태양 메달", 4: "태양 메달", 5: "태양 메달"}, "statKey": "aoePower", "statLabel": "광역 마법 피해", "baseVal": 8, "perLv": 3, "unit": "", "col": {1: 1.0, 2: 0.92, 3: 0.45}}, "t_radius": {"label": "폭풍 룬 돌", "mark": "룬", "group": "talisman", "names": {1: "폭풍 룬 돌", 2: "폭풍 룬 돌", 3: "폭풍 룬 돌", 4: "폭풍 룬 돌", 5: "폭풍 룬 돌"}, "statKey": "aoeRadius", "statLabel": "광역 마법 범위", "baseVal": 6, "perLv": 2, "unit": "", "col": {1: 0.7, 2: 0.5, 3: 1.0}}, "t_cd": {"label": "모래시계 펜던트", "mark": "시", "group": "talisman", "names": {1: "모래시계 펜던트", 2: "모래시계 펜던트", 3: "모래시계 펜던트", 4: "모래시계 펜던트", 5: "모래시계 펜던트"}, "statKey": "cdReduce", "statLabel": "스킬 재사용 단축", "baseVal": 0.3, "perLv": 0.1, "unit": "초", "col": {1: 0.55, 2: 0.7, 3: 1.0}}, "t_herospd": {"label": "바람 깃털 장식", "mark": "풍", "group": "talisman", "names": {1: "바람 깃털 장식", 2: "바람 깃털 장식", 3: "바람 깃털 장식", 4: "바람 깃털 장식", 5: "바람 깃털 장식"}, "statKey": "heroSpeed", "statLabel": "영웅 이동 속도", "baseVal": 10, "perLv": 4, "unit": "", "col": {1: 0.6, 2: 0.95, 3: 0.85}}, "t_melee": {"label": "늑대 이빨 팔찌", "mark": "늑", "group": "talisman", "names": {1: "늑대 이빨 팔찌", 2: "늑대 이빨 팔찌", 3: "늑대 이빨 팔찌", 4: "늑대 이빨 팔찌", 5: "늑대 이빨 팔찌"}, "statKey": "meleeAtkPct", "statLabel": "근접 유닛 공격", "baseVal": 4, "perLv": 1.5, "unit": "%", "col": {1: 0.95, 2: 0.6, 3: 0.4}}, "t_meleehp": {"label": "곰 토템", "mark": "곰", "group": "talisman", "names": {1: "곰 토템", 2: "곰 토템", 3: "곰 토템", 4: "곰 토템", 5: "곰 토템"}, "statKey": "meleeHpPct", "statLabel": "근접 유닛 체력", "baseVal": 5, "perLv": 2, "unit": "%", "col": {1: 0.75, 2: 0.5, 3: 0.3}}, "t_range": {"label": "독수리 깃털 귀걸이", "mark": "독", "group": "talisman", "names": {1: "독수리 깃털 귀걸이", 2: "독수리 깃털 귀걸이", 3: "독수리 깃털 귀걸이", 4: "독수리 깃털 귀걸이", 5: "독수리 깃털 귀걸이"}, "statKey": "rangedRangePct", "statLabel": "원거리 사거리", "baseVal": 3, "perLv": 1, "unit": "%", "col": {1: 0.55, 2: 0.85, 3: 0.45}}, "t_archer": {"label": "화살촉 목걸이", "mark": "화", "group": "talisman", "names": {1: "화살촉 목걸이", 2: "화살촉 목걸이", 3: "화살촉 목걸이", 4: "화살촉 목걸이", 5: "화살촉 목걸이"}, "statKey": "archerAtkPct", "statLabel": "궁수 공격", "baseVal": 4, "perLv": 1.5, "unit": "%", "col": {1: 0.45, 2: 0.85, 3: 0.4}}, "t_mage": {"label": "마나 수정 반지", "mark": "마", "group": "talisman", "names": {1: "마나 수정 반지", 2: "마나 수정 반지", 3: "마나 수정 반지", 4: "마나 수정 반지", 5: "마나 수정 반지"}, "statKey": "mageAtkPct", "statLabel": "마법사 공격", "baseVal": 4, "perLv": 1.5, "unit": "%", "col": {1: 0.55, 2: 0.6, 3: 1.0}}, "t_air": {"label": "구름 날개 브로치", "mark": "구", "group": "talisman", "names": {1: "구름 날개 브로치", 2: "구름 날개 브로치", 3: "구름 날개 브로치", 4: "구름 날개 브로치", 5: "구름 날개 브로치"}, "statKey": "airHpPct", "statLabel": "공중 유닛 체력", "baseVal": 5, "perLv": 2, "unit": "%", "col": {1: 0.85, 2: 0.9, 3: 1.0}}, "t_heal": {"label": "생명의 나무 토템", "mark": "생", "group": "talisman", "names": {1: "생명의 나무 토템", 2: "생명의 나무 토템", 3: "생명의 나무 토템", 4: "생명의 나무 토템", 5: "생명의 나무 토템"}, "statKey": "healPct", "statLabel": "성직자 치유량", "baseVal": 8, "perLv": 3, "unit": "%", "col": {1: 0.45, 2: 0.95, 3: 0.55}}, "t_siege": {"label": "전쟁 망치 문장", "mark": "망", "group": "talisman", "names": {1: "전쟁 망치 문장", 2: "전쟁 망치 문장", 3: "전쟁 망치 문장", 4: "전쟁 망치 문장", 5: "전쟁 망치 문장"}, "statKey": "siegeAtkPct", "statLabel": "투석기 공격", "baseVal": 6, "perLv": 2, "unit": "%", "col": {1: 0.8, 2: 0.6, 3: 0.35}}, "t_gold": {"label": "황금 동전 목걸이", "mark": "금", "group": "talisman", "names": {1: "황금 동전 목걸이", 2: "황금 동전 목걸이", 3: "황금 동전 목걸이", 4: "황금 동전 목걸이", 5: "황금 동전 목걸이"}, "statKey": "mineGold", "statLabel": "일꾼 채굴 골드", "baseVal": 1, "perLv": 0.5, "unit": "G", "col": {1: 1.0, 2: 0.85, 3: 0.25}}, "t_start": {"label": "상인의 주머니", "mark": "상", "group": "talisman", "names": {1: "상인의 주머니", 2: "상인의 주머니", 3: "상인의 주머니", 4: "상인의 주머니", 5: "상인의 주머니"}, "statKey": "startGold", "statLabel": "시작 골드", "baseVal": 15, "perLv": 6, "unit": "G", "col": {1: 0.95, 2: 0.75, 3: 0.4}}, "t_bldhp": {"label": "성벽 돌 토템", "mark": "벽", "group": "talisman", "names": {1: "성벽 돌 토템", 2: "성벽 돌 토템", 3: "성벽 돌 토템", 4: "성벽 돌 토템", 5: "성벽 돌 토템"}, "statKey": "bldHpPct", "statLabel": "건물·캐슬 체력", "baseVal": 5, "perLv": 2, "unit": "%", "col": {1: 0.7, 2: 0.7, 3: 0.75}}, "t_tower": {"label": "불화살 문장", "mark": "불", "group": "talisman", "names": {1: "불화살 문장", 2: "불화살 문장", 3: "불화살 문장", 4: "불화살 문장", 5: "불화살 문장"}, "statKey": "towerAtkPct", "statLabel": "캐슬·타워 공격", "baseVal": 5, "perLv": 2, "unit": "%", "col": {1: 1.0, 2: 0.45, 3: 0.2}}, "t_discount": {"label": "장인의 인장 반지", "mark": "장", "group": "talisman", "names": {1: "장인의 인장 반지", 2: "장인의 인장 반지", 3: "장인의 인장 반지", 4: "장인의 인장 반지", 5: "장인의 인장 반지"}, "statKey": "buildDiscount", "statLabel": "건설 비용 할인", "baseVal": 3, "perLv": 1, "unit": "%", "col": {1: 0.8, 2: 0.75, 3: 0.6}}, "t_kill": {"label": "해골 부적", "mark": "해", "group": "talisman", "names": {1: "해골 부적", 2: "해골 부적", 3: "해골 부적", 4: "해골 부적", 5: "해골 부적"}, "statKey": "killGold", "statLabel": "적 처치 골드", "baseVal": 2, "perLv": 0.6, "unit": "G", "col": {1: 0.8, 2: 0.95, 3: 0.7}}, "t_life": {"label": "흡혈 박쥐 펜던트", "mark": "흡", "group": "talisman", "names": {1: "흡혈 박쥐 펜던트", 2: "흡혈 박쥐 펜던트", 3: "흡혈 박쥐 펜던트", 4: "흡혈 박쥐 펜던트", 5: "흡혈 박쥐 펜던트"}, "statKey": "lifestealPct", "statLabel": "아군 흡혈", "baseVal": 2, "perLv": 0.6, "unit": "%", "col": {1: 0.9, 2: 0.2, 3: 0.3}}, "t_reflect": {"label": "가시 덩굴 팔찌", "mark": "가", "group": "talisman", "names": {1: "가시 덩굴 팔찌", 2: "가시 덩굴 팔찌", 3: "가시 덩굴 팔찌", 4: "가시 덩굴 팔찌", 5: "가시 덩굴 팔찌"}, "statKey": "reflectPct", "statLabel": "받은 피해 반사", "baseVal": 4, "perLv": 1.5, "unit": "%", "col": {1: 0.4, 2: 0.75, 3: 0.3}}, "t_pet": {"label": "동물 친구 방울", "mark": "펫", "group": "talisman", "names": {1: "동물 친구 방울", 2: "동물 친구 방울", 3: "동물 친구 방울", 4: "동물 친구 방울", 5: "동물 친구 방울"}, "statKey": "petBoostPct", "statLabel": "펫 보너스 강화", "baseVal": 6, "perLv": 2.5, "unit": "%", "col": {1: 1.0, 2: 0.75, 3: 0.55}}, "t_prod": {"label": "대장간 톱니 부적", "mark": "톱", "group": "talisman", "names": {1: "대장간 톱니 부적", 2: "대장간 톱니 부적", 3: "대장간 톱니 부적", 4: "대장간 톱니 부적", 5: "대장간 톱니 부적"}, "statKey": "prodSpeedPct", "statLabel": "유닛 생산 속도", "baseVal": 3, "perLv": 1, "unit": "%", "col": {1: 0.85, 2: 0.8, 3: 0.45}}, "t_speed": {"label": "질풍 발찌", "mark": "질", "group": "talisman", "names": {1: "질풍 발찌", 2: "질풍 발찌", 3: "질풍 발찌", 4: "질풍 발찌", 5: "질풍 발찌"}, "statKey": "unitSpeedPct", "statLabel": "유닛 이동 속도", "baseVal": 3, "perLv": 1, "unit": "%", "col": {1: 0.6, 2: 0.9, 3: 1.0}}, "t_worker": {"label": "곡괭이 토템", "mark": "곡", "group": "talisman", "names": {1: "곡괭이 토템", 2: "곡괭이 토템", 3: "곡괭이 토템", 4: "곡괭이 토템", 5: "곡괭이 토템"}, "statKey": "workerSpeedPct", "statLabel": "일꾼 이동 속도", "baseVal": 5, "perLv": 2, "unit": "%", "col": {1: 0.85, 2: 0.7, 3: 0.45}}, "t_all": {"label": "왕관 문장", "mark": "왕", "group": "talisman", "names": {1: "왕관 문장", 2: "왕관 문장", 3: "왕관 문장", 4: "왕관 문장", 5: "왕관 문장"}, "statKey": "allPct", "statLabel": "아군 공격·체력", "baseVal": 2, "perLv": 0.8, "unit": "%", "col": {1: 1.0, 2: 0.85, 3: 0.3}}}
+	KIND_META = {"t_atk": {"label": "용맹의 부적", "mark": "공", "group": "talisman", "names": {1: "용맹의 부적", 2: "용맹의 부적", 3: "용맹의 부적", 4: "용맹의 부적", 5: "용맹의 부적"}, "statKey": "armyAtkPct", "statLabel": "아군 공격력", "baseVal": 3, "perLv": 1, "unit": "%", "col": {1: 1.0, 2: 0.4, 3: 0.32}}, "t_hp": {"label": "수호의 부적", "mark": "수", "group": "talisman", "names": {1: "수호의 부적", 2: "수호의 부적", 3: "수호의 부적", 4: "수호의 부적", 5: "수호의 부적"}, "statKey": "armyHpPct", "statLabel": "아군 체력", "baseVal": 4, "perLv": 1.5, "unit": "%", "col": {1: 0.54, 2: 0.85, 3: 0.41}}, "t_def": {"label": "철벽 문장", "mark": "철", "group": "talisman", "names": {1: "철벽 문장", 2: "철벽 문장", 3: "철벽 문장", 4: "철벽 문장", 5: "철벽 문장"}, "statKey": "armyDef", "statLabel": "아군 방어력", "baseVal": 1, "perLv": 0.5, "unit": "", "col": {1: 0.71, 2: 0.74, 3: 0.81}}, "t_crit": {"label": "매의 눈 반지", "mark": "치", "group": "talisman", "names": {1: "매의 눈 반지", 2: "매의 눈 반지", 3: "매의 눈 반지", 4: "매의 눈 반지", 5: "매의 눈 반지"}, "statKey": "critChance", "statLabel": "치명타 확률", "baseVal": 3, "perLv": 0.8, "unit": "%", "col": {1: 0.98, 2: 0.7, 3: 0.21}}, "t_critdmg": {"label": "사자 송곳니 목걸이", "mark": "사", "group": "talisman", "names": {1: "사자 송곳니 목걸이", 2: "사자 송곳니 목걸이", 3: "사자 송곳니 목걸이", 4: "사자 송곳니 목걸이", 5: "사자 송곳니 목걸이"}, "statKey": "critDmgPct", "statLabel": "치명타 피해", "baseVal": 10, "perLv": 4, "unit": "%", "col": {1: 0.9, 2: 0.57, 3: 0.23}}, "t_skill": {"label": "태양 메달", "mark": "성", "group": "talisman", "names": {1: "태양 메달", 2: "태양 메달", 3: "태양 메달", 4: "태양 메달", 5: "태양 메달"}, "statKey": "aoePower", "statLabel": "광역 마법 피해", "baseVal": 8, "perLv": 3, "unit": "", "col": {1: 1.0, 2: 0.89, 3: 0.41}}, "t_radius": {"label": "폭풍 룬 돌", "mark": "룬", "group": "talisman", "names": {1: "폭풍 룬 돌", 2: "폭풍 룬 돌", 3: "폭풍 룬 돌", 4: "폭풍 룬 돌", 5: "폭풍 룬 돌"}, "statKey": "aoeRadius", "statLabel": "광역 마법 범위", "baseVal": 6, "perLv": 2, "unit": "", "col": {1: 0.7, 2: 0.5, 3: 1.0}}, "t_cd": {"label": "모래시계 펜던트", "mark": "시", "group": "talisman", "names": {1: "모래시계 펜던트", 2: "모래시계 펜던트", 3: "모래시계 펜던트", 4: "모래시계 펜던트", 5: "모래시계 펜던트"}, "statKey": "cdReduce", "statLabel": "스킬 재사용 단축", "baseVal": 0.3, "perLv": 0.1, "unit": "초", "col": {1: 0.49, 2: 0.69, 3: 1.0}}, "t_herospd": {"label": "바람 깃털 장식", "mark": "풍", "group": "talisman", "names": {1: "바람 깃털 장식", 2: "바람 깃털 장식", 3: "바람 깃털 장식", 4: "바람 깃털 장식", 5: "바람 깃털 장식"}, "statKey": "heroSpeed", "statLabel": "영웅 이동 속도", "baseVal": 10, "perLv": 4, "unit": "", "col": {1: 0.76, 2: 0.92, 3: 0.89}}, "t_melee": {"label": "늑대 이빨 팔찌", "mark": "늑", "group": "talisman", "names": {1: "늑대 이빨 팔찌", 2: "늑대 이빨 팔찌", 3: "늑대 이빨 팔찌", 4: "늑대 이빨 팔찌", 5: "늑대 이빨 팔찌"}, "statKey": "meleeAtkPct", "statLabel": "근접 유닛 공격", "baseVal": 4, "perLv": 1.5, "unit": "%", "col": {1: 1.0, 2: 0.57, 3: 0.42}}, "t_meleehp": {"label": "곰 토템", "mark": "곰", "group": "talisman", "names": {1: "곰 토템", 2: "곰 토템", 3: "곰 토템", 4: "곰 토템", 5: "곰 토템"}, "statKey": "meleeHpPct", "statLabel": "근접 유닛 체력", "baseVal": 5, "perLv": 2, "unit": "%", "col": {1: 0.73, 2: 0.51, 3: 0.29}}, "t_range": {"label": "독수리 깃털 귀걸이", "mark": "독", "group": "talisman", "names": {1: "독수리 깃털 귀걸이", 2: "독수리 깃털 귀걸이", 3: "독수리 깃털 귀걸이", 4: "독수리 깃털 귀걸이", 5: "독수리 깃털 귀걸이"}, "statKey": "rangedRangePct", "statLabel": "원거리 사거리", "baseVal": 3, "perLv": 1, "unit": "%", "col": {1: 0.55, 2: 0.83, 3: 0.39}}, "t_archer": {"label": "화살촉 목걸이", "mark": "화", "group": "talisman", "names": {1: "화살촉 목걸이", 2: "화살촉 목걸이", 3: "화살촉 목걸이", 4: "화살촉 목걸이", 5: "화살촉 목걸이"}, "statKey": "archerAtkPct", "statLabel": "궁수 공격", "baseVal": 4, "perLv": 1.5, "unit": "%", "col": {1: 0.52, 2: 0.82, 3: 0.37}}, "t_mage": {"label": "마나 수정 반지", "mark": "마", "group": "talisman", "names": {1: "마나 수정 반지", 2: "마나 수정 반지", 3: "마나 수정 반지", 4: "마나 수정 반지", 5: "마나 수정 반지"}, "statKey": "mageAtkPct", "statLabel": "마법사 공격", "baseVal": 4, "perLv": 1.5, "unit": "%", "col": {1: 0.43, 2: 0.62, 3: 1.0}}, "t_air": {"label": "구름 날개 브로치", "mark": "구", "group": "talisman", "names": {1: "구름 날개 브로치", 2: "구름 날개 브로치", 3: "구름 날개 브로치", 4: "구름 날개 브로치", 5: "구름 날개 브로치"}, "statKey": "airHpPct", "statLabel": "공중 유닛 체력", "baseVal": 5, "perLv": 2, "unit": "%", "col": {1: 0.86, 2: 0.87, 3: 0.92}}, "t_heal": {"label": "생명의 나무 토템", "mark": "생", "group": "talisman", "names": {1: "생명의 나무 토템", 2: "생명의 나무 토템", 3: "생명의 나무 토템", 4: "생명의 나무 토템", 5: "생명의 나무 토템"}, "statKey": "healPct", "statLabel": "성직자 치유량", "baseVal": 8, "perLv": 3, "unit": "%", "col": {1: 0.59, 2: 0.9, 3: 0.45}}, "t_siege": {"label": "전쟁 망치 문장", "mark": "망", "group": "talisman", "names": {1: "전쟁 망치 문장", 2: "전쟁 망치 문장", 3: "전쟁 망치 문장", 4: "전쟁 망치 문장", 5: "전쟁 망치 문장"}, "statKey": "siegeAtkPct", "statLabel": "투석기 공격", "baseVal": 6, "perLv": 2, "unit": "%", "col": {1: 0.8, 2: 0.59, 3: 0.35}}, "t_gold": {"label": "황금 동전 목걸이", "mark": "금", "group": "talisman", "names": {1: "황금 동전 목걸이", 2: "황금 동전 목걸이", 3: "황금 동전 목걸이", 4: "황금 동전 목걸이", 5: "황금 동전 목걸이"}, "statKey": "mineGold", "statLabel": "일꾼 채굴 골드", "baseVal": 1, "perLv": 0.5, "unit": "G", "col": {1: 1.0, 2: 0.84, 3: 0.34}}, "t_start": {"label": "상인의 주머니", "mark": "상", "group": "talisman", "names": {1: "상인의 주머니", 2: "상인의 주머니", 3: "상인의 주머니", 4: "상인의 주머니", 5: "상인의 주머니"}, "statKey": "startGold", "statLabel": "시작 골드", "baseVal": 15, "perLv": 6, "unit": "G", "col": {1: 0.94, 2: 0.77, 3: 0.33}}, "t_bldhp": {"label": "성벽 돌 토템", "mark": "벽", "group": "talisman", "names": {1: "성벽 돌 토템", 2: "성벽 돌 토템", 3: "성벽 돌 토템", 4: "성벽 돌 토템", 5: "성벽 돌 토템"}, "statKey": "bldHpPct", "statLabel": "건물·캐슬 체력", "baseVal": 5, "perLv": 2, "unit": "%", "col": {1: 0.71, 2: 0.7, 3: 0.74}}, "t_tower": {"label": "불화살 문장", "mark": "불", "group": "talisman", "names": {1: "불화살 문장", 2: "불화살 문장", 3: "불화살 문장", 4: "불화살 문장", 5: "불화살 문장"}, "statKey": "towerAtkPct", "statLabel": "캐슬·타워 공격", "baseVal": 5, "perLv": 2, "unit": "%", "col": {1: 1.0, 2: 0.41, 3: 0.29}}, "t_discount": {"label": "장인의 인장 반지", "mark": "장", "group": "talisman", "names": {1: "장인의 인장 반지", 2: "장인의 인장 반지", 3: "장인의 인장 반지", 4: "장인의 인장 반지", 5: "장인의 인장 반지"}, "statKey": "buildDiscount", "statLabel": "건설 비용 할인", "baseVal": 3, "perLv": 1, "unit": "%", "col": {1: 0.86, 2: 0.74, 3: 0.54}}, "t_kill": {"label": "해골 부적", "mark": "해", "group": "talisman", "names": {1: "해골 부적", 2: "해골 부적", 3: "해골 부적", 4: "해골 부적", 5: "해골 부적"}, "statKey": "killGold", "statLabel": "적 처치 골드", "baseVal": 2, "perLv": 0.6, "unit": "G", "col": {1: 0.86, 2: 0.94, 3: 0.59}}, "t_life": {"label": "흡혈 박쥐 펜던트", "mark": "흡", "group": "talisman", "names": {1: "흡혈 박쥐 펜던트", 2: "흡혈 박쥐 펜던트", 3: "흡혈 박쥐 펜던트", 4: "흡혈 박쥐 펜던트", 5: "흡혈 박쥐 펜던트"}, "statKey": "lifestealPct", "statLabel": "아군 흡혈", "baseVal": 2, "perLv": 0.6, "unit": "%", "col": {1: 0.88, 2: 0.25, 3: 0.24}}, "t_reflect": {"label": "가시 덩굴 팔찌", "mark": "가", "group": "talisman", "names": {1: "가시 덩굴 팔찌", 2: "가시 덩굴 팔찌", 3: "가시 덩굴 팔찌", 4: "가시 덩굴 팔찌", 5: "가시 덩굴 팔찌"}, "statKey": "reflectPct", "statLabel": "받은 피해 반사", "baseVal": 4, "perLv": 1.5, "unit": "%", "col": {1: 0.44, 2: 0.74, 3: 0.29}}, "t_pet": {"label": "동물 친구 방울", "mark": "펫", "group": "talisman", "names": {1: "동물 친구 방울", 2: "동물 친구 방울", 3: "동물 친구 방울", 4: "동물 친구 방울", 5: "동물 친구 방울"}, "statKey": "petBoostPct", "statLabel": "펫 보너스 강화", "baseVal": 6, "perLv": 2.5, "unit": "%", "col": {1: 0.95, 2: 0.77, 3: 0.55}}, "t_prod": {"label": "대장간 톱니 부적", "mark": "톱", "group": "talisman", "names": {1: "대장간 톱니 부적", 2: "대장간 톱니 부적", 3: "대장간 톱니 부적", 4: "대장간 톱니 부적", 5: "대장간 톱니 부적"}, "statKey": "prodSpeedPct", "statLabel": "유닛 생산 속도", "baseVal": 3, "perLv": 1, "unit": "%", "col": {1: 0.88, 2: 0.82, 3: 0.51}}, "t_speed": {"label": "질풍 발찌", "mark": "질", "group": "talisman", "names": {1: "질풍 발찌", 2: "질풍 발찌", 3: "질풍 발찌", 4: "질풍 발찌", 5: "질풍 발찌"}, "statKey": "unitSpeedPct", "statLabel": "유닛 이동 속도", "baseVal": 3, "perLv": 1, "unit": "%", "col": {1: 0.62, 2: 0.88, 3: 0.96}}, "t_worker": {"label": "곡괭이 토템", "mark": "곡", "group": "talisman", "names": {1: "곡괭이 토템", 2: "곡괭이 토템", 3: "곡괭이 토템", 4: "곡괭이 토템", 5: "곡괭이 토템"}, "statKey": "workerSpeedPct", "statLabel": "일꾼 이동 속도", "baseVal": 5, "perLv": 2, "unit": "%", "col": {1: 0.86, 2: 0.71, 3: 0.48}}, "t_all": {"label": "왕관 문장", "mark": "왕", "group": "talisman", "names": {1: "왕관 문장", 2: "왕관 문장", 3: "왕관 문장", 4: "왕관 문장", 5: "왕관 문장"}, "statKey": "allPct", "statLabel": "아군 공격·체력", "baseVal": 2, "perLv": 0.8, "unit": "%", "col": {1: 1.0, 2: 0.84, 3: 0.35}}}
 	BONUS_CAPS = {"aoePower": 150, "aoeRadius": 70, "heroSpeed": 120, "cdReduce": 4.0, "armyAtkPct": 80, "armyHpPct": 80, "armyDef": 10, "critChance": 30, "critDmgPct": 150, "meleeAtkPct": 80, "meleeHpPct": 80, "rangedRangePct": 40, "archerAtkPct": 80, "mageAtkPct": 80, "airHpPct": 80, "healPct": 150, "siegeAtkPct": 120, "mineGold": 20, "startGold": 400, "bldHpPct": 100, "towerAtkPct": 100, "buildDiscount": 40, "killGold": 30, "lifestealPct": 25, "reflectPct": 50, "petBoostPct": 150, "prodSpeedPct": 40, "unitSpeedPct": 40, "workerSpeedPct": 80, "allPct": 40}
 	KIND_ORDER = {1: "t_atk", 2: "t_hp", 3: "t_def", 4: "t_crit", 5: "t_critdmg", 6: "t_skill", 7: "t_radius", 8: "t_cd", 9: "t_herospd", 10: "t_melee", 11: "t_meleehp", 12: "t_range", 13: "t_archer", 14: "t_mage", 15: "t_air", 16: "t_heal", 17: "t_siege", 18: "t_gold", 19: "t_start", 20: "t_bldhp", 21: "t_tower", 22: "t_discount", 23: "t_kill", 24: "t_life", 25: "t_reflect", 26: "t_pet", 27: "t_prod", 28: "t_speed", 29: "t_worker", 30: "t_all"}
-	RARITY = {"common": {"label": "일반", "mult": 1.0, "color": {1: 0.72, 2: 0.74, 3: 0.8}, "bg": {1: 0.14, 2: 0.15, 3: 0.2}, "sell": 40, "order": 1}, "rare": {"label": "레어", "mult": 1.25, "color": {1: 0.4, 2: 0.9, 3: 0.45}, "bg": {1: 0.1, 2: 0.22, 3: 0.14}, "sell": 85, "order": 2}, "epic": {"label": "희귀", "mult": 1.55, "color": {1: 0.32, 2: 0.68, 3: 1.0}, "bg": {1: 0.1, 2: 0.18, 3: 0.34}, "sell": 150, "order": 3}, "unique": {"label": "유니크", "mult": 1.9, "color": {1: 0.8, 2: 0.45, 3: 1.0}, "bg": {1: 0.22, 2: 0.12, 3: 0.32}, "sell": 280, "order": 4}, "mythic": {"label": "신화", "mult": 2.4, "color": {1: 1.0, 2: 0.62, 3: 0.18}, "bg": {1: 0.32, 2: 0.16, 3: 0.06}, "sell": 500, "order": 5}}
+	RARITY = {"common": {"label": "일반", "mult": 1.0, "color": {1: 0.73, 2: 0.74, 3: 0.78}, "bg": {1: 0.16, 2: 0.17, 3: 0.25}, "sell": 40, "order": 1}, "rare": {"label": "레어", "mult": 1.25, "color": {1: 0.54, 2: 0.85, 3: 0.4}, "bg": {1: 0.19, 2: 0.18, 3: 0.16}, "sell": 85, "order": 2}, "epic": {"label": "희귀", "mult": 1.55, "color": {1: 0.4, 2: 0.66, 3: 1.0}, "bg": {1: 0.11, 2: 0.17, 3: 0.34}, "sell": 150, "order": 3}, "unique": {"label": "유니크", "mult": 1.9, "color": {1: 0.73, 2: 0.49, 3: 0.99}, "bg": {1: 0.13, 2: 0.15, 3: 0.33}, "sell": 280, "order": 4}, "mythic": {"label": "신화", "mult": 2.4, "color": {1: 0.95, 2: 0.65, 3: 0.18}, "bg": {1: 0.31, 2: 0.17, 3: 0.13}, "sell": 500, "order": 5}}
 	RARITY_ORDER = {1: "common", 2: "rare", 3: "epic", 4: "unique", 5: "mythic"}
-	UNIT_DEFS = {1: {"id": "Knight", "name": "전사 (검사·광전사)", "role": "근접 전위", "color": {1: 0.42, 2: 0.78, 3: 1.0}, "hpPctPerLv": 8, "atkPerLv": 2, "defPerLv": 1}, 2: {"id": "Lancer", "name": "창병 (기마병)", "role": "중거리 근접", "color": {1: 0.6, 2: 0.72, 3: 0.98}, "hpPctPerLv": 8, "atkPerLv": 3, "defPerLv": 1}, 3: {"id": "Archer", "name": "궁수", "role": "원거리 사수", "color": {1: 0.34, 2: 0.9, 3: 0.5}, "hpPctPerLv": 7, "atkPerLv": 2, "defPerLv": 0}, 4: {"id": "Mage", "name": "마법사", "role": "속성 광역 마법", "color": {1: 0.78, 2: 0.48, 3: 1.0}, "hpPctPerLv": 7, "atkPerLv": 3, "defPerLv": 0}, 5: {"id": "King", "name": "영웅", "role": "최종 유닛 · 아군 오라", "color": {1: 1.0, 2: 0.84, 3: 0.28}, "hpPctPerLv": 9, "atkPerLv": 4, "defPerLv": 1}}
-	EXTRA_UNITS = {1: {"id": "Swordsman", "name": "검사", "role": "방어형 근접 · 전사 칸", "color": {1: 0.55, 2: 0.7, 3: 1.0}, "hpPctPerLv": 8, "atkPerLv": 2, "defPerLv": 1}, 2: {"id": "Berserker", "name": "광전사", "role": "공격형 근접 · 전사 칸", "color": {1: 0.95, 2: 0.45, 3: 0.35}, "hpPctPerLv": 7, "atkPerLv": 3, "defPerLv": 0}, 3: {"id": "Horseman", "name": "기마병", "role": "정예 기병 · 창병 칸", "color": {1: 1.0, 2: 0.78, 3: 0.3}, "hpPctPerLv": 8, "atkPerLv": 3, "defPerLv": 1}, 4: {"id": "Special1", "name": "성직자", "role": "아군 치유", "color": {1: 1.0, 2: 0.96, 3: 0.7}, "hpPctPerLv": 7, "atkPerLv": 1, "defPerLv": 0}, 5: {"id": "Special2", "name": "공성 투석기", "role": "건물 공성", "color": {1: 0.76, 2: 0.56, 3: 0.34}, "hpPctPerLv": 7, "atkPerLv": 3, "defPerLv": 0}, 6: {"id": "Griffin", "name": "그리폰", "role": "공중 돌격", "color": {1: 1.0, 2: 0.86, 3: 0.45}, "hpPctPerLv": 8, "atkPerLv": 2, "defPerLv": 0}, 7: {"id": "SkyKnight", "name": "하늘기사단장", "role": "공중 창 돌격 · 공중 칸", "color": {1: 0.45, 2: 0.75, 3: 1.0}, "hpPctPerLv": 8, "atkPerLv": 3, "defPerLv": 1}}
+	UNIT_DEFS = {1: {"id": "Knight", "name": "전사 (검사·광전사)", "role": "근접 전위", "color": {1: 0.43, 2: 0.75, 3: 0.94}, "hpPctPerLv": 8, "atkPerLv": 2, "defPerLv": 1}, 2: {"id": "Lancer", "name": "창병 (기마병)", "role": "중거리 근접", "color": {1: 0.5, 2: 0.68, 3: 0.92}, "hpPctPerLv": 8, "atkPerLv": 3, "defPerLv": 1}, 3: {"id": "Archer", "name": "궁수", "role": "원거리 사수", "color": {1: 0.53, 2: 0.85, 3: 0.41}, "hpPctPerLv": 7, "atkPerLv": 2, "defPerLv": 0}, 4: {"id": "Mage", "name": "마법사", "role": "속성 광역 마법", "color": {1: 0.73, 2: 0.5, 3: 1.0}, "hpPctPerLv": 7, "atkPerLv": 3, "defPerLv": 0}, 5: {"id": "King", "name": "영웅", "role": "최종 유닛 · 아군 오라", "color": {1: 1.0, 2: 0.84, 3: 0.34}, "hpPctPerLv": 9, "atkPerLv": 4, "defPerLv": 1}}
+	EXTRA_UNITS = {1: {"id": "Swordsman", "name": "검사", "role": "방어형 근접 · 전사 칸", "color": {1: 0.49, 2: 0.69, 3: 1.0}, "hpPctPerLv": 8, "atkPerLv": 2, "defPerLv": 1}, 2: {"id": "Berserker", "name": "광전사", "role": "공격형 근접 · 전사 칸", "color": {1: 0.94, 2: 0.48, 3: 0.36}, "hpPctPerLv": 7, "atkPerLv": 3, "defPerLv": 0}, 3: {"id": "Horseman", "name": "기마병", "role": "정예 기병 · 창병 칸", "color": {1: 0.98, 2: 0.8, 3: 0.32}, "hpPctPerLv": 8, "atkPerLv": 3, "defPerLv": 1}, 4: {"id": "Special1", "name": "성직자", "role": "아군 치유", "color": {1: 1.0, 2: 0.95, 3: 0.66}, "hpPctPerLv": 7, "atkPerLv": 1, "defPerLv": 0}, 5: {"id": "Special2", "name": "공성 투석기", "role": "건물 공성", "color": {1: 0.76, 2: 0.56, 3: 0.33}, "hpPctPerLv": 7, "atkPerLv": 3, "defPerLv": 0}, 6: {"id": "Griffin", "name": "그리폰", "role": "공중 돌격", "color": {1: 1.0, 2: 0.85, 3: 0.39}, "hpPctPerLv": 8, "atkPerLv": 2, "defPerLv": 0}, 7: {"id": "SkyKnight", "name": "하늘기사단장", "role": "공중 창 돌격 · 공중 칸", "color": {1: 0.42, 2: 0.74, 3: 0.93}, "hpPctPerLv": 8, "atkPerLv": 3, "defPerLv": 1}}
 	var baseDef = {}
 	for _u_2 in L.ipairs(UNIT_DEFS):
 		var ud = UNIT_DEFS[_u_2]
@@ -202,7 +202,7 @@ func isInside(px = null, py = null, rx = null, ry = null, rw = null, rh = null, 
 
 func setToast(msg = null, col = null, sec = null, _x1 = null, _x2 = null, _x3 = null):
 	toastMsg = msg
-	toastColor = (col if L.t(col) else {1: 0.78, 2: 1.0, 3: 0.84})
+	toastColor = (col if L.t(col) else {1: 0.85, 2: 0.97, 3: 0.92})
 	toastTimer = (sec if L.t(sec) else 2.6)
 
 func createItem(kind = null, rarityKey = null, level = null, _x1 = null, _x2 = null, _x3 = null):
@@ -353,7 +353,7 @@ func fuseItem(Account = null, item = null, _x1 = null, _x2 = null, _x3 = null):
 		return null
 	var cost = synthCost(item)
 	if ((Account.get("gold") if L.t(Account.get("gold")) else 0) < cost):
-		setToast(("골드가 부족합니다! (필요: " + L.tostring(cost) + "G)"), {1: 1.0, 2: 0.45, 3: 0.45}, 2.4)
+		setToast(("골드가 부족합니다! (필요: " + L.tostring(cost) + "G)"), {1: 0.94, 2: 0.41, 3: 0.4}, 2.4)
 		return null
 	Account["gold"] = (Account.get("gold") - cost)
 	var lv = item.get("level")
@@ -604,7 +604,7 @@ func openOneChest(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	L.tinsert(Account.get("inventory"), newItem)
 	var rarInfo = RARITY.get(L.k(rarity))
 	var kMeta = KIND_META.get(L.k(kind))
-	lastOpenedRewards = {1: {"tag": "보상 1 · 골드", "title": ("+" + L.tostring(goldReward) + "G"), "desc": "영웅·유닛·부적 강화 재화", "color": {1: 1.0, 2: 0.84, 3: 0.22}}, 2: {"tag": "보상 2\n영웅 카드", "title": ("영웅 카드 +" + L.tostring(heroCardReward) + "장"), "desc": "영웅 레벨업에 사용", "color": {1: 0.35, 2: 0.82, 3: 1.0}}, 3: {"tag": "보상 3\n유닛 카드", "title": (L.tostring(ud1.get("name")) + " +" + L.tostring(uCnt1) + "장"), "desc": (L.tostring(ud1.get("role")) + " 레벨업 카드"), "color": ud1.get("color")}, 4: {"tag": "보상 4\n유닛 카드", "title": (L.tostring(ud2.get("name")) + " +" + L.tostring(uCnt2) + "장"), "desc": (L.tostring(ud2.get("role")) + " 레벨업 카드"), "color": ud2.get("color")}, 5: {"tag": "보상 5\n부적 획득", "title": ("[" + L.tostring(rarInfo.get("label")) + "] " + L.tostring(newItem.get("name"))), "desc": (L.tostring(kMeta.get("label")) + " · " + L.tostring(kMeta.get("statLabel")) + " +" + L.tostring(getItemStatValue(newItem)) + L.tostring(kMeta.get("unit"))), "color": rarInfo.get("color")}}
+	lastOpenedRewards = {1: {"tag": "보상 1 · 골드", "title": ("+" + L.tostring(goldReward) + "G"), "desc": "영웅·유닛·부적 강화 재화", "color": {1: 1.0, 2: 0.84, 3: 0.33}}, 2: {"tag": "보상 2\n영웅 카드", "title": ("영웅 카드 +" + L.tostring(heroCardReward) + "장"), "desc": "영웅 레벨업에 사용", "color": {1: 0.44, 2: 0.78, 3: 0.96}}, 3: {"tag": "보상 3\n유닛 카드", "title": (L.tostring(ud1.get("name")) + " +" + L.tostring(uCnt1) + "장"), "desc": (L.tostring(ud1.get("role")) + " 레벨업 카드"), "color": ud1.get("color")}, 4: {"tag": "보상 4\n유닛 카드", "title": (L.tostring(ud2.get("name")) + " +" + L.tostring(uCnt2) + "장"), "desc": (L.tostring(ud2.get("role")) + " 레벨업 카드"), "color": ud2.get("color")}, 5: {"tag": "보상 5\n부적 획득", "title": ("[" + L.tostring(rarInfo.get("label")) + "] " + L.tostring(newItem.get("name"))), "desc": (L.tostring(kMeta.get("label")) + " · " + L.tostring(kMeta.get("statLabel")) + " +" + L.tostring(getItemStatValue(newItem)) + L.tostring(kMeta.get("unit"))), "color": rarInfo.get("color")}}
 	chestAnimTimer = 0.65
 	if L.t(Account.get("stats")):
 		Account.get("stats")["chestsOpened"] = ((Account.get("stats").get("chestsOpened") if L.t(Account.get("stats").get("chestsOpened")) else 0) + 1)
@@ -836,7 +836,7 @@ func fmtNum(v = null, _x1 = null, _x2 = null, _x3 = null):
 	return L.format("%.1f", [v])
 
 func statCell(x = null, y = null, w = null, label = null, value = null, bonus = null, ic = null, col = null, _x1 = null, _x2 = null, _x3 = null):
-	LG.setColor(0.1, 0.07, 0.14, 0.78)
+	LG.setColor(0.11, 0.11, 0.19, 0.78)
 	LG.rectangle("fill", x, y, w, 30, 8)
 	var tx = (x + 8)
 	var icons = statIcons()
@@ -846,7 +846,7 @@ func statCell(x = null, y = null, w = null, label = null, value = null, bonus = 
 		tx = (x + 34)
 	var fh = LG.getFont().getHeight()
 	var ty = ((y + 15) - L.div((fh * 0.92), 2))
-	LobbyUI.text(label, tx, ty, (w - (tx - x)), "left", 0.92, (col if L.t(col) else {1: 1, 2: 0.9, 3: 0.65}))
+	LobbyUI.text(label, tx, ty, (w - (tx - x)), "left", 0.92, (col if L.t(col) else {1: 0.99, 2: 0.91, 3: 0.62}))
 	var vtxt = L.tostring(value)
 	var f = LG.getFont()
 	var bw = 0
@@ -857,7 +857,7 @@ func statCell(x = null, y = null, w = null, label = null, value = null, bonus = 
 		LobbyUI.text(bonus, x, (ty + 1), (w - 6), "right", 0.85, {1: 0.45, 2: 1, 3: 0.5})
 
 func sectionHead(txt = null, x = null, y = null, w = null, _x1 = null, _x2 = null, _x3 = null):
-	LG.setColor(1, 0.82, 0.35, 0.9)
+	LG.setColor(0.99, 0.82, 0.35, 0.9)
 	LG.rectangle("fill", x, (y + 13), 6, 6, 2)
 	LobbyUI.text(txt, (x + 12), (y + 2), w, "left", 1.0, {1: 1, 2: 0.86, 3: 0.45})
 
@@ -886,7 +886,7 @@ func drawTalismanIcon(item = null, cx = null, cy = null, r = null, _x1 = null, _
 	if (item.get("rarity") == "mythic"):
 		var h = L.mod((t * 0.6), 1)
 		col = {1: (0.6 + (0.4 * sin((h * 6.28)))), 2: (0.6 + (0.4 * sin(((h * 6.28) + 2.1)))), 3: (0.6 + (0.4 * sin(((h * 6.28) + 4.2))))}
-		LG.setColor(1, 0.7, 0.2, (0.25 + (0.15 * sin((t * 4)))))
+		LG.setColor(0.98, 0.7, 0.22, (0.25 + (0.15 * sin((t * 4)))))
 		LG.circle("fill", cx, cy, (r * 1.25))
 	LG.setColor(0, 0, 0, 0.35)
 	LG.rectangle("fill", ((cx - r) + 2), ((cy - r) + 3), (r * 2), (r * 2), (r * 0.35))
@@ -952,7 +952,7 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 	var curH = HeroRoster.getSelectedHero(Account)
 	var heroList = ownedHeroList(Account)
 	if (L.length(heroList) >= 2):
-		LG.setColor(1, 0.85, 0.4, (0.14 + (0.05 * sin((t * 2)))))
+		LG.setColor(1.0, 0.84, 0.37, (0.14 + (0.05 * sin((t * 2)))))
 		LG.circle("fill", 134, 296, 92)
 		LobbyUI.drawHeroFace(Account, curH.get("id"), Account.get("playerColor"), 62, 222, 144, null, 1.0)
 		var AL = HERO_ARROW_L
@@ -964,16 +964,16 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 			var hid = heroList[i]
 			if (hid == curH.get("id")):
 				idx = i
-		LG.setColor(0.08, 0.05, 0.12, 0.85)
+		LG.setColor(0.09, 0.09, 0.18, 0.85)
 		LG.rectangle("fill", 94, 372, 80, 32, 12)
-		LG.setColor(1, 0.82, 0.35, 0.9)
+		LG.setColor(0.99, 0.82, 0.35, 0.9)
 		LG.setLineWidth(2)
 		LG.rectangle("line", 94, 372, 80, 32, 12)
 		LG.setLineWidth(1)
 		var fh0 = LG.getFont().getHeight()
 		LobbyUI.text((L.tostring(idx) + " / " + L.tostring(L.length(heroList))), 94, (388 - L.div((fh0 * 0.9), 2)), 80, "center", 0.9, {1: 1, 2: 0.95, 3: 0.7})
 	else:
-		LG.setColor(1, 0.85, 0.4, (0.14 + (0.05 * sin((t * 2)))))
+		LG.setColor(1.0, 0.84, 0.37, (0.14 + (0.05 * sin((t * 2)))))
 		LG.circle("fill", 134, 318, 112)
 		LobbyUI.drawHeroFace(Account, curH.get("id"), Account.get("playerColor"), 38, 214, 192, null, 1.0)
 	var hnS = L.lmin(1.15, L.div(206, L.lmax(1, LG.getFont().getWidth(curH.get("name")))))
@@ -1021,7 +1021,7 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 		var sel = ((selectedSlotKey == sd.get("key")) or (targetSlotKey == sd.get("key")))
 		LobbyUI.panel(sd.get("x"), sd.get("y"), sd.get("w"), sd.get("h"), ("hi" if L.t(sel) else "dark"))
 		if L.t(sel):
-			LG.setColor(1, 0.95, 0.45, (0.6 + (0.3 * sin((t * 5)))))
+			LG.setColor(1.0, 0.91, 0.43, (0.6 + (0.3 * sin((t * 5)))))
 			LG.setLineWidth(3)
 			LG.rectangle("line", (sd.get("x") + 2), (sd.get("y") + 2), (sd.get("w") - 4), (sd.get("h") - 4), 14)
 			LG.setLineWidth(1)
@@ -1041,7 +1041,7 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 	var perPage = BAG_PER_PAGE
 	var maxPage = L.lmax(1, L.ceil_(L.div(L.length(filtered), perPage)))
 	bagPage = L.lmax(1, L.lmin(maxPage, bagPage))
-	LobbyUI.text(("부적 가방 (" + L.tostring(L.length(filtered)) + ")"), 24, 800, 220, "left", 1.0, {1: 1, 2: 0.88, 3: 0.5})
+	LobbyUI.text(("부적 가방 (" + L.tostring(L.length(filtered)) + ")"), 24, 800, 220, "left", 1.0, {1: 1.0, 2: 0.87, 3: 0.41})
 	LobbyUI.button(236, 794, 132, 38, "등급 순", ("gold" if (bagSort == "rarity") else "gray"), true, 0.82)
 	LobbyUI.button(376, 794, 132, 38, "종류 순", ("gold" if (bagSort == "kind") else "gray"), true, 0.82)
 	LobbyUI.button(520, 794, 52, 38, "◀", "blue", (bagPage > 1), 0.9)
@@ -1055,7 +1055,7 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 		var cw_2 = __m_2[2] if __m_2.size() > 2 else null
 		var ch = __m_2[3] if __m_2.size() > 3 else null
 		var entry = filtered.get(L.k((startIdx + cell)))
-		LG.setColor(0.1, 0.07, 0.14, 0.85)
+		LG.setColor(0.11, 0.11, 0.19, 0.85)
 		LG.rectangle("fill", cx, cy, cw_2, ch, 14)
 		if L.t(entry):
 			var item_2 = entry.get("item")
@@ -1069,9 +1069,9 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 			var icy = (cy + 52)
 			drawTalismanIcon(item_2, icx, icy, 40)
 			if L.t(item_2.get("synth")):
-				LG.setColor(1, 0.8, 0.25)
+				LG.setColor(0.98, 0.81, 0.32)
 				LG.circle("fill", (cx + 16), (cy + 16), 9)
-				LG.setColor(0.4, 0.2, 0)
+				LG.setColor(0.4, 0.23, 0.11)
 				LG.circle("line", (cx + 16), (cy + 16), 9)
 			LG.setColor(0, 0, 0, 0.75)
 			LG.rectangle("fill", (icx + 14), (icy + 24), 46, 26, 8)
@@ -1090,7 +1090,7 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 		isEquippedSel = (selItem != null)
 	elif L.t(selectedBagIndex):
 		selItem = Account.get("inventory").get(L.k(selectedBagIndex))
-	LG.setColor(0.1, 0.07, 0.14, 0.9)
+	LG.setColor(0.11, 0.11, 0.19, 0.9)
 	LG.rectangle("fill", 12, 1040, 696, 82, 14)
 	if L.t(selItem):
 		var rar_3 = (RARITY.get(L.k(selItem.get("rarity"))) if L.t(RARITY.get(L.k(selItem.get("rarity")))) else RARITY.get("common"))
@@ -1118,13 +1118,13 @@ func drawHeroGearTab(Account = null, UI = null, Assets = null, _x1 = null, _x2 =
 		var rc = RARITY.get(L.k(synthFx.get("rarity"))).get("color")
 		LG.setColor(rc.get(1), rc.get(2), rc.get(3), (0.45 * a2))
 		LG.rectangle("fill", 12, 1040, 696, 82, 14)
-		LG.setColor(1, 1, 0.8, a2)
+		LG.setColor(1.0, 0.98, 0.7, a2)
 		LG.setLineWidth(4)
 		LG.rectangle("line", (12 - (6 * (1 - a2))), (1040 - (6 * (1 - a2))), (696 + (12 * (1 - a2))), (82 + (12 * (1 - a2))), 14)
 		LG.setLineWidth(1)
 	if (L.t(breakFx) and ((now - breakFx.get("t")) < 0.8)):
 		var a2_2 = (1 - L.div((now - breakFx.get("t")), 0.8))
-		LG.setColor(1, 0.15, 0.1, (0.45 * a2_2))
+		LG.setColor(0.91, 0.29, 0.23, (0.45 * a2_2))
 		LG.rectangle("fill", 12, 1040, 696, 82, 14)
 		LG.setColor(1, 1, 1, a2_2)
 		LG.setLineWidth(3)
@@ -1264,10 +1264,10 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 		if (L.t(owned) or (not L.t(ownsAny))):
 			LG.setColor(1, 1, 1)
 		else:
-			LG.setColor(0.45, 0.45, 0.52)
+			LG.setColor(0.45, 0.46, 0.53)
 		var bob = (sin((t * 2)) * 3)
 		LG.draw(il, 150, (386 + bob), 0, sc, sc, L.div(il.getWidth(), 2), L.div(il.getHeight(), 2))
-		LG.setColor(1, 0.82, 0.35)
+		LG.setColor(0.99, 0.82, 0.35)
 		LG.setLineWidth(4)
 		LG.rectangle("line", (150 - L.div((il.getWidth() * sc), 2)), ((386 + bob) - 150), (il.getWidth() * sc), 300, 10)
 		LG.setLineWidth(1)
@@ -1276,11 +1276,11 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 	for k in range(1, int(MetaSys.PET_MAX) + 1):
 		var px = (286 + ((k - 1) * 40))
 		var on = (k <= lv)
-		LG.setColor(0.08, 0.05, 0.1)
+		LG.setColor(0.1, 0.09, 0.17)
 		LG.rectangle("fill", px, 282, 34, 22, 6)
 		if L.t(on):
 			if (k == MetaSys.PET_MAX):
-				LG.setColor(1, 0.55, 0.2)
+				LG.setColor(0.9, 0.57, 0.23)
 			else:
 				LG.setColor(pd.get("color").get(1), pd.get("color").get(2), pd.get("color").get(3))
 			LG.rectangle("fill", (px + 2), 284, 30, 18, 5)
@@ -1291,7 +1291,7 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 	var showLv = L.lmax(1, lv)
 	var cur = MetaSys.petEffectLines(pid, showLv)
 	for k_2 in range(1, int(2) + 1):
-		LG.setColor(0.1, 0.07, 0.14, 0.8)
+		LG.setColor(0.11, 0.11, 0.19, 0.8)
 		LG.rectangle("fill", 286, (340 + ((k_2 - 1) * 38)), 408, 32, 8)
 		LobbyUI.text(cur.get(k_2), 296, ((356 + ((k_2 - 1) * 38)) - L.div((fh * 0.88), 2)), 260, "left", 0.88, {1: 1, 2: 1, 3: 1})
 		if (L.t(owned) and (lv < MetaSys.PET_MAX)):
@@ -1300,7 +1300,7 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 	var ready10 = ((lv >= MetaSys.PET_MAX) if L.t(owned) else owned)
 	LG.setColor((0.35 if L.t(ready10) else 0.2), (0.18 if L.t(ready10) else 0.12), (0.06 if L.t(ready10) else 0.18), 0.9)
 	LG.rectangle("fill", 286, 420, 408, 56, 10)
-	LG.setColor(1, 0.6, 0.2, ((0.6 + (0.4 * sin((t * 4)))) if L.t(ready10) else 0.5))
+	LG.setColor(0.94, 0.64, 0.18, ((0.6 + (0.4 * sin((t * 4)))) if L.t(ready10) else 0.5))
 	LG.setLineWidth(2)
 	LG.rectangle("line", 286, 420, 408, 56, 10)
 	LG.setLineWidth(1)
@@ -1341,7 +1341,7 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 		var sel = (p.get("id") == pid)
 		LG.setColor(0, 0, 0, 0.4)
 		LG.rectangle("fill", (cx + 2), (cy + 5), cw, ch, 14)
-		LG.setColor(0.18, 0.12, 0.22)
+		LG.setColor(0.12, 0.13, 0.28)
 		LG.rectangle("fill", cx, cy, cw, ch, 14)
 		LG.setColor((p.get("color").get(1) * 0.6), (p.get("color").get(2) * 0.6), (p.get("color").get(3) * 0.6))
 		LG.rectangle("fill", (cx + 6), (cy + 6), (cw - 12), 118, 10)
@@ -1350,7 +1350,7 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 			if (L.t(has) or (not L.t(ownsAny))):
 				LG.setColor(1, 1, 1)
 			else:
-				LG.setColor(0.35, 0.35, 0.42)
+				LG.setColor(0.34, 0.34, 0.42)
 			LG.draw(th, (cx + 8), (cy + 8), 0, L.div((cw - 16), th.getWidth()), L.div(114, th.getHeight()))
 		LG.setColor((1 if L.t(sel) else 0.85), (0.9 if L.t(sel) else 0.65), (0.4 if L.t(sel) else 0.25))
 		LG.setLineWidth((4 if L.t(sel) else 2))
@@ -1364,7 +1364,7 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 		if (L.t(has) and (Account.get("equippedPetId") == p.get("id"))):
 			LobbyUI.icon("check", ((cx + cw) - 32), (cy - 6), 34)
 		if (L.t(has) and ((pr.get("level") if L.t(pr.get("level")) else 1) >= MetaSys.PET_MAX)):
-			LG.setColor(1, 0.55, 0.2)
+			LG.setColor(0.9, 0.57, 0.23)
 			LG.rectangle("fill", (cx + 8), (cy + 8), 54, 22, 8)
 			LobbyUI.text("전투", (cx + 8), ((cy + 19) - L.div((fh * 0.72), 2)), 54, "center", 0.72)
 	LobbyUI.panel(12, 800, 696, 312, "dark")
@@ -1421,9 +1421,9 @@ func petTabClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3
 func drawHeroSelectTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 	var curHero = HeroRoster.getSelectedHero(Account)
 	App.UI_drawPanel(18, 136, 684, 70, 14, {1: 0.08, 2: 0.12, 3: 0.2, 4: 0.95}, {1: curHero.get("color").get(1), 2: curHero.get("color").get(2), 3: curHero.get("color").get(3), 4: 0.85}, 1.8)
-	LG.setColor(1.0, 0.92, 0.45)
+	LG.setColor(1.0, 0.89, 0.41)
 	LG.printf(("보유 영웅 선택 — 현재 출전: " + L.tostring(curHero.get("name")) + " (" + L.tostring(curHero.get("skillName")) + ")"), 26, 148, 668, "center", 0, 1.08, 1.08)
-	LG.setColor(0.8, 0.9, 0.98)
+	LG.setColor(0.82, 0.9, 0.93)
 	LG.printf("영웅을 교체하면 전장 유닛 8종(기본 5종 + 특수 3종)과 영웅 고유 스킬이 모두 변경됩니다!", 26, 178, 668, "center")
 	var __it26 = HeroRoster.ORDER
 	for i in L.ipairs(__it26):
@@ -1447,7 +1447,7 @@ func drawHeroSelectTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = 
 			if L.t(owned):
 				LG.setColor(1, 1, 1)
 			else:
-				LG.setColor(0.35, 0.35, 0.4)
+				LG.setColor(0.34, 0.34, 0.41)
 			LG.draw(art.get("full"), ((32 + 51) - L.div((iw * sc), 2)), (y + 18), 0, sc, sc)
 			LG.setStencilTest()
 			LG.setColor(0, 0, 0, 0.6)
@@ -1464,16 +1464,16 @@ func drawHeroSelectTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = 
 			LG.printf(("출전 중" if L.t(selected) else ("보유" if L.t(owned) else "잠김")), 32, (y + 74), 102, "center", 0, 1.1, 1.1)
 		LG.setColor(h.get("color").get(1), h.get("color").get(2), h.get("color").get(3))
 		LG.lprint((L.tostring(h.get("name")) + "  ·  " + L.tostring(h.get("title"))), 150, (y + 16), 0, 1.15, 1.15)
-		LG.setColor(1.0, 0.92, 0.5)
+		LG.setColor(1.0, 0.89, 0.43)
 		LG.lprint(("고유 스킬 [" + L.tostring(h.get("skillName")) + "]: " + L.tostring(h.get("skillDesc"))), 150, (y + 48))
-		LG.setColor(0.84, 0.92, 1.0)
+		LG.setColor(0.85, 0.92, 0.94)
 		LG.printf(("기본: " + L.tostring(u.get("Knight").get("name")) + "(→" + L.tostring(u.get("Swordsman").get("name")) + "/" + L.tostring(u.get("Berserker").get("name")) + ") · " + L.tostring(u.get("Lancer").get("name")) + "(→" + L.tostring(u.get("Horseman").get("name")) + ") · " + L.tostring(u.get("Archer").get("name")) + " · " + L.tostring(u.get("Mage").get("name")) + " · " + L.tostring(u.get("King").get("name"))), 150, (y + 76), 354, "left")
-		LG.setColor(0.58, 1.0, 0.8)
+		LG.setColor(0.63, 0.92, 0.6)
 		LG.printf(("특수: " + L.tostring(u.get("Special1").get("name")) + " · " + L.tostring(u.get("Special2").get("name"))), 150, (y + 122), 354, "left")
 		if L.t(selected):
 			App.UI_drawButton(516, (y + 54), 168, 72, "출전 중 ★", {1: 0.18, 2: 0.58, 3: 0.36}, {1: 1, 2: 1, 3: 1}, false, true, 12, 1.1)
 		elif L.t(owned):
-			App.UI_drawButton(516, (y + 54), 168, 72, "영웅 선택", {1: 0.2, 2: 0.52, 3: 0.86}, {1: 1, 2: 1, 3: 1}, App.UI_isHovered(516, (y + 54), 168, 72, true), false, 12, 1.1)
+			App.UI_drawButton(516, (y + 54), 168, 72, "영웅 선택", {1: 0.23, 2: 0.53, 3: 0.9}, {1: 1, 2: 1, 3: 1}, App.UI_isHovered(516, (y + 54), 168, 72, true), false, 12, 1.1)
 		else:
 			var costTxt = (("상점 " + L.tostring(h.get("unlockCost")) + "보석") if (h.get("unlockCurrency") == "gems") else ("상점 " + L.tostring(h.get("unlockCost")) + "G"))
 			App.UI_drawButton(516, (y + 54), 168, 72, ("미보유\n(" + L.tostring(costTxt) + ")"), {1: 0.22, 2: 0.25, 3: 0.34}, {1: 0.78, 2: 0.84, 3: 0.94}, false, true, 12)
@@ -1481,9 +1481,9 @@ func drawHeroSelectTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = 
 func drawUnitsTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 	var curHero = HeroRoster.getSelectedHero(Account)
 	App.UI_drawPanel(18, 136, 684, 64, 14, {1: 0.08, 2: 0.12, 3: 0.2, 4: 0.95}, {1: curHero.get("color").get(1), 2: curHero.get("color").get(2), 3: curHero.get("color").get(3), 4: 0.75}, 1.5)
-	LG.setColor(1.0, 0.92, 0.45)
+	LG.setColor(1.0, 0.89, 0.41)
 	LG.printf((L.tostring(curHero.get("name")) + " 병력 영구 레벨업 (전투 승리 보상 상자에서 유닛 카드 획득)"), 26, 148, 668, "center", 0, 1.02, 1.02)
-	LG.setColor(0.75, 0.88, 0.98)
+	LG.setColor(0.78, 0.89, 0.92)
 	LG.printf(("특수 유닛(" + L.tostring(curHero.get("units").get("Special1").get("name")) + " · " + L.tostring(curHero.get("units").get("Special2").get("name")) + ")과 전직은 전장 건설 카드로 해금됩니다."), 26, 174, 668, "center")
 	for i in L.ipairs(UNIT_DEFS):
 		var ud = UNIT_DEFS[i]
@@ -1506,12 +1506,12 @@ func drawUnitsTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null)
 		LG.setColor(ud.get("color").get(1), ud.get("color").get(2), ud.get("color").get(3))
 		LG.lprint((L.tostring(displayName) + "  (" + L.tostring(ud.get("role")) + ")"), 158, (y + 22), 0, 1.15, 1.15)
 		var extra = (prog.get("level") - 1)
-		LG.setColor(0.88, 0.95, 1.0)
+		LG.setColor(0.92, 0.94, 0.94)
 		LG.lprint(L.format("현재 보너스: 체력 +%d%%  |  공격력 +%d  |  방어력 +%d", [(extra * ud.get("hpPctPerLv")), (extra * ud.get("atkPerLv")), (extra * ud.get("defPerLv"))]), 158, (y + 58))
-		LG.setColor(0.62, 1.0, 0.78)
+		LG.setColor(0.64, 0.92, 0.6)
 		LG.lprint(L.format("다음 레벨업: 체력 +%d%%  ·  공격력 +%d  ·  방어력 +%d", [ud.get("hpPctPerLv"), ud.get("atkPerLv"), ud.get("defPerLv")]), 158, (y + 84))
 		var ratio = L.lmax(0, L.lmin(1, L.div(prog.get("cards"), L.lmax(1, reqCards))))
-		LG.setColor(0.05, 0.08, 0.14)
+		LG.setColor(0.08, 0.11, 0.19)
 		LG.rectangle("fill", 158, (y + 122), 290, 22, 8)
 		LG.setColor(ud.get("color").get(1), ud.get("color").get(2), ud.get("color").get(3), 0.9)
 		LG.rectangle("fill", 158, (y + 122), (290 * ratio), 22, 8)
@@ -1522,7 +1522,7 @@ func drawUnitsTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null)
 func drawSkillTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 	var hb = getHeroBonuses(Account)
 	var icons = (skillIcons if L.t(skillIcons) else {})
-	var rows = {1: {"icon": icons.get("aoe"), "name": "영웅 광역 마법", "color": {1: 1.0, 2: 0.82, 3: 0.35}, "desc": ("전장 아무 곳이나 눌러 범위 피해\n피해 " + L.tostring((35 + hb.get("aoePower"))) + " · 반경 " + L.tostring((120 + hb.get("aoeRadius"))) + " · 재사용 " + L.tostring(L.format("%.1f", [L.lmax(9, (15 - hb.get("cdReduce")))])) + "초")}, 2: {"icon": icons.get("king"), "name": "영웅의 돌격", "color": {1: 1.0, 2: 0.55, 3: 0.4}, "desc": "영웅 출격 후 사용 · 영웅 주변 아군 6초 광폭화\n공격 속도·이동 속도 증가 · 재사용 18초"}, 3: {"icon": icons.get("fire"), "name": "마법사: 불 속성", "color": {1: 1.0, 2: 0.5, 3: 0.25}, "desc": "적중한 적에게 화상 지속 피해\n폭발 + 불꽃 이펙트"}, 4: {"icon": icons.get("ice"), "name": "마법사: 물 속성", "color": {1: 0.45, 2: 0.8, 3: 1.0}, "desc": "적중한 적의 이동·공격 속도 둔화\n물보라 이펙트"}, 5: {"icon": icons.get("wind"), "name": "마법사: 바람 속성", "color": {1: 0.4, 2: 0.95, 3: 0.8}, "desc": "공격력 증가 · 사거리 +45 · 범위 +1\n회오리 이펙트"}}
+	var rows = {1: {"icon": icons.get("aoe"), "name": "영웅 광역 마법", "color": {1: 0.99, 2: 0.82, 3: 0.35}, "desc": ("전장 아무 곳이나 눌러 범위 피해\n피해 " + L.tostring((35 + hb.get("aoePower"))) + " · 반경 " + L.tostring((120 + hb.get("aoeRadius"))) + " · 재사용 " + L.tostring(L.format("%.1f", [L.lmax(9, (15 - hb.get("cdReduce")))])) + "초")}, 2: {"icon": icons.get("king"), "name": "영웅의 돌격", "color": {1: 1.0, 2: 0.55, 3: 0.41}, "desc": "영웅 출격 후 사용 · 영웅 주변 아군 6초 광폭화\n공격 속도·이동 속도 증가 · 재사용 18초"}, 3: {"icon": icons.get("fire"), "name": "마법사: 불 속성", "color": {1: 0.98, 2: 0.52, 3: 0.36}, "desc": "적중한 적에게 화상 지속 피해\n폭발 + 불꽃 이펙트"}, 4: {"icon": icons.get("ice"), "name": "마법사: 물 속성", "color": {1: 0.45, 2: 0.77, 3: 0.95}, "desc": "적중한 적의 이동·공격 속도 둔화\n물보라 이펙트"}, 5: {"icon": icons.get("wind"), "name": "마법사: 바람 속성", "color": {1: 0.55, 2: 0.87, 3: 0.57}, "desc": "공격력 증가 · 사거리 +45 · 범위 +1\n회오리 이펙트"}}
 	for i in L.ipairs(rows):
 		var r = rows[i]
 		var y = (146 + ((i - 1) * 166))
@@ -1532,7 +1532,7 @@ func drawSkillTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null)
 			LG.draw(r.get("icon"), 44, (y + 17), 0, L.div(116, r.get("icon").getWidth()), L.div(116, r.get("icon").getHeight()))
 		LG.setColor(r.get("color").get(1), r.get("color").get(2), r.get("color").get(3))
 		LG.lprint(r.get("name"), 182, (y + 22), 0, 1.3, 1.3)
-		LG.setColor(0.88, 0.93, 1.0)
+		LG.setColor(0.91, 0.92, 0.94)
 		LG.printf(r.get("desc"), 182, (y + 64), 490, "left")
 
 func drawChestTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
@@ -1540,7 +1540,7 @@ func drawChestTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null)
 	App.UI_drawPanel(18, 136, 684, 340, 18, {1: 0.09, 2: 0.12, 3: 0.2, 4: 0.96}, {1: 1.0, 2: 0.82, 3: 0.25, 4: 0.9}, 2)
 	var tnow = LOV.timer_getTime()
 	var pulse = ((0.22 + (0.12 * sin((tnow * 4)))) if (chests > 0) else 0.06)
-	LG.setColor(1.0, 0.8, 0.2, pulse)
+	LG.setColor(0.98, 0.81, 0.31, pulse)
 	LG.circle("fill", 360, 238, 92)
 	var cimg = LobbyUI.chestImg
 	if ((chestAnimTimer > 0) and L.t(LobbyUI.chestOpenImg)):
@@ -1554,15 +1554,15 @@ func drawChestTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null)
 		if ((chests > 0) or (chestAnimTimer > 0)):
 			LG.setColor(1, 1, 1, 1)
 		else:
-			LG.setColor(0.6, 0.6, 0.6, 1)
+			LG.setColor(0.62, 0.62, 0.63, 1)
 		LG.draw(cimg, 360, (236 + bob), 0, sc, sc, L.div(iw, 2), L.div(cimg.getHeight(), 2))
-	LG.setColor(1.0, 0.92, 0.45)
+	LG.setColor(1.0, 0.89, 0.41)
 	LG.printf(("보유 승리 보상 상자: " + L.tostring(chests) + "개"), 36, 318, L.div(648, 1.25), "center", 0, 1.25, 1.25)
-	LG.setColor(0.84, 0.92, 0.98)
+	LG.setColor(0.85, 0.92, 0.93)
 	LG.printf("승리하면 상자 1개 · 열면 골드 + 영웅카드 + 유닛카드 2종 + 부적", 36, 356, 648, "center")
 	App.UI_drawButton(200, 396, 320, 62, ("상자 열기 (5가지 보상 획득!)" if (chests > 0) else "상자 없음 (승리하면 획득)"), {1: 0.94, 2: 0.68, 3: 0.12}, {1: 0.12, 2: 0.07, 3: 0.01}, (App.UI_isHovered(200, 396, 320, 62, true) if (chests > 0) else (chests > 0)), (chests <= 0), 14, 1.15)
 	App.UI_drawPanel(18, 496, 684, 700, 18, {1: 0.07, 2: 0.1, 3: 0.16, 4: 0.95}, {1: 0.48, 2: 0.78, 3: 1.0, 4: 0.65}, 1.5)
-	LG.setColor(1.0, 0.92, 0.45)
+	LG.setColor(1.0, 0.89, 0.41)
 	LG.printf("획득 보상 내역 (1상자 · 총 5가지 보상)", 28, 514, L.div(664, 1.15), "center", 0, 1.15, 1.15)
 	if L.t(lastOpenedRewards):
 		for i in L.ipairs(lastOpenedRewards):
@@ -1576,10 +1576,10 @@ func drawChestTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null)
 			LG.printf(rw.get("tag"), 50, (ry + (18 if L.t(L.sfind(rw.get("tag"), "\n", 1, true)[0]) else 34)), 156, "center")
 			LG.setColor(1, 1, 1)
 			LG.lprint(rw.get("title"), 230, (ry + 24), 0, 1.25, 1.25)
-			LG.setColor(0.8, 0.9, 0.98)
+			LG.setColor(0.82, 0.9, 0.93)
 			LG.lprint(rw.get("desc"), 230, (ry + 62))
 	else:
-		LG.setColor(0.68, 0.78, 0.9)
+		LG.setColor(0.72, 0.77, 0.83)
 		LG.printf("위의 [상자 열기] 버튼을 누르면\n골드 · 영웅 카드 · 유닛 카드 2종 · 부적 1개 등\n총 5가지 보상이 이곳에 공개됩니다!", 48, 780, 624, "center", 0, 1.1, 1.1)
 
 func forgeCellRect(cell = null, _x1 = null, _x2 = null, _x3 = null):
@@ -1654,7 +1654,7 @@ func openForge(Account = null, item = null, _x1 = null, _x2 = null, _x3 = null):
 
 func startForgeAnim(kind = null, ok = null, title = null, sub = null, item = null, petId = null, col = null, _x1 = null, _x2 = null, _x3 = null):
 	toastTimer = 0
-	forgeAnim = {"t": 0, "kind": kind, "ok": ok, "title": title, "sub": (sub if L.t(sub) else ""), "item": item, "petId": petId, "col": (col if L.t(col) else {1: 1, 2: 0.85, 3: 0.3}), "hits": 0, "revealed": false}
+	forgeAnim = {"t": 0, "kind": kind, "ok": ok, "title": title, "sub": (sub if L.t(sub) else ""), "item": item, "petId": petId, "col": (col if L.t(col) else {1: 1.0, 2: 0.84, 3: 0.35}), "hits": 0, "revealed": false}
 
 func updateForgeAnim(dt = null, _x1 = null, _x2 = null, _x3 = null):
 	var A = forgeAnim
@@ -1740,7 +1740,7 @@ func starRow(x = null, y = null, n = null, maxN = null, size = null, col = null,
 		if L.t(on):
 			LG.setColor(col.get(1), col.get(2), col.get(3))
 		else:
-			LG.setColor(0.35, 0.33, 0.4)
+			LG.setColor(0.33, 0.33, 0.4)
 		var cx = ((x + (((k - 1) * size) * 1.1)) + L.div(size, 2))
 		var cy = (y + L.div(size, 2))
 		var r1 = L.div(size, 2)
@@ -1756,7 +1756,7 @@ func starRow(x = null, y = null, n = null, maxN = null, size = null, col = null,
 		LG.polygon("fill", pts)
 
 func infoLine(txt = null, x = null, y = null, w = null, col = null, sc = null, _x1 = null, _x2 = null, _x3 = null):
-	LobbyUI.text(txt, x, y, w, "left", (sc if L.t(sc) else 0.85), (col if L.t(col) else {1: 0.92, 2: 0.9, 3: 0.95}))
+	LobbyUI.text(txt, x, y, w, "left", (sc if L.t(sc) else 0.85), (col if L.t(col) else {1: 0.93, 2: 0.9, 3: 0.91}))
 
 func drawForgeAmulet(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var fh = LG.getFont().getHeight()
@@ -1776,7 +1776,7 @@ func drawForgeAmulet(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		var cw = __m[2] if __m.size() > 2 else null
 		var ch = __m[3] if __m.size() > 3 else null
 		var e = list.get(L.k((startIdx + cell)))
-		LG.setColor(0.1, 0.07, 0.14, 0.85)
+		LG.setColor(0.11, 0.11, 0.19, 0.85)
 		LG.rectangle("fill", cx, cy, cw, ch, 14)
 		if L.t(e):
 			var item = e.get("item")
@@ -1787,7 +1787,7 @@ func drawForgeAmulet(Account = null, _x1 = null, _x2 = null, _x3 = null):
 			LG.rectangle("line", cx, cy, cw, ch, 14)
 			LG.setLineWidth(1)
 			if L.t(isSel):
-				LG.setColor(1, 0.95, 0.5, 0.18)
+				LG.setColor(1.0, 0.91, 0.44, 0.18)
 				LG.rectangle("fill", cx, cy, cw, ch, 14)
 			var icx = (cx + L.div(cw, 2))
 			var icy = (cy + 50)
@@ -1796,7 +1796,7 @@ func drawForgeAmulet(Account = null, _x1 = null, _x2 = null, _x3 = null):
 			LG.rectangle("fill", (icx + 10), (icy + 20), 48, 26, 8)
 			LobbyUI.text(("+" + L.tostring(item.get("level"))), (icx + 10), (icy + 22), 48, "center", 0.9, {1: 1, 2: 0.95, 3: 0.6})
 			if L.t(e.get("slot")):
-				LG.setColor(0.25, 0.55, 0.95, 0.95)
+				LG.setColor(0.28, 0.56, 0.95, 0.95)
 				LG.rectangle("fill", (cx + 4), (cy + 4), 50, 24, 8)
 				LobbyUI.text("장착", (cx + 4), ((cy + 16) - L.div((fh * 0.72), 2)), 50, "center", 0.72)
 			LobbyUI.text(rar.get("label"), cx, (cy + 96), cw, "center", 0.88, rar.get("color"))
@@ -1824,9 +1824,9 @@ func drawForgeAmulet(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var by = 796
 	var bw = 324
 	var bh = 312
-	LG.setColor(0.1, 0.07, 0.14, 0.88)
+	LG.setColor(0.11, 0.11, 0.19, 0.88)
 	LG.rectangle("fill", bx, by, bw, bh, 14)
-	LG.setColor(1, 0.8, 0.35, 0.6)
+	LG.setColor(0.99, 0.81, 0.34, 0.6)
 	LG.setLineWidth(2)
 	LG.rectangle("line", bx, by, bw, bh, 14)
 	LG.setLineWidth(1)
@@ -1847,9 +1847,9 @@ func drawForgeAmulet(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		infoLine((("실패 " + L.tostring(bc) + "%: 1단계 내려감") if (bc > 0) else "실패 없음"), (bx + 14), (by + 192), (bw - 28), ({1: 1, 2: 0.5, 3: 0.45} if (bc > 0) else {1: 0.75, 2: 0.75, 3: 0.8}))
 		LobbyUI.button(FORGE_ENH_BTN.get("x"), FORGE_ENH_BTN.get("y"), FORGE_ENH_BTN.get("w"), FORGE_ENH_BTN.get("h"), "강화하기", ("red" if (bc > 0) else "gold"), okGold, 1.1)
 	bx = 368
-	LG.setColor(0.1, 0.07, 0.14, 0.88)
+	LG.setColor(0.11, 0.11, 0.19, 0.88)
 	LG.rectangle("fill", bx, by, bw, bh, 14)
-	LG.setColor(0.5, 0.9, 0.5, 0.6)
+	LG.setColor(0.57, 0.86, 0.42, 0.6)
 	LG.setLineWidth(2)
 	LG.rectangle("line", bx, by, bw, bh, 14)
 	LG.setLineWidth(1)
@@ -1864,7 +1864,7 @@ func drawForgeAmulet(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		var nRar = RARITY.get(L.k(nr))
 		for k in range(1, int(SYNTH_NEED) + 1):
 			var mx = ((bx + 14) + ((k - 1) * 58))
-			LG.setColor(0.2, 0.16, 0.26)
+			LG.setColor(0.19, 0.19, 0.28)
 			LG.rectangle("fill", mx, (by + 46), 50, 50, 10)
 			if (k <= copies):
 				drawTalismanIcon(sel, (mx + 25), (by + 71), 20)
@@ -1900,14 +1900,14 @@ func drawForgePet(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		var pr = Account.get("pets").get(L.k(p.get("id")))
 		var has = (pr.get("owned") if (pr != null) else (pr != null))
 		var isSel = (p.get("id") == pid)
-		LG.setColor(0.1, 0.07, 0.14, 0.88)
+		LG.setColor(0.11, 0.11, 0.19, 0.88)
 		LG.rectangle("fill", cx, cy, cw, ch, 14)
 		var th = imgs.get("th").get(L.k(p.get("id")))
 		if L.t(th):
 			if L.t(has):
 				LG.setColor(1, 1, 1)
 			else:
-				LG.setColor(0.35, 0.35, 0.42)
+				LG.setColor(0.34, 0.34, 0.42)
 			LG.draw(th, (cx + 8), (cy + 8), 0, L.div(96, th.getWidth()), L.div(96, th.getHeight()))
 		else:
 			LG.setColor(p.get("color").get(1), p.get("color").get(2), p.get("color").get(3), (0.8 if L.t(has) else 0.3))
@@ -1932,9 +1932,9 @@ func drawForgePet(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		if L.t(has_2):
 			LG.setColor(1, 1, 1)
 		else:
-			LG.setColor(0.4, 0.4, 0.46)
+			LG.setColor(0.38, 0.39, 0.45)
 		LG.draw(il, 40, 672, 0, L.div(150, il.getWidth()), L.div(150, il.getHeight()))
-	LG.setColor(1, 0.82, 0.35)
+	LG.setColor(0.99, 0.82, 0.35)
 	LG.setLineWidth(3)
 	LG.rectangle("line", 40, 672, 150, 150, 12)
 	LG.setLineWidth(1)
@@ -1952,7 +1952,7 @@ func drawForgePet(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var bx = 28
 	var by = 846
 	var bw = 664
-	LG.setColor(0.1, 0.07, 0.14, 0.88)
+	LG.setColor(0.11, 0.11, 0.19, 0.88)
 	LG.rectangle("fill", bx, by, bw, 168, 14)
 	if (not L.t(st)):
 		LobbyUI.text(("펫 효과 · 전투 펫 체력/공격 +" + L.tostring(cur) + "%"), 210, 770, 480, "left", 0.85, {1: 0.45, 2: 1, 3: 0.5})
@@ -1968,7 +1968,7 @@ func drawForgePet(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	LobbyUI.text(("★" + L.tostring(star) + " → ★" + L.tostring((star + 1)) + " 승급"), (bx + 16), (by + 12), (bw - 32), "left", 1.0, {1: 1, 2: 0.86, 3: 0.45})
 	LobbyUI.bar((bx + 16), (by + 52), 380, 30, L.div(sh, L.lmax(1, st.get("need"))), ({1: 0.35, 2: 0.95, 3: 0.4} if L.t(okSh) else {1: 0.3, 2: 0.7, 3: 1.0}))
 	LobbyUI.text(("조각 " + L.tostring(sh) + " / " + L.tostring(st.get("need"))), (bx + 16), ((by + 67) - L.div((fh * 0.85), 2)), 380, "center", 0.85)
-	LobbyUI.text(("비용 " + L.tostring(st.get("gold")) + "G"), (bx + 412), ((by + 67) - L.div((fh * 0.9), 2)), 236, "left", 0.9, ({1: 1, 2: 0.9, 3: 0.5} if L.t(okGold) else {1: 1, 2: 0.5, 3: 0.45}))
+	LobbyUI.text(("비용 " + L.tostring(st.get("gold")) + "G"), (bx + 412), ((by + 67) - L.div((fh * 0.9), 2)), 236, "left", 0.9, ({1: 1.0, 2: 0.88, 3: 0.42} if L.t(okGold) else {1: 0.98, 2: 0.52, 3: 0.41}))
 	LobbyUI.text(("성공 " + L.tostring(st.get("rate")) + "%"), (bx + 16), (by + 98), 200, "left", 0.9, ({1: 0.6, 2: 1, 3: 0.6} if (st.get("rate") >= 100) else {1: 1, 2: 0.75, 3: 0.45}))
 	var failTxt = "실패 없음"
 	if (st.get("rate") < 100):
@@ -2058,10 +2058,10 @@ func drawForgeAnim(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var REV = FORGE_REVEAL_T
 	var fh = LG.getFont().getHeight()
 	var IM = forgeImgs()
-	LG.setColor(0.03, 0.02, 0.05, L.lmin(0.86, (t * 5)))
+	LG.setColor(0.06, 0.03, 0.1, L.lmin(0.86, (t * 5)))
 	LG.rectangle("fill", 0, 0, 720, 1280)
 	LobbyUI.panel(30, 236, 660, 784, "dark")
-	LG.setColor(0.06, 0.04, 0.08, 0.8)
+	LG.setColor(0.09, 0.09, 0.15, 0.8)
 	LG.rectangle("fill", 62, 268, 596, 720, 16)
 	var cx = 360
 	var cy = 640
@@ -2079,7 +2079,7 @@ func drawForgeAnim(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		var rc = A.get("col")
 		LG.setColor(rc.get(1), rc.get(2), rc.get(3), (0.22 + (0.08 * sin((t * 8)))))
 		LG.circle("fill", cx, ((cy - 90) - (L.lmin(1, (k * 3)) * 60)), (150 + (30 * L.lmin(1, (k * 3)))))
-		LG.setColor(1, 0.95, 0.6, 0.35)
+		LG.setColor(1.0, 0.94, 0.63, 0.35)
 		for j in range(0, int(11) + 1):
 			var a = (L.div((j * PI), 6) + (t * 0.8))
 			var ry = ((cy - 90) - (L.lmin(1, (k * 3)) * 60))
@@ -2090,13 +2090,13 @@ func drawForgeAnim(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		var sc = L.div(320, IM.get("anvil").getWidth())
 		LG.draw(IM.get("anvil"), ax, anvilY, 0, sc, sc, L.div(IM.get("anvil").getWidth(), 2), (IM.get("anvil").getHeight() * 0.35))
 	else:
-		LG.setColor(0.22, 0.22, 0.25)
+		LG.setColor(0.23, 0.23, 0.29)
 		LG.polygon("fill", (ax - 150), (anvilY - 30), (ax + 110), (anvilY - 30), (ax + 170), (anvilY - 60), (ax + 130), (anvilY + 10), (ax - 110), (anvilY + 10), (ax - 150), (anvilY - 10))
-		LG.setColor(0.32, 0.32, 0.36)
+		LG.setColor(0.31, 0.32, 0.37)
 		LG.rectangle("fill", (ax - 140), (anvilY - 50), 250, 24, 6)
-		LG.setColor(0.18, 0.18, 0.21)
+		LG.setColor(0.19, 0.2, 0.26)
 		LG.polygon("fill", (ax - 60), (anvilY + 10), (ax + 40), (anvilY + 10), (ax + 70), (anvilY + 110), (ax - 90), (anvilY + 110))
-		LG.setColor(0.14, 0.14, 0.16)
+		LG.setColor(0.16, 0.16, 0.22)
 		LG.rectangle("fill", (ax - 120), (anvilY + 104), 220, 26, 8)
 	var iy = (anvilY - 96)
 	if (t >= REV):
@@ -2112,7 +2112,7 @@ func drawForgeAnim(Account = null, _x1 = null, _x2 = null, _x3 = null):
 				if (L.t(A.get("ok")) or (t < REV)):
 					LG.setColor(1, 1, 1)
 				else:
-					LG.setColor(0.55, 0.55, 0.6)
+					LG.setColor(0.54, 0.54, 0.6)
 				LG.draw(th, (x - r), (y - r), 0, L.div((r * 2), th.getWidth()), L.div((r * 2), th.getHeight()))
 			else:
 				var pc = MetaSys.PET_BY_ID.get(L.k(A.get("petId"))).get("color")
@@ -2123,7 +2123,7 @@ func drawForgeAnim(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		thingR = (54 + (L.lmin(1, ((t - REV) * 3)) * 20))
 	drawThing.call(ax, iy, thingR)
 	if ((not L.t(A.get("ok"))) and (t >= REV)):
-		LG.setColor(0.3, 0.3, 0.33, 0.45)
+		LG.setColor(0.3, 0.3, 0.35, 0.45)
 		LG.rectangle("fill", (ax - thingR), (iy - thingR), (thingR * 2), (thingR * 2), (thingR * 0.35))
 	if (t < (REV + 0.1)):
 		var ang = (-1.1)
@@ -2144,11 +2144,11 @@ func drawForgeAnim(Account = null, _x1 = null, _x2 = null, _x3 = null):
 			var sc_2 = L.div(230, IM.get("hammer").getWidth())
 			LG.draw(IM.get("hammer"), (-230), (((-IM.get("hammer").getHeight()) * sc_2) * 0.5), 0, sc_2, sc_2)
 		else:
-			LG.setColor(0.5, 0.32, 0.16)
+			LG.setColor(0.51, 0.32, 0.19)
 			LG.rectangle("fill", (-170), (-9), 180, 18, 6)
-			LG.setColor(0.45, 0.46, 0.5)
+			LG.setColor(0.45, 0.47, 0.51)
 			LG.rectangle("fill", (-230), (-40), 72, 80, 10)
-			LG.setColor(0.65, 0.66, 0.7)
+			LG.setColor(0.66, 0.67, 0.71)
 			LG.rectangle("fill", (-226), (-36), 20, 72, 6)
 		LG.pop()
 	for hi in L.ipairs(FORGE_HIT_T):
@@ -2166,9 +2166,9 @@ func drawForgeAnim(Account = null, _x1 = null, _x2 = null, _x3 = null):
 					var ssc = L.div(26, IM.get("spark").getWidth())
 					LG.draw(IM.get("spark"), sxp, syp, 0, ssc, ssc, L.div(IM.get("spark").getWidth(), 2), L.div(IM.get("spark").getHeight(), 2))
 				else:
-					LG.setColor(1, 0.9, 0.3, al)
+					LG.setColor(1.0, 0.88, 0.37, al)
 					LG.circle("fill", sxp, syp, 5)
-					LG.setColor(1, 1, 0.8, al)
+					LG.setColor(1.0, 0.98, 0.7, al)
 					LG.circle("fill", sxp, syp, 2.5)
 	if ((not L.t(A.get("ok"))) and (t >= REV)):
 		var k_3 = (t - REV)
@@ -2176,14 +2176,14 @@ func drawForgeAnim(Account = null, _x1 = null, _x2 = null, _x3 = null):
 			var a_3 = (j_3 * 0.9)
 			var d_3 = (30 + (k_3 * 120))
 			var r = ((26 + (k_3 * 70)) + (L.mod(j_3, 3) * 8))
-			LG.setColor(0.55, 0.55, 0.58, L.lmax(0, (0.55 - (k_3 * 0.6))))
+			LG.setColor(0.54, 0.54, 0.58, L.lmax(0, (0.55 - (k_3 * 0.6))))
 			LG.circle("fill", (ax + (cos(a_3) * d_3)), (((iy + 10) - (k_3 * 80)) + ((sin(a_3) * d_3) * 0.5)), r)
 	if (t >= REV):
 		var k_4 = L.lmin(1, ((t - REV) * 5))
 		var sc_3 = (2.2 * (0.6 + (0.4 * k_4)))
 		if L.t(A.get("ok")):
 			if (t < (REV + 0.25)):
-				LG.setColor(1, 0.92, 0.5, (0.6 * (1 - L.div((t - REV), 0.25))))
+				LG.setColor(1.0, 0.89, 0.43, (0.6 * (1 - L.div((t - REV), 0.25))))
 				LG.rectangle("fill", 0, 0, 720, 1280)
 			LobbyUI.text(A.get("title"), 0, (300 - L.div((fh * sc_3), 2)), 720, "center", sc_3, {1: 1, 2: 0.88, 3: 0.3})
 		else:
@@ -2241,9 +2241,9 @@ func draw_(Account = null, UI = null, Assets = null, PortraitW = null, PortraitH
 	LobbyUI.drawTabs(tabList(Account), at)
 	if (toastTimer > 0):
 		var a = L.lmin(1, toastTimer)
-		LG.setColor(0.08, 0.06, 0.12, (0.92 * a))
+		LG.setColor(0.09, 0.1, 0.18, (0.92 * a))
 		LG.rectangle("fill", 40, 178, 640, 56, 14)
-		LG.setColor(1, 0.82, 0.35, (0.8 * a))
+		LG.setColor(0.99, 0.82, 0.35, (0.8 * a))
 		LG.setLineWidth(2)
 		LG.rectangle("line", 40, 178, 640, 56, 14)
 		LG.setLineWidth(1)

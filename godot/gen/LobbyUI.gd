@@ -82,13 +82,13 @@ func _lua_init() -> void:
 	toastT = 0
 	promptFor = ""
 	gaugeFx = 0
-	version = "v0.26.0"
+	version = "v0.27.0"
 	colorDirty = false
 	resetDirty = false
 	chestImg = null
 	chestOpenImg = null
 	SKINS = {1: {"id": "king", "name": "영웅", "col": 0, "price": 0}, 2: {"id": "knight", "name": "기사", "col": 1, "price": 0}, 3: {"id": "guard", "name": "경비병", "col": 2, "price": 30}, 4: {"id": "lancer", "name": "창기병", "col": 3, "price": 50}, 5: {"id": "monk", "name": "수도승", "col": 4, "price": 80}}
-	TITLES = {1: {"id": "t1", "name": "신병", "need": 0, "col": {1: 0.8, 2: 0.86, 3: 0.94}}, 2: {"id": "t2", "name": "견습 기사", "need": 3, "col": {1: 0.55, 2: 0.85, 3: 1.0}}, 3: {"id": "t3", "name": "용맹한 전사", "need": 10, "col": {1: 0.45, 2: 1.0, 3: 0.6}}, 4: {"id": "t4", "name": "요새의 수호자", "need": 25, "col": {1: 1.0, 2: 0.8, 3: 0.3}}, 5: {"id": "t5", "name": "전장의 군주", "need": 50, "col": {1: 1.0, 2: 0.5, 3: 0.4}}, 6: {"id": "t6", "name": "전설의 영웅", "need": 100, "col": {1: 0.9, 2: 0.6, 3: 1.0}}}
+	TITLES = {1: {"id": "t1", "name": "신병", "need": 0, "col": {1: 0.81, 2: 0.84, 3: 0.88}}, 2: {"id": "t2", "name": "견습 기사", "need": 3, "col": {1: 0.57, 2: 0.85, 3: 0.94}}, 3: {"id": "t3", "name": "용맹한 전사", "need": 10, "col": {1: 0.63, 2: 0.93, 3: 0.49}}, 4: {"id": "t4", "name": "요새의 수호자", "need": 25, "col": {1: 0.98, 2: 0.81, 3: 0.33}}, 5: {"id": "t5", "name": "전장의 군주", "need": 50, "col": {1: 0.98, 2: 0.52, 3: 0.4}}, 6: {"id": "t6", "name": "전설의 영웅", "need": 100, "col": {1: 0.83, 2: 0.59, 3: 1.0}}}
 	COLOR_ROW = {"Blue": 1, "Red": 2, "Yellow": 3, "Purple": 4, "Black": 5}
 	AV_BOX = {1: {1: 22, 2: 31, 3: 219, 4: 213}, 2: {1: 52, 2: 58, 3: 201, 4: 187}, 3: {1: 64, 2: 29, 3: 204, 4: 189}, 4: {1: 57, 2: 44, 3: 201, 4: 199}, 5: {1: 56, 2: 47, 3: 212, 4: 191}, 6: {1: 22, 2: 31, 3: 219, 4: 213}, 7: {1: 52, 2: 58, 3: 201, 4: 187}, 8: {1: 64, 2: 29, 3: 204, 4: 189}, 9: {1: 57, 2: 44, 3: 201, 4: 199}, 10: {1: 56, 2: 47, 3: 212, 4: 191}, 11: {1: 22, 2: 31, 3: 219, 4: 213}, 12: {1: 52, 2: 58, 3: 201, 4: 187}, 13: {1: 64, 2: 29, 3: 204, 4: 189}, 14: {1: 57, 2: 44, 3: 201, 4: 199}, 15: {1: 56, 2: 47, 3: 212, 4: 191}, 16: {1: 22, 2: 31, 3: 219, 4: 213}, 17: {1: 52, 2: 58, 3: 201, 4: 187}, 18: {1: 64, 2: 29, 3: 204, 4: 189}, 19: {1: 57, 2: 44, 3: 201, 4: 199}, 20: {1: 56, 2: 47, 3: 212, 4: 191}, 21: {1: 22, 2: 31, 3: 219, 4: 213}, 22: {1: 52, 2: 58, 3: 201, 4: 187}, 23: {1: 64, 2: 29, 3: 204, 4: 189}, 24: {1: 57, 2: 44, 3: 201, 4: 199}, 25: {1: 56, 2: 47, 3: 212, 4: 191}}
 	KING_BOX = {1: {1: 45, 2: 42, 3: 217, 4: 202}, 2: {1: 45, 2: 42, 3: 217, 4: 202}, 3: {1: 45, 2: 42, 3: 217, 4: 202}, 4: {1: 45, 2: 42, 3: 217, 4: 202}, 5: {1: 45, 2: 42, 3: 217, 4: 202}}
@@ -100,9 +100,9 @@ func _lua_init() -> void:
 	FACE_IDS = {1: "kingBlue", 2: "kingRed", 3: "kingYellow", 4: "kingPurple", 5: "kingBlack"}
 	for i_2 in range(1, int(25) + 1):
 		L.tinsert(FACE_IDS, ("av" + L.tostring(i_2)))
-	TRIBE = {1: {"id": "Blue", "rgb": {1: 0.25, 2: 0.55, 3: 0.95}}, 2: {"id": "Red", "rgb": {1: 0.9, 2: 0.28, 3: 0.28}}, 3: {"id": "Yellow", "rgb": {1: 0.98, 2: 0.8, 3: 0.22}}, 4: {"id": "Purple", "rgb": {1: 0.66, 2: 0.38, 3: 0.92}}, 5: {"id": "Black", "rgb": {1: 0.3, 2: 0.32, 3: 0.38}}}
+	TRIBE = {1: {"id": "Blue", "rgb": {1: 0.28, 2: 0.56, 3: 0.95}}, 2: {"id": "Red", "rgb": {1: 0.9, 2: 0.29, 3: 0.25}}, 3: {"id": "Yellow", "rgb": {1: 0.98, 2: 0.81, 3: 0.31}}, 4: {"id": "Purple", "rgb": {1: 0.61, 2: 0.38, 3: 0.88}}, 5: {"id": "Black", "rgb": {1: 0.3, 2: 0.32, 3: 0.39}}}
 	CODES = {"REALM2026": {"gold": 500, "gems": 10, "label": "500 골드 · 보석 10개"}, "BLITZ": {"gold": 300, "gems": 0, "label": "300 골드"}}
-	NEWS = {1: "v0.26.0", 2: "· 게임 시작 때 별 스튜디오(BYEOL STUDIO) 로고 영상 · 소리", 3: "", 4: "v0.25.0", 5: "· 전투 화면도 세로로! (아군 아래 · 적군 위)", 6: "· 전투 화면 버튼 · 카드 · 결과 화면 세로 배치", 7: "", 8: "v0.24.5", 9: "· 영웅 6명 스킬 이펙트 · 스킬 아이콘 새로", 10: "", 11: "v0.24.4", 12: "· 오프닝 영상: 맨 앞 칼·도끼 장면 삭제 (16초)", 13: "", 14: "v0.24.3", 15: "· 오프닝 영상 배경음악을 웅장한 곡(Epic Journey)으로", 16: "", 17: "v0.24.2", 18: "· 오프닝 영상 끝에 RealmBlitz 로고 등장", 19: "", 20: "v0.24.1", 21: "· 오프닝 영상 새로 (19초 · 결연한 음악과 전투 소리)", 22: "", 23: "v0.24.0", 24: "· 영웅 전용 유닛 12종 · 대장간 탭 (부적 강화·합성 · 펫 승급)", 25: "· 새 오프닝 영상 · 전투 음악 4곡 · 자연스러운 효과음 · 치명타 연출", 26: "", 27: "v0.23.3", 28: "· 영웅이 스킬을 스스로 사용 · 외침 연출", 29: "· 영웅 동작 새로 · 캐슬 일꾼 표시 · 렉 줄임", 30: "", 31: "v0.23.2", 32: "· 영웅 오라 이펙트 · 네크로맨서 소환 마법진", 33: "· 유닛 겹침 줄임", 34: "", 35: "v0.23.1", 36: "· 영웅 1분 30초에 출전 · 영웅 크기 키움", 37: "· 네크로맨서 소환이 해골 병사 모습으로", 38: "", 39: "v0.23.0", 40: "· 출전 칸 최대 5개 (전사 · 궁수 + 3칸 선택)", 41: "· 전직 없음: 검사 · 광전사 · 기마병 · 하늘기사는 레벨 해금", 42: "", 43: "v0.22.0", 44: "· 새 영웅 6명: 레오 · 엘라 · 세라 · 그롬 · 실바 · 모르그", 45: "· 상점 → 영웅에서 승리 수 또는 보석으로 열기", 46: "", 47: "v0.21.5", 48: "· 난이도 완화: 5승까지 초보 보호 · 연패하면 약한 상대", 49: "· 글씨가 단어 중간에서 끊기지 않게 · 군대 화면 겹침 수정", 50: "", 51: "v0.21.4", 52: "· 전체 점검: 글씨 겹침 · 정렬 · 버그 수정", 53: "· 항복은 패배 처리 · 뒤로 가기 버튼 지원", 54: "", 55: "v0.21.3", 56: "· 상자 · 부적 소환 · 펫 알 · 보석 상자 여는 연출", 57: "· 영웅 출전 버튼을 스킬 줄 오른쪽으로 · 처음 설치하면 튜토리얼", 58: "", 59: "v0.21.2", 60: "· 설정 화면 새 디자인 · 인트로 도움말(?) 버튼", 61: "· 튜토리얼은 처음 한 번만 자동 · 강아지 형제 새 움직임", 62: "· 영웅은 전투 2분 뒤 출전 가능 · 스킬 쓸 때 진동", 63: "", 64: "v0.21.1", 65: "· 부적 가방: 한 화면에 5개 · 큰 부적 그림", 66: "", 67: "v0.21.0", 68: "· 새 펫: 강아지 형제 나홍준·나승준", 69: "· 튜토리얼: 쉬운 첫 판 · 시스템 안내 · 전투 꿀팁 · 다시 보기", 70: "· 글씨 크게 · 추천 카드 강조", 71: "", 72: "v0.20.3", 73: "· 시작 로딩 영상 (8초) · 처음 하는 분을 위한 튜토리얼", 74: "", 75: "v0.20.2", 76: "· 부적 합성 (같은 부적 3개 → 한 등급 위) · +5부터 강화 실패", 77: "· 마법·스킬 속성 효과 (불 · 얼음 · 바람 · 번개)", 78: "· 생산 속도 카드 +30% / +60% · 새 전투 버튼 · 건물 배치", 79: "", 80: "v0.20.1", 81: "· 적군이 더 강해졌어요 (체력 · 공격 · 골드 · 본성)", 82: "", 83: "v0.20.0", 84: "· 펫이 전장에 함께 (역할별 동행 · 10단계 빛기둥 출격)", 85: "· 건물을 모두 지으면 [영웅 등장] 버튼 · 더 똑똑한 유닛", 86: "· 부적 30종 · 5등급 · 유닛 스킬 10개 (최대 Lv20)", 87: "· 새 효과음 · 승리/패배 음악", 88: "", 89: "v0.19.0", 90: "· 새 맵 10개: 산 · 바다 · 묘지 · 유적 · 설산 · 유황 · 신전", 91: "· 어려운 맵 3개 (협곡 · 유황 지옥 · 망자의 신전)", 92: "", 93: "v0.18.0", 94: "· 펫 5종 (10단계에 전투 참여) · 영웅 화면 새 능력치판", 95: "· 장비 → 부적 3칸 · 캐슬 화살 공격 · 유닛별 스킬 카드", 96: "· 유닛 해금 레벨 · 병영이 있어야 다른 건물 생산", 97: "", 98: "v0.17.0", 99: "· 새 글꼴 (메이플스토리) · 선명한 글씨", 100: "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시", 101: "· 상점 · 영웅 · 퀘스트 · 랭킹 화면 새 디자인", 102: "· 생산 표시 건물 안으로 · 유닛·건물 크기 조정", 103: "", 104: "v0.15.0", 105: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 106: "· 배경음악 (로비 · 매칭 · 전투)", 107: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 108: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 109: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 110: "", 111: "v0.13.0", 112: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 113: "· 승리 포인트 보상 게이지 · 새 결과 화면", 114: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 115: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 116: "", 117: "v0.12.0", 118: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
+	NEWS = {1: "v0.27.0", 2: "· 게임 전체 색감 통일 (그림 1,261장 · 영상 · 화면 색)", 3: "", 4: "v0.26.0", 5: "· 게임 시작 때 별 스튜디오(BYEOL STUDIO) 로고 영상 · 소리", 6: "", 7: "v0.25.0", 8: "· 전투 화면도 세로로! (아군 아래 · 적군 위)", 9: "· 전투 화면 버튼 · 카드 · 결과 화면 세로 배치", 10: "", 11: "v0.24.5", 12: "· 영웅 6명 스킬 이펙트 · 스킬 아이콘 새로", 13: "", 14: "v0.24.4", 15: "· 오프닝 영상: 맨 앞 칼·도끼 장면 삭제 (16초)", 16: "", 17: "v0.24.3", 18: "· 오프닝 영상 배경음악을 웅장한 곡(Epic Journey)으로", 19: "", 20: "v0.24.2", 21: "· 오프닝 영상 끝에 RealmBlitz 로고 등장", 22: "", 23: "v0.24.1", 24: "· 오프닝 영상 새로 (19초 · 결연한 음악과 전투 소리)", 25: "", 26: "v0.24.0", 27: "· 영웅 전용 유닛 12종 · 대장간 탭 (부적 강화·합성 · 펫 승급)", 28: "· 새 오프닝 영상 · 전투 음악 4곡 · 자연스러운 효과음 · 치명타 연출", 29: "", 30: "v0.23.3", 31: "· 영웅이 스킬을 스스로 사용 · 외침 연출", 32: "· 영웅 동작 새로 · 캐슬 일꾼 표시 · 렉 줄임", 33: "", 34: "v0.23.2", 35: "· 영웅 오라 이펙트 · 네크로맨서 소환 마법진", 36: "· 유닛 겹침 줄임", 37: "", 38: "v0.23.1", 39: "· 영웅 1분 30초에 출전 · 영웅 크기 키움", 40: "· 네크로맨서 소환이 해골 병사 모습으로", 41: "", 42: "v0.23.0", 43: "· 출전 칸 최대 5개 (전사 · 궁수 + 3칸 선택)", 44: "· 전직 없음: 검사 · 광전사 · 기마병 · 하늘기사는 레벨 해금", 45: "", 46: "v0.22.0", 47: "· 새 영웅 6명: 레오 · 엘라 · 세라 · 그롬 · 실바 · 모르그", 48: "· 상점 → 영웅에서 승리 수 또는 보석으로 열기", 49: "", 50: "v0.21.5", 51: "· 난이도 완화: 5승까지 초보 보호 · 연패하면 약한 상대", 52: "· 글씨가 단어 중간에서 끊기지 않게 · 군대 화면 겹침 수정", 53: "", 54: "v0.21.4", 55: "· 전체 점검: 글씨 겹침 · 정렬 · 버그 수정", 56: "· 항복은 패배 처리 · 뒤로 가기 버튼 지원", 57: "", 58: "v0.21.3", 59: "· 상자 · 부적 소환 · 펫 알 · 보석 상자 여는 연출", 60: "· 영웅 출전 버튼을 스킬 줄 오른쪽으로 · 처음 설치하면 튜토리얼", 61: "", 62: "v0.21.2", 63: "· 설정 화면 새 디자인 · 인트로 도움말(?) 버튼", 64: "· 튜토리얼은 처음 한 번만 자동 · 강아지 형제 새 움직임", 65: "· 영웅은 전투 2분 뒤 출전 가능 · 스킬 쓸 때 진동", 66: "", 67: "v0.21.1", 68: "· 부적 가방: 한 화면에 5개 · 큰 부적 그림", 69: "", 70: "v0.21.0", 71: "· 새 펫: 강아지 형제 나홍준·나승준", 72: "· 튜토리얼: 쉬운 첫 판 · 시스템 안내 · 전투 꿀팁 · 다시 보기", 73: "· 글씨 크게 · 추천 카드 강조", 74: "", 75: "v0.20.3", 76: "· 시작 로딩 영상 (8초) · 처음 하는 분을 위한 튜토리얼", 77: "", 78: "v0.20.2", 79: "· 부적 합성 (같은 부적 3개 → 한 등급 위) · +5부터 강화 실패", 80: "· 마법·스킬 속성 효과 (불 · 얼음 · 바람 · 번개)", 81: "· 생산 속도 카드 +30% / +60% · 새 전투 버튼 · 건물 배치", 82: "", 83: "v0.20.1", 84: "· 적군이 더 강해졌어요 (체력 · 공격 · 골드 · 본성)", 85: "", 86: "v0.20.0", 87: "· 펫이 전장에 함께 (역할별 동행 · 10단계 빛기둥 출격)", 88: "· 건물을 모두 지으면 [영웅 등장] 버튼 · 더 똑똑한 유닛", 89: "· 부적 30종 · 5등급 · 유닛 스킬 10개 (최대 Lv20)", 90: "· 새 효과음 · 승리/패배 음악", 91: "", 92: "v0.19.0", 93: "· 새 맵 10개: 산 · 바다 · 묘지 · 유적 · 설산 · 유황 · 신전", 94: "· 어려운 맵 3개 (협곡 · 유황 지옥 · 망자의 신전)", 95: "", 96: "v0.18.0", 97: "· 펫 5종 (10단계에 전투 참여) · 영웅 화면 새 능력치판", 98: "· 장비 → 부적 3칸 · 캐슬 화살 공격 · 유닛별 스킬 카드", 99: "· 유닛 해금 레벨 · 병영이 있어야 다른 건물 생산", 100: "", 101: "v0.17.0", 102: "· 새 글꼴 (메이플스토리) · 선명한 글씨", 103: "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시", 104: "· 상점 · 영웅 · 퀘스트 · 랭킹 화면 새 디자인", 105: "· 생산 표시 건물 안으로 · 유닛·건물 크기 조정", 106: "", 107: "v0.15.0", 108: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 109: "· 배경음악 (로비 · 매칭 · 전투)", 110: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 111: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 112: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 113: "", 114: "v0.13.0", 115: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 116: "· 승리 포인트 보상 게이지 · 새 결과 화면", 117: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 118: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 119: "", 120: "v0.12.0", 121: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
 	SPLASH_VIDEO_LEN = 8.0
 	INTRO_VIDEO = "video/intro_cinematic.ogv"
 	INTRO_LEN = 16.4
@@ -133,7 +133,7 @@ func _lua_init() -> void:
 	SCREEN_TOP = 176
 	kitImg = null
 	frameQuads = {}
-	BTN = {"gold": {1: 1.0, 2: 0.76, 3: 0.2}, "green": {1: 0.3, 2: 0.78, 3: 0.32}, "gray": {1: 0.55, 2: 0.57, 3: 0.62}, "blue": {1: 0.28, 2: 0.58, 3: 0.95}, "purple": {1: 0.72, 2: 0.42, 3: 0.95}, "red": {1: 0.9, 2: 0.3, 3: 0.26}}
+	BTN = {"gold": {1: 1.0, 2: 0.74, 3: 0.25}, "green": {1: 0.44, 2: 0.76, 3: 0.31}, "gray": {1: 0.54, 2: 0.56, 3: 0.61}, "blue": {1: 0.31, 2: 0.58, 3: 0.96}, "purple": {1: 0.68, 2: 0.45, 3: 0.95}, "red": {1: 0.9, 2: 0.3, 3: 0.25}}
 
 func img(path = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(LOV.filesystem_getInfo(path))):
@@ -214,11 +214,11 @@ func drawIntroLogo(W = null, H = null, t = null, a = null, _x1 = null, _x2 = nul
 	LG.setBlendMode("add")
 	for i in range(1, int(6) + 1):
 		var r = ((iw * base) * (0.28 + (i * 0.09)))
-		LG.setColor(1.0, 0.72, 0.3, (0.05 * la))
+		LG.setColor(0.99, 0.71, 0.26, (0.05 * la))
 		LG.circle("fill", cx, cy, r)
 	if (t < 0.4):
 		var fa = ((1 - L.div(t, 0.4)) * a)
-		LG.setColor(1.0, 0.85, 0.5, (0.55 * fa))
+		LG.setColor(0.96, 0.88, 0.56, (0.55 * fa))
 		LG.rectangle("fill", 0, 0, W, H)
 	LG.setBlendMode("alpha")
 	LG.setColor(1, 1, 1, la)
@@ -286,7 +286,7 @@ func drawIntroVideo(vid = null, W = null, H = null, now = null, _x1 = null, _x2 
 	var bh = 6
 	LG.setColor(0, 0, 0, (0.45 * a))
 	LG.rectangle("fill", 0, ((H - bh) - 4), W, (bh + 4))
-	LG.setColor(1.0, 0.82, 0.35, (0.9 * a))
+	LG.setColor(0.99, 0.82, 0.35, (0.9 * a))
 	LG.rectangle("fill", 0, ((H - bh) - 2), (W * p), bh)
 	if ((el > 1.0) and (not L.t(splashSkipped))):
 		var ha = ((L.lmin(1, L.div((el - 1.0), 0.4)) * a) * (0.75 + (0.25 * sin((now * 3)))))
@@ -345,18 +345,18 @@ func drawSplash(W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
 		var by = (H * 0.9095)
 		var bw = (W * 0.648)
 		var bh = (H * 0.0205)
-		LG.setColor(0.08, 0.12, 0.2, a)
+		LG.setColor(0.11, 0.14, 0.24, a)
 		LG.rectangle("fill", (bx - 2), (by - 1), (bw + 4), (bh + 2), L.div(bh, 2))
-		LG.setColor(0.35, 0.85, 1.0, (0.95 * a))
+		LG.setColor(0.52, 0.83, 0.93, (0.95 * a))
 		LG.rectangle("fill", bx, by, (bw * p), bh, L.div(bh, 2))
 		LG.setColor(1, 1, 1, (0.45 * a))
 		LG.rectangle("fill", bx, by, (bw * p), (bh * 0.35), L.div(bh, 2))
 		LG.setColor(0, 0, 0, (0.55 * a))
 		LG.printf(("로딩 중... " + L.tostring(L.floor_((p * 100))) + "%"), 2, ((H * 0.944) + 2), L.div(W, 1.1), "center", 0, 1.1, 1.1)
-		LG.setColor(1, 0.95, 0.75, a)
+		LG.setColor(1.0, 0.95, 0.66, a)
 		LG.printf(("로딩 중... " + L.tostring(L.floor_((p * 100))) + "%"), 0, (H * 0.944), L.div(W, 1.1), "center", 0, 1.1, 1.1)
 		return
-	LG.setColor(0.05, 0.07, 0.13, (0.92 * a))
+	LG.setColor(0.08, 0.1, 0.19, (0.92 * a))
 	LG.rectangle("fill", 0, 0, W, H)
 	var im = logoImg
 	if L.t(im):
@@ -366,7 +366,7 @@ func drawSplash(W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
 		LG.setColor(1, 1, 1, a)
 		LG.draw(im, L.div((W - w), 2), (((H * 0.36) - L.div((im.getHeight() * sc_2), 2)) + bob), 0, sc_2, sc_2)
 	else:
-		LG.setColor(1, 0.86, 0.3, a)
+		LG.setColor(1.0, 0.85, 0.35, a)
 		LG.printf("REALM BLITZ", 0, (H * 0.34), L.div(W, 3), "center", 0, 3, 3)
 	LG.setColor(1, 1, 1, (0.75 * a))
 	LG.printf("화면을 눌러 시작", 0, (H * 0.62), L.div(W, 1.2), "center", 0, 1.2, 1.2)
@@ -479,7 +479,7 @@ func drawHeroFace(Account = null, heroId = null, color = null, x = null, y = nul
 	var fr = (frame_2 if L.t(frame_2) else {1: 0.95, 2: 0.78, 3: 0.28})
 	LG.setColor(0, 0, 0, 0.35)
 	LG.rectangle("fill", (x + 3), (y + 4), size, size, 10)
-	LG.setColor(0.16, 0.24, 0.38)
+	LG.setColor(0.17, 0.22, 0.39)
 	LG.rectangle("fill", x, y, size, size, 10)
 	LG.setColor(1, 1, 1)
 	var k = L.div((size - 6), L.lmax(im.getWidth(), im.getHeight()))
@@ -493,7 +493,7 @@ func drawAvatar(skinId = null, color = null, x = null, y = null, size = null, fr
 	var fr = (frame_2 if L.t(frame_2) else {1: 0.95, 2: 0.78, 3: 0.28})
 	LG.setColor(0, 0, 0, 0.35)
 	LG.rectangle("fill", (x + 3), (y + 4), size, size, 10)
-	LG.setColor(0.16, 0.24, 0.38)
+	LG.setColor(0.17, 0.22, 0.39)
 	LG.rectangle("fill", x, y, size, size, 10)
 	var im = avatarImage(skinId, color)
 	if L.t(im):
@@ -561,7 +561,7 @@ func drawProfileCard(Account = null, x = null, y = null, w = null, h = null, hov
 		var syp = L.div(h, pl.getHeight())
 		var s2 = L.div(w, 2687)
 		var asz = ((318 * s2) + 10)
-		drawAvatar(Account.get("skinId"), Account.get("playerColor"), ((x + (432 * s2)) - 5), ((y + (387 * L.div(h, 1113))) - 5), asz, {1: 0.3, 2: 0.2, 3: 0.1}, 1.08)
+		drawAvatar(Account.get("skinId"), Account.get("playerColor"), ((x + (432 * s2)) - 5), ((y + (387 * L.div(h, 1113))) - 5), asz, {1: 0.32, 2: 0.19, 3: 0.15}, 1.08)
 		LG.setColor(0, 0, 0, 0.3)
 		LG.draw(pl, (x + 4), (y + 6), 0, sxp, syp)
 		LG.setColor(1, 1, 1)
@@ -570,7 +570,7 @@ func drawProfileCard(Account = null, x = null, y = null, w = null, h = null, hov
 		LG.draw(pl, x, y, 0, sxp, syp)
 		var tx = (x + (w * 0.355))
 		var tw = (w * 0.5)
-		LG.setColor(0.28, 0.16, 0.06)
+		LG.setColor(0.29, 0.16, 0.12)
 		var pf = LG.getFont()
 		var nks = L.lmin(1.3, L.div(tw, L.lmax(1, pf.getWidth(Account.get("nickname")))))
 		LG.lprint(Account.get("nickname"), tx, ((y + (h * 0.31)) + ((1.3 - nks) * 12)), 0, nks, nks)
@@ -578,12 +578,12 @@ func drawProfileCard(Account = null, x = null, y = null, w = null, h = null, hov
 		LG.setColor((tt.get("col").get(1) * 0.55), (tt.get("col").get(2) * 0.55), (tt.get("col").get(3) * 0.55))
 		var tts = L.lmin(1, L.div(74, L.lmax(1, pf.getWidth(tt.get("name")))))
 		LG.lprint(tt.get("name"), tx, (ry + ((1 - tts) * 14)), 0, tts, tts)
-		LG.setColor(0.45, 0.28, 0.04)
+		LG.setColor(0.46, 0.29, 0.15)
 		var lvTxt = ("★Lv." + L.tostring((Account.get("level") if L.t(Account.get("level")) else 1)))
 		var lvs = L.lmin(1, L.div(78, L.lmax(1, pf.getWidth(lvTxt))))
 		LG.lprint(lvTxt, (tx + 78), (ry + ((1 - lvs) * 14)), 0, lvs, lvs)
 		icon("medal", (tx + 158), (ry - 4), 24)
-		LG.setColor(0.36, 0.22, 0.08)
+		LG.setColor(0.39, 0.23, 0.13)
 		var vpTxt = L.tostring((Account.get("vp") if L.t(Account.get("vp")) else 0))
 		var vps = L.lmin(1, L.div(62, L.lmax(1, pf.getWidth(vpTxt))))
 		LG.lprint(vpTxt, (tx + 184), (ry + ((1 - vps) * 14)), 0, vps, vps)
@@ -610,9 +610,9 @@ func drawGauge(Account = null, t = null, _x1 = null, _x2 = null, _x3 = null):
 	App.UI_drawPanel(g.get("x"), g.get("y"), g.get("w"), g.get("h"), 16, {1: 0.08, 2: 0.1, 3: 0.18, 4: 0.92}, {1: 0.95, 2: 0.78, 3: 0.28, 4: 0.9}, 2)
 	LG.setColor((1 if (vt > 1) else 0.4), (0.9 if (vt > 1) else 0.4), (0.5 if (vt > 1) else 0.4))
 	LG.lprint("◀", (g.get("x") + 22), (g.get("y") + 14), 0, 1.3, 1.3)
-	LG.setColor(1, 0.92, 0.55)
+	LG.setColor(1.0, 0.92, 0.6)
 	LG.printf(("단계 " + L.tostring(vt) + L.tostring(("" if (vt == curT) else (" (지남)" if (vt < curT) else " (잠김)")))), (g.get("x") + 50), (g.get("y") + 16), 180, "center", 0, 1.0, 1.0)
-	LG.setColor(1, 0.9, 0.5)
+	LG.setColor(1.0, 0.88, 0.42)
 	LG.lprint("▶", (g.get("x") + 236), (g.get("y") + 14), 0, 1.3, 1.3)
 	icon("medal", ((g.get("x") + g.get("w")) - 210), (g.get("y") + 8), 34)
 	LG.setColor(1, 1, 1)
@@ -620,9 +620,9 @@ func drawGauge(Account = null, t = null, _x1 = null, _x2 = null, _x3 = null):
 	var bx = (g.get("x") + 40)
 	var by = (g.get("y") + 76)
 	var bw = (g.get("w") - 80)
-	LG.setColor(0.04, 0.05, 0.1)
+	LG.setColor(0.07, 0.09, 0.16)
 	LG.rectangle("fill", bx, by, bw, 20, 10)
-	LG.setColor(0.98, 0.72, 0.18)
+	LG.setColor(0.98, 0.71, 0.22)
 	LG.rectangle("fill", bx, by, L.div((bw * cur), target), 20, 10)
 	LG.setColor(1, 1, 1, 0.25)
 	LG.rectangle("fill", (bx + 4), (by + 3), L.lmax(0, (L.div((bw * cur), target) - 8)), 5, 3)
@@ -636,7 +636,7 @@ func drawGauge(Account = null, t = null, _x1 = null, _x2 = null, _x3 = null):
 		var ready = ((not L.t(claimed)) and ((Account.get("vp") if L.t(Account.get("vp")) else 0) >= need))
 		if L.t(ready):
 			var p = (0.5 + (0.5 * sin(((t * 5) + i))))
-			LG.setColor(1, 0.9, 0.3, (0.35 + (0.35 * p)))
+			LG.setColor(1.0, 0.88, 0.37, (0.35 + (0.35 * p)))
 			LG.circle("fill", nx, ny, (34 + (p * 6)))
 		LG.setColor((0.25 if L.t(claimed) else 0.16), (0.32 if L.t(claimed) else 0.2), (0.22 if L.t(claimed) else 0.3))
 		LG.circle("fill", nx, ny, 28)
@@ -657,7 +657,7 @@ func drawGauge(Account = null, t = null, _x1 = null, _x2 = null, _x3 = null):
 			LG.setColor(1, 1, 1, (0.5 if L.t(claimed) else 1))
 			if (not (L.t(UISkin.ready_) and L.t(UISkin.icon("gold", (nx - 20), (ny - 22), 40)))):
 				icon("bag", (nx - 20), (ny - 22), 40, (0.5 if L.t(claimed) else 1))
-			LG.setColor(1, 0.95, 0.7)
+			LG.setColor(1.0, 0.95, 0.65)
 			LG.printf(L.tostring(amt), (nx - 30), (ny + 12), 60, "center", 0, 0.8, 0.8)
 		if L.t(claimed):
 			icon("check", (nx + 4), (ny - 30), 30)
@@ -711,7 +711,7 @@ func drawChestWidget(Account = null, x = null, y = null, size = null, t = null, 
 	var cim = (chestOpenImg if (chests > 0) else chestImg)
 	var bounce = ((abs(sin((t * 3))) * 6) if (chests > 0) else 0)
 	if (chests > 0):
-		LG.setColor(1, 0.85, 0.3, (0.25 + (0.2 * sin((t * 4)))))
+		LG.setColor(1.0, 0.84, 0.35, (0.25 + (0.2 * sin((t * 4)))))
 		LG.circle("fill", (x + L.div(size, 2)), (y + L.div(size, 2)), (size * 0.6))
 	LG.setColor(0, 0, 0, 0.25)
 	LG.ellipse("fill", (x + L.div(size, 2)), ((y + size) - 4), (size * 0.42), 8)
@@ -721,15 +721,15 @@ func drawChestWidget(Account = null, x = null, y = null, size = null, t = null, 
 		LG.draw(cim, (x + L.div(size, 2)), ((y + size) - bounce), 0, k, k, L.div(cim.getWidth(), 2), cim.getHeight())
 	if (chests > 0):
 		var fh = LG.getFont().getHeight()
-		LG.setColor(0.6, 0.08, 0.08)
+		LG.setColor(0.59, 0.12, 0.16)
 		LG.circle("fill", ((x + size) - 12), (y + 16), 16)
-		LG.setColor(0.95, 0.22, 0.22)
+		LG.setColor(0.91, 0.29, 0.24)
 		LG.circle("fill", ((x + size) - 12), (y + 14), 15)
 		LG.setColor(1, 1, 1)
 		LG.printf(L.tostring(chests), ((x + size) - 27), ((y + 14) - L.div(fh, 2)), 30, "center")
 	LG.setColor(0, 0, 0, 0.6)
 	LG.rectangle("fill", (x - 6), ((y + size) + 2), (size + 12), 22, 6)
-	LG.setColor(1, 0.92, 0.6)
+	LG.setColor(1.0, 0.92, 0.62)
 	var left = (CHEST_WINS - (Account.get("chestWins") if L.t(Account.get("chestWins")) else 0))
 	LG.printf(("열기!" if (chests > 0) else (L.tostring(left) + "승 후 받기")), (x - 6), ((y + size) + 4), (size + 12), "center")
 
@@ -743,23 +743,23 @@ func addChestWin(Account = null, _x1 = null, _x2 = null, _x3 = null):
 
 func drawNavGlyph(id = null, cx = null, cy = null, s = null, _x1 = null, _x2 = null, _x3 = null):
 	if (id == "shop"):
-		LG.setColor(0.95, 0.45, 0.35)
+		LG.setColor(0.94, 0.48, 0.36)
 		LG.rectangle("fill", (cx - (s * 0.5)), (cy - (s * 0.42)), s, (s * 0.22))
-		LG.setColor(0.98, 0.95, 0.86)
+		LG.setColor(1.0, 0.96, 0.86)
 		LG.rectangle("fill", (cx - (s * 0.42)), (cy - (s * 0.2)), (s * 0.84), (s * 0.58))
-		LG.setColor(0.45, 0.28, 0.12)
+		LG.setColor(0.46, 0.29, 0.16)
 		LG.rectangle("fill", (cx - (s * 0.12)), (cy + (s * 0.05)), (s * 0.24), (s * 0.33))
 	elif (id == "army"):
-		LG.setColor(0.55, 0.65, 0.85)
+		LG.setColor(0.44, 0.62, 0.85)
 		LG.polygon("fill", (cx - (s * 0.4)), (cy - (s * 0.4)), (cx + (s * 0.4)), (cy - (s * 0.4)), (cx + (s * 0.4)), cy, cx, (cy + (s * 0.45)), (cx - (s * 0.4)), cy)
-		LG.setColor(1, 0.85, 0.3)
+		LG.setColor(1.0, 0.84, 0.35)
 		LG.polygon("fill", (cx - (s * 0.18)), (cy - (s * 0.28)), (cx + (s * 0.18)), (cy - (s * 0.28)), (cx + (s * 0.18)), (cy - (s * 0.02)), cx, (cy + (s * 0.2)), (cx - (s * 0.18)), (cy - (s * 0.02)))
 	elif (id == "battle"):
 		LG.setLineWidth((s * 0.12))
-		LG.setColor(0.85, 0.9, 1)
+		LG.setColor(0.86, 0.87, 0.92)
 		LG.line((cx - (s * 0.38)), (cy - (s * 0.38)), (cx + (s * 0.38)), (cy + (s * 0.38)))
 		LG.line((cx + (s * 0.38)), (cy - (s * 0.38)), (cx - (s * 0.38)), (cy + (s * 0.38)))
-		LG.setColor(0.75, 0.5, 0.2)
+		LG.setColor(0.76, 0.49, 0.16)
 		LG.line((cx - (s * 0.42)), (cy + (s * 0.2)), (cx - (s * 0.2)), (cy + (s * 0.42)))
 		LG.line((cx + (s * 0.42)), (cy + (s * 0.2)), (cx + (s * 0.2)), (cy + (s * 0.42)))
 		LG.setLineWidth(1)
@@ -769,12 +769,12 @@ func drawNavGlyph(id = null, cx = null, cy = null, s = null, _x1 = null, _x2 = n
 			LG.setColor(1, 1, 1)
 			LG.draw(av, (cx - (s * 0.55)), (cy - (s * 0.55)), 0, L.div((s * 1.1), av.getWidth()), L.div((s * 1.1), av.getHeight()))
 		else:
-			LG.setColor(0.98, 0.82, 0.3)
+			LG.setColor(0.99, 0.82, 0.33)
 			LG.circle("fill", cx, cy, (s * 0.4))
 	elif (id == "quest"):
-		LG.setColor(0.95, 0.88, 0.68)
+		LG.setColor(0.96, 0.89, 0.61)
 		LG.rectangle("fill", (cx - (s * 0.32)), (cy - (s * 0.42)), (s * 0.64), (s * 0.84), 4)
-		LG.setColor(0.45, 0.32, 0.2)
+		LG.setColor(0.44, 0.3, 0.23)
 		for k in range(0, int(2) + 1):
 			LG.rectangle("fill", (cx - (s * 0.2)), ((cy - (s * 0.24)) + ((k * s) * 0.2)), (s * 0.4), (s * 0.06))
 	else:
@@ -800,9 +800,9 @@ func drawNav(active = null, badges = null, _x1 = null, _x2 = null, _x3 = null):
 		var cx = (nx + 72)
 		var cy = ((ny + 10) + (((-4) + (sin((t * 4)) * 2)) if L.t(on) else 0))
 		if L.t(on):
-			LG.setColor(1, 0.85, 0.35, 0.35)
+			LG.setColor(1.0, 0.84, 0.36, 0.35)
 			LG.circle("fill", cx, cy, 56)
-			LG.setColor(1, 0.92, 0.55, 0.5)
+			LG.setColor(1.0, 0.92, 0.6, 0.5)
 			LG.circle("line", cx, cy, 56)
 		var im = (U.get("nav").get(L.k(nv.get("id"))) if L.t(U.get("nav")) else U.get("nav"))
 		if L.t(im):
@@ -844,9 +844,9 @@ func lossesOf(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	return (Account.get("matchStats").get("losses") if L.t(Account.get("matchStats")) else 0)
 
 func editBtn(x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
-	LG.setColor(0.2, 0.45, 0.85)
+	LG.setColor(0.25, 0.43, 0.85)
 	LG.rectangle("fill", x, y, 40, 40, 8)
-	LG.setColor(0.6, 0.8, 1)
+	LG.setColor(0.51, 0.78, 0.96)
 	LG.rectangle("line", x, y, 40, 40, 8)
 	icon("pencil", (x + 4), (y + 4), 32)
 
@@ -861,18 +861,18 @@ func drawPlayerTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = null)
 	var pns = L.lmin(1.6, L.div(326, L.lmax(1, LG.getFont().getWidth(Account.get("nickname")))))
 	LG.lprint(Account.get("nickname"), (x + 180), ((y + 6) + ((1.6 - pns) * 14)), 0, pns, pns)
 	editBtn((x + 520), (y + 4))
-	LG.setColor(0.7, 0.8, 0.95)
+	LG.setColor(0.75, 0.79, 0.85)
 	LG.lprint(("ID " + L.tostring(L.ssub((Account.get("uuid") if L.t(Account.get("uuid")) else ""), 1, 8))), (x + 182), (y + 50))
 	LG.setColor(1, 1, 1)
 	if (L.t(UISkin.ready_) and L.t(UISkin.ribbon((x + 176), (y + 80), 330, 64, 3))):
-		LG.setColor(0.28, 0.16, 0.04)
+		LG.setColor(0.29, 0.16, 0.12)
 	else:
-		LG.setColor(0.6, 0.42, 0.1)
+		LG.setColor(0.65, 0.41, 0.09)
 		LG.rectangle("fill", (x + 176), (y + 86), 330, 52, 10)
-		LG.setColor(1, 0.95, 0.75)
+		LG.setColor(1.0, 0.95, 0.66)
 	LG.printf(tt.get("name"), (x + 176), (y + 98), 330, "center", 0, 1.0, 1.0)
 	editBtn((x + 520), (y + 92))
-	LG.setColor(1, 0.86, 0.25)
+	LG.setColor(1.0, 0.85, 0.34)
 	LG.lprint(("★ Lv." + L.tostring((Account.get("level") if L.t(Account.get("level")) else 1))), (x + 186), (y + 150), 0, 1.1, 1.1)
 	icon("medal", (x + 320), (y + 144), 34)
 	LG.setColor(1, 1, 1)
@@ -881,28 +881,28 @@ func drawPlayerTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = null)
 	var l = lossesOf(Account)
 	var rate = (L.floor_((L.div((w * 100), (w + l)) + 0.5)) if ((w + l) > 0) else 0)
 	var stats = {1: {1: "승리", 2: L.tostring(w)}, 2: {1: "패배", 2: L.tostring(l)}, 3: {1: "승률", 2: (L.tostring(rate) + "%")}, 4: {1: "최고 점수", 2: L.tostring((Account.get("vpBest") if L.t(Account.get("vpBest")) else 0))}, 5: {1: "수집한 카드", 2: L.tostring((Account.get("cardsCollected") if L.t(Account.get("cardsCollected")) else 0))}, 6: {1: "최고 랭크 점수", 2: L.tostring((Account.get("rankBest") if L.t(Account.get("rankBest")) else 0))}}
-	LG.setColor(1, 0.9, 0.55)
+	LG.setColor(0.99, 0.91, 0.6)
 	LG.lprint("통계", x, (y + 210), 0, 1.2, 1.2)
 	for i in L.ipairs(stats):
 		var s = stats[i]
 		var cx = (x + (L.mod((i - 1), 3) * 196))
 		var cy = ((y + 250) + (L.floor_(L.div((i - 1), 3)) * 104))
-		LG.setColor(0.12, 0.16, 0.26, 0.96)
+		LG.setColor(0.1, 0.15, 0.3, 0.96)
 		LG.rectangle("fill", cx, cy, 184, 92, 12)
-		LG.setColor(0.7, 0.78, 0.92)
+		LG.setColor(0.74, 0.77, 0.84)
 		LG.printf(s.get(1), cx, (cy + 12), 184, "center")
 		LG.setColor(1, 1, 1)
 		LG.printf(s.get(2), cx, (cy + 40), L.div(184, 1.5), "center", 0, 1.5, 1.5)
 	if (p.get("sub") == "skin"):
 		var sy = (y + 470)
-		LG.setColor(1, 0.9, 0.55)
+		LG.setColor(0.99, 0.91, 0.6)
 		LG.lprint("스킨 선택", x, sy, 0, 1.2, 1.2)
 		for i_2 in L.ipairs(SKINS):
 			var sk = SKINS[i_2]
 			var cx_2 = (x + ((i_2 - 1) * 116))
 			var owned = Account.get("ownedSkins").get(L.k(sk.get("id")))
 			var sel = (Account.get("skinId") == sk.get("id"))
-			drawAvatar(sk.get("id"), Account.get("playerColor"), cx_2, (sy + 40), 104, ({1: 0.4, 2: 1, 3: 0.5} if L.t(sel) else {1: 0.6, 2: 0.6, 3: 0.7}))
+			drawAvatar(sk.get("id"), Account.get("playerColor"), cx_2, (sy + 40), 104, ({1: 0.61, 2: 0.93, 3: 0.46} if L.t(sel) else {1: 0.58, 2: 0.59, 3: 0.67}))
 			LG.setColor(1, 1, 1)
 			LG.printf(sk.get("name"), cx_2, (sy + 150), 104, "center")
 			if L.t(sel):
@@ -911,14 +911,14 @@ func drawPlayerTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = null)
 				LG.setColor(0, 0, 0, 0.55)
 				LG.rectangle("fill", cx_2, (sy + 40), 104, 104, 10)
 				icon("gem", (cx_2 + 10), (sy + 172), 26)
-				LG.setColor(0.9, 0.75, 1)
+				LG.setColor(0.71, 0.71, 1.0)
 				LG.lprint(L.tostring(sk.get("price")), (cx_2 + 40), (sy + 176))
 			else:
-				LG.setColor(0.6, 1, 0.7)
+				LG.setColor(0.63, 0.92, 0.58)
 				LG.printf("보유", cx_2, (sy + 176), 104, "center")
 	elif (p.get("sub") == "title"):
 		var sy_2 = (y + 470)
-		LG.setColor(1, 0.9, 0.55)
+		LG.setColor(0.99, 0.91, 0.6)
 		LG.lprint("칭호 선택 (승리하면 해금)", x, sy_2, 0, 1.2, 1.2)
 		for i_3 in L.ipairs(TITLES):
 			var tl = TITLES[i_3]
@@ -934,32 +934,32 @@ func drawPlayerTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = null)
 				icon("check", (cx_3 + 236), (cy_2 + 8), 34)
 			elif (not L.t(open)):
 				icon("lock", (cx_3 + 180), (cy_2 + 10), 30)
-				LG.setColor(0.85, 0.85, 0.9)
+				LG.setColor(0.87, 0.86, 0.87)
 				LG.lprint((L.tostring(tl.get("need")) + "승"), (cx_3 + 214), (cy_2 + 16))
 	else:
-		LG.setColor(0.75, 0.82, 0.95)
+		LG.setColor(0.78, 0.8, 0.87)
 		LG.printf("연필 버튼을 눌러 닉네임 · 스킨 · 칭호를 바꿀 수 있습니다.", x, (y + 480), 580, "center")
-	LG.setColor(0.55, 0.62, 0.75)
+	LG.setColor(0.56, 0.6, 0.69)
 	LG.printf(version, P.get("x"), ((P.get("y") + P.get("h")) - 40), (P.get("w") - 30), "right")
 
 func slider(P = null, y = null, v = null, label = null, _x1 = null, _x2 = null, _x3 = null):
 	text(label, (P.get("x") + 44), (y - 14), 120, "left", 1.05, {1: 1, 2: 0.92, 3: 0.7})
 	var tx = (P.get("x") + SET_TRACK_X)
 	var tw = SET_TRACK_W
-	LG.setColor(0.12, 0.07, 0.03)
+	LG.setColor(0.12, 0.07, 0.09)
 	LG.rectangle("fill", (tx - 3), (y - 3), (tw + 6), 22, 11)
-	LG.setColor(0.3, 0.2, 0.12)
+	LG.setColor(0.32, 0.19, 0.15)
 	LG.rectangle("fill", tx, y, tw, 16, 8)
-	LG.setColor(1.0, 0.75, 0.2)
+	LG.setColor(1.0, 0.73, 0.24)
 	LG.rectangle("fill", tx, y, (tw * v), 16, 8)
 	LG.setColor(1, 1, 1, 0.35)
 	LG.rectangle("fill", (tx + 4), (y + 2), L.lmax(0, ((tw * v) - 8)), 5, 3)
 	var kx = (tx + (tw * v))
 	LG.setColor(0, 0, 0, 0.4)
 	LG.circle("fill", (kx + 2), (y + 11), 18)
-	LG.setColor(0.55, 0.32, 0.08)
+	LG.setColor(0.56, 0.36, 0.16)
 	LG.circle("fill", kx, (y + 8), 18)
-	LG.setColor(1.0, 0.85, 0.35)
+	LG.setColor(1.0, 0.84, 0.36)
 	LG.circle("fill", kx, (y + 8), 14)
 	LG.setColor(1, 1, 1, 0.55)
 	LG.circle("fill", (kx - 4), (y + 3), 5)
@@ -994,7 +994,7 @@ func drawSettingsTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = nul
 		var ch = __m[3] if __m.size() > 3 else null
 		var on = (Account.get("playerColor") == tr.get("id"))
 		if L.t(on):
-			LG.setColor(1, 0.85, 0.3, (0.35 + (0.2 * sin((t * 4)))))
+			LG.setColor(1.0, 0.84, 0.35, (0.35 + (0.2 * sin((t * 4)))))
 			LG.circle("fill", (cx + L.div(cw, 2)), (cy + L.div(ch, 2)), (L.div(cw, 2) + 9))
 		LG.setColor(0, 0, 0, 0.45)
 		LG.circle("fill", ((cx + L.div(cw, 2)) + 2), ((cy + L.div(ch, 2)) + 4), L.div(cw, 2))
@@ -1024,7 +1024,7 @@ func drawSettingsTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = nul
 	button(dx, dy, (P.get("w") - 40), 62, dl, "red", true, 1.0)
 	panel(dx, (dy + 84), (P.get("w") - 40), 120, "dark")
 	text("플레이어 UUID", (dx + 20), (dy + 98), 300, "left", 0.9, {1: 0.8, 2: 0.86, 3: 1})
-	LG.setColor(0.08, 0.05, 0.03, 0.9)
+	LG.setColor(0.09, 0.06, 0.09, 0.9)
 	LG.rectangle("fill", (dx + 18), (dy + 134), 430, 50, 10)
 	LG.setColor(1, 1, 1)
 	LG.printf((Account.get("uuid") if L.t(Account.get("uuid")) else ""), (dx + 26), (dy + 148), L.div(414, 0.85), "left", 0, 0.85, 0.85)
@@ -1032,7 +1032,7 @@ func drawSettingsTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = nul
 	text(version, P.get("x"), ((P.get("y") + P.get("h")) - 44), (P.get("w") - 30), "right", 0.9, {1: 1, 2: 0.9, 3: 0.6})
 	if (p.get("sub") == "news"):
 		App.UI_drawPanel((P.get("x") + 40), (P.get("y") + 200), (P.get("w") - 80), 560, 16, {1: 0.06, 2: 0.08, 3: 0.14, 4: 0.99}, {1: 0.95, 2: 0.78, 3: 0.28, 4: 1}, 2)
-		LG.setColor(1, 0.9, 0.55)
+		LG.setColor(0.99, 0.91, 0.6)
 		LG.printf("새로운 소식", (P.get("x") + 40), (P.get("y") + 222), (P.get("w") - 80), "center", 0, 1.0, 1.0)
 		var nf = LG.getFont()
 		for i_3 in L.ipairs(NEWS):
@@ -1043,7 +1043,7 @@ func drawSettingsTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = nul
 			LG.setColor((1 if L.t(isVer) else 0.88), (0.85 if L.t(isVer) else 0.92), (0.4 if L.t(isVer) else 1))
 			var ns = L.lmin(0.9, L.div((P.get("w") - 130), L.lmax(1, nf.getWidth(ln))))
 			LG.lprint(ln, (P.get("x") + 64), ((P.get("y") + 266) + ((i_3 - 1) * 36)), 0, ns, ns)
-		LG.setColor(0.7, 0.75, 0.85)
+		LG.setColor(0.72, 0.75, 0.81)
 		LG.printf("아무 곳이나 눌러 닫기", (P.get("x") + 40), (P.get("y") + 720), (P.get("w") - 80), "center")
 
 func drawProfilePopup(Account = null, _x1 = null, _x2 = null, _x3 = null):
@@ -1297,9 +1297,9 @@ func drawToast(W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
 		return
 	var a = L.lmin(1, (toastT * 2))
 	var w = 560
-	LG.setColor(0.05, 0.07, 0.12, (0.92 * a))
+	LG.setColor(0.08, 0.1, 0.18, (0.92 * a))
 	LG.rectangle("fill", L.div((W - w), 2), (H * 0.42), w, 56, 14)
-	LG.setColor(1, 0.85, 0.35, a)
+	LG.setColor(1.0, 0.84, 0.36, a)
 	LG.rectangle("line", L.div((W - w), 2), (H * 0.42), w, 56, 14)
 	LG.setColor(1, 1, 1, a)
 	LG.printf(toastMsg, (L.div((W - w), 2) + 10), ((H * 0.42) + 17), (w - 20), "center")
@@ -1376,9 +1376,9 @@ func drawResult(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	for i in range(0, int(31) + 1):
 		var k = L.div(i, 31)
 		if L.t(win):
-			LG.setColor((0.3 - (k * 0.18)), (0.18 + (k * 0.05)), (0.55 - (k * 0.15)), 0.97)
+			LG.setColor((0.14 - (k * 0.06)), (0.22 - (k * 0.09)), (0.48 - (k * 0.19)), 0.97)
 		else:
-			LG.setColor((0.55 - (k * 0.25)), 0.1, 0.12, 0.97)
+			LG.setColor((0.66 - (k * 0.26)), (0.16 - (k * 0.06)), (0.18 - (k * 0.06)), 0.97)
 		LG.rectangle("fill", 0, (i * 40), W, 41)
 	LG.setColor(1, 1, 1, 0.05)
 	for k_2 in range(0, int(11) + 1):
@@ -1389,10 +1389,10 @@ func drawResult(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.setColor(1, 1, 1)
 	if L.t(UISkin.ready_):
 		UISkin.icon("gold", 24, 10, 36)
-	LG.setColor(1, 0.9, 0.4)
+	LG.setColor(1.0, 0.88, 0.39)
 	LG.lprint(L.tostring((Account.get("gold") if L.t(Account.get("gold")) else 0)), 66, 18, 0, 1.1, 1.1)
 	icon("gem", 220, 12, 32)
-	LG.setColor(0.9, 0.75, 1)
+	LG.setColor(0.71, 0.71, 1.0)
 	LG.lprint(L.tostring((Account.get("gems") if L.t(Account.get("gems")) else 0)), 258, 18, 0, 1.1, 1.1)
 	icon("medal", ((W - 300) + 20), 10, 36)
 	LG.setColor(1, 1, 1)
@@ -1406,7 +1406,7 @@ func drawResult(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.setColor((1 if L.t(win) else 1), (0.88 if L.t(win) else 0.55), (0.3 if L.t(win) else 0.5))
 	LG.printf(("승리" if L.t(win) else "패배"), 0, 100, L.div(W, sc), "center", 0, sc, sc)
 	if (R.get("opp") != ""):
-		LG.setColor(0.9, 0.9, 1, 0.8)
+		LG.setColor(0.92, 0.9, 0.93, 0.8)
 		LG.printf(("VS " + L.tostring(R.get("opp"))), 40, 232, L.div((W - 80), 1.0), "center", 0, 1.0, 1.0)
 	var cx = L.div(W, 2)
 	var cy = 370
@@ -1421,7 +1421,7 @@ func drawResult(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.setColor(1, 1, 1)
 	if L.t(UISkin.ready_):
 		UISkin.icon("gold", (cx - 120), (cy + 160), 40)
-	LG.setColor(1, 0.9, 0.4)
+	LG.setColor(1.0, 0.88, 0.39)
 	LG.lprint(("+" + L.tostring(res.get("gold"))), (cx - 74), (cy + 168), 0, 1.2, 1.2)
 	if L.t(win):
 		icon("trophy", (cx + 30), (cy + 158), 40)
@@ -1432,7 +1432,7 @@ func drawResult(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var pw = 640
 	var ph = 420
 	App.UI_drawPanel(px, py, pw, ph, 18, {1: 0.08, 2: 0.06, 3: 0.14, 4: 0.85}, ({1: 0.85, 2: 0.65, 3: 1.0, 4: 0.9} if L.t(win) else {1: 1.0, 2: 0.5, 3: 0.5, 4: 0.9}), 2)
-	LG.setColor(1, 0.92, 0.6)
+	LG.setColor(1.0, 0.92, 0.62)
 	LG.printf(("승리 팩" if L.t(win) else "패배 팩"), px, (py + 18), L.div(pw, 1.3), "center", 0, 1.3, 1.3)
 	var items = {}
 	var __it18 = res.get("cards")
@@ -1455,11 +1455,11 @@ func drawResult(Account = null, _x1 = null, _x2 = null, _x3 = null):
 			drawUnitMini(c_2.get("id"), (ix + 90), (iy + 140), Account.get("playerColor"))
 		LG.setColor(1, 1, 1, a_2)
 		LG.printf(("Lv." + L.tostring(c_2.get("level"))), (ix + 8), (iy + 8), 80, "left")
-		LG.setColor(0.4, 1, 0.5, a_2)
+		LG.setColor(0.61, 0.93, 0.46, a_2)
 		LG.printf(("+" + L.tostring(c_2.get("n"))), (ix + 90), (iy + 6), L.div(80, 1.3), "right", 0, 1.3, 1.3)
-		LG.setColor(0.05, 0.05, 0.1, a_2)
+		LG.setColor(0.08, 0.09, 0.17, a_2)
 		LG.rectangle("fill", (ix + 10), (iy + 196), 160, 22, 8)
-		LG.setColor(0.35, 0.8, 1, a_2)
+		LG.setColor(0.42, 0.77, 0.95, a_2)
 		LG.rectangle("fill", (ix + 10), (iy + 196), (160 * L.lmin(1, L.div(c_2.get("cards"), L.lmax(1, c_2.get("need"))))), 22, 8)
 		LG.setColor(1, 1, 1, a_2)
 		LG.printf((L.tostring(c_2.get("cards")) + "/" + L.tostring(c_2.get("need"))), (ix + 10), (iy + 199), 160, "center")
@@ -1468,30 +1468,30 @@ func drawResult(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var gx = (px + 450)
 	var gy = (py + 90)
 	icon("bag", (gx + 10), (gy + ((1 - ga) * 30)), 140, ga)
-	LG.setColor(1, 0.9, 0.4, ga)
+	LG.setColor(1.0, 0.88, 0.39, ga)
 	LG.printf(("+" + L.tostring(res.get("gold"))), gx, (gy + 150), L.div(160, 1.3), "center", 0, 1.3, 1.3)
 	if L.t(res.get("chest")):
-		LG.setColor(1, 0.85, 0.4, ga)
+		LG.setColor(1.0, 0.84, 0.37, ga)
 		LG.printf("보물 상자 +1", (gx - 20), (gy + 196), 200, "center")
 	if L.t(res.get("building")):
-		LG.setColor(0.6, 0.9, 1, ga)
+		LG.setColor(0.62, 0.88, 0.96, ga)
 		LG.printf((L.tostring(res.get("building").get("name")) + " 카드 +" + L.tostring(res.get("building").get("n"))), (gx - 30), (gy + 222), 220, "center")
 	if (not L.t(R.get("claimed"))):
 		var b = RES_CLAIM
 		var p = (0.5 + (0.5 * sin((t * 4))))
-		LG.setColor(0.7, 0.4, 1, (0.25 + (0.2 * p)))
+		LG.setColor(0.64, 0.41, 0.92, (0.25 + (0.2 * p)))
 		LG.rectangle("fill", (b.get("x") - 10), (b.get("y") - 10), (b.get("w") + 20), (b.get("h") + 20), 24)
-		LG.setColor(0.25, 0.1, 0.4)
+		LG.setColor(0.13, 0.16, 0.42)
 		LG.rectangle("fill", b.get("x"), (b.get("y") + 6), b.get("w"), b.get("h"), 18)
-		LG.setColor(0.62, 0.32, 0.92)
+		LG.setColor(0.57, 0.34, 0.85)
 		LG.rectangle("fill", b.get("x"), b.get("y"), b.get("w"), b.get("h"), 18)
-		LG.setColor(0.8, 0.6, 1)
+		LG.setColor(0.79, 0.57, 1.0)
 		LG.rectangle("fill", (b.get("x") + 8), (b.get("y") + 6), (b.get("w") - 16), 14, 8)
 		LG.setColor(1, 1, 1)
 		LG.printf("받기", b.get("x"), (b.get("y") + 22), L.div(b.get("w"), 1.8), "center", 0, 1.8, 1.8)
 	else:
 		var b_2 = RES_CONT
-		App.UI_drawButton(b_2.get("x"), b_2.get("y"), b_2.get("w"), b_2.get("h"), "계속", {1: 0.2, 2: 0.45, 3: 0.85}, {1: 1, 2: 1, 3: 1}, App.UI_isHovered(b_2.get("x"), b_2.get("y"), b_2.get("w"), b_2.get("h"), false), false, 14, 1.4)
+		App.UI_drawButton(b_2.get("x"), b_2.get("y"), b_2.get("w"), b_2.get("h"), "계속", {1: 0.25, 2: 0.43, 3: 0.85}, {1: 1, 2: 1, 3: 1}, App.UI_isHovered(b_2.get("x"), b_2.get("y"), b_2.get("w"), b_2.get("h"), false), false, 14, 1.4)
 		var k_3 = L.lmin(1, (R.get("claimT") * 2))
 		if (k_3 < 1):
 			for i_3 in range(1, int(8) + 1):
@@ -1499,7 +1499,7 @@ func drawResult(Account = null, _x1 = null, _x2 = null, _x3 = null):
 				var sy = ((py + 170) + (sin((i_3 * 2)) * 40))
 				var ex = 66
 				var ey = 28
-				LG.setColor(1, 0.85, 0.3, (1 - k_3))
+				LG.setColor(1.0, 0.84, 0.35, (1 - k_3))
 				LG.circle("fill", (sx + ((ex - sx) * k_3)), (sy + ((ey - sy) * k_3)), 10)
 
 func resultClick(x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
@@ -1587,18 +1587,18 @@ func panel(x = null, y = null, w = null, h = null, tone = null, _x1 = null, _x2 
 	LG.setColor(0, 0, 0, 0.4)
 	LG.rectangle("fill", (x + 3), (y + 7), w, h, 18)
 	if (tone == "dark"):
-		LG.setColor(0.72, 0.68, 0.8)
+		LG.setColor(0.71, 0.69, 0.77)
 	elif (tone == "hi"):
-		LG.setColor(1.0, 1.0, 0.92)
+		LG.setColor(1.0, 1.0, 0.89)
 	else:
 		LG.setColor(1, 1, 1)
 	var d = L.lmin(46, (h * 0.32))
 	if ((w < 420) or (h < 200)):
 		d = L.lmin(d, 26)
 	if (not L.t(frame(K.get("panel"), x, y, w, h, 0.22, d))):
-		LG.setColor(0.3, 0.19, 0.1)
+		LG.setColor(0.31, 0.19, 0.14)
 		LG.rectangle("fill", x, y, w, h, 14)
-		LG.setColor(0.95, 0.78, 0.3)
+		LG.setColor(0.95, 0.79, 0.31)
 		LG.setLineWidth(3)
 		LG.rectangle("line", x, y, w, h, 14)
 		LG.setLineWidth(1)
@@ -1617,7 +1617,7 @@ func button(x = null, y = null, w = null, h = null, label = null, kind = null, e
 	LG.rectangle("fill", (x + 3), ((y + 3) + oy), (w - 6), (h - 9), 12)
 	LG.setColor(1, 1, 1, (0.38 if L.t(hov) else 0.28))
 	LG.rectangle("fill", (x + 8), ((y + 6) + oy), (w - 16), ((h - 12) * 0.38), 8)
-	LG.setColor(0.25, 0.15, 0.05, 0.9)
+	LG.setColor(0.27, 0.15, 0.11, 0.9)
 	LG.setLineWidth(2)
 	LG.rectangle("line", x, (y + oy), w, h, 14)
 	LG.setLineWidth(1)
@@ -1630,7 +1630,7 @@ func button(x = null, y = null, w = null, h = null, label = null, kind = null, e
 	text(label, x, ((((y + oy) + L.div(h, 2)) - L.div(((fh * sc) * lines), 2)) - 2), w, "center", sc, ({1: 0.85, 2: 0.85, 3: 0.85} if (enabled == false) else {1: 1, 2: 1, 3: 1}))
 
 func bar(x = null, y = null, w = null, h = null, ratio = null, col = null, _x1 = null, _x2 = null, _x3 = null):
-	LG.setColor(0.05, 0.05, 0.1, 0.95)
+	LG.setColor(0.08, 0.09, 0.17, 0.95)
 	LG.rectangle("fill", x, y, w, h, L.div(h, 2))
 	var r = L.lmax(0, L.lmin(1, ratio))
 	if (r > 0):
@@ -1660,9 +1660,9 @@ func shortNum(n = null, _x1 = null, _x2 = null, _x3 = null):
 
 func drawTopBar(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var U = (ui if L.t(ui) else {})
-	LG.setColor(0.1, 0.07, 0.14, 0.96)
+	LG.setColor(0.11, 0.11, 0.19, 0.96)
 	LG.rectangle("fill", 0, 96, 720, (SCREEN_TOP - 96))
-	LG.setColor(1, 0.8, 0.35, 0.5)
+	LG.setColor(0.99, 0.81, 0.34, 0.5)
 	LG.rectangle("fill", 0, (SCREEN_TOP - 4), 720, 4)
 	LG.setColor(1, 1, 1)
 	if L.t(U.get("barTop")):
@@ -1681,7 +1681,7 @@ func drawTopBar(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		if L.t(icon_2):
 			LG.draw(icon_2, (px - 2), 12, 0, L.div(70, icon_2.getWidth()), L.div(70, icon_2.getHeight()))
 		text(txt, (px + (w * 0.22)), ((16 + L.div(h, 2)) - L.div((fh * 1.15), 2)), (w * 0.58), "center", 1.15, col)
-	pill.call(150, U.get("gold"), shortNum((Account.get("gold") if L.t(Account.get("gold")) else 0)), {1: 1.0, 2: 0.9, 3: 0.4})
+	pill.call(150, U.get("gold"), shortNum((Account.get("gold") if L.t(Account.get("gold")) else 0)), {1: 1.0, 2: 0.88, 3: 0.39})
 	pill.call(440, U.get("gem"), shortNum((Account.get("gems") if L.t(Account.get("gems")) else 0)), {1: 0.92, 2: 0.78, 3: 1.0})
 
 func tabRect(n = null, i = null, _x1 = null, _x2 = null, _x3 = null):
