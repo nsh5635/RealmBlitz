@@ -4,7 +4,8 @@
 import numpy as np, wave
 
 SR = 48000
-DUR = 4.6
+DUR = 5.6
+OFF = 1.0
 N = int(SR * DUR)
 rng = np.random.default_rng(7)
 
@@ -68,8 +69,24 @@ def reverb(x, secs=2.2, mix=0.32):
 
 def build():
     L = np.zeros(N); R = np.zeros(N)
-    def both(t, s, pan=0.0):
+    def both(t, s, pan=0.0, raw=False):
+        t = t if raw else t + OFF
         place(L, t, s * (1 - max(0, pan))); place(R, t, s * (1 + min(0, pan)))
+    # ---- milky-way shower 0.0-1.2 s: soft airy swell + many tiny chimes, denser toward the star birth
+    n = int(SR * 1.6); tt = np.arange(n) / SR
+    noise = rng.standard_normal(n)
+    from numpy.fft import rfft, irfft
+    F = rfft(noise); fr = np.fft.rfftfreq(n, 1 / SR)
+    F *= np.exp(-((fr - 6500) / 3000) ** 2)          # airy high band
+    air = irfft(F, n); air /= np.abs(air).max()
+    air *= np.sin(np.pi * np.clip(tt / 1.5, 0, 1)) ** 2 * 0.05
+    both(0.0, air, -0.2, raw=True); both(0.02, air[::-1] * 0.0 + air, 0.3, raw=True)
+    scale = [86, 88, 90, 93, 95, 98, 100, 102, 105]   # D major pentatonic-ish, high
+    for i in range(70):
+        x = (i / 69) ** 0.7
+        t0 = 1.15 * x + rng.uniform(-0.03, 0.03)
+        m = scale[min(len(scale) - 1, int(rng.random() * len(scale)))]
+        both(max(0, t0), bell(note(m), 0.5, 0.018 + 0.03 * x, 0.18), rng.uniform(-0.9, 0.9), raw=True)
     # key: D major (D5 = 74)
     # 0.00-0.30 rising sparkle glissando
     for tt, s in sparkle(0.0, 0.30, note(86), note(98), 9, 0.05):

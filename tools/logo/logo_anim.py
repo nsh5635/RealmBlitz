@@ -174,3 +174,104 @@ def render_parallel(out_dir, canvas, size, procs=8):
     with Pool(procs) as p:
         p.map(_one, [(f, canvas, size, out_dir) for f in range(n)])
     return n
+
+
+# ---------------- milky way shower (prepended, 1.0 s offset) ----------------
+OFF = 1.0
+DUR2 = 5.0
+
+
+def _particles(size, n=520, seed=11):
+    rng = np.random.default_rng(seed)
+    P = []
+    for i in range(n):
+        u = rng.random()                      # position across the band
+        start_t = rng.uniform(-0.15, 1.05)    # launch time
+        conv = rng.random() < 0.62            # converges into the star, else falls through and fades
+        r = rng.choice([0.6, 0.9, 1.3, 1.8, 2.6], p=[0.34, 0.28, 0.2, 0.12, 0.06]) * size / 1080
+        tw = rng.uniform(4, 11); ph = rng.uniform(0, 6.28)
+        hue = rng.choice([0, 1, 2], p=[0.55, 0.3, 0.15])
+        spread = rng.normal(0, 1)
+        P.append((u, start_t, conv, r, tw, ph, hue, spread))
+    return P
+
+
+import numpy as np
+_PCACHE = {}
+
+
+def milky_layer(L, t, canvas):
+    size = L["size"]; cw, ch = canvas; ox, oy = (cw - size) / 2, (ch - size) / 2
+    sx, sy = to_screen(L, *L["star_c"]); sx += ox; sy += oy
+    P = _PCACHE.setdefault(size, _particles(size))
+    from PIL import ImageDraw
+    img = Image.new("RGB", (cw, ch), (0, 0, 0)); d = ImageDraw.Draw(img)
+    band = Image.new("RGB", (cw, ch), (0, 0, 0)); bd = ImageDraw.Draw(band)
+    # band runs from top-right (off screen) down-left to the star
+    A = (cw * 1.05, oy - size * 0.25); B = (sx, sy)
+    vx, vy = B[0] - A[0], B[1] - A[1]; Lb = math.hypot(vx, vy); nx, ny = -vy / Lb, vx / Lb
+    width = size * 0.22
+    # soft nebula band: grows 0->0.9 s, fades 0.9->1.9 s
+    neb = seg(t, 0.0, 0.7) * (1 - seg(t, 0.9, 1.9))
+    if neb > 0.01:
+        for k in range(26):
+            f = k / 25
+            cx, cy = A[0] + vx * f * 1.15, A[1] + vy * f * 1.15
+            R = width * (0.55 + 0.45 * math.sin(math.pi * min(1, f)))
+            c = int(70 * neb * (0.5 + 0.5 * math.sin(f * 9 + 1.3)))
+            bd.ellipse([cx - R, cy - R * 0.6, cx + R, cy + R * 0.6], fill=(c // 2, c // 2 + 6, c + 14))
+        band = band.filter(ImageFilter.GaussianBlur(size * 0.06))
+    for (u, st, conv, r, tw, ph, hue, spread) in P:
+        age = t - st
+        if age < 0: continue
+        travel = 0.95
+        p = age / travel
+        off = (u - 0.5) * width * 2.0 + spread * width * 0.15
+        if conv:
+            if p > 1: continue
+            e = p ** 1.6                         # accelerate toward the star
+            pull = 1 - e ** 0.8                  # band width collapses near the star
+            x = A[0] + vx * e + nx * off * pull
+            y = A[1] + vy * e + ny * off * pull
+            a = min(1, p * 4) * (1 - seg(p, 0.85, 1.0))
+        else:
+            e = p ** 1.3
+            x = A[0] + vx * e * 1.25 + nx * off + spread * size * 0.02
+            y = A[1] + vy * e * 1.25 + ny * off + p * p * size * 0.25   # keeps falling
+            a = min(1, p * 4) * (1 - seg(age, 1.1, 2.0))
+        a *= 0.55 + 0.45 * math.sin(tw * t + ph)
+        if a <= 0.02: continue
+        col = [(255, 244, 214), (190, 214, 255), (255, 214, 150)][hue]
+        c = tuple(int(v * a) for v in col)
+        rr = max(0.6, r * (1.2 if a > 0.8 else 1.0))
+        d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=c)
+        if r > 1.7 and a > 0.5:              # tiny cross glints on the bigger specks
+            g = tuple(int(v * a * 0.6) for v in col); Lg = r * 4
+            d.line([(x - Lg, y), (x + Lg, y)], fill=g); d.line([(x, y - Lg), (x, y + Lg)], fill=g)
+    glow = img.filter(ImageFilter.GaussianBlur(2.2))
+    return ImageChops.add(ImageChops.add(band, glow), img)
+
+
+def _one2(args):
+    f, canvas, size, out_dir = args
+    L = _L.setdefault(size, layout(size)); T = f / FPS; t = T - OFF
+    png = cairosvg.svg2png(bytestring=frame_svg(L, t, NAVY, CREAM, GOLD, GOLD, canvas).encode())
+    im = Image.open(io.BytesIO(png)).convert("RGB")
+    if T < 3.2:
+        im = ImageChops.screen(im, milky_layer(L, T, canvas))
+    gl = glow_layer(L, t, canvas) if t > -0.05 else None
+    if gl is not None:
+        im = ImageChops.screen(im, gl)
+        if t > 0.15:
+            ti = Image.open(io.BytesIO(cairosvg.svg2png(bytestring=frame_svg(L, t, None, "none", GOLD, "none", canvas).encode()))).convert("RGBA")
+            im.paste(ti, (0, 0), ti)
+    im.save(f"{out_dir}/f{f:04d}.png")
+
+
+def render2(out_dir, canvas, size, procs=2):
+    from multiprocessing import Pool
+    os.makedirs(out_dir, exist_ok=True)
+    n = int(FPS * DUR2)
+    with Pool(procs) as p:
+        p.map(_one2, [(f, canvas, size, out_dir) for f in range(n)])
+    return n
