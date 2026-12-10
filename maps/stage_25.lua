@@ -1,0 +1,36 @@
+-- Realm Blitz 스테이지 맵 25: 설산 고개 (normal) — v0.28.0 세로 전장 (가운데 강 + 다리, 진영마다 성 1 + 방어탑 2)
+-- 배경 bgPortrait: 배치 가이드(tools/map_gen/portrait_guides.py)를 노트북 ComfyUI(Z-Image)로 그린 세로 그림
+-- blocks = 통과 불가 사각형 (강 · 좌우 가장자리 · 장애물), 월드 좌표
+return {
+  id = 25,
+  name = "설산 고개",
+  difficulty = "normal",
+  style = "snow",
+  desc = "눈 덮인 고개와 얼음 강 · 다리 2개",
+  tileColor = 1,
+  clouds = 0,
+  playerGoldBonus = 20,
+  enemyGoldBonus = 0,
+  enemyBaseHpMult = 1.0,
+  bgImage = "art/maps_v2/25_snow.png",
+  bgPortrait = "art/maps_v2/25_snow.png",
+  blocks = { { x = 0, y = 0, w = 1400, h = 70 }, { x = 0, y = 650, w = 1400, h = 70 }, { x = 661, y = 70, w = 78, h = 86 }, { x = 661, y = 234, w = 78, h = 252 }, { x = 661, y = 564, w = 78, h = 86 } },
+  blueBasePos = { x = 110, y = 370 },
+  redBasePos = { x = 1290, y = 370 },
+  blueMinePos = { x = 140, y = 600 },
+  redMinePos = { x = 1260, y = 600 },
+  blueDefenseSpot = { x = 300, y = 195 },
+  redDefenseSpot = { x = 1100, y = 195 },
+  blueDefenseSpot2 = { x = 300, y = 525 },
+  redDefenseSpot2 = { x = 1100, y = 525 },
+  towers = 2,
+  blueSlots = { { x = 200, y = 230 }, { x = 200, y = 510 }, { x = 400, y = 300 }, { x = 400, y = 440 }, { x = 250, y = 370 } },
+  redSlots = { { x = 1200, y = 230 }, { x = 1200, y = 510 }, { x = 1000, y = 300 }, { x = 1000, y = 440 }, { x = 1150, y = 370 } },
+  trees = { },
+  rocks = { },
+  bushes = { },
+  rivers = { },
+  ponds = { },
+  sheep = { },
+  decos = { }
+}

@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.27.1"
+LobbyUI.version = "v0.28.0"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,9 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.28.0",
+    "· 새 세로 맵 10종 (가운데 강 + 다리) · 보통 6 · 어려움 4",
+    "",
     "v0.27.1",
     "· 아래 메뉴: 군대 → 컬렉션 · 랭킹 → 소셜, 이름은 누른 칸만 보이게",
     "",

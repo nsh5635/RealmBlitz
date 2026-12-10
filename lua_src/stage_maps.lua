@@ -4,14 +4,15 @@
 
 local StageMaps = {}
 
-StageMaps.COUNT = 22
+StageMaps.COUNT = 32
 -- 힉스필드 배경 그림 맵(11~22)만 매칭에 나오게 (false면 1~10 기본 맵)
 StageMaps.TEST_ONLY = true
-StageMaps.TEST_MAPS = { 11, 12, 13, 14, 15, 16, 17, 18, 19 }
-StageMaps.HARD_MAPS = { 20, 21, 22 }   -- v0.19 어려운 맵 (강한 상대일 때 자주 나옴)
+StageMaps.TEST_MAPS = { 23, 24, 25, 26, 27, 28 }   -- v0.28 클래시 로얄식 세로 맵 (보통 6)
+StageMaps.HARD_MAPS = { 29, 30, 31, 32 }           -- v0.28 어려운 맵 4 (강한 상대일 때 자주 나옴) · 예전 11~22번은 파일만 남김
 StageMaps.PATH = "maps/stage_%02d.lua"
 -- 맵별 날씨: clear 맑음 · leaves 낙엽 바람 · rain 비 · lightning 번개 · snow 눈 · blizzard 눈보라 · thunderrain 비+번개
-StageMaps.WEATHER = { "clear", "clear", "rain", "leaves", "lightning", "snow", "rain", "thunderrain", "blizzard", "thunderrain", "clear", "snow", "leaves", "clear", "rain", "clear", "blizzard", "clear", "clear", "lightning", "thunderrain", "thunderrain" }
+StageMaps.WEATHER = { "clear", "clear", "rain", "leaves", "lightning", "snow", "rain", "thunderrain", "blizzard", "thunderrain", "clear", "snow", "leaves", "clear", "rain", "clear", "blizzard", "clear", "clear", "lightning", "thunderrain", "thunderrain",
+    "clear", "leaves", "snow", "clear", "leaves", "clear", "lightning", "thunderrain", "blizzard", "rain" }
 StageMaps.WEATHER_LABEL = { clear = "맑음", leaves = "낙엽 바람", rain = "비", lightning = "번개", snow = "눈", blizzard = "눈보라", thunderrain = "비 + 번개" }
 function StageMaps.weatherFor(index) return StageMaps.WEATHER[index] or "clear" end
 StageMaps.DIFF_LABEL = { easy = "쉬움", normal = "보통", hard = "어려움" }
