@@ -1,0 +1,95 @@
+-- Realm Blitz 카드 덱 (card_deck.lua) — v0.29.0
+-- 전투에 데려갈 유닛 카드 8장 (Account.cardDeck) + 컬렉션 순서(근접 · 활 · 마법 섞기).
+-- 이 모듈은 "덱 데이터"만 책임진다 (화면 그리기는 army_ui.lua). 전투는 아직 예전 칸(라인) 방식이라
+-- syncLines()로 덱 → Account.armyDeck(라인별 유닛)를 만들어 기존 전투 코드가 그대로 쓰게 한다.
+
+local CardDeck = {}
+
+CardDeck.SIZE = 8
+-- 새 계정 기본 덱 (보유한 것만 들어감, 모자라면 보유 유닛으로 채움)
+CardDeck.DEFAULT = { "Knight", "Archer", "Lancer", "Mage", "Swordsman", "Special1", "Special2", "Griffin" }
+
+-- 유닛 역할: 근접 · 활(원거리 물리) · 마법
+function CardDeck.roleOf(u)
+    if not u then return "melee" end
+    if u.line == "mage" or u.line == "special1" then return "magic" end
+    if u.line == "archer" or u.line == "special2" then return "ranged" end
+    return "melee"
+end
+CardDeck.ROLE_NAME = { melee = "근접", ranged = "활", magic = "마법" }
+
+-- 컬렉션 순서: 근접 · 활 · 마법을 번갈아 섞음 (같은 역할끼리 몰리지 않게)
+function CardDeck.collectionOrder(units)
+    local by = { melee = {}, ranged = {}, magic = {} }
+    for _, u in ipairs(units) do table.insert(by[CardDeck.roleOf(u)], u.id) end
+    local out, i = {}, 1
+    while #out < #units do
+        for _, r in ipairs({ "melee", "ranged", "magic" }) do
+            if by[r][i] then table.insert(out, by[r][i]) end
+        end
+        i = i + 1
+    end
+    return out
+end
+
+-- isOwned(id) -> bool, allIds = 보유 판정에 쓸 전체 유닛 id 목록
+function CardDeck.ensure(Account, isOwned, allIds)
+    local deck = Account.cardDeck
+    if type(deck) ~= "table" then deck = {} end
+    local clean, seen = {}, {}
+    for i = 1, CardDeck.SIZE do
+        local id = deck[i]
+        if type(id) == "string" and id ~= "" and not seen[id] and isOwned(id) then
+            clean[i] = id; seen[id] = true
+        else
+            clean[i] = ""
+        end
+    end
+    -- 빈 칸 채우기: 기본 덱 → 나머지 보유 유닛
+    local function fill(id)
+        if seen[id] or not isOwned(id) then return end
+        for i = 1, CardDeck.SIZE do
+            if clean[i] == "" then clean[i] = id; seen[id] = true; return end
+        end
+    end
+    for _, id in ipairs(CardDeck.DEFAULT) do fill(id) end
+    for _, id in ipairs(allIds) do fill(id) end
+    Account.cardDeck = clean
+    return clean
+end
+
+function CardDeck.slotOf(Account, id)
+    for i, d in ipairs(Account.cardDeck or {}) do if d == id then return i end end
+    return nil
+end
+
+function CardDeck.count(Account)
+    local n = 0
+    for _, d in ipairs(Account.cardDeck or {}) do if d ~= "" then n = n + 1 end end
+    return n
+end
+
+-- 칸 i에 카드 넣기. 이미 덱에 있던 카드면 두 칸을 맞바꿈
+function CardDeck.put(Account, i, id)
+    local deck = Account.cardDeck
+    if not deck or i < 1 or i > CardDeck.SIZE then return false end
+    local j = CardDeck.slotOf(Account, id)
+    if j then deck[i], deck[j] = deck[j], deck[i]
+    else deck[i] = id end
+    return true
+end
+
+-- 덱 → 라인별 출전 유닛 (전투 호환). 같은 라인 카드가 여러 장이면 덱 앞쪽 카드
+function CardDeck.syncLines(Account, unitById)
+    local lines = {}
+    for _, id in ipairs(Account.cardDeck or {}) do
+        local u = unitById[id]
+        if u and u.line and lines[u.line] == nil then lines[u.line] = id end
+    end
+    local ad = Account.armyDeck or {}
+    for line, _ in pairs(ad) do ad[line] = lines[line] or "" end
+    for line, id in pairs(lines) do ad[line] = id end
+    Account.armyDeck = ad
+end
+
+return CardDeck

@@ -13,7 +13,7 @@ REQUIRE_MAP = {
     "save_system": "SaveSystem", "sfx": "SFX", "pathfinding": "Nav", "team_art": "TeamArt",
     "stage_maps": "StageMaps", "sprite_manifest": "SpriteManifest",
     "ui_skin": "UISkin", "intro_scene": "IntroScene", "match_names": "MatchNames",
-    "lobby_ui": "LobbyUI", "army_ui": "ArmyUI", "studio_splash": "StudioSplash",
+    "lobby_ui": "LobbyUI", "army_ui": "ArmyUI", "studio_splash": "StudioSplash", "card_deck": "CardDeck",
 }
 AUTOLOADS = set(REQUIRE_MAP.values()) | {"App"}
 

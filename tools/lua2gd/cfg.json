@@ -50,6 +50,10 @@
    "autoload": "LobbyUI"
   },
   {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/card_deck.lua",
+   "autoload": "CardDeck"
+  },
+  {
    "src": "/home/claude/rb/RealmBlitz/lua_src/army_ui.lua",
    "autoload": "ArmyUI"
   },
