@@ -162,7 +162,7 @@ local function drawExtras(t)
         local y = 880 + ((i * 89) % 380)
         local a = math.max(0, math.sin(t * 2.2 + i * 1.7))
         if a > 0.6 then
-            love.graphics.setColor(1, 0.95, 0.75, (a - 0.6) * 2.2)
+            love.graphics.setColor(1.00, 0.95, 0.66, (a - 0.6) * 2.2)
             love.graphics.rectangle("fill", x - 1, y - 5, 2, 10)
             love.graphics.rectangle("fill", x - 5, y - 1, 10, 2)
         end
@@ -172,7 +172,7 @@ local function drawExtras(t)
         local bx = ((t * (26 + i * 5) + i * 260) % 900) - 90
         local by = 120 + i * 46 + math.sin(t * 1.3 + i) * 10
         local f = math.sin(t * 9 + i * 2) * 4
-        love.graphics.setColor(0.15, 0.12, 0.10, 0.75)
+        love.graphics.setColor(0.15, 0.11, 0.13, 0.75)
         love.graphics.setLineWidth(2)
         love.graphics.line(bx - 7, by - f, bx, by, bx + 7, by - f)
         love.graphics.setLineWidth(1)
@@ -182,7 +182,7 @@ end
 local function drawChimneySmoke(x, y, t)
     for k = 0, 3 do
         local p = (t * 0.35 + k * 0.25) % 1
-        love.graphics.setColor(0.95, 0.95, 0.95, 0.35 * (1 - p))
+        love.graphics.setColor(0.98, 0.96, 0.91, 0.35 * (1 - p))
         love.graphics.circle("fill", x + math.sin(p * 5 + k) * 6, y - p * 60, 5 + p * 9)
     end
 end
@@ -211,25 +211,25 @@ function IntroScene.drawObjects(color, t, painted)
             if castle then still(castle, o.x, o.y + 8, 1.05, 248) end
         elseif o.kind == "farm" then
             -- 밭: 갈아 놓은 흙 이랑 + 새싹
-            love.graphics.setColor(0.45, 0.30, 0.16); love.graphics.rectangle("fill", o.x - 64, o.y - 18, 128, 44, 6)
+            love.graphics.setColor(0.47, 0.30, 0.18); love.graphics.rectangle("fill", o.x - 64, o.y - 18, 128, 44, 6)
             for r = 0, 3 do
-                love.graphics.setColor(0.36, 0.22, 0.11); love.graphics.rectangle("fill", o.x - 60, o.y - 14 + r * 11, 120, 4, 2)
+                love.graphics.setColor(0.36, 0.22, 0.16); love.graphics.rectangle("fill", o.x - 60, o.y - 14 + r * 11, 120, 4, 2)
                 for k = 0, 6 do
                     local sway = math.sin(t * 2 + k + r) * 1.5
-                    love.graphics.setColor(0.35, 0.75, 0.25); love.graphics.rectangle("fill", o.x - 54 + k * 17 + sway, o.y - 20 + r * 11, 4, 7, 2)
-                    love.graphics.setColor(0.55, 0.9, 0.35); love.graphics.rectangle("fill", o.x - 56 + k * 17 + sway, o.y - 19 + r * 11, 3, 3, 1)
+                    love.graphics.setColor(0.43, 0.73, 0.28); love.graphics.rectangle("fill", o.x - 54 + k * 17 + sway, o.y - 20 + r * 11, 4, 7, 2)
+                    love.graphics.setColor(0.58, 0.86, 0.38); love.graphics.rectangle("fill", o.x - 56 + k * 17 + sway, o.y - 19 + r * 11, 3, 3, 1)
                 end
             end
         elseif o.kind == "pen" then
             -- 양 우리: 나무 울타리
             local x0, x1, y0, y1 = o.x - 92, o.x + 92, o.y - 14, o.y + 40
-            love.graphics.setColor(0.42, 0.26, 0.12)
+            love.graphics.setColor(0.44, 0.27, 0.15)
             love.graphics.rectangle("fill", x0, y0, x1 - x0, 4); love.graphics.rectangle("fill", x0, y0 + 12, x1 - x0, 3)
             love.graphics.rectangle("fill", x0, y1, 70, 4); love.graphics.rectangle("fill", x1 - 70, y1, 70, 4)
             love.graphics.rectangle("fill", x0, y1 + 10, 70, 3); love.graphics.rectangle("fill", x1 - 70, y1 + 10, 70, 3)
             for k = 0, 8 do
                 local px = x0 + k * ((x1 - x0) / 8)
-                love.graphics.setColor(0.55, 0.36, 0.18); love.graphics.rectangle("fill", px - 3, y0 - 8, 6, 26, 2)
+                love.graphics.setColor(0.55, 0.36, 0.21); love.graphics.rectangle("fill", px - 3, y0 - 8, 6, 26, 2)
                 if k <= 3 or k >= 5 then love.graphics.rectangle("fill", px - 3, y1 - 8, 6, 26, 2) end
             end
             love.graphics.rectangle("fill", x0 - 3, y0, 6, y1 - y0 + 14); love.graphics.rectangle("fill", x1 - 3, y0, 6, y1 - y0 + 14)
@@ -283,17 +283,17 @@ function IntroScene.draw(color, t, tileColor)
     local dx, dy = 556, 1070
     love.graphics.setColor(0, 0, 0, 0.18); love.graphics.rectangle("fill", dx + 6, dy + 8, 164, 46)
     for k = 0, 2 do
-        love.graphics.setColor(0.36, 0.22, 0.10); love.graphics.rectangle("fill", dx + 8 + k * 70, dy + 28, 8, 40)
+        love.graphics.setColor(0.36, 0.22, 0.16); love.graphics.rectangle("fill", dx + 8 + k * 70, dy + 28, 8, 40)
     end
     for k = 0, 9 do
         love.graphics.setColor((k % 2 == 0) and 0.66 or 0.58, (k % 2 == 0) and 0.45 or 0.39, (k % 2 == 0) and 0.24 or 0.20)
         love.graphics.rectangle("fill", dx + k * 16, dy, 15, 36)
     end
-    love.graphics.setColor(0.36, 0.22, 0.10); love.graphics.rectangle("fill", dx, dy - 2, 162, 4)
+    love.graphics.setColor(0.36, 0.22, 0.16); love.graphics.rectangle("fill", dx, dy - 2, 162, 4)
     -- 부두 끝 낚시하는 일꾼
     local fp = strip(TS .. "Units/" .. color .. " Units/Pawn/Pawn_Idle.png")
     if fp then love.graphics.setColor(1, 1, 1); anim(fp, dx + 132, dy + 22, 0.45, t, 6, false, 140) end
-    love.graphics.setColor(0.3, 0.2, 0.1); love.graphics.setLineWidth(2)
+    love.graphics.setColor(0.32, 0.19, 0.15); love.graphics.setLineWidth(2)
     love.graphics.line(dx + 142, dy - 18, dx + 188, dy - 46); love.graphics.line(dx + 188, dy - 46, dx + 196, dy + 48 + math.sin(t * 2) * 3)
     love.graphics.setLineWidth(1)
     -- 고무 오리 (3프레임)
@@ -318,7 +318,7 @@ function IntroScene.draw(color, t, tileColor)
             local fy = fy0 - math.sin(ph * math.pi) * 46
             local ang = (ph - 0.5) * 2.2
             love.graphics.push(); love.graphics.translate(fx, fy); love.graphics.rotate(ang)
-            love.graphics.setColor(1.0, 0.55, 0.2); love.graphics.ellipse("fill", 0, 0, 11, 5)
+            love.graphics.setColor(0.90, 0.57, 0.23); love.graphics.ellipse("fill", 0, 0, 11, 5)
             love.graphics.polygon("fill", -9, 0, -17, -6, -17, 6)
             love.graphics.setColor(1, 1, 1); love.graphics.circle("fill", 6, -1, 1.6)
             love.graphics.pop()

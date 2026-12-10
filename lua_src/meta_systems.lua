@@ -15,7 +15,7 @@ MetaSys.rankTab = "power"  -- "power" | "stage" | "wins"
 MetaSys.selectedPetId = nil
 MetaSys.toastMsg = ""
 MetaSys.toastTimer = 0
-MetaSys.toastColor = { 0.78, 1.0, 0.84 }
+MetaSys.toastColor = { 0.85, 0.97, 0.92 }
 
 -- === 1. 펫(Pet) 데이터 정의 ===
 -- v0.18: 펫 5종 · 1~10단계 · 10단계가 되면 전투에 직접 참여 (영웅 Lv10에 해금)
@@ -23,18 +23,18 @@ MetaSys.TEST_OPEN = true   -- 테스트 기간: 영웅 레벨과 관계없이 �
 MetaSys.PET_MAX = 10
 MetaSys.PET_UNLOCK_HERO_LV = 10
 MetaSys.PET_DEFS = {
-    { id = "mole",   name = "금광 두더지", nick = "두디",   role = "일꾼 지원", color = { 0.95, 0.80, 0.30 }, unit = "PetMole",
+    { id = "mole",   name = "금광 두더지", nick = "두디",   role = "일꾼 지원", color = { 0.96, 0.80, 0.32 }, unit = "PetMole",
       lv10 = "땅속으로 이동해 기습 · 맞은 적 잠깐 기절" },
-    { id = "boar",   name = "전투 멧돼지", nick = "부르",   role = "근접 지원", color = { 0.90, 0.55, 0.35 }, unit = "PetBoar",
+    { id = "boar",   name = "전투 멧돼지", nick = "부르",   role = "근접 지원", color = { 0.95, 0.53, 0.38 }, unit = "PetBoar",
       lv10 = "돌진해 적을 밀쳐내는 탱커" },
-    { id = "owl",    name = "정찰 부엉이", nick = "호루",   role = "원거리 · 공중 지원", color = { 0.55, 0.75, 1.00 }, unit = "PetOwl",
+    { id = "owl",    name = "정찰 부엉이", nick = "호루",   role = "원거리 · 공중 지원", color = { 0.46, 0.74, 0.94 }, unit = "PetOwl",
       lv10 = "공중에서 깃털 화살 · 공중 유닛도 공격" },
-    { id = "fox",    name = "불꽃 여우",   nick = "루나",   role = "마법 지원", color = { 1.00, 0.50, 0.25 }, unit = "PetFox",
+    { id = "fox",    name = "불꽃 여우",   nick = "루나",   role = "마법 지원", color = { 0.98, 0.52, 0.36 }, unit = "PetFox",
       lv10 = "여우불 범위 공격 · 불태우기" },
-    { id = "turtle", name = "수호 거북",   nick = "단단이", role = "방어 지원", color = { 0.40, 0.85, 0.60 }, unit = "PetTurtle",
+    { id = "turtle", name = "수호 거북",   nick = "단단이", role = "방어 지원", color = { 0.48, 0.79, 0.48 }, unit = "PetTurtle",
       lv10 = "성 앞에서 버티며 주변 아군 방어 +3" },
     -- v0.21 한 펫 안에 강아지 2마리 (나홍준 · 나승준)
-    { id = "puppy",  name = "나홍준·나승준", cardName = "홍준·승준", nick = "강아지 형제", role = "영웅의 삶의 이유", color = { 1.00, 0.80, 0.55 }, unit = "PetPuppy",
+    { id = "puppy",  name = "나홍준·나승준", cardName = "홍준·승준", nick = "강아지 형제", role = "영웅의 삶의 이유", color = { 0.97, 0.80, 0.56 }, unit = "PetPuppy",
       desc = "게임 개발자의 아들들로, 영웅에게 삶의 이유가 된다.",
       lv10 = "영웅과 같은 공격력으로 함께 싸워요" }
 }
@@ -107,7 +107,7 @@ function MetaSys.starUpPet(Account, petId)
         return nil
     end
     if (Account.gold or 0) < st.gold then
-        setToast("골드가 부족합니다! (필요: " .. st.gold .. "G)", { 1.0, 0.50, 0.45 }, 2.4)
+        setToast("골드가 부족합니다! (필요: " .. st.gold .. "G)", { 0.98, 0.52, 0.41 }, 2.4)
         return nil
     end
     Account.gold = Account.gold - st.gold
@@ -123,37 +123,37 @@ function MetaSys.starUpPet(Account, petId)
 end
 
 MetaSys.RARITY = {
-    common    = { label = "일반", color = { 0.68, 0.75, 0.84 }, bg = { 0.14, 0.17, 0.24 } },
-    rare      = { label = "희귀", color = { 0.34, 0.74, 1.00 }, bg = { 0.10, 0.20, 0.34 } },
-    epic      = { label = "영웅", color = { 0.78, 0.46, 1.00 }, bg = { 0.20, 0.12, 0.32 } },
-    legendary = { label = "전설", color = { 1.00, 0.82, 0.22 }, bg = { 0.28, 0.20, 0.08 } }
+    common    = { label = "일반", color = { 0.70, 0.74, 0.80 }, bg = { 0.16, 0.19, 0.27 } },
+    rare      = { label = "희귀", color = { 0.38, 0.72, 0.92 }, bg = { 0.12, 0.18, 0.35 } },
+    epic      = { label = "영웅", color = { 0.72, 0.49, 0.99 }, bg = { 0.12, 0.14, 0.32 } },
+    legendary = { label = "전설", color = { 0.99, 0.82, 0.32 }, bg = { 0.31, 0.19, 0.14 } }
 }
 
 -- === 2. 상점(Shop) 데이터 정의 ===
 -- 일일/일반 상품
 MetaSys.SHOP_DAILY_ITEMS = {
-    { id = "buy_gold_pack",    title = "왕실 골드 주머니",     desc = "골드 +800G 즉시 지급",                  currency = "gems", cost = 15,  color = { 1.00, 0.82, 0.20 }, kind = "gold",      amount = 800 },
-    { id = "buy_hero_cards",   title = "영웅 카드 5장 묶음",   desc = "영웅 레벨업용 영웅 카드 +5장",          currency = "gold", cost = 450, color = { 0.34, 0.80, 1.00 }, kind = "heroCards", amount = 5 },
-    { id = "buy_unit_bundle",  title = "5종 유닛 훈련 세트",   desc = "5종 유닛 전체 카드 각 +3장 지급",        currency = "gold", cost = 550, color = { 0.36, 0.90, 0.54 }, kind = "allUnits",  amount = 3 },
-    { id = "buy_pet_food",     title = "고급 펫 먹이 5개",     desc = "펫 레벨업에 필요한 펫 먹이 +5개",       currency = "gold", cost = 350, color = { 0.96, 0.58, 0.30 }, kind = "petFood",   amount = 5 }
+    { id = "buy_gold_pack",    title = "왕실 골드 주머니",     desc = "골드 +800G 즉시 지급",                  currency = "gems", cost = 15,  color = { 0.99, 0.82, 0.31 }, kind = "gold",      amount = 800 },
+    { id = "buy_hero_cards",   title = "영웅 카드 5장 묶음",   desc = "영웅 레벨업용 영웅 카드 +5장",          currency = "gold", cost = 450, color = { 0.42, 0.76, 0.95 }, kind = "heroCards", amount = 5 },
+    { id = "buy_unit_bundle",  title = "5종 유닛 훈련 세트",   desc = "5종 유닛 전체 카드 각 +3장 지급",        currency = "gold", cost = 550, color = { 0.49, 0.83, 0.48 }, kind = "allUnits",  amount = 3 },
+    { id = "buy_pet_food",     title = "고급 펫 먹이 5개",     desc = "펫 레벨업에 필요한 펫 먹이 +5개",       currency = "gold", cost = 350, color = { 0.89, 0.58, 0.25 }, kind = "petFood",   amount = 5 }
 }
 
 -- 상자 & 소환 상품
 MetaSys.SHOP_CHEST_ITEMS = {
-    { id = "buy_victory_chest", title = "승리 보상 상자 (1개)", desc = "골드·영웅카드·유닛카드2종·부적 (5종 보상)", currency = "gold", cost = 600, color = { 1.00, 0.80, 0.22 }, kind = "chest",     amount = 1 },
-    { id = "buy_epic_gear",     title = "유니크~신화 부적 소환",  desc = "부적 30종 중 유니크(80%) / 신화(20%) 1개",  currency = "gems", cost = 25,  color = { 0.78, 0.46, 1.00 }, kind = "epicGear",  amount = 1 },
-    { id = "buy_pet_egg",       title = "신비한 펫 알 부화",    desc = "랜덤 펫 1마리 획득 (중복 시 펫 조각)",   currency = "gems", cost = 20,  color = { 0.36, 0.92, 0.86 }, kind = "petEgg",    amount = 1 },
+    { id = "buy_victory_chest", title = "승리 보상 상자 (1개)", desc = "골드·영웅카드·유닛카드2종·부적 (5종 보상)", currency = "gold", cost = 600, color = { 0.98, 0.81, 0.31 }, kind = "chest",     amount = 1 },
+    { id = "buy_epic_gear",     title = "유니크~신화 부적 소환",  desc = "부적 30종 중 유니크(80%) / 신화(20%) 1개",  currency = "gems", cost = 25,  color = { 0.72, 0.49, 0.99 }, kind = "epicGear",  amount = 1 },
+    { id = "buy_pet_egg",       title = "신비한 펫 알 부화",    desc = "랜덤 펫 1마리 획득 (중복 시 펫 조각)",   currency = "gems", cost = 20,  color = { 0.56, 0.88, 0.92 }, kind = "petEgg",    amount = 1 },
     -- 교환비 주의: 보석→골드(약 53G/개)보다 골드→보석(150G/개)이 항상 비싸야 무한 증식이 불가능
-    { id = "buy_gem_pack",      title = "보석 지원 상자",       desc = "보석 +20개 지급 (골드 교환 상품)",          currency = "gold", cost = 3000, color = { 0.86, 0.52, 1.00 }, kind = "gems",     amount = 20 }
+    { id = "buy_gem_pack",      title = "보석 지원 상자",       desc = "보석 +20개 지급 (골드 교환 상품)",          currency = "gold", cost = 3000, color = { 0.78, 0.53, 1.00 }, kind = "gems",     amount = 20 }
 }
 
 -- 영웅 상점 쇼케이스 (추후 영웅 추가 확장용)
 MetaSys.HERO_SHOP_CATALOG = {
-    { id = "human",       name = "인간 영웅 (보유 중)",     desc = "성광 폭격 · 기사/궁수/매지션/그리핀/그랜드마스터", status = "owned",  color = { 0.32, 0.74, 1.00 } },
-    { id = "orc",         name = "오크 영웅 (출시 예정)",   desc = "전쟁의 함성 · 오크전사/도끼병/주술사/와이번/워치프", status = "coming", color = { 0.96, 0.42, 0.28 } },
-    { id = "elf",         name = "엘프 영웅 (출시 예정)",   desc = "별빛 화살비 · 파수병/장궁수/드루이드/히포그리프",   status = "coming", color = { 0.34, 0.90, 0.56 } },
-    { id = "dwarf",       name = "드워프 영웅 (출시 예정)", desc = "룬 포격 · 방패병/소총수/대장장이/자이로콥터/전차",  status = "coming", color = { 0.95, 0.74, 0.26 } },
-    { id = "necromancer", name = "네크로맨서 (출시 예정)",  desc = "망자의 부름 · 해골병/저주술사/본드래곤/데스나이트", status = "coming", color = { 0.76, 0.44, 1.00 } }
+    { id = "human",       name = "인간 영웅 (보유 중)",     desc = "성광 폭격 · 기사/궁수/매지션/그리핀/그랜드마스터", status = "owned",  color = { 0.38, 0.72, 0.92 } },
+    { id = "orc",         name = "오크 영웅 (출시 예정)",   desc = "전쟁의 함성 · 오크전사/도끼병/주술사/와이번/워치프", status = "coming", color = { 0.98, 0.38, 0.29 } },
+    { id = "elf",         name = "엘프 영웅 (출시 예정)",   desc = "별빛 화살비 · 파수병/장궁수/드루이드/히포그리프",   status = "coming", color = { 0.49, 0.83, 0.48 } },
+    { id = "dwarf",       name = "드워프 영웅 (출시 예정)", desc = "룬 포격 · 방패병/소총수/대장장이/자이로콥터/전차",  status = "coming", color = { 0.94, 0.76, 0.28 } },
+    { id = "necromancer", name = "네크로맨서 (출시 예정)",  desc = "망자의 부름 · 해골병/저주술사/본드래곤/데스나이트", status = "coming", color = { 0.71, 0.48, 0.98 } }
 }
 
 -- === 3. 퀘스트(Quest) 정의 ===
@@ -188,7 +188,7 @@ end
 
 local function setToast(msg, col, sec)
     MetaSys.toastMsg = msg
-    MetaSys.toastColor = col or { 0.78, 1.0, 0.84 }
+    MetaSys.toastColor = col or { 0.85, 0.97, 0.92 }
     MetaSys.toastTimer = sec or 2.6
 end
 
@@ -429,7 +429,7 @@ function MetaSys.equipPet(Account, petId)
     end
     Account.equippedPetId = petId
     local pd = MetaSys.PET_BY_ID[petId]
-    setToast("[" .. (pd and pd.name or petId) .. "] 동행 펫으로 장착했습니다! 전투에 함께 출격합니다.", pd and pd.color or { 0.48, 1.0, 0.72 }, 2.6)
+    setToast("[" .. (pd and pd.name or petId) .. "] 동행 펫으로 장착했습니다! 전투에 함께 출격합니다.", pd and pd.color or { 0.60, 0.91, 0.58 }, 2.6)
     return true
 end
 
@@ -492,7 +492,7 @@ function MetaSys.buyShopItem(Account, item, HeroInv)
     elseif item.kind == "gems" then
         Account.gems = (Account.gems or 0) + item.amount
         setToast("보석 +" .. item.amount .. "개 교환 완료!", { 0.88, 0.58, 1.0 }, 2.5)
-        MetaSys.startReveal("gems", "보석 상자를 여는 중...", { { title = "보석 +" .. item.amount .. "개", sub = "보석은 부적 소환 · 펫 알 부화에 써요", color = { 0.88, 0.58, 1.0 }, icon = LobbyUI.ui.gem } }, Account)
+        MetaSys.startReveal("gems", "보석 상자를 여는 중...", { { title = "보석 +" .. item.amount .. "개", sub = "보석은 부적 소환 · 펫 알 부화에 써요", color = { 0.81, 0.57, 1.00 }, icon = LobbyUI.ui.gem } }, Account)
     elseif item.kind == "heroCards" then
         Account.heroCards = (Account.heroCards or 0) + item.amount
         setToast("영웅 카드 +" .. item.amount .. "장 구매 완료!", { 0.42, 0.86, 1.0 }, 2.5)
@@ -665,10 +665,10 @@ function MetaSys.drawBattlePet(Account, heroObj)
     love.graphics.setColor(1, 1, 1, 0.85)
     love.graphics.circle("fill", px - 3, py - 3, 3)
     love.graphics.circle("fill", px + 3, py - 3, 3)
-    love.graphics.setColor(0.08, 0.08, 0.12)
+    love.graphics.setColor(0.10, 0.11, 0.18)
     love.graphics.circle("fill", px - 3, py - 3, 1.5)
     love.graphics.circle("fill", px + 3, py - 3, 1.5)
-    love.graphics.setColor(1, 0.96, 0.72)
+    love.graphics.setColor(1.00, 0.95, 0.66)
     love.graphics.printf("펫 Lv." .. prog.level, px - 28, py - 24, 56, "center")
 end
 
@@ -689,7 +689,7 @@ local function icon(name, x, y, size, dim)
     local K = LobbyUI.kit()
     local im = K.icons[name]
     if not im then return end
-    if dim then love.graphics.setColor(0.45, 0.45, 0.5) else love.graphics.setColor(1, 1, 1) end
+    if dim then love.graphics.setColor(0.45, 0.46, 0.52) else love.graphics.setColor(1, 1, 1) end
     local k = size / math.max(im:getWidth(), im:getHeight())
     love.graphics.draw(im, x + size / 2, y + size / 2, 0, k, k, im:getWidth() / 2, im:getHeight() / 2)
 end
@@ -730,7 +730,7 @@ local function drawShopScreen(Account, UI)
             local owned = Account.ownedHeroes[hid] == true
             local selected = (Account.selectedHeroId == hid)
             LB.panel(x, y, w, hh, selected and "hi" or (owned and "wood" or "dark"))
-            LobbyUI.drawHeroFace(Account, hid, Account.playerColor, x + 12, y + 14, 112, selected and { 1, 0.85, 0.3 } or (owned and { 0.8, 0.65, 0.35 } or { 0.45, 0.45, 0.5 }), 1.0)
+            LobbyUI.drawHeroFace(Account, hid, Account.playerColor, x + 12, y + 14, 112, selected and { 1.00, 0.84, 0.35 } or (owned and { 0.82, 0.62, 0.37 } or { 0.45, 0.46, 0.52 }), 1.0)
             if not owned then
                 love.graphics.setColor(0, 0, 0, 0.45); love.graphics.rectangle("fill", x + 12, y + 14, 112, 112, 10)
                 LB.icon("lock", x + 48, y + 50, 40)
@@ -823,9 +823,9 @@ local function drawRankingScreen(Account, UI, HeroInv)
         if y + 78 <= 1120 then
             love.graphics.setColor(0, 0, 0, 0.35)
             love.graphics.rectangle("fill", 21, y + 5, 684, 76, 14)
-            if entry.isPlayer then love.graphics.setColor(0.22, 0.38, 0.62) else love.graphics.setColor(0.24, 0.17, 0.30) end
+            if entry.isPlayer then love.graphics.setColor(0.16, 0.40, 0.62) else love.graphics.setColor(0.17, 0.17, 0.34) end
             love.graphics.rectangle("fill", 18, y, 684, 76, 14)
-            love.graphics.setColor(1, 0.8, 0.35, entry.isPlayer and 0.95 or 0.45)
+            love.graphics.setColor(0.99, 0.81, 0.34, entry.isPlayer and 0.95 or 0.45)
             love.graphics.setLineWidth(2); love.graphics.rectangle("line", 18, y, 684, 76, 14); love.graphics.setLineWidth(1)
             if i <= 3 then icon("medal" .. i, 30, y + 4, 68)
             else LB.text(i .. "", 30, y + 38 - fh * 1.3 / 2, 68, "center", 1.3, { 0.85, 0.85, 0.95 }) end
@@ -863,9 +863,9 @@ function MetaSys.draw(Account, UI, HeroInv, PortraitW, PortraitH)
     LB.drawNav(MetaSys.activeScreen, { quest = MetaSys.countClaimableQuests(Account) })
     if MetaSys.toastTimer > 0 then
         local a = math.min(1, MetaSys.toastTimer)
-        love.graphics.setColor(0.08, 0.06, 0.12, 0.92 * a)
+        love.graphics.setColor(0.09, 0.10, 0.18, 0.92 * a)
         love.graphics.rectangle("fill", 40, 1040, 640, 56, 14)
-        love.graphics.setColor(1, 0.82, 0.35, 0.8 * a)
+        love.graphics.setColor(0.99, 0.82, 0.35, 0.8 * a)
         love.graphics.setLineWidth(2); love.graphics.rectangle("line", 40, 1040, 640, 56, 14); love.graphics.setLineWidth(1)
         local fh = love.graphics.getFont():getHeight()
         LB.text(MetaSys.toastMsg, 52, 1068 - fh / 2, 616, "center", 1.0, { MetaSys.toastColor[1], MetaSys.toastColor[2], MetaSys.toastColor[3], a })
@@ -1063,13 +1063,13 @@ function MetaSys.drawReveal(W, H, Account, HeroInv)
         if Account and Account.vibrateOn ~= false then love.system.vibrate(mythic and 0.25 or 0.08) end
     end
     -- 어두운 배경
-    love.graphics.setColor(0.03, 0.03, 0.08, math.min(0.92, t * 3))
+    love.graphics.setColor(0.07, 0.08, 0.15, math.min(0.92, t * 3))
     love.graphics.rectangle("fill", 0, 0, W, H)
     local cx = W / 2
     local cy = H * 0.62
     if opened then cy = H * 0.82 end   -- 열리면 상자는 아래로, 보상은 위에
-    local glowCol = (r.rewards[1] and r.rewards[1].color) or { 1, 0.85, 0.35 }
-    if mythic then glowCol = { 1, 0.62, 0.18 } end
+    local glowCol = (r.rewards[1] and r.rewards[1].color) or { 1.00, 0.84, 0.36 }
+    if mythic then glowCol = { 0.95, 0.65, 0.18 } end
     -- 회전 빛줄기 (열린 뒤)
     if opened then
         local ot = t - REVEAL_OPEN_T
@@ -1114,7 +1114,7 @@ function MetaSys.drawReveal(W, H, Account, HeroInv)
     end
     -- 열리는 순간 번쩍
     if opened and t < REVEAL_OPEN_T + 0.3 then
-        love.graphics.setColor(1, 0.98, 0.9, 0.9 * (1 - (t - REVEAL_OPEN_T) / 0.3))
+        love.graphics.setColor(1.00, 0.98, 0.88, 0.9 * (1 - (t - REVEAL_OPEN_T) / 0.3))
         love.graphics.rectangle("fill", 0, 0, W, H)
     end
     -- 보상 등장
@@ -1145,7 +1145,7 @@ function MetaSys.drawReveal(W, H, Account, HeroInv)
                 end
                 love.graphics.setColor(c[1], c[2], c[3], 0.28 + 0.18 * pulse)
                 love.graphics.circle("fill", x, y, R * 1.25)
-                love.graphics.setColor(0.08, 0.06, 0.12, 0.92)
+                love.graphics.setColor(0.09, 0.10, 0.18, 0.92)
                 love.graphics.circle("fill", x, y, R)
                 love.graphics.setColor(c[1], c[2], c[3])
                 love.graphics.setLineWidth(4); love.graphics.circle("line", x, y, R); love.graphics.setLineWidth(1)
@@ -1164,7 +1164,7 @@ function MetaSys.drawReveal(W, H, Account, HeroInv)
                     for k = 1, 10 do
                         local a = k * 0.628 + i
                         local d = R + 120 * bt
-                        love.graphics.setColor(1, 0.95, 0.6, 1 - bt / 0.6)
+                        love.graphics.setColor(1.00, 0.94, 0.63, 1 - bt / 0.6)
                         love.graphics.circle("fill", x + math.cos(a) * d, y + math.sin(a) * d, 4)
                     end
                 end

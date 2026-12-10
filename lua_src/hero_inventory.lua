@@ -20,7 +20,7 @@ HeroInv.selectedSlotKey = nil
 HeroInv.selectedBagIndex = nil
 HeroInv.toastMsg = ""
 HeroInv.toastTimer = 0
-HeroInv.toastColor = { 0.78, 1.0, 0.84 }
+HeroInv.toastColor = { 0.85, 0.97, 0.92 }
 HeroInv.lastOpenedRewards = nil
 HeroInv.chestAnimTimer = 0
 HeroInv.nextItemUid = 100
@@ -45,36 +45,36 @@ end
 HeroInv.MAX_ITEM_LEVEL = 10
 -- v0.20: 부적 30종 (종이 부적 · 반지 · 목걸이 · 팔찌 · 토템 · 문장 …) · 등급 5단계 · 아이콘 art/talismans/<종류>.png
 HeroInv.KIND_META = {
-    t_atk = { label = "용맹의 부적", mark = "공", group = "talisman", names = { "용맹의 부적", "용맹의 부적", "용맹의 부적", "용맹의 부적", "용맹의 부적" }, statKey = "armyAtkPct", statLabel = "아군 공격력", baseVal = 3, perLv = 1, unit = "%", col = { 1.00, 0.45, 0.35 } },
-    t_hp = { label = "수호의 부적", mark = "수", group = "talisman", names = { "수호의 부적", "수호의 부적", "수호의 부적", "수호의 부적", "수호의 부적" }, statKey = "armyHpPct", statLabel = "아군 체력", baseVal = 4, perLv = 1.5, unit = "%", col = { 0.40, 0.90, 0.50 } },
-    t_def = { label = "철벽 문장", mark = "철", group = "talisman", names = { "철벽 문장", "철벽 문장", "철벽 문장", "철벽 문장", "철벽 문장" }, statKey = "armyDef", statLabel = "아군 방어력", baseVal = 1, perLv = 0.5, unit = "", col = { 0.65, 0.75, 0.90 } },
-    t_crit = { label = "매의 눈 반지", mark = "치", group = "talisman", names = { "매의 눈 반지", "매의 눈 반지", "매의 눈 반지", "매의 눈 반지", "매의 눈 반지" }, statKey = "critChance", statLabel = "치명타 확률", baseVal = 3, perLv = 0.8, unit = "%", col = { 1.00, 0.70, 0.15 } },
-    t_critdmg = { label = "사자 송곳니 목걸이", mark = "사", group = "talisman", names = { "사자 송곳니 목걸이", "사자 송곳니 목걸이", "사자 송곳니 목걸이", "사자 송곳니 목걸이", "사자 송곳니 목걸이" }, statKey = "critDmgPct", statLabel = "치명타 피해", baseVal = 10, perLv = 4, unit = "%", col = { 1.00, 0.55, 0.20 } },
-    t_skill = { label = "태양 메달", mark = "성", group = "talisman", names = { "태양 메달", "태양 메달", "태양 메달", "태양 메달", "태양 메달" }, statKey = "aoePower", statLabel = "광역 마법 피해", baseVal = 8, perLv = 3, unit = "", col = { 1.00, 0.92, 0.45 } },
+    t_atk = { label = "용맹의 부적", mark = "공", group = "talisman", names = { "용맹의 부적", "용맹의 부적", "용맹의 부적", "용맹의 부적", "용맹의 부적" }, statKey = "armyAtkPct", statLabel = "아군 공격력", baseVal = 3, perLv = 1, unit = "%", col = { 1.00, 0.40, 0.32 } },
+    t_hp = { label = "수호의 부적", mark = "수", group = "talisman", names = { "수호의 부적", "수호의 부적", "수호의 부적", "수호의 부적", "수호의 부적" }, statKey = "armyHpPct", statLabel = "아군 체력", baseVal = 4, perLv = 1.5, unit = "%", col = { 0.54, 0.85, 0.41 } },
+    t_def = { label = "철벽 문장", mark = "철", group = "talisman", names = { "철벽 문장", "철벽 문장", "철벽 문장", "철벽 문장", "철벽 문장" }, statKey = "armyDef", statLabel = "아군 방어력", baseVal = 1, perLv = 0.5, unit = "", col = { 0.71, 0.74, 0.81 } },
+    t_crit = { label = "매의 눈 반지", mark = "치", group = "talisman", names = { "매의 눈 반지", "매의 눈 반지", "매의 눈 반지", "매의 눈 반지", "매의 눈 반지" }, statKey = "critChance", statLabel = "치명타 확률", baseVal = 3, perLv = 0.8, unit = "%", col = { 0.98, 0.70, 0.21 } },
+    t_critdmg = { label = "사자 송곳니 목걸이", mark = "사", group = "talisman", names = { "사자 송곳니 목걸이", "사자 송곳니 목걸이", "사자 송곳니 목걸이", "사자 송곳니 목걸이", "사자 송곳니 목걸이" }, statKey = "critDmgPct", statLabel = "치명타 피해", baseVal = 10, perLv = 4, unit = "%", col = { 0.90, 0.57, 0.23 } },
+    t_skill = { label = "태양 메달", mark = "성", group = "talisman", names = { "태양 메달", "태양 메달", "태양 메달", "태양 메달", "태양 메달" }, statKey = "aoePower", statLabel = "광역 마법 피해", baseVal = 8, perLv = 3, unit = "", col = { 1.00, 0.89, 0.41 } },
     t_radius = { label = "폭풍 룬 돌", mark = "룬", group = "talisman", names = { "폭풍 룬 돌", "폭풍 룬 돌", "폭풍 룬 돌", "폭풍 룬 돌", "폭풍 룬 돌" }, statKey = "aoeRadius", statLabel = "광역 마법 범위", baseVal = 6, perLv = 2, unit = "", col = { 0.70, 0.50, 1.00 } },
-    t_cd = { label = "모래시계 펜던트", mark = "시", group = "talisman", names = { "모래시계 펜던트", "모래시계 펜던트", "모래시계 펜던트", "모래시계 펜던트", "모래시계 펜던트" }, statKey = "cdReduce", statLabel = "스킬 재사용 단축", baseVal = 0.3, perLv = 0.1, unit = "초", col = { 0.55, 0.70, 1.00 } },
-    t_herospd = { label = "바람 깃털 장식", mark = "풍", group = "talisman", names = { "바람 깃털 장식", "바람 깃털 장식", "바람 깃털 장식", "바람 깃털 장식", "바람 깃털 장식" }, statKey = "heroSpeed", statLabel = "영웅 이동 속도", baseVal = 10, perLv = 4, unit = "", col = { 0.60, 0.95, 0.85 } },
-    t_melee = { label = "늑대 이빨 팔찌", mark = "늑", group = "talisman", names = { "늑대 이빨 팔찌", "늑대 이빨 팔찌", "늑대 이빨 팔찌", "늑대 이빨 팔찌", "늑대 이빨 팔찌" }, statKey = "meleeAtkPct", statLabel = "근접 유닛 공격", baseVal = 4, perLv = 1.5, unit = "%", col = { 0.95, 0.60, 0.40 } },
-    t_meleehp = { label = "곰 토템", mark = "곰", group = "talisman", names = { "곰 토템", "곰 토템", "곰 토템", "곰 토템", "곰 토템" }, statKey = "meleeHpPct", statLabel = "근접 유닛 체력", baseVal = 5, perLv = 2, unit = "%", col = { 0.75, 0.50, 0.30 } },
-    t_range = { label = "독수리 깃털 귀걸이", mark = "독", group = "talisman", names = { "독수리 깃털 귀걸이", "독수리 깃털 귀걸이", "독수리 깃털 귀걸이", "독수리 깃털 귀걸이", "독수리 깃털 귀걸이" }, statKey = "rangedRangePct", statLabel = "원거리 사거리", baseVal = 3, perLv = 1, unit = "%", col = { 0.55, 0.85, 0.45 } },
-    t_archer = { label = "화살촉 목걸이", mark = "화", group = "talisman", names = { "화살촉 목걸이", "화살촉 목걸이", "화살촉 목걸이", "화살촉 목걸이", "화살촉 목걸이" }, statKey = "archerAtkPct", statLabel = "궁수 공격", baseVal = 4, perLv = 1.5, unit = "%", col = { 0.45, 0.85, 0.40 } },
-    t_mage = { label = "마나 수정 반지", mark = "마", group = "talisman", names = { "마나 수정 반지", "마나 수정 반지", "마나 수정 반지", "마나 수정 반지", "마나 수정 반지" }, statKey = "mageAtkPct", statLabel = "마법사 공격", baseVal = 4, perLv = 1.5, unit = "%", col = { 0.55, 0.60, 1.00 } },
-    t_air = { label = "구름 날개 브로치", mark = "구", group = "talisman", names = { "구름 날개 브로치", "구름 날개 브로치", "구름 날개 브로치", "구름 날개 브로치", "구름 날개 브로치" }, statKey = "airHpPct", statLabel = "공중 유닛 체력", baseVal = 5, perLv = 2, unit = "%", col = { 0.85, 0.90, 1.00 } },
-    t_heal = { label = "생명의 나무 토템", mark = "생", group = "talisman", names = { "생명의 나무 토템", "생명의 나무 토템", "생명의 나무 토템", "생명의 나무 토템", "생명의 나무 토템" }, statKey = "healPct", statLabel = "성직자 치유량", baseVal = 8, perLv = 3, unit = "%", col = { 0.45, 0.95, 0.55 } },
-    t_siege = { label = "전쟁 망치 문장", mark = "망", group = "talisman", names = { "전쟁 망치 문장", "전쟁 망치 문장", "전쟁 망치 문장", "전쟁 망치 문장", "전쟁 망치 문장" }, statKey = "siegeAtkPct", statLabel = "투석기 공격", baseVal = 6, perLv = 2, unit = "%", col = { 0.80, 0.60, 0.35 } },
-    t_gold = { label = "황금 동전 목걸이", mark = "금", group = "talisman", names = { "황금 동전 목걸이", "황금 동전 목걸이", "황금 동전 목걸이", "황금 동전 목걸이", "황금 동전 목걸이" }, statKey = "mineGold", statLabel = "일꾼 채굴 골드", baseVal = 1, perLv = 0.5, unit = "G", col = { 1.00, 0.85, 0.25 } },
-    t_start = { label = "상인의 주머니", mark = "상", group = "talisman", names = { "상인의 주머니", "상인의 주머니", "상인의 주머니", "상인의 주머니", "상인의 주머니" }, statKey = "startGold", statLabel = "시작 골드", baseVal = 15, perLv = 6, unit = "G", col = { 0.95, 0.75, 0.40 } },
-    t_bldhp = { label = "성벽 돌 토템", mark = "벽", group = "talisman", names = { "성벽 돌 토템", "성벽 돌 토템", "성벽 돌 토템", "성벽 돌 토템", "성벽 돌 토템" }, statKey = "bldHpPct", statLabel = "건물·캐슬 체력", baseVal = 5, perLv = 2, unit = "%", col = { 0.70, 0.70, 0.75 } },
-    t_tower = { label = "불화살 문장", mark = "불", group = "talisman", names = { "불화살 문장", "불화살 문장", "불화살 문장", "불화살 문장", "불화살 문장" }, statKey = "towerAtkPct", statLabel = "캐슬·타워 공격", baseVal = 5, perLv = 2, unit = "%", col = { 1.00, 0.45, 0.20 } },
-    t_discount = { label = "장인의 인장 반지", mark = "장", group = "talisman", names = { "장인의 인장 반지", "장인의 인장 반지", "장인의 인장 반지", "장인의 인장 반지", "장인의 인장 반지" }, statKey = "buildDiscount", statLabel = "건설 비용 할인", baseVal = 3, perLv = 1, unit = "%", col = { 0.80, 0.75, 0.60 } },
-    t_kill = { label = "해골 부적", mark = "해", group = "talisman", names = { "해골 부적", "해골 부적", "해골 부적", "해골 부적", "해골 부적" }, statKey = "killGold", statLabel = "적 처치 골드", baseVal = 2, perLv = 0.6, unit = "G", col = { 0.80, 0.95, 0.70 } },
-    t_life = { label = "흡혈 박쥐 펜던트", mark = "흡", group = "talisman", names = { "흡혈 박쥐 펜던트", "흡혈 박쥐 펜던트", "흡혈 박쥐 펜던트", "흡혈 박쥐 펜던트", "흡혈 박쥐 펜던트" }, statKey = "lifestealPct", statLabel = "아군 흡혈", baseVal = 2, perLv = 0.6, unit = "%", col = { 0.90, 0.20, 0.30 } },
-    t_reflect = { label = "가시 덩굴 팔찌", mark = "가", group = "talisman", names = { "가시 덩굴 팔찌", "가시 덩굴 팔찌", "가시 덩굴 팔찌", "가시 덩굴 팔찌", "가시 덩굴 팔찌" }, statKey = "reflectPct", statLabel = "받은 피해 반사", baseVal = 4, perLv = 1.5, unit = "%", col = { 0.40, 0.75, 0.30 } },
-    t_pet = { label = "동물 친구 방울", mark = "펫", group = "talisman", names = { "동물 친구 방울", "동물 친구 방울", "동물 친구 방울", "동물 친구 방울", "동물 친구 방울" }, statKey = "petBoostPct", statLabel = "펫 보너스 강화", baseVal = 6, perLv = 2.5, unit = "%", col = { 1.00, 0.75, 0.55 } },
-    t_prod = { label = "대장간 톱니 부적", mark = "톱", group = "talisman", names = { "대장간 톱니 부적", "대장간 톱니 부적", "대장간 톱니 부적", "대장간 톱니 부적", "대장간 톱니 부적" }, statKey = "prodSpeedPct", statLabel = "유닛 생산 속도", baseVal = 3, perLv = 1, unit = "%", col = { 0.85, 0.80, 0.45 } },
-    t_speed = { label = "질풍 발찌", mark = "질", group = "talisman", names = { "질풍 발찌", "질풍 발찌", "질풍 발찌", "질풍 발찌", "질풍 발찌" }, statKey = "unitSpeedPct", statLabel = "유닛 이동 속도", baseVal = 3, perLv = 1, unit = "%", col = { 0.60, 0.90, 1.00 } },
-    t_worker = { label = "곡괭이 토템", mark = "곡", group = "talisman", names = { "곡괭이 토템", "곡괭이 토템", "곡괭이 토템", "곡괭이 토템", "곡괭이 토템" }, statKey = "workerSpeedPct", statLabel = "일꾼 이동 속도", baseVal = 5, perLv = 2, unit = "%", col = { 0.85, 0.70, 0.45 } },
-    t_all = { label = "왕관 문장", mark = "왕", group = "talisman", names = { "왕관 문장", "왕관 문장", "왕관 문장", "왕관 문장", "왕관 문장" }, statKey = "allPct", statLabel = "아군 공격·체력", baseVal = 2, perLv = 0.8, unit = "%", col = { 1.00, 0.85, 0.30 } },
+    t_cd = { label = "모래시계 펜던트", mark = "시", group = "talisman", names = { "모래시계 펜던트", "모래시계 펜던트", "모래시계 펜던트", "모래시계 펜던트", "모래시계 펜던트" }, statKey = "cdReduce", statLabel = "스킬 재사용 단축", baseVal = 0.3, perLv = 0.1, unit = "초", col = { 0.49, 0.69, 1.00 } },
+    t_herospd = { label = "바람 깃털 장식", mark = "풍", group = "talisman", names = { "바람 깃털 장식", "바람 깃털 장식", "바람 깃털 장식", "바람 깃털 장식", "바람 깃털 장식" }, statKey = "heroSpeed", statLabel = "영웅 이동 속도", baseVal = 10, perLv = 4, unit = "", col = { 0.76, 0.92, 0.89 } },
+    t_melee = { label = "늑대 이빨 팔찌", mark = "늑", group = "talisman", names = { "늑대 이빨 팔찌", "늑대 이빨 팔찌", "늑대 이빨 팔찌", "늑대 이빨 팔찌", "늑대 이빨 팔찌" }, statKey = "meleeAtkPct", statLabel = "근접 유닛 공격", baseVal = 4, perLv = 1.5, unit = "%", col = { 1.00, 0.57, 0.42 } },
+    t_meleehp = { label = "곰 토템", mark = "곰", group = "talisman", names = { "곰 토템", "곰 토템", "곰 토템", "곰 토템", "곰 토템" }, statKey = "meleeHpPct", statLabel = "근접 유닛 체력", baseVal = 5, perLv = 2, unit = "%", col = { 0.73, 0.51, 0.29 } },
+    t_range = { label = "독수리 깃털 귀걸이", mark = "독", group = "talisman", names = { "독수리 깃털 귀걸이", "독수리 깃털 귀걸이", "독수리 깃털 귀걸이", "독수리 깃털 귀걸이", "독수리 깃털 귀걸이" }, statKey = "rangedRangePct", statLabel = "원거리 사거리", baseVal = 3, perLv = 1, unit = "%", col = { 0.55, 0.83, 0.39 } },
+    t_archer = { label = "화살촉 목걸이", mark = "화", group = "talisman", names = { "화살촉 목걸이", "화살촉 목걸이", "화살촉 목걸이", "화살촉 목걸이", "화살촉 목걸이" }, statKey = "archerAtkPct", statLabel = "궁수 공격", baseVal = 4, perLv = 1.5, unit = "%", col = { 0.52, 0.82, 0.37 } },
+    t_mage = { label = "마나 수정 반지", mark = "마", group = "talisman", names = { "마나 수정 반지", "마나 수정 반지", "마나 수정 반지", "마나 수정 반지", "마나 수정 반지" }, statKey = "mageAtkPct", statLabel = "마법사 공격", baseVal = 4, perLv = 1.5, unit = "%", col = { 0.43, 0.62, 1.00 } },
+    t_air = { label = "구름 날개 브로치", mark = "구", group = "talisman", names = { "구름 날개 브로치", "구름 날개 브로치", "구름 날개 브로치", "구름 날개 브로치", "구름 날개 브로치" }, statKey = "airHpPct", statLabel = "공중 유닛 체력", baseVal = 5, perLv = 2, unit = "%", col = { 0.86, 0.87, 0.92 } },
+    t_heal = { label = "생명의 나무 토템", mark = "생", group = "talisman", names = { "생명의 나무 토템", "생명의 나무 토템", "생명의 나무 토템", "생명의 나무 토템", "생명의 나무 토템" }, statKey = "healPct", statLabel = "성직자 치유량", baseVal = 8, perLv = 3, unit = "%", col = { 0.59, 0.90, 0.45 } },
+    t_siege = { label = "전쟁 망치 문장", mark = "망", group = "talisman", names = { "전쟁 망치 문장", "전쟁 망치 문장", "전쟁 망치 문장", "전쟁 망치 문장", "전쟁 망치 문장" }, statKey = "siegeAtkPct", statLabel = "투석기 공격", baseVal = 6, perLv = 2, unit = "%", col = { 0.80, 0.59, 0.35 } },
+    t_gold = { label = "황금 동전 목걸이", mark = "금", group = "talisman", names = { "황금 동전 목걸이", "황금 동전 목걸이", "황금 동전 목걸이", "황금 동전 목걸이", "황금 동전 목걸이" }, statKey = "mineGold", statLabel = "일꾼 채굴 골드", baseVal = 1, perLv = 0.5, unit = "G", col = { 1.00, 0.84, 0.34 } },
+    t_start = { label = "상인의 주머니", mark = "상", group = "talisman", names = { "상인의 주머니", "상인의 주머니", "상인의 주머니", "상인의 주머니", "상인의 주머니" }, statKey = "startGold", statLabel = "시작 골드", baseVal = 15, perLv = 6, unit = "G", col = { 0.94, 0.77, 0.33 } },
+    t_bldhp = { label = "성벽 돌 토템", mark = "벽", group = "talisman", names = { "성벽 돌 토템", "성벽 돌 토템", "성벽 돌 토템", "성벽 돌 토템", "성벽 돌 토템" }, statKey = "bldHpPct", statLabel = "건물·캐슬 체력", baseVal = 5, perLv = 2, unit = "%", col = { 0.71, 0.70, 0.74 } },
+    t_tower = { label = "불화살 문장", mark = "불", group = "talisman", names = { "불화살 문장", "불화살 문장", "불화살 문장", "불화살 문장", "불화살 문장" }, statKey = "towerAtkPct", statLabel = "캐슬·타워 공격", baseVal = 5, perLv = 2, unit = "%", col = { 1.00, 0.41, 0.29 } },
+    t_discount = { label = "장인의 인장 반지", mark = "장", group = "talisman", names = { "장인의 인장 반지", "장인의 인장 반지", "장인의 인장 반지", "장인의 인장 반지", "장인의 인장 반지" }, statKey = "buildDiscount", statLabel = "건설 비용 할인", baseVal = 3, perLv = 1, unit = "%", col = { 0.86, 0.74, 0.54 } },
+    t_kill = { label = "해골 부적", mark = "해", group = "talisman", names = { "해골 부적", "해골 부적", "해골 부적", "해골 부적", "해골 부적" }, statKey = "killGold", statLabel = "적 처치 골드", baseVal = 2, perLv = 0.6, unit = "G", col = { 0.86, 0.94, 0.59 } },
+    t_life = { label = "흡혈 박쥐 펜던트", mark = "흡", group = "talisman", names = { "흡혈 박쥐 펜던트", "흡혈 박쥐 펜던트", "흡혈 박쥐 펜던트", "흡혈 박쥐 펜던트", "흡혈 박쥐 펜던트" }, statKey = "lifestealPct", statLabel = "아군 흡혈", baseVal = 2, perLv = 0.6, unit = "%", col = { 0.88, 0.25, 0.24 } },
+    t_reflect = { label = "가시 덩굴 팔찌", mark = "가", group = "talisman", names = { "가시 덩굴 팔찌", "가시 덩굴 팔찌", "가시 덩굴 팔찌", "가시 덩굴 팔찌", "가시 덩굴 팔찌" }, statKey = "reflectPct", statLabel = "받은 피해 반사", baseVal = 4, perLv = 1.5, unit = "%", col = { 0.44, 0.74, 0.29 } },
+    t_pet = { label = "동물 친구 방울", mark = "펫", group = "talisman", names = { "동물 친구 방울", "동물 친구 방울", "동물 친구 방울", "동물 친구 방울", "동물 친구 방울" }, statKey = "petBoostPct", statLabel = "펫 보너스 강화", baseVal = 6, perLv = 2.5, unit = "%", col = { 0.95, 0.77, 0.55 } },
+    t_prod = { label = "대장간 톱니 부적", mark = "톱", group = "talisman", names = { "대장간 톱니 부적", "대장간 톱니 부적", "대장간 톱니 부적", "대장간 톱니 부적", "대장간 톱니 부적" }, statKey = "prodSpeedPct", statLabel = "유닛 생산 속도", baseVal = 3, perLv = 1, unit = "%", col = { 0.88, 0.82, 0.51 } },
+    t_speed = { label = "질풍 발찌", mark = "질", group = "talisman", names = { "질풍 발찌", "질풍 발찌", "질풍 발찌", "질풍 발찌", "질풍 발찌" }, statKey = "unitSpeedPct", statLabel = "유닛 이동 속도", baseVal = 3, perLv = 1, unit = "%", col = { 0.62, 0.88, 0.96 } },
+    t_worker = { label = "곡괭이 토템", mark = "곡", group = "talisman", names = { "곡괭이 토템", "곡괭이 토템", "곡괭이 토템", "곡괭이 토템", "곡괭이 토템" }, statKey = "workerSpeedPct", statLabel = "일꾼 이동 속도", baseVal = 5, perLv = 2, unit = "%", col = { 0.86, 0.71, 0.48 } },
+    t_all = { label = "왕관 문장", mark = "왕", group = "talisman", names = { "왕관 문장", "왕관 문장", "왕관 문장", "왕관 문장", "왕관 문장" }, statKey = "allPct", statLabel = "아군 공격·체력", baseVal = 2, perLv = 0.8, unit = "%", col = { 1.00, 0.84, 0.35 } },
 }
 
 -- 장비·영웅 레벨 보너스 총합 상한 (메타 성장이 전투를 완전히 압도하지 않도록)
@@ -90,33 +90,33 @@ HeroInv.BONUS_CAPS = {
 HeroInv.KIND_ORDER = { "t_atk", "t_hp", "t_def", "t_crit", "t_critdmg", "t_skill", "t_radius", "t_cd", "t_herospd", "t_melee", "t_meleehp", "t_range", "t_archer", "t_mage", "t_air", "t_heal", "t_siege", "t_gold", "t_start", "t_bldhp", "t_tower", "t_discount", "t_kill", "t_life", "t_reflect", "t_pet", "t_prod", "t_speed", "t_worker", "t_all" }
 
 HeroInv.RARITY = {
-    common = { label = "일반",   mult = 1.00, color = { 0.72, 0.74, 0.80 }, bg = { 0.14, 0.15, 0.20 }, sell = 40,  order = 1 },
-    rare   = { label = "레어",   mult = 1.25, color = { 0.40, 0.90, 0.45 }, bg = { 0.10, 0.22, 0.14 }, sell = 85,  order = 2 },
-    epic   = { label = "희귀",   mult = 1.55, color = { 0.32, 0.68, 1.00 }, bg = { 0.10, 0.18, 0.34 }, sell = 150, order = 3 },
-    unique = { label = "유니크", mult = 1.90, color = { 0.80, 0.45, 1.00 }, bg = { 0.22, 0.12, 0.32 }, sell = 280, order = 4 },
-    mythic = { label = "신화",   mult = 2.40, color = { 1.00, 0.62, 0.18 }, bg = { 0.32, 0.16, 0.06 }, sell = 500, order = 5 }
+    common = { label = "일반",   mult = 1.00, color = { 0.73, 0.74, 0.78 }, bg = { 0.16, 0.17, 0.25 }, sell = 40,  order = 1 },
+    rare   = { label = "레어",   mult = 1.25, color = { 0.54, 0.85, 0.40 }, bg = { 0.19, 0.18, 0.16 }, sell = 85,  order = 2 },
+    epic   = { label = "희귀",   mult = 1.55, color = { 0.40, 0.66, 1.00 }, bg = { 0.11, 0.17, 0.34 }, sell = 150, order = 3 },
+    unique = { label = "유니크", mult = 1.90, color = { 0.73, 0.49, 0.99 }, bg = { 0.13, 0.15, 0.33 }, sell = 280, order = 4 },
+    mythic = { label = "신화",   mult = 2.40, color = { 0.95, 0.65, 0.18 }, bg = { 0.31, 0.17, 0.13 }, sell = 500, order = 5 }
 }
 HeroInv.RARITY_ORDER = { "common", "rare", "epic", "unique", "mythic" }
 
 
 -- 5종 유닛 성장 정의 (v0.9.0: 전사·창병 라인은 전직 유닛도 같은 레벨 보너스를 받음)
 HeroInv.UNIT_DEFS = {
-    { id = "Knight", name = "전사 (검사·광전사)", role = "근접 전위", color = { 0.42, 0.78, 1.00 }, hpPctPerLv = 8, atkPerLv = 2, defPerLv = 1 },
-    { id = "Lancer", name = "창병 (기마병)",      role = "중거리 근접", color = { 0.60, 0.72, 0.98 }, hpPctPerLv = 8, atkPerLv = 3, defPerLv = 1 },
-    { id = "Archer", name = "궁수",              role = "원거리 사수",          color = { 0.34, 0.90, 0.50 }, hpPctPerLv = 7, atkPerLv = 2, defPerLv = 0 },
-    { id = "Mage",   name = "마법사",            role = "속성 광역 마법",        color = { 0.78, 0.48, 1.00 }, hpPctPerLv = 7, atkPerLv = 3, defPerLv = 0 },
-    { id = "King",   name = "영웅",              role = "최종 유닛 · 아군 오라",  color = { 1.00, 0.84, 0.28 }, hpPctPerLv = 9, atkPerLv = 4, defPerLv = 1 }
+    { id = "Knight", name = "전사 (검사·광전사)", role = "근접 전위", color = { 0.43, 0.75, 0.94 }, hpPctPerLv = 8, atkPerLv = 2, defPerLv = 1 },
+    { id = "Lancer", name = "창병 (기마병)",      role = "중거리 근접", color = { 0.50, 0.68, 0.92 }, hpPctPerLv = 8, atkPerLv = 3, defPerLv = 1 },
+    { id = "Archer", name = "궁수",              role = "원거리 사수",          color = { 0.53, 0.85, 0.41 }, hpPctPerLv = 7, atkPerLv = 2, defPerLv = 0 },
+    { id = "Mage",   name = "마법사",            role = "속성 광역 마법",        color = { 0.73, 0.50, 1.00 }, hpPctPerLv = 7, atkPerLv = 3, defPerLv = 0 },
+    { id = "King",   name = "영웅",              role = "최종 유닛 · 아군 오라",  color = { 1.00, 0.84, 0.34 }, hpPctPerLv = 9, atkPerLv = 4, defPerLv = 1 }
 }
 
 -- v0.16: 군대 화면에서 따로 성장하는 유닛 (전직 유닛 · 특수 유닛 · 그리폰 라인)
 HeroInv.EXTRA_UNITS = {
-    { id = "Swordsman", name = "검사",        role = "방어형 근접 · 전사 칸",   color = { 0.55, 0.70, 1.00 }, hpPctPerLv = 8, atkPerLv = 2, defPerLv = 1 },
-    { id = "Berserker", name = "광전사",      role = "공격형 근접 · 전사 칸",   color = { 0.95, 0.45, 0.35 }, hpPctPerLv = 7, atkPerLv = 3, defPerLv = 0 },
-    { id = "Horseman",  name = "기마병",      role = "정예 기병 · 창병 칸",     color = { 1.00, 0.78, 0.30 }, hpPctPerLv = 8, atkPerLv = 3, defPerLv = 1 },
-    { id = "Special1",  name = "성직자",      role = "아군 치유",                color = { 1.00, 0.96, 0.70 }, hpPctPerLv = 7, atkPerLv = 1, defPerLv = 0 },
-    { id = "Special2",  name = "공성 투석기", role = "건물 공성",                color = { 0.76, 0.56, 0.34 }, hpPctPerLv = 7, atkPerLv = 3, defPerLv = 0 },
-    { id = "Griffin",   name = "그리폰",      role = "공중 돌격",                color = { 1.00, 0.86, 0.45 }, hpPctPerLv = 8, atkPerLv = 2, defPerLv = 0 },
-    { id = "SkyKnight", name = "하늘기사단장", role = "공중 창 돌격 · 공중 칸", color = { 0.45, 0.75, 1.00 }, hpPctPerLv = 8, atkPerLv = 3, defPerLv = 1 }
+    { id = "Swordsman", name = "검사",        role = "방어형 근접 · 전사 칸",   color = { 0.49, 0.69, 1.00 }, hpPctPerLv = 8, atkPerLv = 2, defPerLv = 1 },
+    { id = "Berserker", name = "광전사",      role = "공격형 근접 · 전사 칸",   color = { 0.94, 0.48, 0.36 }, hpPctPerLv = 7, atkPerLv = 3, defPerLv = 0 },
+    { id = "Horseman",  name = "기마병",      role = "정예 기병 · 창병 칸",     color = { 0.98, 0.80, 0.32 }, hpPctPerLv = 8, atkPerLv = 3, defPerLv = 1 },
+    { id = "Special1",  name = "성직자",      role = "아군 치유",                color = { 1.00, 0.95, 0.66 }, hpPctPerLv = 7, atkPerLv = 1, defPerLv = 0 },
+    { id = "Special2",  name = "공성 투석기", role = "건물 공성",                color = { 0.76, 0.56, 0.33 }, hpPctPerLv = 7, atkPerLv = 3, defPerLv = 0 },
+    { id = "Griffin",   name = "그리폰",      role = "공중 돌격",                color = { 1.00, 0.85, 0.39 }, hpPctPerLv = 8, atkPerLv = 2, defPerLv = 0 },
+    { id = "SkyKnight", name = "하늘기사단장", role = "공중 창 돌격 · 공중 칸", color = { 0.42, 0.74, 0.93 }, hpPctPerLv = 8, atkPerLv = 3, defPerLv = 1 }
 }
 
 -- v0.24.0 영웅 전용 유닛 12종도 군대 화면에서 따로 성장 (레벨당 성장치는 따르는 기본 유닛과 같음)
@@ -147,7 +147,7 @@ end
 
 local function setToast(msg, col, sec)
     HeroInv.toastMsg = msg
-    HeroInv.toastColor = col or { 0.78, 1.0, 0.84 }
+    HeroInv.toastColor = col or { 0.85, 0.97, 0.92 }
     HeroInv.toastTimer = sec or 2.6
 end
 
@@ -288,7 +288,7 @@ function HeroInv.fuseItem(Account, item)
         return nil
     end
     local cost = HeroInv.synthCost(item)
-    if (Account.gold or 0) < cost then setToast("골드가 부족합니다! (필요: " .. cost .. "G)", { 1.0, 0.45, 0.45 }, 2.4); return nil end
+    if (Account.gold or 0) < cost then setToast("골드가 부족합니다! (필요: " .. cost .. "G)", { 0.94, 0.41, 0.40 }, 2.4); return nil end
     Account.gold = Account.gold - cost
     local lv = item.level
     local slotKey = HeroInv.equippedSlotOf(Account, item)
@@ -684,8 +684,8 @@ function HeroInv.openOneChest(Account)
     local kMeta = HeroInv.KIND_META[kind]
 
     HeroInv.lastOpenedRewards = {
-        { tag = "보상 1 · 골드",      title = "+" .. goldReward .. "G",               desc = "영웅·유닛·부적 강화 재화",          color = { 1.00, 0.84, 0.22 } },
-        { tag = "보상 2\n영웅 카드", title = "영웅 카드 +" .. heroCardReward .. "장", desc = "영웅 레벨업에 사용",                color = { 0.35, 0.82, 1.00 } },
+        { tag = "보상 1 · 골드",      title = "+" .. goldReward .. "G",               desc = "영웅·유닛·부적 강화 재화",          color = { 1.00, 0.84, 0.33 } },
+        { tag = "보상 2\n영웅 카드", title = "영웅 카드 +" .. heroCardReward .. "장", desc = "영웅 레벨업에 사용",                color = { 0.44, 0.78, 0.96 } },
         { tag = "보상 3\n유닛 카드", title = ud1.name .. " +" .. uCnt1 .. "장",      desc = ud1.role .. " 레벨업 카드",          color = ud1.color },
         { tag = "보상 4\n유닛 카드", title = ud2.name .. " +" .. uCnt2 .. "장",      desc = ud2.role .. " 레벨업 카드",          color = ud2.color },
         { tag = "보상 5\n부적 획득", title = "[" .. rarInfo.label .. "] " .. newItem.name, desc = kMeta.label .. " · " .. kMeta.statLabel .. " +" .. HeroInv.getItemStatValue(newItem) .. kMeta.unit, color = rarInfo.color }
@@ -930,7 +930,7 @@ end
 
 -- 능력치 한 칸: 아이콘(선택) · 이름 · 값 · 초록 보너스
 local function statCell(x, y, w, label, value, bonus, ic, col)
-    love.graphics.setColor(0.10, 0.07, 0.14, 0.78)
+    love.graphics.setColor(0.11, 0.11, 0.19, 0.78)
     love.graphics.rectangle("fill", x, y, w, 30, 8)
     local tx = x + 8
     local icons = statIcons()
@@ -941,7 +941,7 @@ local function statCell(x, y, w, label, value, bonus, ic, col)
     end
     local fh = love.graphics.getFont():getHeight()
     local ty = y + 15 - fh * 0.92 / 2
-    LobbyUI.text(label, tx, ty, w - (tx - x), "left", 0.92, col or { 1, 0.90, 0.65 })
+    LobbyUI.text(label, tx, ty, w - (tx - x), "left", 0.92, col or { 0.99, 0.91, 0.62 })
     local vtxt = tostring(value)
     local f = love.graphics.getFont()
     local bw = 0
@@ -953,7 +953,7 @@ local function statCell(x, y, w, label, value, bonus, ic, col)
 end
 
 local function sectionHead(txt, x, y, w)
-    love.graphics.setColor(1, 0.82, 0.35, 0.9)
+    love.graphics.setColor(0.99, 0.82, 0.35, 0.9)
     love.graphics.rectangle("fill", x, y + 13, 6, 6, 2)
     LobbyUI.text(txt, x + 12, y + 2, w, "left", 1.0, { 1, 0.86, 0.45 })
 end
@@ -982,7 +982,7 @@ local function drawTalismanIcon(item, cx, cy, r)
     if item.rarity == "mythic" then
         local h = (t * 0.6) % 1
         col = { 0.6 + 0.4 * math.sin(h * 6.28), 0.6 + 0.4 * math.sin(h * 6.28 + 2.1), 0.6 + 0.4 * math.sin(h * 6.28 + 4.2) }
-        love.graphics.setColor(1, 0.7, 0.2, 0.25 + 0.15 * math.sin(t * 4))
+        love.graphics.setColor(0.98, 0.70, 0.22, 0.25 + 0.15 * math.sin(t * 4))
         love.graphics.circle("fill", cx, cy, r * 1.25)
     end
     love.graphics.setColor(0, 0, 0, 0.35)
@@ -1065,7 +1065,7 @@ local function drawHeroGearTab(Account, UI, Assets)
     local heroList = HeroInv.ownedHeroList(Account)
     if #heroList >= 2 then
         -- v0.24.0 보유 영웅 2명 이상: 얼굴 조금 작게 + 양옆 ◀ ▶ + "2 / 4"
-        love.graphics.setColor(1, 0.85, 0.4, 0.14 + 0.05 * math.sin(t * 2))
+        love.graphics.setColor(1.00, 0.84, 0.37, 0.14 + 0.05 * math.sin(t * 2))
         love.graphics.circle("fill", 134, 296, 92)
         LobbyUI.drawHeroFace(Account, curH.id, Account.playerColor, 62, 222, 144, nil, 1.0)
         local AL, AR = HeroInv.HERO_ARROW_L, HeroInv.HERO_ARROW_R
@@ -1075,14 +1075,14 @@ local function drawHeroGearTab(Account, UI, Assets)
         for i, hid in ipairs(heroList) do
             if hid == curH.id then idx = i end
         end
-        love.graphics.setColor(0.08, 0.05, 0.12, 0.85)
+        love.graphics.setColor(0.09, 0.09, 0.18, 0.85)
         love.graphics.rectangle("fill", 94, 372, 80, 32, 12)
-        love.graphics.setColor(1, 0.82, 0.35, 0.9)
+        love.graphics.setColor(0.99, 0.82, 0.35, 0.9)
         love.graphics.setLineWidth(2); love.graphics.rectangle("line", 94, 372, 80, 32, 12); love.graphics.setLineWidth(1)
         local fh0 = love.graphics.getFont():getHeight()
         LobbyUI.text(idx .. " / " .. #heroList, 94, 388 - fh0 * 0.9 / 2, 80, "center", 0.9, { 1, 0.95, 0.7 })
     else
-        love.graphics.setColor(1, 0.85, 0.4, 0.14 + 0.05 * math.sin(t * 2))
+        love.graphics.setColor(1.00, 0.84, 0.37, 0.14 + 0.05 * math.sin(t * 2))
         love.graphics.circle("fill", 134, 318, 112)
         LobbyUI.drawHeroFace(Account, curH.id, Account.playerColor, 38, 214, 192, nil, 1.0)
     end
@@ -1134,7 +1134,7 @@ local function drawHeroGearTab(Account, UI, Assets)
         local sel = (HeroInv.selectedSlotKey == sd.key) or (HeroInv.targetSlotKey == sd.key)
         LobbyUI.panel(sd.x, sd.y, sd.w, sd.h, sel and "hi" or "dark")
         if sel then
-            love.graphics.setColor(1, 0.95, 0.45, 0.6 + 0.3 * math.sin(t * 5))
+            love.graphics.setColor(1.00, 0.91, 0.43, 0.6 + 0.3 * math.sin(t * 5))
             love.graphics.setLineWidth(3); love.graphics.rectangle("line", sd.x + 2, sd.y + 2, sd.w - 4, sd.h - 4, 14); love.graphics.setLineWidth(1)
         end
         if item then
@@ -1158,7 +1158,7 @@ local function drawHeroGearTab(Account, UI, Assets)
     local perPage = HeroInv.BAG_PER_PAGE
     local maxPage = math.max(1, math.ceil(#filtered / perPage))
     HeroInv.bagPage = math.max(1, math.min(maxPage, HeroInv.bagPage))
-    LobbyUI.text("부적 가방 (" .. #filtered .. ")", 24, 800, 220, "left", 1.0, { 1, 0.88, 0.5 })
+    LobbyUI.text("부적 가방 (" .. #filtered .. ")", 24, 800, 220, "left", 1.0, { 1.00, 0.87, 0.41 })
     LobbyUI.button(236, 794, 132, 38, "등급 순", (HeroInv.bagSort == "rarity") and "gold" or "gray", true, 0.82)
     LobbyUI.button(376, 794, 132, 38, "종류 순", (HeroInv.bagSort == "kind") and "gold" or "gray", true, 0.82)
     LobbyUI.button(520, 794, 52, 38, "◀", "blue", HeroInv.bagPage > 1, 0.9)
@@ -1168,7 +1168,7 @@ local function drawHeroGearTab(Account, UI, Assets)
     for cell = 0, perPage - 1 do
         local cx, cy, cw, ch = bagCellRect(cell)
         local entry = filtered[startIdx + cell]
-        love.graphics.setColor(0.10, 0.07, 0.14, 0.85)
+        love.graphics.setColor(0.11, 0.11, 0.19, 0.85)
         love.graphics.rectangle("fill", cx, cy, cw, ch, 14)
         if entry then
             local item = entry.item
@@ -1180,8 +1180,8 @@ local function drawHeroGearTab(Account, UI, Assets)
             local icx, icy = cx + cw / 2, cy + 52
             drawTalismanIcon(item, icx, icy, 40)
             if item.synth then   -- 합성 표시
-                love.graphics.setColor(1, 0.8, 0.25); love.graphics.circle("fill", cx + 16, cy + 16, 9)
-                love.graphics.setColor(0.4, 0.2, 0); love.graphics.circle("line", cx + 16, cy + 16, 9)
+                love.graphics.setColor(0.98, 0.81, 0.32); love.graphics.circle("fill", cx + 16, cy + 16, 9)
+                love.graphics.setColor(0.40, 0.23, 0.11); love.graphics.circle("line", cx + 16, cy + 16, 9)
             end
             love.graphics.setColor(0, 0, 0, 0.75)
             love.graphics.rectangle("fill", icx + 14, icy + 24, 46, 26, 8)
@@ -1204,7 +1204,7 @@ local function drawHeroGearTab(Account, UI, Assets)
     elseif HeroInv.selectedBagIndex then
         selItem = Account.inventory[HeroInv.selectedBagIndex]
     end
-    love.graphics.setColor(0.10, 0.07, 0.14, 0.9)
+    love.graphics.setColor(0.11, 0.11, 0.19, 0.9)
     love.graphics.rectangle("fill", 12, 1040, 696, 82, 14)
     if selItem then
         local rar = HeroInv.RARITY[selItem.rarity] or HeroInv.RARITY.common
@@ -1235,12 +1235,12 @@ local function drawHeroGearTab(Account, UI, Assets)
         local rc = HeroInv.RARITY[HeroInv.synthFx.rarity].color
         love.graphics.setColor(rc[1], rc[2], rc[3], 0.45 * a2)
         love.graphics.rectangle("fill", 12, 1040, 696, 82, 14)
-        love.graphics.setColor(1, 1, 0.8, a2)
+        love.graphics.setColor(1.00, 0.98, 0.70, a2)
         love.graphics.setLineWidth(4); love.graphics.rectangle("line", 12 - 6 * (1 - a2), 1040 - 6 * (1 - a2), 696 + 12 * (1 - a2), 82 + 12 * (1 - a2), 14); love.graphics.setLineWidth(1)
     end
     if HeroInv.breakFx and now - HeroInv.breakFx.t < 0.8 then
         local a2 = 1 - (now - HeroInv.breakFx.t) / 0.8
-        love.graphics.setColor(1, 0.15, 0.1, 0.45 * a2)
+        love.graphics.setColor(0.91, 0.29, 0.23, 0.45 * a2)
         love.graphics.rectangle("fill", 12, 1040, 696, 82, 14)
         love.graphics.setColor(1, 1, 1, a2)
         love.graphics.setLineWidth(3)
@@ -1372,10 +1372,10 @@ local function drawPetTab(Account, UI)
     local il = imgs.il[pid]
     if il then
         local sc = 300 / il:getHeight()
-        if owned or not ownsAny then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.45, 0.45, 0.52) end
+        if owned or not ownsAny then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.45, 0.46, 0.53) end
         local bob = math.sin(t * 2) * 3
         love.graphics.draw(il, 150, 386 + bob, 0, sc, sc, il:getWidth() / 2, il:getHeight() / 2)
-        love.graphics.setColor(1, 0.82, 0.35)
+        love.graphics.setColor(0.99, 0.82, 0.35)
         love.graphics.setLineWidth(4)
         love.graphics.rectangle("line", 150 - il:getWidth() * sc / 2, 386 + bob - 150, il:getWidth() * sc, 300, 10)
         love.graphics.setLineWidth(1)
@@ -1386,10 +1386,10 @@ local function drawPetTab(Account, UI)
     for k = 1, MetaSys.PET_MAX do
         local px = 286 + (k - 1) * 40
         local on = k <= lv
-        love.graphics.setColor(0.08, 0.05, 0.10)
+        love.graphics.setColor(0.10, 0.09, 0.17)
         love.graphics.rectangle("fill", px, 282, 34, 22, 6)
         if on then
-            if k == MetaSys.PET_MAX then love.graphics.setColor(1, 0.55, 0.2) else love.graphics.setColor(pd.color[1], pd.color[2], pd.color[3]) end
+            if k == MetaSys.PET_MAX then love.graphics.setColor(0.90, 0.57, 0.23) else love.graphics.setColor(pd.color[1], pd.color[2], pd.color[3]) end
             love.graphics.rectangle("fill", px + 2, 284, 30, 18, 5)
         end
     end
@@ -1402,7 +1402,7 @@ local function drawPetTab(Account, UI)
     local showLv = math.max(1, lv)
     local cur = MetaSys.petEffectLines(pid, showLv)
     for k = 1, 2 do
-        love.graphics.setColor(0.10, 0.07, 0.14, 0.8)
+        love.graphics.setColor(0.11, 0.11, 0.19, 0.8)
         love.graphics.rectangle("fill", 286, 340 + (k - 1) * 38, 408, 32, 8)
         LobbyUI.text(cur[k], 296, 356 + (k - 1) * 38 - fh * 0.88 / 2, 260, "left", 0.88, { 1, 1, 1 })
         if owned and lv < MetaSys.PET_MAX then
@@ -1414,7 +1414,7 @@ local function drawPetTab(Account, UI)
     local ready10 = owned and lv >= MetaSys.PET_MAX
     love.graphics.setColor(ready10 and 0.35 or 0.20, ready10 and 0.18 or 0.12, ready10 and 0.06 or 0.18, 0.9)
     love.graphics.rectangle("fill", 286, 420, 408, 56, 10)
-    love.graphics.setColor(1, 0.6, 0.2, ready10 and (0.6 + 0.4 * math.sin(t * 4)) or 0.5)
+    love.graphics.setColor(0.94, 0.64, 0.18, ready10 and (0.6 + 0.4 * math.sin(t * 4)) or 0.5)
     love.graphics.setLineWidth(2); love.graphics.rectangle("line", 286, 420, 408, 56, 10); love.graphics.setLineWidth(1)
     do   -- v0.21: 두 줄이 되면 위로 올려 상자 안에
         local lvTxt = (ready10 and "★ 전투 참여 중: " or "10단계 전투 참여: ") .. pd.lv10
@@ -1451,13 +1451,13 @@ local function drawPetTab(Account, UI)
         local sel = (p.id == pid)
         love.graphics.setColor(0, 0, 0, 0.4)
         love.graphics.rectangle("fill", cx + 2, cy + 5, cw, ch, 14)
-        love.graphics.setColor(0.18, 0.12, 0.22)
+        love.graphics.setColor(0.12, 0.13, 0.28)
         love.graphics.rectangle("fill", cx, cy, cw, ch, 14)
         love.graphics.setColor(p.color[1] * 0.6, p.color[2] * 0.6, p.color[3] * 0.6)
         love.graphics.rectangle("fill", cx + 6, cy + 6, cw - 12, 118, 10)
         local th = imgs.th[p.id]
         if th then
-            if has or not ownsAny then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.35, 0.35, 0.42) end
+            if has or not ownsAny then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.34, 0.34, 0.42) end
             love.graphics.draw(th, cx + 8, cy + 8, 0, (cw - 16) / th:getWidth(), 114 / th:getHeight())
         end
         love.graphics.setColor(sel and 1 or 0.85, sel and 0.9 or 0.65, sel and 0.4 or 0.25)
@@ -1470,7 +1470,7 @@ local function drawPetTab(Account, UI)
             LobbyUI.icon("check", cx + cw - 32, cy - 6, 34)
         end
         if has and (pr.level or 1) >= MetaSys.PET_MAX then
-            love.graphics.setColor(1, 0.55, 0.2)
+            love.graphics.setColor(0.90, 0.57, 0.23)
             love.graphics.rectangle("fill", cx + 8, cy + 8, 54, 22, 8)
             LobbyUI.text("전투", cx + 8, cy + 19 - fh * 0.72 / 2, 54, "center", 0.72)
         end
@@ -1541,9 +1541,9 @@ end
 local function drawHeroSelectTab(Account, UI)
     local curHero = HeroRoster.getSelectedHero(Account)
     UI.drawPanel(18, 136, 684, 70, 14, { 0.08, 0.12, 0.20, 0.95 }, { curHero.color[1], curHero.color[2], curHero.color[3], 0.85 }, 1.8)
-    love.graphics.setColor(1.0, 0.92, 0.45)
+    love.graphics.setColor(1.00, 0.89, 0.41)
     love.graphics.printf("보유 영웅 선택 — 현재 출전: " .. curHero.name .. " (" .. curHero.skillName .. ")", 26, 148, 668, "center", 0, 1.08, 1.08)
-    love.graphics.setColor(0.80, 0.90, 0.98)
+    love.graphics.setColor(0.82, 0.90, 0.93)
     love.graphics.printf("영웅을 교체하면 전장 유닛 8종(기본 5종 + 특수 3종)과 영웅 고유 스킬이 모두 변경됩니다!", 26, 178, 668, "center")
 
     for i, hid in ipairs(HeroRoster.ORDER) do
@@ -1565,7 +1565,7 @@ local function drawHeroSelectTab(Account, UI)
             local sc = math.max(102 / iw, 144 / ih)
             love.graphics.stencil(function() love.graphics.rectangle("fill", 32, y + 18, 102, 144, 12) end, "replace", 1)
             love.graphics.setStencilTest("greater", 0)
-            if owned then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.35, 0.35, 0.4) end
+            if owned then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.34, 0.34, 0.41) end
             love.graphics.draw(art.full, 32 + 51 - iw * sc / 2, y + 18, 0, sc, sc)
             love.graphics.setStencilTest()
             love.graphics.setColor(0, 0, 0, 0.6)
@@ -1585,14 +1585,14 @@ local function drawHeroSelectTab(Account, UI)
         -- 중앙 영웅 스킬 & 8종 유닛 안내
         love.graphics.setColor(h.color[1], h.color[2], h.color[3])
         love.graphics.print(h.name .. "  ·  " .. h.title, 150, y + 16, 0, 1.15, 1.15)
-        love.graphics.setColor(1.0, 0.92, 0.50)
+        love.graphics.setColor(1.00, 0.89, 0.43)
         love.graphics.print("고유 스킬 [" .. h.skillName .. "]: " .. h.skillDesc, 150, y + 48)
-        love.graphics.setColor(0.84, 0.92, 1.0)
+        love.graphics.setColor(0.85, 0.92, 0.94)
         love.graphics.printf(
             "기본: " .. u.Knight.name .. "(→" .. u.Swordsman.name .. "/" .. u.Berserker.name .. ") · " .. u.Lancer.name .. "(→" .. u.Horseman.name .. ") · " .. u.Archer.name .. " · " .. u.Mage.name .. " · " .. u.King.name,
             150, y + 76, 354, "left"
         )
-        love.graphics.setColor(0.58, 1.0, 0.80)
+        love.graphics.setColor(0.63, 0.92, 0.60)
         love.graphics.printf(
             "특수: " .. u.Special1.name .. " · " .. u.Special2.name,
             150, y + 122, 354, "left"
@@ -1602,7 +1602,7 @@ local function drawHeroSelectTab(Account, UI)
         if selected then
             UI.drawButton(516, y + 54, 168, 72, "출전 중 ★", { 0.18, 0.58, 0.36 }, { 1, 1, 1 }, false, true, 12, 1.1)
         elseif owned then
-            UI.drawButton(516, y + 54, 168, 72, "영웅 선택", { 0.20, 0.52, 0.86 }, { 1, 1, 1 }, UI.isHovered(516, y + 54, 168, 72, true), false, 12, 1.1)
+            UI.drawButton(516, y + 54, 168, 72, "영웅 선택", { 0.23, 0.53, 0.90 }, { 1, 1, 1 }, UI.isHovered(516, y + 54, 168, 72, true), false, 12, 1.1)
         else
             local costTxt = (h.unlockCurrency == "gems") and ("상점 " .. h.unlockCost .. "보석") or ("상점 " .. h.unlockCost .. "G")
             UI.drawButton(516, y + 54, 168, 72, "미보유\n(" .. costTxt .. ")", { 0.22, 0.25, 0.34 }, { 0.78, 0.84, 0.94 }, false, true, 12)
@@ -1613,9 +1613,9 @@ end
 local function drawUnitsTab(Account, UI)
     local curHero = HeroRoster.getSelectedHero(Account)
     UI.drawPanel(18, 136, 684, 64, 14, { 0.08, 0.12, 0.20, 0.95 }, { curHero.color[1], curHero.color[2], curHero.color[3], 0.75 }, 1.5)
-    love.graphics.setColor(1.0, 0.92, 0.45)
+    love.graphics.setColor(1.00, 0.89, 0.41)
     love.graphics.printf(curHero.name .. " 병력 영구 레벨업 (전투 승리 보상 상자에서 유닛 카드 획득)", 26, 148, 668, "center", 0, 1.02, 1.02)
-    love.graphics.setColor(0.75, 0.88, 0.98)
+    love.graphics.setColor(0.78, 0.89, 0.92)
     love.graphics.printf("특수 유닛(" .. curHero.units.Special1.name .. " · " .. curHero.units.Special2.name .. ")과 전직은 전장 건설 카드로 해금됩니다.", 26, 174, 668, "center")
 
     for i, ud in ipairs(HeroInv.UNIT_DEFS) do
@@ -1640,13 +1640,13 @@ local function drawUnitsTab(Account, UI)
         love.graphics.setColor(ud.color[1], ud.color[2], ud.color[3])
         love.graphics.print(displayName .. "  (" .. ud.role .. ")", 158, y + 22, 0, 1.15, 1.15)
         local extra = prog.level - 1
-        love.graphics.setColor(0.88, 0.95, 1.0)
+        love.graphics.setColor(0.92, 0.94, 0.94)
         love.graphics.print(
             string.format("현재 보너스: 체력 +%d%%  |  공격력 +%d  |  방어력 +%d",
                 extra * ud.hpPctPerLv, extra * ud.atkPerLv, extra * ud.defPerLv),
             158, y + 58
         )
-        love.graphics.setColor(0.62, 1.0, 0.78)
+        love.graphics.setColor(0.64, 0.92, 0.60)
         love.graphics.print(
             string.format("다음 레벨업: 체력 +%d%%  ·  공격력 +%d  ·  방어력 +%d",
                 ud.hpPctPerLv, ud.atkPerLv, ud.defPerLv),
@@ -1654,7 +1654,7 @@ local function drawUnitsTab(Account, UI)
         )
 
         local ratio = math.max(0, math.min(1, prog.cards / math.max(1, reqCards)))
-        love.graphics.setColor(0.05, 0.08, 0.14)
+        love.graphics.setColor(0.08, 0.11, 0.19)
         love.graphics.rectangle("fill", 158, y + 122, 290, 22, 8)
         love.graphics.setColor(ud.color[1], ud.color[2], ud.color[3], 0.90)
         love.graphics.rectangle("fill", 158, y + 122, 290 * ratio, 22, 8)
@@ -1675,15 +1675,15 @@ local function drawSkillTab(Account, UI)
     local hb = HeroInv.getHeroBonuses(Account)
     local icons = HeroInv.skillIcons or {}
     local rows = {
-        { icon = icons.aoe, name = "영웅 광역 마법", color = { 1.0, 0.82, 0.35 },
+        { icon = icons.aoe, name = "영웅 광역 마법", color = { 0.99, 0.82, 0.35 },
           desc = "전장 아무 곳이나 눌러 범위 피해\n피해 " .. (35 + hb.aoePower) .. " · 반경 " .. (120 + hb.aoeRadius) .. " · 재사용 " .. string.format("%.1f", math.max(9, 15 - hb.cdReduce)) .. "초" },
-        { icon = icons.king, name = "영웅의 돌격", color = { 1.0, 0.55, 0.4 },
+        { icon = icons.king, name = "영웅의 돌격", color = { 1.00, 0.55, 0.41 },
           desc = "영웅 출격 후 사용 · 영웅 주변 아군 6초 광폭화\n공격 속도·이동 속도 증가 · 재사용 18초" },
-        { icon = icons.fire, name = "마법사: 불 속성", color = { 1.0, 0.5, 0.25 },
+        { icon = icons.fire, name = "마법사: 불 속성", color = { 0.98, 0.52, 0.36 },
           desc = "적중한 적에게 화상 지속 피해\n폭발 + 불꽃 이펙트" },
-        { icon = icons.ice, name = "마법사: 물 속성", color = { 0.45, 0.8, 1.0 },
+        { icon = icons.ice, name = "마법사: 물 속성", color = { 0.45, 0.77, 0.95 },
           desc = "적중한 적의 이동·공격 속도 둔화\n물보라 이펙트" },
-        { icon = icons.wind, name = "마법사: 바람 속성", color = { 0.4, 0.95, 0.8 },
+        { icon = icons.wind, name = "마법사: 바람 속성", color = { 0.55, 0.87, 0.57 },
           desc = "공격력 증가 · 사거리 +45 · 범위 +1\n회오리 이펙트" },
     }
     for i, r in ipairs(rows) do
@@ -1695,7 +1695,7 @@ local function drawSkillTab(Account, UI)
         end
         love.graphics.setColor(r.color[1], r.color[2], r.color[3])
         love.graphics.print(r.name, 182, y + 22, 0, 1.3, 1.3)
-        love.graphics.setColor(0.88, 0.93, 1.0)
+        love.graphics.setColor(0.91, 0.92, 0.94)
         love.graphics.printf(r.desc, 182, y + 64, 490, "left")
     end
 end
@@ -1707,7 +1707,7 @@ local function drawChestTab(Account, UI)
     -- 상자 그래픽 (우리 보물 상자 에셋: 닫힘 / 여는 중이면 열림)
     local tnow = love.timer.getTime()
     local pulse = (chests > 0) and (0.22 + 0.12 * math.sin(tnow * 4)) or 0.06
-    love.graphics.setColor(1.0, 0.80, 0.20, pulse)
+    love.graphics.setColor(0.98, 0.81, 0.31, pulse)
     love.graphics.circle("fill", 360, 238, 92)
     local cimg = LobbyUI.chestImg
     if HeroInv.chestAnimTimer > 0 and LobbyUI.chestOpenImg then cimg = LobbyUI.chestOpenImg end
@@ -1717,13 +1717,13 @@ local function drawChestTab(Account, UI)
         local bob = (chests > 0 and HeroInv.chestAnimTimer <= 0) and (math.sin(tnow * 3) * 4) or 0
         if HeroInv.chestAnimTimer > 0 then sc = sc * (1 + 0.12 * (HeroInv.chestAnimTimer / 0.65)) end
         if chests > 0 or HeroInv.chestAnimTimer > 0 then love.graphics.setColor(1, 1, 1, 1)
-        else love.graphics.setColor(0.6, 0.6, 0.6, 1) end
+        else love.graphics.setColor(0.62, 0.62, 0.63, 1) end
         love.graphics.draw(cimg, 360, 236 + bob, 0, sc, sc, iw / 2, cimg:getHeight() / 2)
     end
 
-    love.graphics.setColor(1.0, 0.92, 0.45)
+    love.graphics.setColor(1.00, 0.89, 0.41)
     love.graphics.printf("보유 승리 보상 상자: " .. chests .. "개", 36, 318, 648 / 1.25, "center", 0, 1.25, 1.25)
-    love.graphics.setColor(0.84, 0.92, 0.98)
+    love.graphics.setColor(0.85, 0.92, 0.93)
     love.graphics.printf("승리하면 상자 1개 · 열면 골드 + 영웅카드 + 유닛카드 2종 + 부적", 36, 356, 648, "center")
 
     UI.drawButton(200, 396, 320, 62,
@@ -1734,7 +1734,7 @@ local function drawChestTab(Account, UI)
 
     -- 최근 개봉한 5가지 보상 카드 표시
     UI.drawPanel(18, 496, 684, 700, 18, { 0.07, 0.10, 0.16, 0.95 }, { 0.48, 0.78, 1.0, 0.65 }, 1.5)
-    love.graphics.setColor(1.0, 0.92, 0.45)
+    love.graphics.setColor(1.00, 0.89, 0.41)
     love.graphics.printf("획득 보상 내역 (1상자 · 총 5가지 보상)", 28, 514, 664 / 1.15, "center", 0, 1.15, 1.15)
 
     if HeroInv.lastOpenedRewards then
@@ -1750,11 +1750,11 @@ local function drawChestTab(Account, UI)
             love.graphics.printf(rw.tag, 50, ry + ((string.find(rw.tag, "\n", 1, true)) and 18 or 34), 156, "center")
             love.graphics.setColor(1, 1, 1)
             love.graphics.print(rw.title, 230, ry + 24, 0, 1.25, 1.25)
-            love.graphics.setColor(0.80, 0.90, 0.98)
+            love.graphics.setColor(0.82, 0.90, 0.93)
             love.graphics.print(rw.desc, 230, ry + 62)
         end
     else
-        love.graphics.setColor(0.68, 0.78, 0.90)
+        love.graphics.setColor(0.72, 0.77, 0.83)
         love.graphics.printf("위의 [상자 열기] 버튼을 누르면\n골드 · 영웅 카드 · 유닛 카드 2종 · 부적 1개 등\n총 5가지 보상이 이곳에 공개됩니다!", 48, 780, 624, "center", 0, 1.1, 1.1)
     end
 end
@@ -1848,7 +1848,7 @@ end
 function HeroInv.startForgeAnim(kind, ok, title, sub, item, petId, col)
     HeroInv.toastTimer = 0   -- 결과는 연출이 크게 보여 줌
     HeroInv.forgeAnim = { t = 0, kind = kind, ok = ok, title = title, sub = sub or "", item = item, petId = petId,
-                          col = col or { 1, 0.85, 0.3 }, hits = 0, revealed = false }
+                          col = col or { 1.00, 0.84, 0.35 }, hits = 0, revealed = false }
 end
 
 function HeroInv.updateForgeAnim(dt)
@@ -1931,7 +1931,7 @@ end
 local function starRow(x, y, n, maxN, size, col)
     for k = 1, maxN do
         local on = k <= n
-        if on then love.graphics.setColor(col[1], col[2], col[3]) else love.graphics.setColor(0.35, 0.33, 0.40) end
+        if on then love.graphics.setColor(col[1], col[2], col[3]) else love.graphics.setColor(0.33, 0.33, 0.40) end
         local cx, cy, r1, r2 = x + (k - 1) * size * 1.1 + size / 2, y + size / 2, size / 2, size / 4.6
         local pts = {}
         for j = 0, 9 do
@@ -1946,7 +1946,7 @@ local function starRow(x, y, n, maxN, size, col)
 end
 
 local function infoLine(txt, x, y, w, col, sc)
-    LobbyUI.text(txt, x, y, w, "left", sc or 0.85, col or { 0.92, 0.9, 0.95 })
+    LobbyUI.text(txt, x, y, w, "left", sc or 0.85, col or { 0.93, 0.90, 0.91 })
 end
 
 local function drawForgeAmulet(Account)
@@ -1963,7 +1963,7 @@ local function drawForgeAmulet(Account)
     for cell = 0, HeroInv.FORGE_PER_PAGE - 1 do
         local cx, cy, cw, ch = forgeCellRect(cell)
         local e = list[startIdx + cell]
-        love.graphics.setColor(0.10, 0.07, 0.14, 0.85)
+        love.graphics.setColor(0.11, 0.11, 0.19, 0.85)
         love.graphics.rectangle("fill", cx, cy, cw, ch, 14)
         if e then
             local item = e.item
@@ -1972,7 +1972,7 @@ local function drawForgeAmulet(Account)
             love.graphics.setColor(rar.color[1], rar.color[2], rar.color[3], isSel and 1 or 0.7)
             love.graphics.setLineWidth(isSel and 4 or 2); love.graphics.rectangle("line", cx, cy, cw, ch, 14); love.graphics.setLineWidth(1)
             if isSel then
-                love.graphics.setColor(1, 0.95, 0.5, 0.18)
+                love.graphics.setColor(1.00, 0.91, 0.44, 0.18)
                 love.graphics.rectangle("fill", cx, cy, cw, ch, 14)
             end
             local icx, icy = cx + cw / 2, cy + 50
@@ -1981,7 +1981,7 @@ local function drawForgeAmulet(Account)
             love.graphics.rectangle("fill", icx + 10, icy + 20, 48, 26, 8)
             LobbyUI.text("+" .. item.level, icx + 10, icy + 22, 48, "center", 0.9, { 1, 0.95, 0.6 })
             if e.slot then
-                love.graphics.setColor(0.25, 0.55, 0.95, 0.95)
+                love.graphics.setColor(0.28, 0.56, 0.95, 0.95)
                 love.graphics.rectangle("fill", cx + 4, cy + 4, 50, 24, 8)
                 LobbyUI.text("장착", cx + 4, cy + 16 - fh * 0.72 / 2, 50, "center", 0.72)
             end
@@ -2014,9 +2014,9 @@ local function drawForgeAmulet(Account)
 
     -- 강화 상자
     local bx, by, bw, bh = 28, 796, 324, 312
-    love.graphics.setColor(0.10, 0.07, 0.14, 0.88)
+    love.graphics.setColor(0.11, 0.11, 0.19, 0.88)
     love.graphics.rectangle("fill", bx, by, bw, bh, 14)
-    love.graphics.setColor(1, 0.8, 0.35, 0.6)
+    love.graphics.setColor(0.99, 0.81, 0.34, 0.6)
     love.graphics.setLineWidth(2); love.graphics.rectangle("line", bx, by, bw, bh, 14); love.graphics.setLineWidth(1)
     LobbyUI.text("강화", bx + 14, by + 10, bw - 28, "left", 1.05, { 1, 0.86, 0.45 })
     local maxed = sel.level >= HeroInv.MAX_ITEM_LEVEL
@@ -2038,9 +2038,9 @@ local function drawForgeAmulet(Account)
 
     -- 합성 상자
     bx = 368
-    love.graphics.setColor(0.10, 0.07, 0.14, 0.88)
+    love.graphics.setColor(0.11, 0.11, 0.19, 0.88)
     love.graphics.rectangle("fill", bx, by, bw, bh, 14)
-    love.graphics.setColor(0.5, 0.9, 0.5, 0.6)
+    love.graphics.setColor(0.57, 0.86, 0.42, 0.6)
     love.graphics.setLineWidth(2); love.graphics.rectangle("line", bx, by, bw, bh, 14); love.graphics.setLineWidth(1)
     LobbyUI.text("합성 (같은 부적 " .. HeroInv.SYNTH_NEED .. "개)", bx + 14, by + 10, bw - 28, "left", 1.0, { 0.6, 1, 0.6 })
     local nr = HeroInv.nextRarity(sel.rarity)
@@ -2054,7 +2054,7 @@ local function drawForgeAmulet(Account)
         -- 재료 칸 3개
         for k = 1, HeroInv.SYNTH_NEED do
             local mx = bx + 14 + (k - 1) * 58
-            love.graphics.setColor(0.2, 0.16, 0.26)
+            love.graphics.setColor(0.19, 0.19, 0.28)
             love.graphics.rectangle("fill", mx, by + 46, 50, 50, 10)
             if k <= copies then
                 drawTalismanIcon(sel, mx + 25, by + 71, 20)
@@ -2088,11 +2088,11 @@ local function drawForgePet(Account)
         local pr = Account.pets[p.id]
         local has = (pr ~= nil) and pr.owned
         local isSel = (p.id == pid)
-        love.graphics.setColor(0.10, 0.07, 0.14, 0.88)
+        love.graphics.setColor(0.11, 0.11, 0.19, 0.88)
         love.graphics.rectangle("fill", cx, cy, cw, ch, 14)
         local th = imgs.th[p.id]
         if th then
-            if has then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.35, 0.35, 0.42) end
+            if has then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.34, 0.34, 0.42) end
             love.graphics.draw(th, cx + 8, cy + 8, 0, 96 / th:getWidth(), 96 / th:getHeight())
         else
             love.graphics.setColor(p.color[1], p.color[2], p.color[3], has and 0.8 or 0.3)
@@ -2116,10 +2116,10 @@ local function drawForgePet(Account)
     local has = (pr ~= nil) and pr.owned
     local il = imgs.th[pid]
     if il then
-        if has then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.4, 0.4, 0.46) end
+        if has then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.38, 0.39, 0.45) end
         love.graphics.draw(il, 40, 672, 0, 150 / il:getWidth(), 150 / il:getHeight())
     end
-    love.graphics.setColor(1, 0.82, 0.35); love.graphics.setLineWidth(3)
+    love.graphics.setColor(0.99, 0.82, 0.35); love.graphics.setLineWidth(3)
     love.graphics.rectangle("line", 40, 672, 150, 150, 12); love.graphics.setLineWidth(1)
     LobbyUI.text(pd.name, 210, 676, 480, "left", 1.15, { 1, 0.95, 0.75 })
     if not has then
@@ -2134,7 +2134,7 @@ local function drawForgePet(Account)
     local cur = MetaSys.petStarBonusPct(pr)
     local st = MetaSys.petStarStep(pr)
     local bx, by, bw = 28, 846, 664
-    love.graphics.setColor(0.10, 0.07, 0.14, 0.88)
+    love.graphics.setColor(0.11, 0.11, 0.19, 0.88)
     love.graphics.rectangle("fill", bx, by, bw, 168, 14)
     if not st then
         LobbyUI.text("펫 효과 · 전투 펫 체력/공격 +" .. cur .. "%", 210, 770, 480, "left", 0.85, { 0.45, 1, 0.5 })
@@ -2151,7 +2151,7 @@ local function drawForgePet(Account)
     LobbyUI.text("★" .. star .. " → ★" .. (star + 1) .. " 승급", bx + 16, by + 12, bw - 32, "left", 1.0, { 1, 0.86, 0.45 })
     LobbyUI.bar(bx + 16, by + 52, 380, 30, sh / math.max(1, st.need), okSh and { 0.35, 0.95, 0.4 } or { 0.30, 0.70, 1.0 })
     LobbyUI.text("조각 " .. sh .. " / " .. st.need, bx + 16, by + 67 - fh * 0.85 / 2, 380, "center", 0.85)
-    LobbyUI.text("비용 " .. st.gold .. "G", bx + 412, by + 67 - fh * 0.9 / 2, 236, "left", 0.9, okGold and { 1, 0.9, 0.5 } or { 1, 0.5, 0.45 })
+    LobbyUI.text("비용 " .. st.gold .. "G", bx + 412, by + 67 - fh * 0.9 / 2, 236, "left", 0.9, okGold and { 1.00, 0.88, 0.42 } or { 0.98, 0.52, 0.41 })
     LobbyUI.text("성공 " .. st.rate .. "%", bx + 16, by + 98, 200, "left", 0.9, (st.rate >= 100) and { 0.6, 1, 0.6 } or { 1, 0.75, 0.45 })
     local failTxt = "실패 없음"
     if st.rate < 100 then failTxt = "실패하면 조각 " .. st.lose .. "개 잃음 (펫 · ★ 유지)" end
@@ -2223,10 +2223,10 @@ local function drawForgeAnim(Account)
     local REV = HeroInv.FORGE_REVEAL_T
     local fh = love.graphics.getFont():getHeight()
     local IM = forgeImgs()
-    love.graphics.setColor(0.03, 0.02, 0.05, math.min(0.86, t * 5))
+    love.graphics.setColor(0.06, 0.03, 0.10, math.min(0.86, t * 5))
     love.graphics.rectangle("fill", 0, 0, 720, 1280)
     LobbyUI.panel(30, 236, 660, 784, "dark")
-    love.graphics.setColor(0.06, 0.04, 0.08, 0.80)
+    love.graphics.setColor(0.09, 0.09, 0.15, 0.80)
     love.graphics.rectangle("fill", 62, 268, 596, 720, 16)
     local cx, cy = 360, 640
     -- 실패 흔들림
@@ -2244,7 +2244,7 @@ local function drawForgeAnim(Account)
         local rc = A.col
         love.graphics.setColor(rc[1], rc[2], rc[3], 0.22 + 0.08 * math.sin(t * 8))
         love.graphics.circle("fill", cx, cy - 90 - math.min(1, k * 3) * 60, 150 + 30 * math.min(1, k * 3))
-        love.graphics.setColor(1, 0.95, 0.6, 0.35)
+        love.graphics.setColor(1.00, 0.94, 0.63, 0.35)
         for j = 0, 11 do
             local a = j * math.pi / 6 + t * 0.8
             local ry = cy - 90 - math.min(1, k * 3) * 60
@@ -2258,13 +2258,13 @@ local function drawForgeAnim(Account)
         local sc = 320 / IM.anvil:getWidth()
         love.graphics.draw(IM.anvil, ax, anvilY, 0, sc, sc, IM.anvil:getWidth() / 2, IM.anvil:getHeight() * 0.35)
     else
-        love.graphics.setColor(0.22, 0.22, 0.25)
+        love.graphics.setColor(0.23, 0.23, 0.29)
         love.graphics.polygon("fill", ax - 150, anvilY - 30, ax + 110, anvilY - 30, ax + 170, anvilY - 60, ax + 130, anvilY + 10, ax - 110, anvilY + 10, ax - 150, anvilY - 10)
-        love.graphics.setColor(0.32, 0.32, 0.36)
+        love.graphics.setColor(0.31, 0.32, 0.37)
         love.graphics.rectangle("fill", ax - 140, anvilY - 50, 250, 24, 6)
-        love.graphics.setColor(0.18, 0.18, 0.21)
+        love.graphics.setColor(0.19, 0.20, 0.26)
         love.graphics.polygon("fill", ax - 60, anvilY + 10, ax + 40, anvilY + 10, ax + 70, anvilY + 110, ax - 90, anvilY + 110)
-        love.graphics.setColor(0.14, 0.14, 0.16)
+        love.graphics.setColor(0.16, 0.16, 0.22)
         love.graphics.rectangle("fill", ax - 120, anvilY + 104, 220, 26, 8)
     end
     -- 모루 위 물건 (부적 / 펫)
@@ -2279,7 +2279,7 @@ local function drawForgeAnim(Account)
         elseif A.petId then
             local th = petImgs().th[A.petId]
             if th then
-                if A.ok or t < REV then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.55, 0.55, 0.6) end
+                if A.ok or t < REV then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.54, 0.54, 0.60) end
                 love.graphics.draw(th, x - r, y - r, 0, r * 2 / th:getWidth(), r * 2 / th:getHeight())
             else
                 local pc = MetaSys.PET_BY_ID[A.petId].color
@@ -2291,7 +2291,7 @@ local function drawForgeAnim(Account)
     if A.ok and t >= REV then thingR = 54 + math.min(1, (t - REV) * 3) * 20 end
     drawThing(ax, iy, thingR)
     if not A.ok and t >= REV then
-        love.graphics.setColor(0.3, 0.3, 0.33, 0.45)
+        love.graphics.setColor(0.30, 0.30, 0.35, 0.45)
         love.graphics.rectangle("fill", ax - thingR, iy - thingR, thingR * 2, thingR * 2, thingR * 0.35)
     end
     -- 망치 (오른쪽 위에서 내려침)
@@ -2311,11 +2311,11 @@ local function drawForgeAnim(Account)
             local sc = 230 / IM.hammer:getWidth()
             love.graphics.draw(IM.hammer, -230, -IM.hammer:getHeight() * sc * 0.5, 0, sc, sc)
         else
-            love.graphics.setColor(0.50, 0.32, 0.16)
+            love.graphics.setColor(0.51, 0.32, 0.19)
             love.graphics.rectangle("fill", -170, -9, 180, 18, 6)
-            love.graphics.setColor(0.45, 0.46, 0.50)
+            love.graphics.setColor(0.45, 0.47, 0.51)
             love.graphics.rectangle("fill", -230, -40, 72, 80, 10)
-            love.graphics.setColor(0.65, 0.66, 0.70)
+            love.graphics.setColor(0.66, 0.67, 0.71)
             love.graphics.rectangle("fill", -226, -36, 20, 72, 6)
         end
         love.graphics.pop()
@@ -2335,9 +2335,9 @@ local function drawForgeAnim(Account)
                     local ssc = 26 / IM.spark:getWidth()
                     love.graphics.draw(IM.spark, sxp, syp, 0, ssc, ssc, IM.spark:getWidth() / 2, IM.spark:getHeight() / 2)
                 else
-                    love.graphics.setColor(1, 0.9, 0.3, al)
+                    love.graphics.setColor(1.00, 0.88, 0.37, al)
                     love.graphics.circle("fill", sxp, syp, 5)
-                    love.graphics.setColor(1, 1, 0.8, al)
+                    love.graphics.setColor(1.00, 0.98, 0.70, al)
                     love.graphics.circle("fill", sxp, syp, 2.5)
                 end
             end
@@ -2350,7 +2350,7 @@ local function drawForgeAnim(Account)
             local a = j * 0.9
             local d = 30 + k * 120
             local r = 26 + k * 70 + (j % 3) * 8
-            love.graphics.setColor(0.55, 0.55, 0.58, math.max(0, 0.55 - k * 0.6))
+            love.graphics.setColor(0.54, 0.54, 0.58, math.max(0, 0.55 - k * 0.6))
             love.graphics.circle("fill", ax + math.cos(a) * d, iy + 10 - k * 80 + math.sin(a) * d * 0.5, r)
         end
     end
@@ -2360,7 +2360,7 @@ local function drawForgeAnim(Account)
         local sc = 2.2 * (0.6 + 0.4 * k)
         if A.ok then
             if t < REV + 0.25 then
-                love.graphics.setColor(1, 0.92, 0.5, 0.6 * (1 - (t - REV) / 0.25))
+                love.graphics.setColor(1.00, 0.89, 0.43, 0.6 * (1 - (t - REV) / 0.25))
                 love.graphics.rectangle("fill", 0, 0, 720, 1280)
             end
             LobbyUI.text(A.title, 0, 300 - fh * sc / 2, 720, "center", sc, { 1, 0.88, 0.3 })
@@ -2433,10 +2433,10 @@ function HeroInv.draw(Account, UI, Assets, PortraitW, PortraitH)
     -- 하단 안내 토스트 바
     if HeroInv.toastTimer > 0 then
         local a = math.min(1, HeroInv.toastTimer)
-        love.graphics.setColor(0.08, 0.06, 0.12, 0.92 * a)
+        love.graphics.setColor(0.09, 0.10, 0.18, 0.92 * a)
         -- v0.21.4 아래 버튼(장착·강화·합성·판매)을 가리지 않게 탭 바로 아래로
         love.graphics.rectangle("fill", 40, 178, 640, 56, 14)
-        love.graphics.setColor(1, 0.82, 0.35, 0.8 * a)
+        love.graphics.setColor(0.99, 0.82, 0.35, 0.8 * a)
         love.graphics.setLineWidth(2); love.graphics.rectangle("line", 40, 178, 640, 56, 14); love.graphics.setLineWidth(1)
         local fh = love.graphics.getFont():getHeight()
         LobbyUI.text(HeroInv.toastMsg, 52, 206 - fh / 2, 616, "center", 1.0, { HeroInv.toastColor[1], HeroInv.toastColor[2], HeroInv.toastColor[3], a })

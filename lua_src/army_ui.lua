@@ -497,7 +497,7 @@ local function shadowText(txt, x, y, w, align, sc, col)
 end
 
 local function bar(x, y, w, h, ratio, col)
-    love.graphics.setColor(0.05, 0.05, 0.10, 0.95)
+    love.graphics.setColor(0.08, 0.09, 0.17, 0.95)
     love.graphics.rectangle("fill", x, y, w, h, h / 2)
     local r = math.max(0, math.min(1, ratio))
     if r > 0 then
@@ -510,10 +510,10 @@ end
 
 -- 위 화살표 (레벨업 가능 표시)
 local function upArrow(x, y, s, ready)
-    love.graphics.setColor(0.05, 0.1, 0.2, 0.8)
+    love.graphics.setColor(0.03, 0.10, 0.25, 0.8)
     love.graphics.polygon("fill", x + s / 2, y - 2, x + s + 2, y + s * 0.58, x - 2, y + s * 0.58)
     love.graphics.rectangle("fill", x + s * 0.27, y + s * 0.5, s * 0.46, s * 0.54)
-    if ready then love.graphics.setColor(0.35, 1, 0.45) else love.graphics.setColor(0.35, 0.7, 1) end
+    if ready then love.graphics.setColor(0.60, 0.93, 0.44) else love.graphics.setColor(0.41, 0.65, 0.90) end
     love.graphics.polygon("fill", x + s / 2, y + 1, x + s - 1, y + s * 0.55, x + 1, y + s * 0.55)
     love.graphics.rectangle("fill", x + s * 0.31, y + s * 0.5, s * 0.38, s * 0.48)
 end
@@ -521,8 +521,8 @@ end
 local function goldButton(x, y, w, h, label, kind, enabled, sc)
     -- kind: "gold" | "green" | "gray" | "blue" | "purple"
     local cols = {
-        gold = { 1.0, 0.76, 0.20 }, green = { 0.30, 0.78, 0.32 }, gray = { 0.55, 0.57, 0.62 },
-        blue = { 0.28, 0.58, 0.95 }, purple = { 0.72, 0.42, 0.95 }
+        gold = { 1.00, 0.74, 0.25 }, green = { 0.44, 0.76, 0.31 }, gray = { 0.54, 0.56, 0.61 },
+        blue = { 0.31, 0.58, 0.96 }, purple = { 0.68, 0.45, 0.95 }
     }
     local c = cols[kind] or cols.gold
     if not enabled then c = { c[1] * 0.55, c[2] * 0.55, c[3] * 0.55 } end
@@ -537,7 +537,7 @@ local function goldButton(x, y, w, h, label, kind, enabled, sc)
     love.graphics.rectangle("fill", x + 3, y + 3 + oy, w - 6, h - 9, 12)
     love.graphics.setColor(1, 1, 1, hov and 0.38 or 0.28)
     love.graphics.rectangle("fill", x + 8, y + 6 + oy, w - 16, (h - 12) * 0.38, 8)
-    love.graphics.setColor(0.25, 0.15, 0.05, 0.9)
+    love.graphics.setColor(0.27, 0.15, 0.11, 0.9)
     love.graphics.setLineWidth(2)
     love.graphics.rectangle("line", x, y + oy, w, h, 14)
     love.graphics.setLineWidth(1)
@@ -571,7 +571,7 @@ end
 -- 유닛 썸네일 (없으면 전장 스프라이트)
 local function drawThumb(id, x, y, w, h, Account, dim)
     local th = ArmyUI.art and ArmyUI.art.thumbs[id]
-    if dim then love.graphics.setColor(0.32, 0.32, 0.38) else love.graphics.setColor(1, 1, 1) end
+    if dim then love.graphics.setColor(0.31, 0.32, 0.39) else love.graphics.setColor(1, 1, 1) end
     if th then
         local k = math.max(w / th:getWidth(), h / th:getHeight())
         love.graphics.draw(th, x + w / 2, y + h, 0, k, k, th:getWidth() / 2, th:getHeight())
@@ -606,10 +606,10 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
     local owned, deployed, p, needC, needG, ready = cardState(Account, id)
     local ph = h - 44          -- 초상 영역 높이
     -- 바탕 (출전 = 초록 · 보유 = 파랑 · 잠김 = 어두운 보라)
-    local bg = deployed and { 0.22, 0.62, 0.28 } or (owned and { 0.22, 0.42, 0.78 } or { 0.20, 0.18, 0.30 })
+    local bg = deployed and { 0.28, 0.60, 0.28 } or (owned and { 0.28, 0.41, 0.74 } or { 0.15, 0.17, 0.34 })
     love.graphics.setColor(0, 0, 0, 0.45)
     love.graphics.rectangle("fill", x + 3, y + 6, w, h, 14)
-    love.graphics.setColor(0.10, 0.08, 0.12)
+    love.graphics.setColor(0.12, 0.11, 0.18)
     love.graphics.rectangle("fill", x, y, w, h, 14)
     love.graphics.setColor(bg[1], bg[2], bg[3])
     love.graphics.rectangle("fill", x + 6, y + 6, w - 12, ph - 10, 10)
@@ -619,7 +619,7 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
     -- 금테
     love.graphics.setColor(1, 1, 1)
     if not frame(ArmyUI.art and ArmyUI.art.card, x, y, w, ph, 0.16, 20) then
-        love.graphics.setColor(1, 0.8, 0.3); love.graphics.setLineWidth(3); love.graphics.rectangle("line", x, y, w, ph, 12); love.graphics.setLineWidth(1)
+        love.graphics.setColor(0.98, 0.81, 0.33); love.graphics.setLineWidth(3); love.graphics.rectangle("line", x, y, w, ph, 12); love.graphics.setLineWidth(1)
     end
     local sc = big and 1.25 or 1.05
     shadowText("Lv." .. p.level, x + 14, y + 12, 90, "left", sc, owned and { 1, 1, 1 } or { 0.6, 0.6, 0.65 })
@@ -627,9 +627,9 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
     shadowText(ArmyUI.unitName(id), x, y + ph - 40, w, "center", big and 1.2 or 1.0, owned and { 1, 1, 1 } or { 0.7, 0.7, 0.75 })
     -- 출전 체크 / 기본 배지
     if deployed then
-        love.graphics.setColor(0.1, 0.3, 0.1)
+        love.graphics.setColor(0.08, 0.34, 0.11)
         love.graphics.circle("fill", x + w - 14, y + 10, 19)
-        love.graphics.setColor(0.35, 0.95, 0.4)
+        love.graphics.setColor(0.56, 0.89, 0.41)
         love.graphics.circle("fill", x + w - 14, y + 8, 17)
         love.graphics.setColor(1, 1, 1)
         love.graphics.setLineWidth(5)
@@ -637,12 +637,12 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
         love.graphics.setLineWidth(1)
     end
     if u and u.basic then
-        love.graphics.setColor(0.35, 0.22, 0.05)
+        love.graphics.setColor(0.39, 0.23, 0.12)
         love.graphics.rectangle("fill", x + w / 2 - 34, y - 12, 68, 28, 14)
-        love.graphics.setColor(1, 0.86, 0.35)
+        love.graphics.setColor(1.00, 0.85, 0.36)
         love.graphics.rectangle("fill", x + w / 2 - 32, y - 10, 64, 24, 12)
         local fh = love.graphics.getFont():getHeight()
-        love.graphics.setColor(0.4, 0.2, 0.02)
+        love.graphics.setColor(0.40, 0.23, 0.12)
         love.graphics.printf("기본", x + w / 2 - 32, y + 2 - fh / 2, 64, "center")
     end
     -- v0.24.0 영웅 전용 유닛: 위쪽 리본 (출전 영웅이 같으면 "영웅 연계" 금색)
@@ -650,12 +650,12 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
         local syn = owned and ArmyUI.hasSynergy(Account, id)
         local rw = syn and 96 or 84
         local fh = love.graphics.getFont():getHeight()
-        local hc = (HeroRoster.HEROES[u.hero] and HeroRoster.HEROES[u.hero].color) or { 1, 0.85, 0.4 }
-        love.graphics.setColor(0.18, 0.10, 0.04)
+        local hc = (HeroRoster.HEROES[u.hero] and HeroRoster.HEROES[u.hero].color) or { 1.00, 0.84, 0.37 }
+        love.graphics.setColor(0.17, 0.10, 0.10)
         love.graphics.rectangle("fill", x + w / 2 - rw / 2 - 2, y - 12, rw + 4, 28, 14)
-        if syn then love.graphics.setColor(1, 0.80, 0.25) else love.graphics.setColor(hc[1] * 0.75, hc[2] * 0.75, hc[3] * 0.75) end
+        if syn then love.graphics.setColor(0.98, 0.81, 0.32) else love.graphics.setColor(hc[1] * 0.75, hc[2] * 0.75, hc[3] * 0.75) end
         love.graphics.rectangle("fill", x + w / 2 - rw / 2, y - 10, rw, 24, 12)
-        love.graphics.setColor(0.25, 0.12, 0.02)
+        love.graphics.setColor(0.26, 0.13, 0.10)
         love.graphics.printf(syn and "영웅 연계" or ArmyUI.heroShort(u.hero), x + w / 2 - rw / 2, y + 2 - fh * 0.9 / 2, rw / 0.9, "center", 0, 0.9, 0.9)
     end
     -- 아래: 카드 진행 / 잠김 표시
@@ -682,13 +682,13 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
             txt = (u.need or 0) .. "승\n해금"
         end
         shadowText(txt, x, y + ph * 0.10 + 48, w, "center", 1.0, { 1, 0.88, 0.5 })
-        love.graphics.setColor(0.06, 0.05, 0.08, 0.9)
+        love.graphics.setColor(0.09, 0.09, 0.15, 0.9)
         love.graphics.rectangle("fill", x + 14, by, w - 28, 28, 14)
         local fh = love.graphics.getFont():getHeight()
         shadowText(u.hero and "영웅 전용" or ((u.from and not u.lvl) and "전직 가능" or "미획득"), x + 14, by + 14 - fh / 2 - 1, w - 28, "center", 0.95, { 0.65, 0.65, 0.7 })
     end
     if ready and math.sin(love.timer.getTime() * 5) > 0 then
-        love.graphics.setColor(0.4, 1, 0.5, 0.5)
+        love.graphics.setColor(0.61, 0.93, 0.46, 0.5)
         love.graphics.setLineWidth(3)
         love.graphics.rectangle("line", x - 2, y - 2, w + 4, h + 4, 15)
         love.graphics.setLineWidth(1)
@@ -728,7 +728,7 @@ end
 local function statLine(x, y, label, cur, nxt)
     shadowText(label, x, y, 80, "left", 1.15, { 1, 0.92, 0.7 })
     shadowText(tostring(cur), x + 70, y, 110, "left", 1.15)
-    love.graphics.setColor(0.35, 0.95, 0.4)
+    love.graphics.setColor(0.56, 0.89, 0.41)
     love.graphics.polygon("fill", x + 172, y + 3, x + 172, y + 21, x + 186, y + 12)
     shadowText(tostring(nxt), x + 192, y, 110, "left", 1.15, { 0.45, 1, 0.5 })
 end
@@ -743,7 +743,7 @@ local function drawBuildingPanel(Account, it, oy)
     local producer = #unitsOf(b.id) > 0 and b.id ~= "castle"
     love.graphics.setColor(0, 0, 0, 0.4)
     love.graphics.rectangle("fill", x + 3, y + 8, w, h, 18)
-    if producer then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.82, 0.78, 0.92) end
+    if producer then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.80, 0.78, 0.85) end
     if not frame(ArmyUI.art and ArmyUI.art.panel, x, y, w, h, 0.22, 46) then
         UI.drawPanel(x, y, w, h, 16, { 0.25, 0.16, 0.08, 0.96 }, { 0.95, 0.78, 0.28, 0.9 }, 2)
     end
@@ -784,7 +784,7 @@ local function drawUnitsTab(Account, oy)
                 local n = ArmyUI.deployedCount(Account)
                 love.graphics.setColor(0, 0, 0, 0.45)
                 love.graphics.rectangle("fill", it.x, y, it.w, it.h, 16)
-                love.graphics.setColor(1, 0.85, 0.4, 0.8)
+                love.graphics.setColor(1.00, 0.84, 0.37, 0.8)
                 love.graphics.setLineWidth(2); love.graphics.rectangle("line", it.x, y, it.w, it.h, 16); love.graphics.setLineWidth(1)
                 local fh = love.graphics.getFont():getHeight()
                 shadowText("출전 칸 " .. n .. " / " .. ArmyUI.MAX_LINES, it.x + 20, y + it.h / 2 - fh * 0.65, 260, "left", 1.3,
@@ -793,7 +793,7 @@ local function drawUnitsTab(Account, oy)
             elseif it.kind == "bld" then drawBuildingPanel(Account, it, oy)
             elseif it.kind == "unit" then drawUnitCard(Account, it.id, it.x, y, it.w, it.h)
             elseif it.kind == "line" then
-                love.graphics.setColor(1, 0.85, 0.4, 0.35)
+                love.graphics.setColor(1.00, 0.84, 0.37, 0.35)
                 love.graphics.rectangle("fill", 40, y, 640, 4, 2)
             end
         end
@@ -807,9 +807,9 @@ local function skillCard(s, x, y, w, h, state, Account)
     local ic = ArmyUI.icons[s.id]
     love.graphics.setColor(0, 0, 0, 0.45)
     love.graphics.rectangle("fill", x + 3, y + 6, w, h, 14)
-    love.graphics.setColor(0.10, 0.08, 0.12)
+    love.graphics.setColor(0.12, 0.11, 0.18)
     love.graphics.rectangle("fill", x, y, w, h, 14)
-    local bg = (state == "deck") and { 0.22, 0.62, 0.28 } or ((state == "own") and { 0.22, 0.42, 0.78 } or { 0.20, 0.18, 0.30 })
+    local bg = (state == "deck") and { 0.28, 0.60, 0.28 } or ((state == "own") and { 0.28, 0.41, 0.74 } or { 0.15, 0.17, 0.34 })
     love.graphics.setColor(bg[1], bg[2], bg[3])
     love.graphics.rectangle("fill", x + 6, y + 6, w - 12, w - 12, 10)
     if ic then
@@ -820,13 +820,13 @@ local function skillCard(s, x, y, w, h, state, Account)
     love.graphics.setColor(1, 1, 1)
     frame(ArmyUI.art and ArmyUI.art.card, x, y, w, w, 0.16, 20)
     shadowText(s.name, x, y + w + 4, w, "center", 1.1, state == "lock" and { 0.7, 0.7, 0.75 } or { 1, 1, 1 })
-    love.graphics.setColor(0.8, 0.85, 0.95, state == "lock" and 0.6 or 1)
+    love.graphics.setColor(0.81, 0.83, 0.88, state == "lock" and 0.6 or 1)
     love.graphics.printf(s.desc, x + 8, y + w + 34, (w - 16) / 0.85, "center", 0, 0.85, 0.85)
     if state == "lock" then
         LobbyUI.icon("lock", x + w / 2 - 26, y + 40, 52)
         shadowText(s.need .. "승 해금", x, y + 96, w, "center", 1.1, { 1, 0.85, 0.5 })   -- v0.21.5 설명과 겹치지 않게 그림 위로
     elseif state == "deck" then
-        love.graphics.setColor(0.35, 0.95, 0.4)
+        love.graphics.setColor(0.56, 0.89, 0.41)
         love.graphics.circle("fill", x + w - 14, y + 8, 17)
         love.graphics.setColor(1, 1, 1)
         love.graphics.setLineWidth(5)
@@ -870,7 +870,7 @@ local function drawSkillsTab(Account, oy)
         y = y + oy
         local s = ArmyUI.skillById(Account.skillDeck[i])
         if ArmyUI.selSlot == i then
-            love.graphics.setColor(0.4, 1, 0.5, 0.5 + 0.3 * math.sin(love.timer.getTime() * 5))
+            love.graphics.setColor(0.61, 0.93, 0.46, 0.5 + 0.3 * math.sin(love.timer.getTime() * 5))
             love.graphics.rectangle("fill", x - 6, y - 6, w + 12, h + 12, 18)
         end
         if s then skillCard(s, x, y, w, h, "deck", Account) end
@@ -918,7 +918,7 @@ local function drawTopBar(Account)
         if icon then love.graphics.draw(icon, px - 2, 12, 0, 70 / icon:getWidth(), 70 / icon:getHeight()) end
         shadowText(txt, px + w * 0.22, 16 + h / 2 - fh * 1.15 / 2, w * 0.58, "center", 1.15, col)
     end
-    pill(150, U.gold, shortNum(Account.gold or 0), { 1.0, 0.90, 0.40 })
+    pill(150, U.gold, shortNum(Account.gold or 0), { 1.00, 0.88, 0.39 })
     pill(440, U.gem, tostring(Account.gems or 0), { 0.92, 0.78, 1.0 })
 end
 
@@ -965,17 +965,17 @@ local function drawDetail(Account)
     local r, u = detailRects(Account, id)
     local owned, deployed, p, needC, needG, ready = cardState(Account, id)
     local appear = math.min(1, ArmyUI.detailT / 0.18)
-    love.graphics.setColor(0.02, 0.02, 0.06, 0.78 * appear)
+    love.graphics.setColor(0.07, 0.07, 0.14, 0.78 * appear)
     love.graphics.rectangle("fill", 0, 0, 720, 1280)
     -- 큰 일러스트 (창 위로 튀어나옴)
     local il = ArmyUI.art and ArmyUI.art.illus[id]
     local glow = 0.5 + 0.5 * math.sin(love.timer.getTime() * 2)
-    love.graphics.setColor(1, 0.85, 0.4, 0.18 + 0.08 * glow)
+    love.graphics.setColor(1.00, 0.84, 0.37, 0.18 + 0.08 * glow)
     love.graphics.circle("fill", 360, 300, 230)
     if il then
         local s = 470 / math.max(il:getWidth(), il:getHeight())
         local bob = math.sin(love.timer.getTime() * 2) * 4
-        if owned then love.graphics.setColor(1, 1, 1, appear) else love.graphics.setColor(0.35, 0.35, 0.42, appear) end
+        if owned then love.graphics.setColor(1, 1, 1, appear) else love.graphics.setColor(0.34, 0.34, 0.42, appear) end
         love.graphics.draw(il, 360, DP.y + 40 + bob, 0, s * (0.9 + 0.1 * appear), s * (0.9 + 0.1 * appear), il:getWidth() / 2, il:getHeight())
     end
     -- 창
@@ -987,13 +987,13 @@ local function drawDetail(Account)
     drawUnitCard(Account, id, DP.x + 34, DP.y + 40, 176, 246, true)
     -- 오른쪽: 이름 · 설명 · 태그
     local nx, ny, nw = DP.x + 232, DP.y + 40, DP.w - 266
-    love.graphics.setColor(0.18, 0.10, 0.28, 0.95)
+    love.graphics.setColor(0.10, 0.12, 0.30, 0.95)
     love.graphics.rectangle("fill", nx, ny, nw, 60, 14)
-    love.graphics.setColor(1, 0.82, 0.35)
+    love.graphics.setColor(0.99, 0.82, 0.35)
     love.graphics.setLineWidth(3); love.graphics.rectangle("line", nx, ny, nw, 60, 14); love.graphics.setLineWidth(1)
     local fh = love.graphics.getFont():getHeight()
     shadowText(ArmyUI.unitName(id), nx, ny + 30 - fh * 1.5 / 2, nw, "center", 1.5, { 1, 0.95, 0.75 })
-    love.graphics.setColor(0.08, 0.06, 0.12, 0.75)
+    love.graphics.setColor(0.09, 0.10, 0.18, 0.75)
     love.graphics.rectangle("fill", nx, ny + 72, nw, 174, 12)
     love.graphics.setColor(1, 1, 1)
     love.graphics.printf(u.desc or "", nx + 14, ny + 84, (nw - 28) / 1.05, "left", 0, 1.05, 1.05)
@@ -1022,14 +1022,14 @@ local function drawDetail(Account)
         { ic = "time", label = "생산 시간", v = s.iv and string.format("%.1f초", s.iv) or "1회", n = nil }
     }
     local sy = DP.y + 300
-    love.graphics.setColor(0.08, 0.06, 0.12, 0.7)
+    love.graphics.setColor(0.09, 0.10, 0.18, 0.7)
     love.graphics.rectangle("fill", DP.x + 28, sy, DP.w - 56, 196, 14)
     for i, c in ipairs(cells) do
         local cx = DP.x + 40 + ((i - 1) % 2) * 292
         local cy = sy + 12 + math.floor((i - 1) / 2) * 92
-        love.graphics.setColor(0.16, 0.13, 0.22)
+        love.graphics.setColor(0.16, 0.16, 0.25)
         love.graphics.rectangle("fill", cx, cy, 280, 80, 12)
-        love.graphics.setColor(0.25, 0.55, 0.95)
+        love.graphics.setColor(0.28, 0.56, 0.95)
         love.graphics.rectangle("fill", cx + 4, cy + 4, 72, 72, 10)
         local im = ArmyUI.art and ArmyUI.art[c.ic]
         if im then love.graphics.setColor(1, 1, 1); love.graphics.draw(im, cx + 8, cy + 8, 0, 64 / im:getWidth(), 64 / im:getHeight()) end
@@ -1059,7 +1059,7 @@ local function drawDetail(Account)
         local on = (p.level >= pk.lv) and owned
         love.graphics.setColor(on and 0.20 or 0.12, on and 0.17 or 0.10, on and 0.30 or 0.16, 0.95)
         love.graphics.rectangle("fill", rx, ry, 290, 31, 8)
-        if on then love.graphics.setColor(1, 0.82, 0.35, 0.9) else love.graphics.setColor(0.4, 0.38, 0.5, 0.6) end
+        if on then love.graphics.setColor(0.99, 0.82, 0.35, 0.9) else love.graphics.setColor(0.37, 0.37, 0.47, 0.6) end
         love.graphics.rectangle("line", rx, ry, 290, 31, 8)
         love.graphics.setColor(on and 1 or 0.35, on and 0.82 or 0.33, on and 0.3 or 0.4)
         love.graphics.rectangle("fill", rx + 3, ry + 3, 56, 25, 6)
@@ -1098,9 +1098,9 @@ local function drawDetail(Account)
     end
     -- 닫기
     local c = r.close
-    love.graphics.setColor(0.35, 0.05, 0.05)
+    love.graphics.setColor(0.30, 0.13, 0.11)
     love.graphics.circle("fill", c.x + c.w / 2, c.y + c.h / 2 + 3, c.w / 2)
-    love.graphics.setColor(0.92, 0.25, 0.22)
+    love.graphics.setColor(0.90, 0.28, 0.24)
     love.graphics.circle("fill", c.x + c.w / 2, c.y + c.h / 2, c.w / 2 - 3)
     love.graphics.setColor(1, 1, 1)
     love.graphics.setLineWidth(7)
@@ -1177,9 +1177,9 @@ function ArmyUI.draw(Account, PortraitW, PortraitH)
     love.graphics.setScissor()
     ArmyUI.maxScroll = math.max(0, contentH - (ArmyUI.BOTTOM - ArmyUI.TOP))
     -- 위: 자원 바 + 탭
-    love.graphics.setColor(0.10, 0.07, 0.14, 0.96)
+    love.graphics.setColor(0.11, 0.11, 0.19, 0.96)
     love.graphics.rectangle("fill", 0, 96, 720, ArmyUI.TOP - 96)
-    love.graphics.setColor(1, 0.8, 0.35, 0.5)
+    love.graphics.setColor(0.99, 0.81, 0.34, 0.5)
     love.graphics.rectangle("fill", 0, ArmyUI.TOP - 4, 720, 4)
     drawTopBar(Account)
     local tabs = { { id = "units", label = "병사" }, { id = "skills", label = "스킬" } }

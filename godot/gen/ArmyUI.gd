@@ -475,7 +475,7 @@ func shadowText(txt = null, x = null, y = null, w = null, align = null, sc = nul
 	LG.printf(txt, x, y, L.div(w, sc), (align if L.t(align) else "left"), 0, sc, sc)
 
 func bar(x = null, y = null, w = null, h = null, ratio = null, col = null, _x1 = null, _x2 = null, _x3 = null):
-	LG.setColor(0.05, 0.05, 0.1, 0.95)
+	LG.setColor(0.08, 0.09, 0.17, 0.95)
 	LG.rectangle("fill", x, y, w, h, L.div(h, 2))
 	var r = L.lmax(0, L.lmin(1, ratio))
 	if (r > 0):
@@ -485,18 +485,18 @@ func bar(x = null, y = null, w = null, h = null, ratio = null, col = null, _x1 =
 		LG.rectangle("fill", (x + 4), (y + 3), L.lmax(0, ((w - 8) * r)), ((h - 4) * 0.35), 3)
 
 func upArrow(x = null, y = null, s = null, ready = null, _x1 = null, _x2 = null, _x3 = null):
-	LG.setColor(0.05, 0.1, 0.2, 0.8)
+	LG.setColor(0.03, 0.1, 0.25, 0.8)
 	LG.polygon("fill", (x + L.div(s, 2)), (y - 2), ((x + s) + 2), (y + (s * 0.58)), (x - 2), (y + (s * 0.58)))
 	LG.rectangle("fill", (x + (s * 0.27)), (y + (s * 0.5)), (s * 0.46), (s * 0.54))
 	if L.t(ready):
-		LG.setColor(0.35, 1, 0.45)
+		LG.setColor(0.6, 0.93, 0.44)
 	else:
-		LG.setColor(0.35, 0.7, 1)
+		LG.setColor(0.41, 0.65, 0.9)
 	LG.polygon("fill", (x + L.div(s, 2)), (y + 1), ((x + s) - 1), (y + (s * 0.55)), (x + 1), (y + (s * 0.55)))
 	LG.rectangle("fill", (x + (s * 0.31)), (y + (s * 0.5)), (s * 0.38), (s * 0.48))
 
 func goldButton(x = null, y = null, w = null, h = null, label = null, kind = null, enabled = null, sc = null, _x1 = null, _x2 = null, _x3 = null):
-	var cols = {"gold": {1: 1.0, 2: 0.76, 3: 0.2}, "green": {1: 0.3, 2: 0.78, 3: 0.32}, "gray": {1: 0.55, 2: 0.57, 3: 0.62}, "blue": {1: 0.28, 2: 0.58, 3: 0.95}, "purple": {1: 0.72, 2: 0.42, 3: 0.95}}
+	var cols = {"gold": {1: 1.0, 2: 0.74, 3: 0.25}, "green": {1: 0.44, 2: 0.76, 3: 0.31}, "gray": {1: 0.54, 2: 0.56, 3: 0.61}, "blue": {1: 0.31, 2: 0.58, 3: 0.96}, "purple": {1: 0.68, 2: 0.45, 3: 0.95}}
 	var c = (cols.get(L.k(kind)) if L.t(cols.get(L.k(kind))) else cols.get("gold"))
 	if (not L.t(enabled)):
 		c = {1: (c.get(1) * 0.55), 2: (c.get(2) * 0.55), 3: (c.get(3) * 0.55)}
@@ -511,7 +511,7 @@ func goldButton(x = null, y = null, w = null, h = null, label = null, kind = nul
 	LG.rectangle("fill", (x + 3), ((y + 3) + oy), (w - 6), (h - 9), 12)
 	LG.setColor(1, 1, 1, (0.38 if L.t(hov) else 0.28))
 	LG.rectangle("fill", (x + 8), ((y + 6) + oy), (w - 16), ((h - 12) * 0.38), 8)
-	LG.setColor(0.25, 0.15, 0.05, 0.9)
+	LG.setColor(0.27, 0.15, 0.11, 0.9)
 	LG.setLineWidth(2)
 	LG.rectangle("line", x, (y + oy), w, h, 14)
 	LG.setLineWidth(1)
@@ -542,7 +542,7 @@ func drawBuildingArt(art_2 = null, color = null, x = null, y = null, size = null
 func drawThumb(id = null, x = null, y = null, w = null, h = null, Account = null, dim = null, _x1 = null, _x2 = null, _x3 = null):
 	var th = (art.get("thumbs").get(L.k(id)) if L.t(art) else art)
 	if L.t(dim):
-		LG.setColor(0.32, 0.32, 0.38)
+		LG.setColor(0.31, 0.32, 0.39)
 	else:
 		LG.setColor(1, 1, 1)
 	if L.t(th):
@@ -581,10 +581,10 @@ func drawUnitCard(Account = null, id = null, x = null, y = null, w = null, h = n
 	var needG = __m[4] if __m.size() > 4 else null
 	var ready = __m[5] if __m.size() > 5 else null
 	var ph = (h - 44)
-	var bg = ({1: 0.22, 2: 0.62, 3: 0.28} if L.t(deployed) else ({1: 0.22, 2: 0.42, 3: 0.78} if L.t(owned) else {1: 0.2, 2: 0.18, 3: 0.3}))
+	var bg = ({1: 0.28, 2: 0.6, 3: 0.28} if L.t(deployed) else ({1: 0.28, 2: 0.41, 3: 0.74} if L.t(owned) else {1: 0.15, 2: 0.17, 3: 0.34}))
 	LG.setColor(0, 0, 0, 0.45)
 	LG.rectangle("fill", (x + 3), (y + 6), w, h, 14)
-	LG.setColor(0.1, 0.08, 0.12)
+	LG.setColor(0.12, 0.11, 0.18)
 	LG.rectangle("fill", x, y, w, h, 14)
 	LG.setColor(bg.get(1), bg.get(2), bg.get(3))
 	LG.rectangle("fill", (x + 6), (y + 6), (w - 12), (ph - 10), 10)
@@ -593,7 +593,7 @@ func drawUnitCard(Account = null, id = null, x = null, y = null, w = null, h = n
 	drawThumb(id, (x + 6), (y + 6), (w - 12), (ph - 10), Account, (not L.t(owned)))
 	LG.setColor(1, 1, 1)
 	if (not L.t(frame((art.get("card") if L.t(art) else art), x, y, w, ph, 0.16, 20))):
-		LG.setColor(1, 0.8, 0.3)
+		LG.setColor(0.98, 0.81, 0.33)
 		LG.setLineWidth(3)
 		LG.rectangle("line", x, y, w, ph, 12)
 		LG.setLineWidth(1)
@@ -601,35 +601,35 @@ func drawUnitCard(Account = null, id = null, x = null, y = null, w = null, h = n
 	shadowText(("Lv." + L.tostring(p.get("level"))), (x + 14), (y + 12), 90, "left", sc, ({1: 1, 2: 1, 3: 1} if L.t(owned) else {1: 0.6, 2: 0.6, 3: 0.65}))
 	shadowText(unitName(id), x, ((y + ph) - 40), w, "center", (1.2 if L.t(big) else 1.0), ({1: 1, 2: 1, 3: 1} if L.t(owned) else {1: 0.7, 2: 0.7, 3: 0.75}))
 	if L.t(deployed):
-		LG.setColor(0.1, 0.3, 0.1)
+		LG.setColor(0.08, 0.34, 0.11)
 		LG.circle("fill", ((x + w) - 14), (y + 10), 19)
-		LG.setColor(0.35, 0.95, 0.4)
+		LG.setColor(0.56, 0.89, 0.41)
 		LG.circle("fill", ((x + w) - 14), (y + 8), 17)
 		LG.setColor(1, 1, 1)
 		LG.setLineWidth(5)
 		LG.line(((x + w) - 23), (y + 8), ((x + w) - 16), (y + 15), ((x + w) - 5), (y + 0))
 		LG.setLineWidth(1)
 	if (L.t(u) and L.t(u.get("basic"))):
-		LG.setColor(0.35, 0.22, 0.05)
+		LG.setColor(0.39, 0.23, 0.12)
 		LG.rectangle("fill", ((x + L.div(w, 2)) - 34), (y - 12), 68, 28, 14)
-		LG.setColor(1, 0.86, 0.35)
+		LG.setColor(1.0, 0.85, 0.36)
 		LG.rectangle("fill", ((x + L.div(w, 2)) - 32), (y - 10), 64, 24, 12)
 		var fh = LG.getFont().getHeight()
-		LG.setColor(0.4, 0.2, 0.02)
+		LG.setColor(0.4, 0.23, 0.12)
 		LG.printf("기본", ((x + L.div(w, 2)) - 32), ((y + 2) - L.div(fh, 2)), 64, "center")
 	if (L.t(u) and L.t(u.get("hero"))):
 		var syn = (hasSynergy(Account, id) if L.t(owned) else owned)
 		var rw = (96 if L.t(syn) else 84)
 		var fh_2 = LG.getFont().getHeight()
-		var hc = (HeroRoster.HEROES.get(L.k(u.get("hero"))).get("color") if L.t(HeroRoster.HEROES.get(L.k(u.get("hero")))) else {1: 1, 2: 0.85, 3: 0.4})
-		LG.setColor(0.18, 0.1, 0.04)
+		var hc = (HeroRoster.HEROES.get(L.k(u.get("hero"))).get("color") if L.t(HeroRoster.HEROES.get(L.k(u.get("hero")))) else {1: 1.0, 2: 0.84, 3: 0.37})
+		LG.setColor(0.17, 0.1, 0.1)
 		LG.rectangle("fill", (((x + L.div(w, 2)) - L.div(rw, 2)) - 2), (y - 12), (rw + 4), 28, 14)
 		if L.t(syn):
-			LG.setColor(1, 0.8, 0.25)
+			LG.setColor(0.98, 0.81, 0.32)
 		else:
 			LG.setColor((hc.get(1) * 0.75), (hc.get(2) * 0.75), (hc.get(3) * 0.75))
 		LG.rectangle("fill", ((x + L.div(w, 2)) - L.div(rw, 2)), (y - 10), rw, 24, 12)
-		LG.setColor(0.25, 0.12, 0.02)
+		LG.setColor(0.26, 0.13, 0.1)
 		LG.printf(("영웅 연계" if L.t(syn) else heroShort(u.get("hero"))), ((x + L.div(w, 2)) - L.div(rw, 2)), ((y + 2) - L.div((fh_2 * 0.9), 2)), L.div(rw, 0.9), "center", 0, 0.9, 0.9)
 	var by = ((y + ph) + 8)
 	if L.t(owned):
@@ -652,12 +652,12 @@ func drawUnitCard(Account = null, id = null, x = null, y = null, w = null, h = n
 		else:
 			txt = (L.tostring((u.get("need") if L.t(u.get("need")) else 0)) + "승\n해금")
 		shadowText(txt, x, ((y + (ph * 0.1)) + 48), w, "center", 1.0, {1: 1, 2: 0.88, 3: 0.5})
-		LG.setColor(0.06, 0.05, 0.08, 0.9)
+		LG.setColor(0.09, 0.09, 0.15, 0.9)
 		LG.rectangle("fill", (x + 14), by, (w - 28), 28, 14)
 		var fh_4 = LG.getFont().getHeight()
 		shadowText(("영웅 전용" if L.t(u.get("hero")) else ("전직 가능" if (L.t(u.get("from")) and (not L.t(u.get("lvl")))) else "미획득")), (x + 14), (((by + 14) - L.div(fh_4, 2)) - 1), (w - 28), "center", 0.95, {1: 0.65, 2: 0.65, 3: 0.7})
 	if (L.t(ready) and (sin((LOV.timer_getTime() * 5)) > 0)):
-		LG.setColor(0.4, 1, 0.5, 0.5)
+		LG.setColor(0.61, 0.93, 0.46, 0.5)
 		LG.setLineWidth(3)
 		LG.rectangle("line", (x - 2), (y - 2), (w + 4), (h + 4), 15)
 		LG.setLineWidth(1)
@@ -694,7 +694,7 @@ func layoutUnits(_x1 = null, _x2 = null, _x3 = null):
 func statLine(x = null, y = null, label = null, cur = null, nxt = null, _x1 = null, _x2 = null, _x3 = null):
 	shadowText(label, x, y, 80, "left", 1.15, {1: 1, 2: 0.92, 3: 0.7})
 	shadowText(L.tostring(cur), (x + 70), y, 110, "left", 1.15)
-	LG.setColor(0.35, 0.95, 0.4)
+	LG.setColor(0.56, 0.89, 0.41)
 	LG.polygon("fill", (x + 172), (y + 3), (x + 172), (y + 21), (x + 186), (y + 12))
 	shadowText(L.tostring(nxt), (x + 192), y, 110, "left", 1.15, {1: 0.45, 2: 1, 3: 0.5})
 
@@ -716,7 +716,7 @@ func drawBuildingPanel(Account = null, it = null, oy = null, _x1 = null, _x2 = n
 	if L.t(producer):
 		LG.setColor(1, 1, 1)
 	else:
-		LG.setColor(0.82, 0.78, 0.92)
+		LG.setColor(0.8, 0.78, 0.85)
 	if (not L.t(frame((art.get("panel") if L.t(art) else art), x, y, w, h, 0.22, 46))):
 		App.UI_drawPanel(x, y, w, h, 16, {1: 0.25, 2: 0.16, 3: 0.08, 4: 0.96}, {1: 0.95, 2: 0.78, 3: 0.28, 4: 0.9}, 2)
 	drawBuildingArt(b.get("art"), Account.get("playerColor"), (x + 8), (y - 22), 158)
@@ -754,7 +754,7 @@ func drawUnitsTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null)
 				var n = deployedCount(Account)
 				LG.setColor(0, 0, 0, 0.45)
 				LG.rectangle("fill", it.get("x"), y, it.get("w"), it.get("h"), 16)
-				LG.setColor(1, 0.85, 0.4, 0.8)
+				LG.setColor(1.0, 0.84, 0.37, 0.8)
 				LG.setLineWidth(2)
 				LG.rectangle("line", it.get("x"), y, it.get("w"), it.get("h"), 16)
 				LG.setLineWidth(1)
@@ -766,7 +766,7 @@ func drawUnitsTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null)
 			elif (it.get("kind") == "unit"):
 				drawUnitCard(Account, it.get("id"), it.get("x"), y, it.get("w"), it.get("h"))
 			elif (it.get("kind") == "line"):
-				LG.setColor(1, 0.85, 0.4, 0.35)
+				LG.setColor(1.0, 0.84, 0.37, 0.35)
 				LG.rectangle("fill", 40, y, 640, 4, 2)
 	return total
 
@@ -774,9 +774,9 @@ func skillCard(s = null, x = null, y = null, w = null, h = null, state = null, A
 	var ic = icons.get(L.k(s.get("id")))
 	LG.setColor(0, 0, 0, 0.45)
 	LG.rectangle("fill", (x + 3), (y + 6), w, h, 14)
-	LG.setColor(0.1, 0.08, 0.12)
+	LG.setColor(0.12, 0.11, 0.18)
 	LG.rectangle("fill", x, y, w, h, 14)
-	var bg = ({1: 0.22, 2: 0.62, 3: 0.28} if (state == "deck") else ({1: 0.22, 2: 0.42, 3: 0.78} if (state == "own") else {1: 0.2, 2: 0.18, 3: 0.3}))
+	var bg = ({1: 0.28, 2: 0.6, 3: 0.28} if (state == "deck") else ({1: 0.28, 2: 0.41, 3: 0.74} if (state == "own") else {1: 0.15, 2: 0.17, 3: 0.34}))
 	LG.setColor(bg.get(1), bg.get(2), bg.get(3))
 	LG.rectangle("fill", (x + 6), (y + 6), (w - 12), (w - 12), 10)
 	if L.t(ic):
@@ -786,13 +786,13 @@ func skillCard(s = null, x = null, y = null, w = null, h = null, state = null, A
 	LG.setColor(1, 1, 1)
 	frame((art.get("card") if L.t(art) else art), x, y, w, w, 0.16, 20)
 	shadowText(s.get("name"), x, ((y + w) + 4), w, "center", 1.1, ({1: 0.7, 2: 0.7, 3: 0.75} if (state == "lock") else {1: 1, 2: 1, 3: 1}))
-	LG.setColor(0.8, 0.85, 0.95, (0.6 if (state == "lock") else 1))
+	LG.setColor(0.81, 0.83, 0.88, (0.6 if (state == "lock") else 1))
 	LG.printf(s.get("desc"), (x + 8), ((y + w) + 34), L.div((w - 16), 0.85), "center", 0, 0.85, 0.85)
 	if (state == "lock"):
 		LobbyUI.icon("lock", ((x + L.div(w, 2)) - 26), (y + 40), 52)
 		shadowText((L.tostring(s.get("need")) + "승 해금"), x, (y + 96), w, "center", 1.1, {1: 1, 2: 0.85, 3: 0.5})
 	elif (state == "deck"):
-		LG.setColor(0.35, 0.95, 0.4)
+		LG.setColor(0.56, 0.89, 0.41)
 		LG.circle("fill", ((x + w) - 14), (y + 8), 17)
 		LG.setColor(1, 1, 1)
 		LG.setLineWidth(5)
@@ -844,7 +844,7 @@ func drawSkillsTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null
 		y = (y + oy)
 		var s = skillById(Account.get("skillDeck").get(i))
 		if (selSlot == i):
-			LG.setColor(0.4, 1, 0.5, (0.5 + (0.3 * sin((LOV.timer_getTime() * 5)))))
+			LG.setColor(0.61, 0.93, 0.46, (0.5 + (0.3 * sin((LOV.timer_getTime() * 5)))))
 			LG.rectangle("fill", (x - 6), (y - 6), (w + 12), (h + 12), 18)
 		if L.t(s):
 			skillCard(s, x, y, w, h, "deck", Account)
@@ -899,7 +899,7 @@ func drawTopBar(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		if L.t(icon):
 			LG.draw(icon, (px - 2), 12, 0, L.div(70, icon.getWidth()), L.div(70, icon.getHeight()))
 		shadowText(txt, (px + (w * 0.22)), ((16 + L.div(h, 2)) - L.div((fh * 1.15), 2)), (w * 0.58), "center", 1.15, col)
-	pill.call(150, U.get("gold"), shortNum((Account.get("gold") if L.t(Account.get("gold")) else 0)), {1: 1.0, 2: 0.9, 3: 0.4})
+	pill.call(150, U.get("gold"), shortNum((Account.get("gold") if L.t(Account.get("gold")) else 0)), {1: 1.0, 2: 0.88, 3: 0.39})
 	pill.call(440, U.get("gem"), L.tostring((Account.get("gems") if L.t(Account.get("gems")) else 0)), {1: 0.92, 2: 0.78, 3: 1.0})
 
 func detailRects(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
@@ -940,11 +940,11 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var needG = __m_2[4] if __m_2.size() > 4 else null
 	var ready = __m_2[5] if __m_2.size() > 5 else null
 	var appear = L.lmin(1, L.div(detailT, 0.18))
-	LG.setColor(0.02, 0.02, 0.06, (0.78 * appear))
+	LG.setColor(0.07, 0.07, 0.14, (0.78 * appear))
 	LG.rectangle("fill", 0, 0, 720, 1280)
 	var il = (art.get("illus").get(L.k(id)) if L.t(art) else art)
 	var glow = (0.5 + (0.5 * sin((LOV.timer_getTime() * 2))))
-	LG.setColor(1, 0.85, 0.4, (0.18 + (0.08 * glow)))
+	LG.setColor(1.0, 0.84, 0.37, (0.18 + (0.08 * glow)))
 	LG.circle("fill", 360, 300, 230)
 	if L.t(il):
 		var s = L.div(470, L.lmax(il.getWidth(), il.getHeight()))
@@ -952,7 +952,7 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		if L.t(owned):
 			LG.setColor(1, 1, 1, appear)
 		else:
-			LG.setColor(0.35, 0.35, 0.42, appear)
+			LG.setColor(0.34, 0.34, 0.42, appear)
 		LG.draw(il, 360, ((DP.get("y") + 40) + bob), 0, (s * (0.9 + (0.1 * appear))), (s * (0.9 + (0.1 * appear))), L.div(il.getWidth(), 2), il.getHeight())
 	LG.setColor(1, 1, 1)
 	if (not L.t(frame((art.get("panel") if L.t(art) else art), DP.get("x"), DP.get("y"), DP.get("w"), DP.get("h"), 0.22, 56))):
@@ -961,15 +961,15 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var nx = (DP.get("x") + 232)
 	var ny = (DP.get("y") + 40)
 	var nw = (DP.get("w") - 266)
-	LG.setColor(0.18, 0.1, 0.28, 0.95)
+	LG.setColor(0.1, 0.12, 0.3, 0.95)
 	LG.rectangle("fill", nx, ny, nw, 60, 14)
-	LG.setColor(1, 0.82, 0.35)
+	LG.setColor(0.99, 0.82, 0.35)
 	LG.setLineWidth(3)
 	LG.rectangle("line", nx, ny, nw, 60, 14)
 	LG.setLineWidth(1)
 	var fh = LG.getFont().getHeight()
 	shadowText(unitName(id), nx, ((ny + 30) - L.div((fh * 1.5), 2)), nw, "center", 1.5, {1: 1, 2: 0.95, 3: 0.75})
-	LG.setColor(0.08, 0.06, 0.12, 0.75)
+	LG.setColor(0.09, 0.1, 0.18, 0.75)
 	LG.rectangle("fill", nx, (ny + 72), nw, 174, 12)
 	LG.setColor(1, 1, 1)
 	LG.printf((u.get("desc") if L.t(u.get("desc")) else ""), (nx + 14), (ny + 84), L.div((nw - 28), 1.05), "left", 0, 1.05, 1.05)
@@ -989,15 +989,15 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var s_2 = unitStats(Account, id)
 	var cells = {1: {"ic": "atk", "label": "공격", "v": s_2.get("atk"), "n": s_2.get("nAtk")}, 2: {"ic": "hp", "label": "HP", "v": s_2.get("hp"), "n": s_2.get("nHp")}, 3: {"ic": "def", "label": "방어", "v": s_2.get("def"), "n": s_2.get("nDef")}, 4: {"ic": "time", "label": "생산 시간", "v": (L.format("%.1f초", [s_2.get("iv")]) if L.t(s_2.get("iv")) else "1회"), "n": null}}
 	var sy = (DP.get("y") + 300)
-	LG.setColor(0.08, 0.06, 0.12, 0.7)
+	LG.setColor(0.09, 0.1, 0.18, 0.7)
 	LG.rectangle("fill", (DP.get("x") + 28), sy, (DP.get("w") - 56), 196, 14)
 	for i in L.ipairs(cells):
 		var c = cells[i]
 		var cx = ((DP.get("x") + 40) + (L.mod((i - 1), 2) * 292))
 		var cy = ((sy + 12) + (L.floor_(L.div((i - 1), 2)) * 92))
-		LG.setColor(0.16, 0.13, 0.22)
+		LG.setColor(0.16, 0.16, 0.25)
 		LG.rectangle("fill", cx, cy, 280, 80, 12)
-		LG.setColor(0.25, 0.55, 0.95)
+		LG.setColor(0.28, 0.56, 0.95)
 		LG.rectangle("fill", (cx + 4), (cy + 4), 72, 72, 10)
 		var im = (art.get(L.k(c.get("ic"))) if L.t(art) else art)
 		if L.t(im):
@@ -1030,9 +1030,9 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		LG.setColor((0.2 if L.t(on) else 0.12), (0.17 if L.t(on) else 0.1), (0.3 if L.t(on) else 0.16), 0.95)
 		LG.rectangle("fill", rx, ry, 290, 31, 8)
 		if L.t(on):
-			LG.setColor(1, 0.82, 0.35, 0.9)
+			LG.setColor(0.99, 0.82, 0.35, 0.9)
 		else:
-			LG.setColor(0.4, 0.38, 0.5, 0.6)
+			LG.setColor(0.37, 0.37, 0.47, 0.6)
 		LG.rectangle("line", rx, ry, 290, 31, 8)
 		LG.setColor((1 if L.t(on) else 0.35), (0.82 if L.t(on) else 0.33), (0.3 if L.t(on) else 0.4))
 		LG.rectangle("fill", (rx + 3), (ry + 3), 56, 25, 6)
@@ -1061,9 +1061,9 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	else:
 		shadowText((L.tostring((u.get("need") if L.t(u.get("need")) else 0)) + "승을 달성하면 해금됩니다"), DP.get("x"), (r.get("b2").get("y") + 20), DP.get("w"), "center", 1.2, {1: 1, 2: 0.85, 3: 0.5})
 	var c_2 = r.get("close")
-	LG.setColor(0.35, 0.05, 0.05)
+	LG.setColor(0.3, 0.13, 0.11)
 	LG.circle("fill", (c_2.get("x") + L.div(c_2.get("w"), 2)), ((c_2.get("y") + L.div(c_2.get("h"), 2)) + 3), L.div(c_2.get("w"), 2))
-	LG.setColor(0.92, 0.25, 0.22)
+	LG.setColor(0.9, 0.28, 0.24)
 	LG.circle("fill", (c_2.get("x") + L.div(c_2.get("w"), 2)), (c_2.get("y") + L.div(c_2.get("h"), 2)), (L.div(c_2.get("w"), 2) - 3))
 	LG.setColor(1, 1, 1)
 	LG.setLineWidth(7)
@@ -1136,9 +1136,9 @@ func draw_(Account = null, PortraitW = null, PortraitH = null, _x1 = null, _x2 =
 		contentH = drawSkillsTab(Account, oy)
 	LG.setScissor()
 	maxScroll = L.lmax(0, (contentH - (BOTTOM - TOP)))
-	LG.setColor(0.1, 0.07, 0.14, 0.96)
+	LG.setColor(0.11, 0.11, 0.19, 0.96)
 	LG.rectangle("fill", 0, 96, 720, (TOP - 96))
-	LG.setColor(1, 0.8, 0.35, 0.5)
+	LG.setColor(0.99, 0.81, 0.34, 0.5)
 	LG.rectangle("fill", 0, (TOP - 4), 720, 4)
 	drawTopBar(Account)
 	var tabs = {1: {"id": "units", "label": "병사"}, 2: {"id": "skills", "label": "스킬"}}
