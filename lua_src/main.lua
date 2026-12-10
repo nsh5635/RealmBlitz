@@ -12,6 +12,7 @@ local StageMaps = require("stage_maps")
 local Skin = require("ui_skin")          -- v0.10 Tiny Swords UI 스킨
 local IntroScene = require("intro_scene") -- 인트로: 섬 마을
 local LobbyUI = require("lobby_ui")       -- v0.13 프로필 · 보상 게이지 · 결과 화면
+local StudioSplash = require("studio_splash") -- v0.26.0 별 스튜디오 로고 인트로 (인트로 시네마틱 앞)
 local ArmyUI = require("army_ui")         -- v0.13 군대 화면 (건물 · 유닛 · 스킬 덱)
 local MatchNames = require("match_names") -- 매칭 상대 아이디 (한·영·중·일 각 100개)
 StageMaps.setParser(SaveSystem.parse)
@@ -37,7 +38,7 @@ end
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.25.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.26.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -694,9 +695,11 @@ local function applyMapTableToWorld(data, full)
         World.ponds, World.decos, World.sheepSpots = {}, {}, {}
         World.cliffs, World.groundSpec = {}, nil
         World.bgPath, World.bgScale = nil, 1
+        World.bgPortrait = nil
     end
     -- 세로 맵: 배경 그림(지형·나무 포함) + 통과 불가 사각형(바다·고원·절벽)
     if data.bgImage then World.bgPath = data.bgImage; World.bgScale = data.bgScale or 1 end
+    if data.bgPortrait then World.bgPortrait = data.bgPortrait end   -- v0.26 세로 전장 전용 배경 그림 (위 = 적군)
     if data.blocks then World.cliffs = data.blocks end
     if data.ground then
         World.groundSpec = data.ground
@@ -3689,6 +3692,7 @@ local function handleTitleClick(x, y, button)
         return
     end
     if button ~= 1 then return end
+    if StudioSplash.active() then StudioSplash.trySkip(); return end   -- v0.26.0 회사 로고 먼저
     if LobbyUI.splashActive() then LobbyUI.trySkipSplash(); return end
     if UI.chestAnim then return end
 
@@ -4750,7 +4754,7 @@ function Tut.cur()
     if not st then Account.tutDone = true; return nil end
     local inBattle = (World.gamePhase == "prep" or World.gamePhase == "battle")
     if st.scene == "battle" and not inBattle then return nil end
-    if st.scene == "lobby" and (World.gamePhase ~= "title" or UI.matching or LobbyUI.splashActive() or MetaSys.isOpen() or HeroInv.isOpen() or ArmyUI.isOpen()) then return nil end
+    if st.scene == "lobby" and (World.gamePhase ~= "title" or UI.matching or StudioSplash.active() or LobbyUI.splashActive() or MetaSys.isOpen() or HeroInv.isOpen() or ArmyUI.isOpen()) then return nil end
     return st, i
 end
 function Tut.next()
@@ -4908,6 +4912,8 @@ function love.update(rawDt)
             if UI.matching then want = "loading" else want = "intro" end
             -- v0.24.1 인트로 영상이 나오는 동안은 영상 음악·음향
             if LobbyUI.isIntro and LobbyUI.splashActive() then want = "intro_cine" end
+            -- v0.26.0 회사 로고 영상이 먼저 나오는 동안은 로고 소리
+            if StudioSplash.active() then want = "studio_logo" end
         elseif ph == "prep" or ph == "battle" or ph == "dying" then
             want = "battle"
         end
@@ -6101,6 +6107,23 @@ end
 local groundBatch, groundBatchColor = nil, nil
 local bgImageCache = {}
 local function drawGround()
+    -- v0.26 세로 전장 전용 배경: 세로 그림을 월드 회전에 맞춰 눕혀 그림 (화면에서는 똑바로 보임)
+    if World.viewRot and World.bgPortrait then
+        if bgImageCache[World.bgPortrait] == nil then
+            local im = false
+            if love.filesystem.getInfo(World.bgPortrait) then
+                local ok, i = pcall(love.graphics.newImage, World.bgPortrait)
+                if ok then i:setFilter("nearest", "nearest"); im = i end
+            end
+            bgImageCache[World.bgPortrait] = im
+        end
+        local pim = bgImageCache[World.bgPortrait]
+        if pim then
+            love.graphics.setColor(1, 1, 1)
+            love.graphics.draw(pim, World.mapW, 0, math.pi / 2, World.mapH / pim:getWidth(), World.mapW / pim:getHeight())
+            return true
+        end
+    end
     -- v0.17: 배경 그림 맵 (힉스필드) — 그림 한 장을 맵 크기에 맞춰 그림
     if World.bgPath then
         if bgImageCache[World.bgPath] == nil then
@@ -8180,7 +8203,12 @@ local function drawMobileIntroScreen()
     end
     LobbyUI.drawToast(PortraitW, PortraitH)
     Tut.draw(PortraitW, PortraitH)   -- v0.20.2 튜토리얼
-    LobbyUI.drawSplash(PortraitW, PortraitH)
+    -- v0.26.0 회사 로고 영상이 끝나야 인트로 시네마틱이 시작됨
+    if StudioSplash.active() then
+        StudioSplash.draw(PortraitW, PortraitH)
+    else
+        LobbyUI.drawSplash(PortraitW, PortraitH)
+    end
 
     love.graphics.pop()
 end

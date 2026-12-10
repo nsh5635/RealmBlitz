@@ -91,7 +91,7 @@ func _lua_init() -> void:
 		var e = __it1[_u]
 		if L.t(e.get("flanker")):
 			AI_FLANKER[L.k(e.get("id"))] = true
-	GAME_VERSION = "v0.25.0"
+	GAME_VERSION = "v0.26.0"
 	BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 	DEV_MODE = false
 	Assets = {"spriteSheet": null, "frames": {}, "currentFrame": 1, "animTimer": 0, "baseBlue": null, "baseRed": null, "mine": null, "treeImg": null, "treeQuad": null, "rockImg": null, "bushImg": null, "workerBlueImg": null, "workerRedImg": null, "workerQuads": {}, "towerBlueImg": null, "barracksBlueImg": null, "towerRedImg": null, "barracksRedImg": null}
@@ -535,9 +535,12 @@ func applyMapTableToWorld(data = null, full = null, _x1 = null, _x2 = null, _x3 
 		var __a16 = 1
 		World["bgPath"] = __a15
 		World["bgScale"] = __a16
+		World["bgPortrait"] = null
 	if L.t(data.get("bgImage")):
 		World["bgPath"] = data.get("bgImage")
 		World["bgScale"] = (data.get("bgScale") if L.t(data.get("bgScale")) else 1)
+	if L.t(data.get("bgPortrait")):
+		World["bgPortrait"] = data.get("bgPortrait")
 	if L.t(data.get("blocks")):
 		World["cliffs"] = data.get("blocks")
 	if L.t(data.get("ground")):
@@ -3247,6 +3250,9 @@ func handleTitleClick(x = null, y = null, button = null, _x1 = null, _x2 = null,
 		return
 	if (button != 1):
 		return
+	if L.t(StudioSplash.active()):
+		StudioSplash.trySkip()
+		return
 	if L.t(LobbyUI.splashActive()):
 		LobbyUI.trySkipSplash()
 		return
@@ -4263,7 +4269,7 @@ func Tut_cur(_x1 = null, _x2 = null, _x3 = null):
 	var inBattle = ((World.get("gamePhase") == "prep") or (World.get("gamePhase") == "battle"))
 	if ((st.get("scene") == "battle") and (not L.t(inBattle))):
 		return [null, null]
-	if ((st.get("scene") == "lobby") and ((((((World.get("gamePhase") != "title") or L.t(UI.get("matching"))) or L.t(LobbyUI.splashActive())) or L.t(MetaSys.isOpen())) or L.t(HeroInv.isOpen())) or L.t(ArmyUI.isOpen()))):
+	if ((st.get("scene") == "lobby") and (((((((World.get("gamePhase") != "title") or L.t(UI.get("matching"))) or L.t(StudioSplash.active())) or L.t(LobbyUI.splashActive())) or L.t(MetaSys.isOpen())) or L.t(HeroInv.isOpen())) or L.t(ArmyUI.isOpen()))):
 		return [null, null]
 	return [st, i]
 
@@ -4441,6 +4447,8 @@ func love_update(rawDt = null, _x1 = null, _x2 = null, _x3 = null):
 			want = "intro"
 		if (L.t(LobbyUI.isIntro) and L.t(LobbyUI.splashActive())):
 			want = "intro_cine"
+		if L.t(StudioSplash.active()):
+			want = "studio_logo"
 	elif (((ph == "prep") or (ph == "battle")) or (ph == "dying")):
 		want = "battle"
 	SFX.setMusic(want)
@@ -5719,17 +5727,33 @@ func drawClouds(_x1 = null, _x2 = null, _x3 = null):
 		World_uprightEnd()
 
 func drawGround(_x1 = null, _x2 = null, _x3 = null):
-	if L.t(World.get("bgPath")):
-		if (bgImageCache.get(L.k(World.get("bgPath"))) == null):
+	if (L.t(World.get("viewRot")) and L.t(World.get("bgPortrait"))):
+		if (bgImageCache.get(L.k(World.get("bgPortrait"))) == null):
 			var im = false
-			if L.t(LOV.filesystem_getInfo(World.get("bgPath"))):
-				var __m = L.pcall(Callable(LG, "newImage"), [World.get("bgPath")])
+			if L.t(LOV.filesystem_getInfo(World.get("bgPortrait"))):
+				var __m = L.pcall(Callable(LG, "newImage"), [World.get("bgPortrait")])
 				var ok = __m[0] if __m.size() > 0 else null
 				var i = __m[1] if __m.size() > 1 else null
 				if L.t(ok):
-					i.setFilter("linear", "linear")
+					i.setFilter("nearest", "nearest")
 					im = i
-			bgImageCache[L.k(World.get("bgPath"))] = im
+			bgImageCache[L.k(World.get("bgPortrait"))] = im
+		var pim = bgImageCache.get(L.k(World.get("bgPortrait")))
+		if L.t(pim):
+			LG.setColor(1, 1, 1)
+			LG.draw(pim, World.get("mapW"), 0, L.div(PI, 2), L.div(World.get("mapH"), pim.getWidth()), L.div(World.get("mapW"), pim.getHeight()))
+			return true
+	if L.t(World.get("bgPath")):
+		if (bgImageCache.get(L.k(World.get("bgPath"))) == null):
+			var im_2 = false
+			if L.t(LOV.filesystem_getInfo(World.get("bgPath"))):
+				var __m_2 = L.pcall(Callable(LG, "newImage"), [World.get("bgPath")])
+				var ok_2 = __m_2[0] if __m_2.size() > 0 else null
+				var i_2 = __m_2[1] if __m_2.size() > 1 else null
+				if L.t(ok_2):
+					i_2.setFilter("linear", "linear")
+					im_2 = i_2
+			bgImageCache[L.k(World.get("bgPath"))] = im_2
 		var bim = bgImageCache.get(L.k(World.get("bgPath")))
 		if L.t(bim):
 			LG.setColor(1, 1, 1)
@@ -7744,7 +7768,10 @@ func drawMobileIntroScreen(_x1 = null, _x2 = null, _x3 = null):
 			HeroInv.openScreen("chest", Account)
 	LobbyUI.drawToast(PortraitW, PortraitH)
 	Tut_draw(PortraitW, PortraitH)
-	LobbyUI.drawSplash(PortraitW, PortraitH)
+	if L.t(StudioSplash.active()):
+		StudioSplash.draw_(PortraitW, PortraitH)
+	else:
+		LobbyUI.drawSplash(PortraitW, PortraitH)
 	LG.pop()
 
 func drawSaveMapModal(_x1 = null, _x2 = null, _x3 = null):

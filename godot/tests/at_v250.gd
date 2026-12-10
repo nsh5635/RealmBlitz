@@ -9,7 +9,7 @@ func shot(n: String) -> void:
 	print("[AT] shot ", n, " ", get_viewport().get_visible_rect().size)
 func _ready() -> void:
 	seq = [
-		func(): LobbyUI.skipSplash(); MetaSys.init_(app.Account); app.Account["level"] = 30; ArmyUI.init_(app.Account); return 10,
+		func(): StudioSplash.finish(); LobbyUI.skipSplash(); MetaSys.init_(app.Account); app.Account["level"] = 30; ArmyUI.init_(app.Account); return 10,
 		func(): app.startMatching(); return 10,
 		func(): (app.UI["matching"].set("t", 99.0) if app.UI.get("matching") else null); return 10,
 		func(): (app.UI["matching"].set("foundT", 9.0) if app.UI.get("matching") else null); return 200,

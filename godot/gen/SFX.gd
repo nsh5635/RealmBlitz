@@ -21,6 +21,7 @@ var liveTotal
 var lastKey
 var RATE
 var MUSIC
+var ONESHOT
 var BATTLE_TRACKS
 var BATTLE_WEIGHTS
 var battleKey
@@ -54,7 +55,8 @@ func _lua_init() -> void:
 	liveTotal = 0
 	lastKey = null
 	RATE = 22050
-	MUSIC = {"intro": "music/intro_bgm.mp3", "loading": "music/loading_bgm.mp3", "battle_1": "music/battle_1.mp3", "battle_2": "music/battle_2.mp3", "battle_3": "music/battle_3.mp3", "battle_4": "music/battle_4.mp3", "battle_old": "music/battle_bgm.mp3", "intro_cine": "music/intro_cinematic.ogg"}
+	MUSIC = {"intro": "music/intro_bgm.mp3", "loading": "music/loading_bgm.mp3", "battle_1": "music/battle_1.mp3", "battle_2": "music/battle_2.mp3", "battle_3": "music/battle_3.mp3", "battle_4": "music/battle_4.mp3", "battle_old": "music/battle_bgm.mp3", "intro_cine": "music/intro_cinematic.ogg", "studio_logo": "music/studio_logo.ogg"}
+	ONESHOT = {"intro_cine": true, "studio_logo": true}
 	BATTLE_TRACKS = {1: "battle_1", 2: "battle_2", 3: "battle_3", 4: "battle_4"}
 	BATTLE_WEIGHTS = {1: {1: 1.0, 2: 1.0, 3: 1.0, 4: 0.5}, 2: {1: 1.0, 2: 1.0, 3: 0.6, 4: 2.4}, 3: {1: 0.8, 2: 1.0, 3: 0.4, 4: 4.0}}
 	battleKey = null
@@ -326,7 +328,7 @@ func updateMusic(dt = null, vol = null, _x1 = null, _x2 = null, _x3 = null):
 			if L.t(ok):
 				src = s
 		if L.t(src):
-			var cine = (want == "intro_cine")
+			var cine = (ONESHOT.get(L.k(want)) == true)
 			src.setLooping((not L.t(cine)))
 			src.setVolume(0)
 			src.play()

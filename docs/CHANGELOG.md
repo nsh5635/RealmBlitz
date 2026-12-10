@@ -1,5 +1,15 @@
 # Realm Blitz 변경 기록
 
+## 2026-12-10 (44) v0.26.0 — 별 스튜디오 로고 인트로
+
+1. **회사 이름·로고 확정:** 별 스튜디오(BYEOL STUDIO). byeol의 o 자리에 금색 반짝임 별, 아래 STUDIO(자간을 넓혀 폭 일치), 정사각형 가는 금색 테두리(C1). 글꼴 Poppins SemiBold(OFL). 색 남색 #14214a · 금색 #e2b85c · 크림 #f6f1e6. 파일 `art/studio_logo/final/`, 만드는 코드 `tools/logo/`.
+2. **로고 인트로 영상 (5.6초):** 은하수(별 가루 520개 + 빛 띠)가 쏟아져 별 자리로 모임 → 금색 별이 피어남 → 글자(e·l·y·b) 떠오름 → STUDIO → 테두리가 한 바퀴 그려짐 → 마지막 반짝임. 소리는 자체 합성(종소리·화음·별 가루 반짝임, 저작권 없음). `video/studio_logo.ogv`(720x1280, 소리 없음) + `music/studio_logo.ogg`.
+3. **게임 시작 순서:** 별 스튜디오 로고 → 기존 인트로 시네마틱 → 로비. 새 모듈 `lua_src/studio_splash.lua`(StudioSplash, 로고 영상 보여주기만 담당 · 누르면 0.3초 뒤부터 건너뛰기 · 영상 없으면 바로 끝남). `main.lua`는 로고가 끝나야 `LobbyUI.drawSplash` 시작, 그동안 입력·튜토리얼 막음.
+4. `sfx.lua`: 한 번만 재생하는 음악 목록 `SFX.ONESHOT`(intro_cine · studio_logo) — 새 영상 음악은 목록에 이름만 추가.
+5. 변환기 등록: `REQUIRE_MAP` studio_splash → StudioSplash, `cfg.json`, `project.godot` autoload(App 앞).
+6. 테스트: `godot/tests/at_v260.gd`(로고 → 인트로 순서 · 음악 전환 확인). 기존 테스트는 시작할 때 `StudioSplash.finish()`도 부름.
+7. 함께 들어간 것: 맵 파일에 `bgPortrait`(세로 배경 그림)가 있으면 전투 바닥을 그 그림으로 그리는 기능 (아직 세로 배경이 있는 맵은 없음).
+
 ## 2026-12-10 (43) v0.25.0 — 전투 화면 세로 전환
 
 1. **세로 전투:** 인트로·로비에 이어 전투도 720x1280 세로 화면 (휴대폰을 돌릴 필요 없음). 맵(1400x720)을 90도 돌려 아군 성은 아래, 적군 성은 위. 유닛·건물·일꾼·나무·숫자·말풍선·스킬 이펙트는 기준점에서 반대로 돌려 똑바로 세움. 앞뒤 겹침은 화면 아래쪽(월드 x 작은 쪽)이 앞.

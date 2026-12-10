@@ -29,6 +29,7 @@ UISkin="*res://godot/gen/UISkin.gd"
 IntroScene="*res://godot/gen/IntroScene.gd"
 LobbyUI="*res://godot/gen/LobbyUI.gd"
 ArmyUI="*res://godot/gen/ArmyUI.gd"
+StudioSplash="*res://godot/gen/StudioSplash.gd"
 App="*res://godot/gen/App.gd"
 
 [debug]

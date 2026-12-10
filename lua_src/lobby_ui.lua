@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.25.0"
+LobbyUI.version = "v0.26.0"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,9 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.26.0",
+    "· 게임 시작 때 별 스튜디오(BYEOL STUDIO) 로고 영상 · 소리",
+    "",
     "v0.25.0",
     "· 전투 화면도 세로로! (아군 아래 · 적군 위)",
     "· 전투 화면 버튼 · 카드 · 결과 화면 세로 배치",

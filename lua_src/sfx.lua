@@ -298,8 +298,12 @@ SFX.MUSIC = {
     battle_4 = "music/battle_4.mp3",   -- 어두운 최종 결전 (합창) · 강한 상대 · 어려운 맵에서 자주
     battle_old = "music/battle_bgm.mp3",
     -- v0.24.1 인트로 영상 음악·음향 (영상과 함께 시작 · 반복 없음 · 건너뛰면 자연스럽게 줄어듦)
-    intro_cine = "music/intro_cinematic.ogg"
+    intro_cine = "music/intro_cinematic.ogg",
+    -- v0.26.0 별 스튜디오 로고 소리 (로고 영상과 함께 · 반복 없음)
+    studio_logo = "music/studio_logo.ogg"
 }
+-- v0.26.0 한 번만 재생하고 처음부터 최대 음량으로 시작하는 음악 (영상과 맞춰 나오는 소리)
+SFX.ONESHOT = { intro_cine = true, studio_logo = true }
 SFX.BATTLE_TRACKS = { "battle_1", "battle_2", "battle_3", "battle_4" }
 -- v0.24.0 곡별 뽑기 가중치: 보통 판 / 강한 상대 또는 어려운 맵 / 강한 상대 + 어려운 맵
 SFX.BATTLE_WEIGHTS = {
@@ -374,7 +378,7 @@ function SFX.updateMusic(dt, vol)
         end
         if src then
             -- v0.24.1 인트로 영상 소리는 반복 없이 바로 최대 음량으로 시작 (첫 칼 부딪힘 소리가 묻히지 않게)
-            local cine = (want == "intro_cine")
+            local cine = (SFX.ONESHOT[want] == true)
             src:setLooping(not cine)
             src:setVolume(0)
             src:play()

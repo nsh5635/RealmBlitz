@@ -54,6 +54,10 @@
    "autoload": "ArmyUI"
   },
   {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/studio_splash.lua",
+   "autoload": "StudioSplash"
+  },
+  {
    "src": "/home/claude/rb/RealmBlitz/lua_src/main.lua",
    "autoload": "App",
    "app": true
