@@ -2,6 +2,7 @@ extends Node
 ## card_deck.lua (LÖVE) 에서 lua2gd.py 로 변환. 2026-11-30 이후 이 GDScript 파일이 원본입니다
 
 var SIZE
+var COST
 var DEFAULT
 var ROLE_NAME
 
@@ -11,8 +12,34 @@ func _ready() -> void:
 
 func _lua_init() -> void:
 	SIZE = 8
+	COST = {"Knight": 3, "Swordsman": 4, "Berserker": 4, "Lancer": 3, "Horseman": 4, "Special2": 5, "Archer": 3, "Mage": 4, "Special1": 4, "Griffin": 4, "SkyKnight": 6}
 	DEFAULT = {1: "Knight", 2: "Archer", 3: "Lancer", 4: "Mage", 5: "Swordsman", 6: "Special1", 7: "Special2", 8: "Griffin"}
 	ROLE_NAME = {"melee": "근접", "ranged": "활", "magic": "마법"}
+
+func costOf(id = null, u = null, baseOf = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(COST.get(L.k(id))):
+		return COST.get(L.k(id))
+	var b = (baseOf.call(id) if L.t(baseOf) else baseOf)
+	if (L.t(b) and L.t(COST.get(L.k(b)))):
+		return (COST.get(L.k(b)) + 1)
+	return 4
+
+func avgCost(Account = null, costFn = null, _x1 = null, _x2 = null, _x3 = null):
+	var sum = 0
+	var n = 0
+	var __it1 = (Account.get("cardDeck") if L.t(Account.get("cardDeck")) else {})
+	for _u in L.ipairs(__it1):
+		var id = __it1[_u]
+		if (id != ""):
+			sum = (sum + costFn.call(id))
+			n = (n + 1)
+	if (n == 0):
+		return 0
+	return L.div(sum, n)
+
+func removeAt(Account = null, i = null, _x1 = null, _x2 = null, _x3 = null):
+	if (L.t(Account.get("cardDeck")) and L.t(Account.get("cardDeck").get(L.k(i)))):
+		Account.get("cardDeck")[L.k(i)] = ""
 
 func roleOf(u = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(u)):
@@ -31,9 +58,9 @@ func collectionOrder(units = null, _x1 = null, _x2 = null, _x3 = null):
 	var out = {}
 	var i = 1
 	while (L.length(out) < L.length(units)):
-		var __it1 = {1: "melee", 2: "ranged", 3: "magic"}
-		for _u_2 in L.ipairs(__it1):
-			var r = __it1[_u_2]
+		var __it2 = {1: "melee", 2: "ranged", 3: "magic"}
+		for _u_2 in L.ipairs(__it2):
+			var r = __it2[_u_2]
 			if L.t(by.get(L.k(r)).get(L.k(i))):
 				L.tinsert(out, by.get(L.k(r)).get(L.k(i)))
 		i = (i + 1)
@@ -41,7 +68,8 @@ func collectionOrder(units = null, _x1 = null, _x2 = null, _x3 = null):
 
 func ensure(Account = null, isOwned = null, allIds = null, _x1 = null, _x2 = null, _x3 = null):
 	var deck = Account.get("cardDeck")
-	if (L.type_(deck) != "table"):
+	var fresh = (L.type_(deck) != "table")
+	if L.t(fresh):
 		deck = {}
 	var clean = {}
 	var seen = {}
@@ -60,28 +88,29 @@ func ensure(Account = null, isOwned = null, allIds = null, _x1 = null, _x2 = nul
 				clean[i_2] = id_2
 				seen[L.k(id_2)] = true
 				return
-	for _u in L.ipairs(DEFAULT):
-		var id_2 = DEFAULT[_u]
-		fill.call(id_2)
-	for _u_2 in L.ipairs(allIds):
-		var id_3 = allIds[_u_2]
-		fill.call(id_3)
+	if L.t(fresh):
+		for _u in L.ipairs(DEFAULT):
+			var id_2 = DEFAULT[_u]
+			fill.call(id_2)
+		for _u_2 in L.ipairs(allIds):
+			var id_3 = allIds[_u_2]
+			fill.call(id_3)
 	Account["cardDeck"] = clean
 	return clean
 
 func slotOf(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
-	var __it2 = (Account.get("cardDeck") if L.t(Account.get("cardDeck")) else {})
-	for i in L.ipairs(__it2):
-		var d = __it2[i]
+	var __it3 = (Account.get("cardDeck") if L.t(Account.get("cardDeck")) else {})
+	for i in L.ipairs(__it3):
+		var d = __it3[i]
 		if (d == id):
 			return i
 	return null
 
 func count(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var n = 0
-	var __it3 = (Account.get("cardDeck") if L.t(Account.get("cardDeck")) else {})
-	for _u in L.ipairs(__it3):
-		var d = __it3[_u]
+	var __it4 = (Account.get("cardDeck") if L.t(Account.get("cardDeck")) else {})
+	for _u in L.ipairs(__it4):
+		var d = __it4[_u]
 		if (d != ""):
 			n = (n + 1)
 	return n
@@ -92,19 +121,19 @@ func put(Account = null, i = null, id = null, _x1 = null, _x2 = null, _x3 = null
 		return false
 	var j = slotOf(Account, id)
 	if L.t(j):
-		var __a4 = deck.get(L.k(j))
-		var __a5 = deck.get(L.k(i))
-		deck[L.k(i)] = __a4
-		deck[L.k(j)] = __a5
+		var __a5 = deck.get(L.k(j))
+		var __a6 = deck.get(L.k(i))
+		deck[L.k(i)] = __a5
+		deck[L.k(j)] = __a6
 	else:
 		deck[L.k(i)] = id
 	return true
 
 func syncLines(Account = null, unitById = null, _x1 = null, _x2 = null, _x3 = null):
 	var lines = {}
-	var __it6 = (Account.get("cardDeck") if L.t(Account.get("cardDeck")) else {})
-	for _u in L.ipairs(__it6):
-		var id = __it6[_u]
+	var __it7 = (Account.get("cardDeck") if L.t(Account.get("cardDeck")) else {})
+	for _u in L.ipairs(__it7):
+		var id = __it7[_u]
 		var u = unitById.get(L.k(id))
 		if ((L.t(u) and L.t(u.get("line"))) and (lines.get(L.k(u.get("line"))) == null)):
 			lines[L.k(u.get("line"))] = id

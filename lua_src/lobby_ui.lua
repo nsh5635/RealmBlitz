@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.29.1"
+LobbyUI.version = "v0.29.2"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,9 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.29.2",
+    "· 덱 화면: 카드 비용 · 평균 비용 · [정보][제거][사용] · 카드 컬렉션(발견함/미발견)",
+    "",
     "v0.29.1",
     "· 전투 맵이 화면에 꽉 차게 (전장 길이를 줄이고 맵 10종 새로 그림)",
     "",

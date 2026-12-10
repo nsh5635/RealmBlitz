@@ -6,6 +6,27 @@
 local CardDeck = {}
 
 CardDeck.SIZE = 8
+-- v0.29.2 카드 비용 (가안 — 새 전투 방식의 충전 자원에 씀, 지금은 덱 평균 비용 표시만)
+CardDeck.COST = { Knight = 3, Swordsman = 4, Berserker = 4, Lancer = 3, Horseman = 4, Special2 = 5,
+                  Archer = 3, Mage = 4, Special1 = 4, Griffin = 4, SkyKnight = 6 }
+-- u = 유닛 정의 (영웅 전용 유닛은 따르는 기본 유닛 비용 + 1)
+function CardDeck.costOf(id, u, baseOf)
+    if CardDeck.COST[id] then return CardDeck.COST[id] end
+    local b = baseOf and baseOf(id)
+    if b and CardDeck.COST[b] then return CardDeck.COST[b] + 1 end
+    return 4
+end
+function CardDeck.avgCost(Account, costFn)
+    local sum, n = 0, 0
+    for _, id in ipairs(Account.cardDeck or {}) do
+        if id ~= "" then sum = sum + costFn(id); n = n + 1 end
+    end
+    if n == 0 then return 0 end
+    return sum / n
+end
+function CardDeck.removeAt(Account, i)
+    if Account.cardDeck and Account.cardDeck[i] then Account.cardDeck[i] = "" end
+end
 -- 새 계정 기본 덱 (보유한 것만 들어감, 모자라면 보유 유닛으로 채움)
 CardDeck.DEFAULT = { "Knight", "Archer", "Lancer", "Mage", "Swordsman", "Special1", "Special2", "Griffin" }
 
@@ -35,7 +56,8 @@ end
 -- isOwned(id) -> bool, allIds = 보유 판정에 쓸 전체 유닛 id 목록
 function CardDeck.ensure(Account, isOwned, allIds)
     local deck = Account.cardDeck
-    if type(deck) ~= "table" then deck = {} end
+    local fresh = type(deck) ~= "table"   -- v0.29.2 처음 한 번만 기본 덱으로 채움 (그 뒤 [제거]한 빈칸은 그대로)
+    if fresh then deck = {} end
     local clean, seen = {}, {}
     for i = 1, CardDeck.SIZE do
         local id = deck[i]
@@ -52,8 +74,10 @@ function CardDeck.ensure(Account, isOwned, allIds)
             if clean[i] == "" then clean[i] = id; seen[id] = true; return end
         end
     end
-    for _, id in ipairs(CardDeck.DEFAULT) do fill(id) end
-    for _, id in ipairs(allIds) do fill(id) end
+    if fresh then
+        for _, id in ipairs(CardDeck.DEFAULT) do fill(id) end
+        for _, id in ipairs(allIds) do fill(id) end
+    end
     Account.cardDeck = clean
     return clean
 end

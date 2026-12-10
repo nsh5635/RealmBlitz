@@ -91,7 +91,7 @@ func _lua_init() -> void:
 		var e = __it1[_u]
 		if L.t(e.get("flanker")):
 			AI_FLANKER[L.k(e.get("id"))] = true
-	GAME_VERSION = "v0.29.1"
+	GAME_VERSION = "v0.29.2"
 	BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 	DEV_MODE = false
 	Assets = {"spriteSheet": null, "frames": {}, "currentFrame": 1, "animTimer": 0, "baseBlue": null, "baseRed": null, "mine": null, "treeImg": null, "treeQuad": null, "rockImg": null, "bushImg": null, "workerBlueImg": null, "workerRedImg": null, "workerQuads": {}, "towerBlueImg": null, "barracksBlueImg": null, "towerRedImg": null, "barracksRedImg": null}
