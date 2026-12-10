@@ -23,7 +23,7 @@ LobbyUI.toastMsg = ""
 LobbyUI.toastT = 0
 LobbyUI.promptFor = ""       -- 텍스트 입력 대기 중인 항목 ("nick" | "code")
 LobbyUI.gaugeFx = 0
-LobbyUI.version = "v0.27.0"
+LobbyUI.version = "v0.27.1"
 LobbyUI.colorDirty = false   -- 종족 색이 바뀜 (main.lua가 확인 후 팀 색 갱신)
 LobbyUI.resetDirty = false   -- 계정 삭제됨 (main.lua가 확인 후 초기화)
 LobbyUI.chestImg = nil
@@ -70,6 +70,9 @@ LobbyUI.CODES = {
     BLITZ = { gold = 300, gems = 0, label = "300 골드" }
 }
 LobbyUI.NEWS = {
+    "v0.27.1",
+    "· 아래 메뉴: 군대 → 컬렉션 · 랭킹 → 소셜, 이름은 누른 칸만 보이게",
+    "",
     "v0.27.0",
     "· 게임 전체 색감 통일 (그림 1,261장 · 영상 · 화면 색)",
     "",
@@ -841,14 +844,15 @@ function LobbyUI.addChestWin(Account)
     return false
 end
 
--- ───────── 하단 아이콘 내비게이션 (상점 · 군대 · 영웅 · 퀘스트 · 랭킹) ─────────
+-- ───────── 하단 아이콘 내비게이션 (상점 · 컬렉션 · 영웅 · 퀘스트 · 소셜) ─────────
+-- v0.27.1: 이름은 평소에 숨기고, 누른(선택된) 칸만 이름을 보여 줌
 -- v0.14: 가운데 [전투] 칸 제거 → [영웅] (전투는 인트로의 큰 [전투!] 버튼으로)
 LobbyUI.NAV = {
     { id = "shop",    label = "상점" },
-    { id = "army",    label = "군대" },
+    { id = "army",    label = "컬렉션" },
     { id = "hero",    label = "영웅" },
     { id = "quest",   label = "퀘스트" },
-    { id = "ranking", label = "랭킹" }
+    { id = "ranking", label = "소셜" }
 }
 local function drawNavGlyph(id, cx, cy, s)
     if id == "shop" then
@@ -917,10 +921,13 @@ function LobbyUI.drawNav(active, badges)
         else
             drawNavGlyph(nv.id, cx, cy, s * 0.5)
         end
-        love.graphics.setColor(0, 0, 0, 0.7)
-        love.graphics.printf(nv.label, nx + 2, ny + 66 + 2, 144 / 1.05, "center", 0, 1.05, 1.05)
-        love.graphics.setColor(on and 1 or 0.96, on and 0.88 or 0.92, on and 0.45 or 0.82)
-        love.graphics.printf(nv.label, nx, ny + 66, 144 / 1.05, "center", 0, 1.05, 1.05)
+        -- 이름: 선택된 칸이거나 지금 누르고 있는 칸만
+        if on or (hov and love.mouse.isDown(1)) then
+            love.graphics.setColor(0, 0, 0, 0.7)
+            love.graphics.printf(nv.label, nx + 2, ny + 66 + 2, 144 / 1.05, "center", 0, 1.05, 1.05)
+            love.graphics.setColor(1, 0.88, 0.45)
+            love.graphics.printf(nv.label, nx, ny + 66, 144 / 1.05, "center", 0, 1.05, 1.05)
+        end
         local b = badges and badges[nv.id]
         if b and b > 0 then LobbyUI.icon("excl", cx + 26, cy - 50, 34) end
     end
