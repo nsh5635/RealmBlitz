@@ -1,5 +1,5 @@
 extends Node
-# v0.27.0 PC 반영: 이 폴더의 v0270_part*.zip을 프로젝트 폴더(한 단계 위)에 풀고 결과를 deploy_log.txt에 적은 뒤 종료.
+# PC 반영 (v0.28.0): 이 폴더의 v0270_part*.zip을 프로젝트 폴더(한 단계 위)에 풀고 결과를 deploy_log.txt에 적은 뒤 종료.
 func _ready() -> void:
 	var here := ProjectSettings.globalize_path("res://").trim_suffix("/")
 	var root := here.get_base_dir()
@@ -7,7 +7,7 @@ func _ready() -> void:
 	var bad := []
 	var sums := []
 	for i in range(1, 20):
-		var zp := here + "/v0270_part%d.zip" % i
+		var zp := here + "/v0280_part%d.zip" % i
 		if not FileAccess.file_exists(zp):
 			continue
 		var z := ZIPReader.new()
