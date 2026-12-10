@@ -1,24 +1,28 @@
 # v0.28 세로 맵 10종: 배치 가이드(단색 그림) + 맵 데이터 생성
 # 기존 에셋은 쓰지 않음. 가이드 = 우리가 직접 칠한 단색 배치도 → 노트북 ComfyUI(Z-Image)가 이 배치를 따라 그림을 그림.
 # 통과 불가 구역(blocks)은 이 배치도와 같은 좌표에서 계산하므로 그림과 충돌이 맞음.
-# 좌표: 세로 P(px 0..720, py 0..1400, 위 = 적군) ↔ 월드 W(wx = 1400 - py, wy = px)
+# 좌표: 세로 P(px 0..720, py 0..L, 위 = 적군) ↔ 월드 W(wx = L - py, wy = px), L = 944
 import os, random, math, sys
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-GW, GH = 736, 1424                      # 가이드·그림 크기 (16의 배수, 세로 비율 ≈ 720:1400)
-SX, SY = GW / 720, GH / 1400
-RIV0, RIV1 = 655, 745
+L = 944                                 # v0.29.1 전장 길이 (화면 위·아래 HUD 사이에 꽉 참)
+GW, GH = 736, 960                       # 가이드·그림 크기 (16의 배수, 세로 비율 ≈ 720:944)
+SX, SY = GW / 720, GH / L
+RIV0, RIV1 = 432, 512
 BL, BR_ = 70, 650                        # 좌우 가장자리 (막힘)
-BT, BB = 34, 1366                        # 위아래 가장자리 (그림만, 막지 않음)
+BT, BB = 24, L - 24                        # 위아래 가장자리 (그림만, 막지 않음)
 
 def hx(h): return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
-BASE = dict(blueBasePos=(110, 370), redBasePos=(1290, 370), blueMinePos=(140, 600), redMinePos=(1260, 600),
-            blueDefenseSpot=(300, 195), redDefenseSpot=(1100, 195),
-            blueDefenseSpot2=(300, 525), redDefenseSpot2=(1100, 525),
-            blueSlots=[(200, 230), (200, 510), (400, 300), (400, 440), (250, 370)],
-            redSlots=[(1200, 230), (1200, 510), (1000, 300), (1000, 440), (1150, 370)])
+# 월드 좌표 (wx = 길이 방향, 아군 0 → 적군 L)
+_B = dict(BasePos=(92, 360), MinePos=(96, 612), DefenseSpot=(250, 195), DefenseSpot2=(250, 525),
+          Slots=[(190, 268), (190, 452), (340, 290), (340, 430), (385, 360)])
+def _mir(p): return (L - p[0], p[1])
+BASE = {}
+for k, v in _B.items():
+    BASE["blue" + k] = v if k != "Slots" else list(v)
+    BASE["red" + k] = _mir(v) if k != "Slots" else [_mir(p) for p in v]
 
 STYLE = ("Top-down 2D strategy game battlefield map, vertical portrait layout, polished hand-painted HD pixel art like a bright mobile RTS, "
          "viewed straight from above, soft warm light, rich detail, readable open ground in the middle. ")
@@ -39,16 +43,16 @@ MAPS = [
  (28, "desert", "사막 오아시스", "normal", "모래 언덕과 오아시스 · 다리 2개", "clear", "e0c070", "a8783c", "3fc0c0", [(195, 90), (525, 90)], "c08a4f", [],
   "Golden desert sand with dunes, dry shrubs and bleached bones, red sandstone cliffs and cacti along the left and right edges, a turquoise oasis river with palm trees on its banks and two wooden bridges."),
  (29, "lava", "용암 지대", "hard", "용암 강 · 가운데 다리 1개 · 용암 웅덩이 4개", "lightning", "4a3a3a", "1e1418", "e84a1c", [(360, 110)], "5a5e6a",
-  [("pool", 200, 560, 46), ("pool", 520, 560, 46), ("pool", 200, 840, 46), ("pool", 520, 840, 46)],
+  [("pool", 205, 360, 40), ("pool", 515, 360, 40), ("pool", 205, 584, 40), ("pool", 515, 584, 40)],
   "Volcanic wasteland of dark cracked ash rock with glowing red cracks, jagged black volcanic rocks and dead burnt trees along the left and right edges, a river of glowing molten lava crossing the middle with one wide stone bridge in the center, four bubbling round lava pools."),
  (30, "grave", "공동묘지", "hard", "독 늪 · 좁은 다리 2개 · 묘비", "thunderrain", "4a5058", "1c1a2c", "4c8a2a", [(195, 80), (525, 80)], "6a5a4a",
-  [("tomb", 520, 205, 16), ("tomb", 570, 285, 16), ("tomb", 520, 530, 16), ("tomb", 570, 850, 16), ("tomb", 520, 990, 16), ("tomb", 570, 1060, 16), ("tomb", 135, 1140, 16), ("tomb", 515, 1300, 16)],
-  "Spooky graveyard with dark muddy grass and fog, dead twisted trees and black iron fences along the left and right edges, a toxic green poison swamp river crossing the middle with two old rotten wooden bridges, long rows of grey tombstones and crosses."),
- (31, "icefort", "얼음 성채", "hard", "양 끝 다리만 · 가운데 얼음 기둥", "blizzard", "d8e4f2", "5a7aa8", "5a9cff", [(110, 80), (610, 80)], "8b5a32",
-  [("wall", 318, 470, 412, 650), ("wall", 340, 300, 390, 470), ("wall", 318, 760, 412, 1000), ("wall", 340, 1000, 390, 1160)],
-  "Frozen fortress ground of packed snow and blue ice, icy cliffs and frosted pine trees along the left and right edges, a deep blue freezing river crossing the middle with two wooden bridges only at the far left and far right, thick translucent blue ice walls blocking the center."),
+  [("tomb", 202, 133, 16), ("tomb", 301, 320, 16), ("tomb", 501, 744, 16), ("tomb", 560, 890, 16), ("tomb", 137, 890, 16)],
+  "Spooky graveyard with dark muddy grass and fog, dead twisted trees and black iron fences along the left and right edges, a toxic green poison swamp river crossing the middle with two old rotten wooden bridges, a few grey tombstones and crosses scattered on the ground."),
+ (31, "icefort", "얼음 성채", "hard", "양 끝 다리만 · 강가 얼음 기둥 2개", "blizzard", "d8e4f2", "5a7aa8", "5a9cff", [(110, 80), (610, 80)], "8b5a32",
+  [("wall", 248, 385, 298, 530), ("wall", 422, 385, 472, 530)],
+  "Frozen fortress ground of packed snow and blue ice, icy cliffs and frosted pine trees along the left and right edges, a deep blue freezing river crossing the middle with two wooden bridges only at the far left and far right, two tall translucent blue ice crystal pillars standing in the center on both sides of the river."),
  (32, "crystal", "수정 늪", "hard", "좁은 다리 3개 · 수정 바위", "rain", "2e4a5a", "1c3040", "5a3a9a", [(150, 60), (360, 60), (570, 60)], "8b5a32",
-  [("rock", 250, 540, 22), ("rock", 470, 540, 22), ("rock", 360, 600, 22), ("rock", 250, 860, 22), ("rock", 470, 860, 22), ("rock", 360, 800, 22), ("rock", 130, 580, 22), ("rock", 590, 820, 22)],
+  [("rock", 470, 359, 22), ("rock", 258, 566, 22)],
   "Mystical dark swamp with teal moss and glowing purple crystals, dark crystal cliffs and twisted swamp trees along the left and right edges, a glowing violet swamp river crossing the middle with three narrow wooden bridges, large purple crystal clusters on the ground."),
 ]
 
@@ -61,15 +65,15 @@ def guide(m):
     # 땅 얼룩
     g = hx(gcol)
     for _ in range(220):
-        x, y = rng.randrange(720), rng.randrange(1400); r = rng.randrange(8, 30); k = rng.choice([-14, 12])
+        x, y = rng.randrange(720), rng.randrange(L); r = rng.randrange(8, 30); k = rng.choice([-14, 12])
         E(x, y, r, r * 0.6, tuple(max(0, min(255, v + k)) for v in g))
     # 가장자리
     b = hx(bcol)
-    R(0, 0, BL, 1400, b); R(BR_, 0, 720, 1400, b)
-    R(0, 0, 720, BT, b); R(0, BB, 720, 1400, b)
+    R(0, 0, BL, L, b); R(BR_, 0, 720, L, b)
+    R(0, 0, 720, BT, b); R(0, BB, 720, L, b)
     for _ in range(160):
         side = rng.random() < 0.5; x = rng.randrange(BL - 20, BL + 18) if side else rng.randrange(BR_ - 18, BR_ + 20)
-        y = rng.randrange(0, 1400); r = rng.randrange(14, 30)
+        y = rng.randrange(0, L); r = rng.randrange(14, 30)
         E(x, y, r, r, tuple(max(0, v - 18) for v in b) if rng.random() < 0.5 else b)
     # 강
     rc = hx(rcol); R(0, RIV0, 720, RIV1, rc)
@@ -98,7 +102,7 @@ def guide(m):
 
 def blocks(m):
     (mid, key, name, diff, desc, weather, gcol, bcol, rcol, bridges, brc, obs, prompt) = m
-    bl = [(0, 0, BL, 1400), (BR_, 0, 720 - BR_, 1400)]
+    bl = [(0, 0, BL, L), (BR_, 0, 720 - BR_, L)]
     gaps = sorted((cx - w / 2 + 6, cx + w / 2 - 6) for cx, w in bridges)
     cur = BL
     for a, bb in gaps + [(BR_, BR_)]:
@@ -111,7 +115,7 @@ def blocks(m):
     return bl
 
 def lua_rects(rs):
-    return "{ " + ", ".join("{ x = %d, y = %d, w = %d, h = %d }" % (round(1400 - (py + h)), round(px), round(h), round(w)) for (px, py, w, h) in rs) + " }"
+    return "{ " + ", ".join("{ x = %d, y = %d, w = %d, h = %d }" % (round(L - (py + h)), round(px), round(h), round(w)) for (px, py, w, h) in rs) + " }"
 def lua_pt(p): return "{ x = %d, y = %d }" % p
 
 def write_lua(m):
@@ -126,6 +130,7 @@ return {{
   difficulty = "{diff}",
   style = "{key}",
   desc = "{desc}",
+  mapW = {L},
   tileColor = 1,
   clouds = 0,
   playerGoldBonus = {0 if hard else 20},

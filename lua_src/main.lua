@@ -38,7 +38,7 @@ end
 local initWeather, updateWeather, drawWeatherGround, drawWeatherWorld, drawWeatherScreen  -- 날씨 (아래에서 정의)
 local updateMatching, startMatching, drawMatchingScreen                                   -- 매칭 (아래에서 정의)
 
-local GAME_VERSION = "v0.29.0"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
+local GAME_VERSION = "v0.29.1"   -- 업데이트할 때마다 올림 (인트로 상단에 표시)
 local BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 
 -- 출시 빌드에서는 false 유지 (개발자 메뉴·맵에디터 숨김). 타이틀 화면에서 F10으로 토글 가능.
@@ -696,6 +696,7 @@ local function applyMapTableToWorld(data, full)
         World.cliffs, World.groundSpec = {}, nil
         World.bgPath, World.bgScale = nil, 1
         World.bgPortrait = nil
+        World.mapW = data.mapW or 1400   -- v0.29.1 맵마다 전장 길이 (새 세로 맵 944 = 화면 꽉 참)
     end
     -- 세로 맵: 배경 그림(지형·나무 포함) + 통과 불가 사각형(바다·고원·절벽)
     if data.bgImage then World.bgPath = data.bgImage; World.bgScale = data.bgScale or 1 end

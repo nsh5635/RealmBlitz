@@ -91,7 +91,7 @@ func _lua_init() -> void:
 		var e = __it1[_u]
 		if L.t(e.get("flanker")):
 			AI_FLANKER[L.k(e.get("id"))] = true
-	GAME_VERSION = "v0.29.0"
+	GAME_VERSION = "v0.29.1"
 	BUILD_ID = "2026-12-01 #15 (글꼴 · 음악 · VS 화면 · 스킬 조준)"
 	DEV_MODE = false
 	Assets = {"spriteSheet": null, "frames": {}, "currentFrame": 1, "animTimer": 0, "baseBlue": null, "baseRed": null, "mine": null, "treeImg": null, "treeQuad": null, "rockImg": null, "bushImg": null, "workerBlueImg": null, "workerRedImg": null, "workerQuads": {}, "towerBlueImg": null, "barracksBlueImg": null, "towerRedImg": null, "barracksRedImg": null}
@@ -536,6 +536,7 @@ func applyMapTableToWorld(data = null, full = null, _x1 = null, _x2 = null, _x3 
 		World["bgPath"] = __a15
 		World["bgScale"] = __a16
 		World["bgPortrait"] = null
+		World["mapW"] = (data.get("mapW") if L.t(data.get("mapW")) else 1400)
 	if L.t(data.get("bgImage")):
 		World["bgPath"] = data.get("bgImage")
 		World["bgScale"] = (data.get("bgScale") if L.t(data.get("bgScale")) else 1)
