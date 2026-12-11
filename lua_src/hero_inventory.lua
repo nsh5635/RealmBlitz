@@ -2167,13 +2167,15 @@ local function drawForgeTab(Account)
     MetaSys.init(Account)
     MetaSys.migratePets(Account)
     LobbyUI.button(FORGE_MODE_A.x, FORGE_MODE_A.y, FORGE_MODE_A.w, FORGE_MODE_A.h, "부적 강화 · 합성", (HeroInv.forgeMode == "amulet") and "gold" or "gray", true, 1.0)
-    LobbyUI.button(FORGE_MODE_P.x, FORGE_MODE_P.y, FORGE_MODE_P.w, FORGE_MODE_P.h, "펫 조각 승급", (HeroInv.forgeMode == "pet") and "gold" or "gray", true, 1.0)
+    if MetaSys.PETS_ENABLED then
+        LobbyUI.button(FORGE_MODE_P.x, FORGE_MODE_P.y, FORGE_MODE_P.w, FORGE_MODE_P.h, "펫 조각 승급", (HeroInv.forgeMode == "pet") and "gold" or "gray", true, 1.0)
+    else HeroInv.forgeMode = "amulet" end
     if HeroInv.forgeMode == "pet" then drawForgePet(Account) else drawForgeAmulet(Account) end
 end
 
 local function forgeTabClick(Account, x, y)
     if isInside(x, y, FORGE_MODE_A.x, FORGE_MODE_A.y, FORGE_MODE_A.w, FORGE_MODE_A.h) then HeroInv.forgeMode = "amulet"; return end
-    if isInside(x, y, FORGE_MODE_P.x, FORGE_MODE_P.y, FORGE_MODE_P.w, FORGE_MODE_P.h) then HeroInv.forgeMode = "pet"; return end
+    if MetaSys.PETS_ENABLED and isInside(x, y, FORGE_MODE_P.x, FORGE_MODE_P.y, FORGE_MODE_P.w, FORGE_MODE_P.h) then HeroInv.forgeMode = "pet"; return end
     if HeroInv.forgeMode == "pet" then
         for i, p in ipairs(MetaSys.PET_DEFS) do
             local cx, cy, cw, ch = forgePetCellRect(i)
@@ -2382,6 +2384,9 @@ HeroInv.CY = 186
 function HeroInv.tabList(Account)
     local petLabel = "펫"
     if not MetaSys.petsUnlocked(Account) then petLabel = "펫 (Lv." .. MetaSys.PET_UNLOCK_HERO_LV .. ")" end
+    if not MetaSys.PETS_ENABLED then   -- v0.32.1 펫 시스템 삭제: 펫 탭 없음
+        return { { id = "hero", label = "영웅 · 부적" }, { id = "chest", label = "보상 상자 (" .. (Account.pendingChests or 0) .. ")" }, { id = "forge", label = "대장간" } }
+    end
     return { { id = "hero", label = "영웅 · 부적" }, { id = "pet", label = petLabel }, { id = "chest", label = "보상 상자 (" .. (Account.pendingChests or 0) .. ")" }, { id = "forge", label = "대장간" } }   -- v0.24.0 대장간 탭
 end
 
@@ -2428,6 +2433,7 @@ function HeroInv.draw(Account, UI, Assets, PortraitW, PortraitH)
     LobbyUI.drawTopBar(Account)
     local at = HeroInv.activeTab
     if at ~= "chest" and at ~= "pet" and at ~= "forge" then at = "hero" end
+    if at == "pet" and not MetaSys.PETS_ENABLED then at = "hero" end
     LobbyUI.drawTabs(HeroInv.tabList(Account), at)
 
     -- 하단 안내 토스트 바

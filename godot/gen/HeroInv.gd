@@ -1987,7 +1987,10 @@ func drawForgeTab(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	MetaSys.init_(Account)
 	MetaSys.migratePets(Account)
 	LobbyUI.button(FORGE_MODE_A.get("x"), FORGE_MODE_A.get("y"), FORGE_MODE_A.get("w"), FORGE_MODE_A.get("h"), "부적 강화 · 합성", ("gold" if (forgeMode == "amulet") else "gray"), true, 1.0)
-	LobbyUI.button(FORGE_MODE_P.get("x"), FORGE_MODE_P.get("y"), FORGE_MODE_P.get("w"), FORGE_MODE_P.get("h"), "펫 조각 승급", ("gold" if (forgeMode == "pet") else "gray"), true, 1.0)
+	if L.t(MetaSys.PETS_ENABLED):
+		LobbyUI.button(FORGE_MODE_P.get("x"), FORGE_MODE_P.get("y"), FORGE_MODE_P.get("w"), FORGE_MODE_P.get("h"), "펫 조각 승급", ("gold" if (forgeMode == "pet") else "gray"), true, 1.0)
+	else:
+		forgeMode = "amulet"
 	if (forgeMode == "pet"):
 		drawForgePet(Account)
 	else:
@@ -1997,7 +2000,7 @@ func forgeTabClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _
 	if L.t(isInside(x, y, FORGE_MODE_A.get("x"), FORGE_MODE_A.get("y"), FORGE_MODE_A.get("w"), FORGE_MODE_A.get("h"))):
 		forgeMode = "amulet"
 		return
-	if L.t(isInside(x, y, FORGE_MODE_P.get("x"), FORGE_MODE_P.get("y"), FORGE_MODE_P.get("w"), FORGE_MODE_P.get("h"))):
+	if (L.t(MetaSys.PETS_ENABLED) and L.t(isInside(x, y, FORGE_MODE_P.get("x"), FORGE_MODE_P.get("y"), FORGE_MODE_P.get("w"), FORGE_MODE_P.get("h")))):
 		forgeMode = "pet"
 		return
 	if (forgeMode == "pet"):
@@ -2198,6 +2201,8 @@ func tabList(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var petLabel = "펫"
 	if (not L.t(MetaSys.petsUnlocked(Account))):
 		petLabel = ("펫 (Lv." + L.tostring(MetaSys.PET_UNLOCK_HERO_LV) + ")")
+	if (not L.t(MetaSys.PETS_ENABLED)):
+		return {1: {"id": "hero", "label": "영웅 · 부적"}, 2: {"id": "chest", "label": ("보상 상자 (" + L.tostring((Account.get("pendingChests") if L.t(Account.get("pendingChests")) else 0)) + ")")}, 3: {"id": "forge", "label": "대장간"}}
 	return {1: {"id": "hero", "label": "영웅 · 부적"}, 2: {"id": "pet", "label": petLabel}, 3: {"id": "chest", "label": ("보상 상자 (" + L.tostring((Account.get("pendingChests") if L.t(Account.get("pendingChests")) else 0)) + ")")}, 4: {"id": "forge", "label": "대장간"}}
 
 func draw_(Account = null, UI = null, Assets = null, PortraitW = null, PortraitH = null, _x1 = null, _x2 = null, _x3 = null):
@@ -2237,6 +2242,8 @@ func draw_(Account = null, UI = null, Assets = null, PortraitW = null, PortraitH
 	LobbyUI.drawTopBar(Account)
 	var at = activeTab
 	if (((at != "chest") and (at != "pet")) and (at != "forge")):
+		at = "hero"
+	if ((at == "pet") and (not L.t(MetaSys.PETS_ENABLED))):
 		at = "hero"
 	LobbyUI.drawTabs(tabList(Account), at)
 	if (toastTimer > 0):

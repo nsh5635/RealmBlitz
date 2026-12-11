@@ -315,7 +315,9 @@ function MetaSys.migratePets(Account)
     if not MetaSys.PET_BY_ID[Account.equippedPetId or ""] then Account.equippedPetId = "" end
 end
 
+MetaSys.PETS_ENABLED = false   -- v0.32.1 펫 시스템 삭제 (전투 · 영웅 탭 · 대장간 · 상점에서 모두 뺌)
 function MetaSys.petsUnlocked(Account)
+    if not MetaSys.PETS_ENABLED then return false end
     return MetaSys.TEST_OPEN or (Account.heroLevel or 1) >= MetaSys.PET_UNLOCK_HERO_LV
 end
 
@@ -681,6 +683,12 @@ end
 local SHOP_ICON = { buy_gold_pack = "gold_pack", buy_hero_cards = "hero_cards", buy_unit_bundle = "unit_kit", buy_pet_food = "pet_food",
                     buy_victory_chest = "chest", buy_epic_gear = "epic_gear", buy_pet_egg = "pet_egg", buy_gem_pack = "gems" }
 local REWARD_ICON = { gold = "gold_pack", gems = "gems", heroCards = "hero_cards", petFood = "pet_food", chest = "chest" }
+-- v0.32.1 펫 상품(먹이 · 알) 빼기
+for _, list in ipairs({ MetaSys.SHOP_DAILY_ITEMS, MetaSys.SHOP_CHEST_ITEMS }) do
+    for i = #list, 1, -1 do
+        if list[i].kind == "petFood" or list[i].kind == "petEgg" then table.remove(list, i) end
+    end
+end
 MetaSys.SHOP_TABS = { { id = "daily", label = "일일 상점" }, { id = "chest", label = "소환·상자" }, { id = "hero_shop", label = "영웅" } }
 MetaSys.QUEST_TABS = { { id = "daily", label = "일일 퀘스트" }, { id = "achieve", label = "업적" } }
 MetaSys.RANK_TABS = { { id = "power", label = "전투력" }, { id = "rank", label = "랭크 점수" }, { id = "wins", label = "승수" } }
