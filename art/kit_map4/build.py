@@ -393,13 +393,32 @@ for a,c in sorted(items,key=lambda t:-abs(t[0])):
 
 # 마나: 표시선(화면 85%) 아래 왼쪽 보석 + 둘레 10칸 링 / 자동: 오른쪽
 LINE=int(H*0.85)
-ax,ay,gr=104,LINE-75,62
+# 마나: 어두운 유리 패널 + 깎은 수정 아이콘 + 얇은 10칸 눈금 (굵은 테두리 없이 담백하게)
+def glass(x0,y0,x1,y1,r):
+    sh=Image.new("RGBA",(W,H),(0,0,0,0)); ImageDraw.Draw(sh).rounded_rectangle((x0,y0+6,x1,y1+6),r,fill=(0,0,0,110)); g.alpha_composite(sh.filter(ImageFilter.GaussianBlur(10)))
+    pn=Image.new("RGBA",(W,H),(0,0,0,0)); pd=ImageDraw.Draw(pn)
+    pd.rounded_rectangle((x0,y0,x1,y1),r,fill=(18,14,34,205)); pd.rounded_rectangle((x0+1,y0+1,x1-1,y1-1),r,outline=(255,255,255,55),width=2)
+    pd.rounded_rectangle((x0+10,y0+4,x1-10,y0+(y1-y0)//2),r,fill=(255,255,255,14)); g.alpha_composite(pn)
+def crystal(cx,cy,s_):
+    top=(cx,cy-s_); l=(cx-s_*0.62,cy-s_*0.15); r_=(cx+s_*0.62,cy-s_*0.15); bot=(cx,cy+s_); mid=(cx,cy-s_*0.05)
+    d.polygon([top,l,mid],fill=(236,170,255)); d.polygon([top,mid,r_],fill=(196,108,246))
+    d.polygon([l,bot,mid],fill=(150,62,214)); d.polygon([mid,bot,r_],fill=(112,40,176))
+    d.line([top,r_,bot,l,top],fill=(255,230,255),width=2)
+PX0,PY0,PX1,PY1=34,2236,300,2346
+glass(PX0,PY0,PX1,PY1,26)
+gl=Image.new("RGBA",(W,H),(0,0,0,0)); ImageDraw.Draw(gl).ellipse((PX0+22,PY0+12,PX0+104,PY0+92),fill=(200,90,255,120)); g.alpha_composite(gl.filter(ImageFilter.GaussianBlur(14)))
+crystal(PX0+62,PY0+50,36)
+d.text((PX0+112,PY0+8),str(mana),font=F(64),fill=(255,255,255))
+d.text((PX0+112+d.textlength(str(mana),font=F(64))+6,PY0+34),"/10",font=F(28),fill=(190,175,215))
+sx0=PX0+22; sw=(PX1-PX0-44)/10; sy=PY1-22
 for k in range(10):
-    a0_=-90+k*36+3; a1_=-90+(k+1)*36-3
-    d.arc((ax-gr-22,ay-gr-22,ax+gr+22,ay+gr+22),a0_,a1_,fill=(225,70,235) if k<mana else (40,30,60),width=16)
-d.ellipse((ax-gr,ay-gr,ax+gr,ay+gr),fill=(225,70,235),outline=(255,255,255),width=6); d.text((ax-23,ay-50),str(mana),font=F(84),fill=(255,255,255),stroke_width=5,stroke_fill=(90,20,110))
-bx,by_=W-104,LINE-75
-d.ellipse((bx-62,by_-62,bx+62,by_+62),fill=(110,200,80),outline=(255,255,255),width=6); d.text((bx-36,by_-38),"자동",font=F(34),fill=(255,255,255)); d.text((bx-25,by_+2),"ON",font=F(34),fill=(255,255,255))
+    x0=sx0+k*sw+2; x1=sx0+(k+1)*sw-2
+    d.rounded_rectangle((x0,sy,x1,sy+9),4,fill=(214,110,255) if k<mana else (70,60,95))
+# 자동 버튼도 같은 유리 패널로
+glass(W-214,2236,W-34,2346,26)
+d.text((W-190,2252),"AUTO",font=F(30),fill=(190,175,215))
+d.rounded_rectangle((W-190,2292,W-110,2330),19,fill=(96,200,110)); d.ellipse((W-148,2295,W-114,2327),fill=(255,255,255))
+d.text((W-96,2290),"ON",font=F(32),fill=(255,255,255))
 # 회전 안내: 선택 카드 양옆 꺾쇠
 for sgn in (-1,1):
     x=CX+sgn*640; y=-999
