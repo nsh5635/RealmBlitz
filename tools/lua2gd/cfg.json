@@ -50,6 +50,14 @@
    "autoload": "VillageScene"
   },
   {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/lobby_hud.lua",
+   "autoload": "LobbyHud"
+  },
+  {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/profile_view.lua",
+   "autoload": "ProfileView"
+  },
+  {
    "src": "/home/claude/rb/RealmBlitz/lua_src/lobby_ui.lua",
    "autoload": "LobbyUI"
   },

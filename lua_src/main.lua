@@ -11,6 +11,10 @@ local TeamArt = require("team_art")
 local StageMaps = require("stage_maps")
 local Skin = require("ui_skin")          -- v0.10 Tiny Swords UI 스킨
 local VillageScene = require("village_scene") -- v0.34 로비: 덱 마을
+local LobbyHud = require("lobby_hud")         -- v0.35 새 로비 UI
+local ProfileView = require("profile_view")   -- v0.35 프로필 창
+local lobbyHudCtx, profileViewCtx            -- 아래에서 정의
+local VILLAGE_DY = 24                        -- 마을을 이만큼 아래로 (위쪽 배지 띠에 성이 가리지 않게)
 local LobbyUI = require("lobby_ui")       -- v0.13 프로필 · 보상 게이지 · 결과 화면
 local StudioSplash = require("studio_splash") -- v0.26.0 별 스튜디오 로고 인트로 (인트로 시네마틱 앞)
 local ArmyUI = require("army_ui")         -- v0.13 군대 화면 (건물 · 유닛 · 스킬 덱)
@@ -3083,48 +3087,28 @@ local function handleTitleClick(x, y, button)
         return
     end
 
-    local hc = UI.introHeroCard
-    if isInsideRect(x, y, hc.x, hc.y, hc.w, hc.h) then
-        LobbyUI.openProfile("player")
-        return
-    end
-
-    local sb = UI.settingsBtn
-    if isInsideRect(x, y, sb.x, sb.y, sb.w, sb.h) then
-        LobbyUI.openProfile("settings")
-        return
-    end
-    local hb = UI.helpBtn
-    if isInsideRect(x, y, hb.x, hb.y, hb.w, hb.h + 24) then
+    -- v0.35 새 로비 UI 버튼
+    local act = LobbyHud.hit(x, y)
+    if act then
         SFX.play("click")
-        Tut.restart()
-        return
-    end
-
-    -- v0.15: 골드·보석 ＋ 버튼 → 상점 (보상 게이지는 인트로에서 제거)
-    local pg, pm = UI.pillGold, UI.pillGem
-    if isInsideRect(x, y, pg.x, pg.y, pg.w, pg.h) or isInsideRect(x, y, pm.x, pm.y, pm.w, pm.h) then
-        MetaSys.open("shop", Account)
-        return
-    end
-
-    local cb = UI.introChestBtn
-    if isInsideRect(x, y, cb.x - 8, cb.y, cb.w + 16, cb.h + 26) then
-        if (Account.pendingChests or 0) > 0 then
-            -- v0.15: 바로 열지 않고 상자 여는 연출 → 끝나면 상자 화면
-            UI.chestAnim = { start = love.timer.getTime() }
-            SFX.play("click")
-        else
-            LobbyUI.toast((LobbyUI.CHEST_WINS - (Account.chestWins or 0)) .. "번 더 이기면 보물 상자를 받아요")
+        if act == "profile" then ProfileView.open(love.timer.getTime())
+        elseif act == "gold" or act == "gem" then MetaSys.open("shop", Account)
+        elseif act == "menu" then LobbyUI.openProfile("settings")
+        elseif act == "help" then Tut.restart()
+        elseif act == "deck" then ArmyUI.openScreen("units", Account)
+        elseif act == "battle" then startMatching()
+        elseif act == "chest" then
+            if (Account.pendingChests or 0) > 0 then
+                UI.chestAnim = { start = love.timer.getTime() }
+            else
+                LobbyUI.toast((LobbyUI.CHEST_WINS - (Account.chestWins or 0)) .. "번 더 이기면 보물 상자를 받아요")
+            end
+        elseif act == "friends" then LobbyUI.toast("친구 기능은 곧 열려요")
+        elseif act == "pass" then LobbyUI.toast("별빛 패스는 곧 열려요")
+        elseif act == "event" then LobbyUI.toast("고블린 습격 이벤트를 준비하고 있어요")
+        elseif act == "mode" then LobbyUI.toast("다른 모드는 곧 열려요")
         end
-        return
-    end
-
-
-    local dep = UI.deployBtn
-    if isInsideRect(x, y, dep.x, dep.y, dep.w, dep.h) then
-        startMatching()
-        return
+        if act ~= "level" then return end
     end
 
     -- 하단 아이콘 내비게이션
@@ -3132,7 +3116,7 @@ local function handleTitleClick(x, y, button)
     if nav then openLobbyNav(nav); return end
 
     -- v0.34 덱 마을: 성을 누르면 성 모양 바꾸기, 주민을 누르면 깡충
-    local hit, msg = VillageScene.mousepressed(x, y, Account, love.timer.getTime())
+    local hit, msg = VillageScene.mousepressed(x, y - VILLAGE_DY, Account, love.timer.getTime())
     if hit then
         SFX.play("click")
         if msg then LobbyUI.toast(msg); SaveSystem.markDirty() end
@@ -3172,6 +3156,11 @@ function love.mousepressed(x, y, button)
             local vx, vy = x / sx, y / sy
             local mcb = UI.matchCancelBtn
             if not UI.matching.found and isInsideRect(vx, vy, mcb.x, mcb.y + 50, mcb.w, mcb.h) then UI.matching = nil; SFX.play("click") end
+            return
+        end
+        -- v0.35 프로필 창이 열려 있으면 창이 먼저 받음 (끌면 스크롤)
+        if ProfileView.isOpen() then
+            if button == 1 then ProfileView.mousepressed(x / sx, y / sy) end
             return
         end
         -- v0.21.3 상자 · 소환 여는 연출 중에는 화면을 누르면 다음 단계 / 닫기
@@ -3412,6 +3401,12 @@ function love.mousereleased(x, y, button)
         local vx, vy = Screen.toVirtual(x, y)
         clashMouseReleased(vx, vy)
     end
+    if World.gamePhase == "title" and ProfileView.isOpen() and button == 1 then
+        local r = ProfileView.mousereleased(x * PortraitW / love.graphics.getWidth(), y * PortraitH / love.graphics.getHeight())
+        if r == "badge" then LobbyUI.toast("배지 꾸미기는 곧 열려요") end
+        if r then SFX.play("click") end
+        return
+    end
     if World.gamePhase == "title" and ArmyUI.isOpen() and button == 1 then
         ArmyUI.mousereleased(x * PortraitW / love.graphics.getWidth(), y * PortraitH / love.graphics.getHeight(), Account)
         return
@@ -3436,9 +3431,14 @@ end
 
 function love.wheelmoved(dx, dy)
     if World.gamePhase == "title" and ArmyUI.isOpen() then ArmyUI.wheel(dy) end
+    if World.gamePhase == "title" and ProfileView.isOpen() then ProfileView.wheel(dy) end
 end
 
 function love.mousemoved(x, y, dx, dy)
+    if World.gamePhase == "title" and ProfileView.isOpen() then
+        ProfileView.mousemoved(x * PortraitW / love.graphics.getWidth(), y * PortraitH / love.graphics.getHeight())
+        return
+    end
     x, y = Screen.toVirtual(x, y)
     dx, dy = dx / Screen.scale, dy / Screen.scale
     if UI.dialPress then clashMouseMoved(x, y) end
@@ -6795,6 +6795,56 @@ end
 local function cardNameOf(id)
     local c = UnitCatalog.get(id)
     if c and c.name then return c.name end
+
+-- ───────── v0.35 새 로비 UI 자료 ─────────
+local function deckAvgMana()
+    return string.format("%.1f", CardDeck.avgCost(Account, ArmyUI.costOf))
+end
+lobbyHudCtx = function(t)
+    local need = (LobbyUI.CHEST_WINS - (Account.chestWins or 0)) .. "승 더"
+    local deckArt = nil
+    local d1 = Account.cardDeck and Account.cardDeck[1]
+    if type(d1) == "string" and d1 ~= "" then deckArt = TeamArt.cardArtPath(d1, CardGrade.of(Account, d1)) end
+    local mapIndex = StageMaps.indexForStage(Account.stage)
+    local mi = StageMaps.load(mapIndex)
+    local arena = "아레나 " .. tostring(mapIndex)
+    if mi and mi.name then arena = arena .. " · " .. mi.name end
+    return { t = t, level = Account.level, exp = Account.exp, maxExp = Account.maxExp, gold = Account.gold, gems = Account.gems,
+        vp = Account.vp, name = Account.nickname, pendingChests = Account.pendingChests, chestNeed = need,
+        eventArt = "art/cards/gob_shaman_g1.png", eventTime = "3일 4시간", deckArt = deckArt, arenaName = arena }
+end
+profileViewCtx = function()
+    local deck = {}
+    for i = 1, 8 do
+        local id = Account.cardDeck and Account.cardDeck[i]
+        if type(id) == "string" and id ~= "" then
+            local g = CardGrade.of(Account, id)
+            local pr = Account.unitProgress and Account.unitProgress[id]
+            local lv = 1
+            if pr and pr.level then lv = pr.level end
+            table.insert(deck, { name = cardNameOf(id), art = TeamArt.cardArtPath(id, g), lv = lv, grade = g })
+        end
+    end
+    local found, total = 0, 0
+    for _, u in ipairs(UnitCatalog.LIST) do
+        total = total + 1
+        local pr = Account.unitProgress and Account.unitProgress[u.id]
+        if pr and (pr.level or 0) > 0 then found = found + 1 end
+    end
+    local fav = "-"
+    if deck[1] then fav = deck[1].name end
+    local mapIndex = StageMaps.indexForStage(Account.stage)
+    local mi = StageMaps.load(mapIndex)
+    local arena = "아레나 " .. tostring(mapIndex)
+    if mi and mi.name then arena = arena .. "\n" .. mi.name end
+    local ms = Account.matchStats or {}
+    return { name = Account.nickname, idText = "#" .. string.upper(string.sub(Account.uuid or "", 1, 8)), level = Account.level,
+        wins = ms.wins or 0, streak = Account.winStreak or 0, vp = Account.vp or 0, maxVp = math.max(Account.vpBest or 0, Account.vp or 0),
+        arena = arena, deck = deck, avgMana = deckAvgMana(), found = found, total = total, fav = fav,
+        perfect = Account.perfectWins or 0, chests = Account.chestsOpened or 0,
+        drawAvatar = function(x, y, s) LobbyUI.drawAvatar(Account.skinId, Account.playerColor, x, y, s) end }
+end
+
     return ArmyUI.unitName(id)
 end
 
@@ -6806,136 +6856,22 @@ local function drawMobileIntroScreen()
 
     -- v0.10.1 인트로 배경: 바다 위 섬 마을에서 성을 짓는 장면 (에셋이 없으면 예전 요새 미리보기)
     love.graphics.clear(0.26, 0.55, 0.58)
+    love.graphics.push()
+    love.graphics.translate(0, VILLAGE_DY)
     VillageScene.draw(Account, love.timer.getTime(), PortraitW, PortraitH, cardNameOf)   -- v0.34 덱 마을 (덱 8장 = 주민)
+    love.graphics.pop()
 
-    -- ===== v0.15 인트로 UI (Higgsfield 에셋) =====
-    local U = LobbyUI.ui
+    -- ===== v0.35 새 로비 UI (나무 · 양피지 카툰) — lobby_hud.lua =====
     local tNow = love.timer.getTime()
-    local noModal = not LobbyUI.isOpen()
-    -- 상단 나무 바 (더 크게: 높이 100)
-    love.graphics.setColor(1, 1, 1)
-    if U.barTop then
-        love.graphics.draw(U.barTop, 0, -4, 0, PortraitW / U.barTop:getWidth(), 104 / U.barTop:getHeight())
-    elseif Skin.ready then
-        Skin.nine(Skin.sheets.wood, 0, 0, PortraitW, 100, 0.5)
-    end
-    -- 레벨: 배지 + 경험치 막대
-    do
-        local p = UI.pillLevel
-        local expRatio = math.max(0, math.min(1, Account.exp / math.max(1, Account.maxExp)))
-        if not (Skin.ready and Skin.bar(p.x + 44, p.y + 10, p.w - 46, 44, expRatio, { 0.35, 0.82, 1.0 })) then
-            love.graphics.setColor(0.12, 0.13, 0.21); love.graphics.rectangle("fill", p.x + 50, p.y + 24, p.w - 56, 16, 6)
-            love.graphics.setColor(0.44, 0.78, 0.96); love.graphics.rectangle("fill", p.x + 50, p.y + 24, (p.w - 56) * expRatio, 16, 6)
-        end
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.printf(Account.exp .. " / " .. Account.maxExp, p.x + 56, p.y + 22, (p.w - 70) / 0.8, "center", 0, 0.8, 0.8)
-        if U.level then
-            love.graphics.setColor(1, 1, 1)
-            love.graphics.draw(U.level, p.x - 4, p.y - 2, 0, 66 / U.level:getWidth(), 66 / U.level:getHeight())
-        end
-        love.graphics.setColor(0, 0, 0, 0.7)
-        love.graphics.printf(tostring(Account.level), p.x - 4 + 2, p.y + 22 + 2, 66 / 1.2, "center", 0, 1.2, 1.2)
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.printf(tostring(Account.level), p.x - 4, p.y + 22, 66 / 1.2, "center", 0, 1.2, 1.2)
-    end
-    -- 골드 · 보석 캡슐 (왼쪽 아이콘 + 숫자 + ＋)
-    local function pill(p, icon, txt, col)
-        love.graphics.setColor(1, 1, 1)
-        if U.pill then love.graphics.draw(U.pill, p.x, p.y, 0, p.w / U.pill:getWidth(), p.h / U.pill:getHeight())
-        else UI.drawPanel(p.x, p.y, p.w, p.h, 20, { 0.12, 0.09, 0.08, 0.95 }, { 0.95, 0.78, 0.3, 1 }, 2) end
-        if icon then love.graphics.draw(icon, p.x - 2, p.y - 4, 0, 70 / icon:getWidth(), 70 / icon:getHeight()) end
-        love.graphics.setColor(col[1], col[2], col[3])
-        local fh = love.graphics.getFont():getHeight()
-        love.graphics.printf(txt, p.x + p.w * 0.22, p.y + p.h / 2 - fh * 1.15 / 2, (p.w * 0.58) / 1.15, "center", 0, 1.15, 1.15)
-    end
-    pill(UI.pillGold, U.gold, formatShortGold(Account.gold), { 1.00, 0.88, 0.39 })
-    pill(UI.pillGem, U.gem, formatShortGold(Account.gems or 0), { 0.92, 0.78, 1.0 })
-
-    -- 플레이어 프로필 카드 (누르면 프로필 팝업)
-    local hc = UI.introHeroCard
-    LobbyUI.drawProfileCard(Account, hc.x, hc.y, hc.w, hc.h, noModal and UI.isHovered(hc.x, hc.y, hc.w, hc.h, true))
-
-    -- v0.21.2 도움말(?) 버튼: 튜토리얼을 처음부터 다시
-    local hb = UI.helpBtn
-    if U.help then
-        local hHov = noModal and UI.isHovered(hb.x, hb.y, hb.w, hb.h, true)
-        local hk = (hHov and 1.06 or 1) * (1 + 0.03 * math.sin(love.timer.getTime() * 3))
-        local iw, ih = U.help:getWidth(), U.help:getHeight()
-        love.graphics.setColor(0, 0, 0, 0.35)
-        love.graphics.draw(U.help, hb.x + 4, hb.y + 6, 0, hb.w / iw, hb.h / ih)
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.draw(U.help, hb.x + hb.w / 2, hb.y + hb.h / 2, 0, hk * hb.w / iw, hk * hb.h / ih, iw / 2, ih / 2)
-        LobbyUI.text("도움말", hb.x - 20, hb.y + hb.h - 4, hb.w + 40, "center", 0.85, { 1, 0.95, 0.75 })
-    end
-
-    -- 설정(톱니) 버튼
-    local sb = UI.settingsBtn
-    local sbHov = noModal and UI.isHovered(sb.x, sb.y, sb.w, sb.h, true)
-    if U.gear then
-        love.graphics.setColor(0, 0, 0, 0.35)
-        love.graphics.draw(U.gear, sb.x + 4, sb.y + 6, 0, sb.w / U.gear:getWidth(), sb.h / U.gear:getHeight())
-        love.graphics.setColor(1, 1, 1)
-        local gk = sbHov and 1.06 or 1
-        love.graphics.draw(U.gear, sb.x + sb.w / 2, sb.y + sb.h / 2, 0, gk * sb.w / U.gear:getWidth(), gk * sb.h / U.gear:getHeight(), U.gear:getWidth() / 2, U.gear:getHeight() / 2)
-    else
-        UI.drawButton(sb.x, sb.y, sb.w, sb.h, "", { 0.14, 0.19, 0.28 }, { 0.94, 0.96, 1.0 }, sbHov, false, 14)
-        if Skin.ready then love.graphics.setColor(1, 1, 1); Skin.icon("gear", sb.x + 10, sb.y + 8, sb.w - 20) end
-    end
-
-    -- 보물 상자 (전투 버튼 왼쪽 · 3승마다 1개)
-    local cb = UI.introChestBtn
-    LobbyUI.drawChestWidget(Account, cb.x, cb.y, cb.w, tNow, noModal and UI.isHovered(cb.x, cb.y, cb.w, cb.h, true))
-
-    -- 전투 버튼 (Higgsfield 금색 버튼 + 엇갈린 칼)
-    local dep = UI.deployBtn
-    local depHov = noModal and UI.isHovered(dep.x, dep.y, dep.w, dep.h, true)
-    local pulse = 0.5 + 0.5 * math.sin(tNow * 3.2)
-    local press = (depHov and love.mouse.isDown(1)) and 4 or 0
-    love.graphics.setColor(1.00, 0.84, 0.35, 0.14 + 0.18 * pulse)
-    love.graphics.rectangle("fill", dep.x - 8, dep.y - 6, dep.w + 16, dep.h + 12, 30)
-    love.graphics.setColor(1, 1, 1)
-    if U.btnBattle then
-        love.graphics.draw(U.btnBattle, dep.x, dep.y + press, 0, dep.w / U.btnBattle:getWidth(), dep.h / U.btnBattle:getHeight())
-    else
-        UI.drawButton(dep.x, dep.y, dep.w, dep.h, "", { 0.94, 0.68, 0.12 }, { 0.12, 0.07, 0.01 }, depHov, false, 18)
-    end
-    -- v0.20.2: 새 Higgsfield 전투 버튼(칼 문장이 버튼 왼쪽에 들어 있음) → 따로 그리던 칼 아이콘 삭제
-    local fh = love.graphics.getFont():getHeight()
-    -- v0.20.2: "전투" 글자를 더 크게, 버튼 정가운데에
-    local bf = love.graphics.getFont()
-    local TS = 2.9
-    local gw = bf:getWidth("전") * TS
-    local gap = 22
-    local faceCx = dep.x + dep.w * 0.611          -- 버튼의 주황색 면 가운데 (왼쪽은 칼 문장)
-    local tx0 = faceCx - (gw * 2 + gap) / 2
-    local ty0 = dep.y + dep.h * 0.47 - fh * TS / 2 + press
-    for gi, ch in ipairs({ "전", "투" }) do
-        local gx = tx0 + (gi - 1) * (gw + gap)
-        love.graphics.setColor(0.44, 0.25, 0.13, 0.55)
-        love.graphics.print(ch, gx + 3, ty0 + 3, 0, TS, TS)
-        love.graphics.setColor(0.29, 0.15, 0.11)
-        love.graphics.print(ch, gx, ty0, 0, TS, TS)
-    end
-
-
-    -- 하단 아이콘 내비게이션 (상점 · 군대 · 전투 · 퀘스트 · 랭킹)
-    LobbyUI.drawNav(nil, { quest = MetaSys.countClaimableQuests(Account), army = ArmyUI.countUpgradable(Account) })
-
-    -- 에셋이 없을 때만 경고
-    local mySet = TeamArt.get(Account.playerColor or "Blue")
-    local sh = TeamArt.shared()
-    if not (mySet and sh) then
-        love.graphics.setColor(0, 0, 0, 0.6)
-        love.graphics.rectangle("fill", 8, 1166, 520, 24, 4)
-        love.graphics.setColor(1.00, 0.55, 0.42)
-        love.graphics.print((mySet or sh) and "에셋 일부 누락" or "에셋 없음 (Tiny Swords/Warfare 폴더 확인)", 14, 1170)
-    end
+    LobbyHud.draw(lobbyHudCtx(tNow))
+    LobbyUI.drawNav("battle", { quest = MetaSys.countClaimableQuests(Account), army = ArmyUI.countUpgradable(Account) })
 
     -- v0.14: 상단 버전 띠 제거 (버전은 프로필 → 설정에 표시)
 
     if LobbyUI.isOpen() then
         LobbyUI.drawProfilePopup(Account)
     end
+    ProfileView.draw(profileViewCtx(), tNow)   -- v0.35 배지를 누르면 열리는 프로필 창
     if UI.matching then drawMatchingScreen() end
     -- v0.15: 보물 상자 여는 연출 (흔들림 0.7초 → 번쩍 + 열림 + 빛·동전 → 1.7초에 상자 화면)
     if UI.chestAnim then

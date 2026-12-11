@@ -729,7 +729,7 @@ end
 LobbyUI.NAV = {
     { id = "shop",    label = "상점" },
     { id = "army",    label = "컬렉션" },
-    { id = "hero",    label = "영웅" },
+    { id = "battle",  label = "전투" },
     { id = "quest",   label = "퀘스트" },
     { id = "ranking", label = "소셜" }
 }
@@ -767,48 +767,55 @@ local function drawNavGlyph(id, cx, cy, s)
     end
 end
 
-function LobbyUI.drawNav(active, badges)
-    -- v0.15: Higgsfield 나무 바 + 아이콘 2.5배 (바 위로 튀어나옴)
-    local U = LobbyUI.ui
-    local ny = LobbyUI.NAV_Y
-    love.graphics.setColor(1, 1, 1)
-    if U.barNav then
-        love.graphics.draw(U.barNav, 0, ny, 0, 720 / U.barNav:getWidth(), (1280 - ny + 4) / U.barNav:getHeight())
-    elseif UISkin.ready then
-        UISkin.nine(UISkin.sheets.wood, 0, ny, 720, 1280 - ny, 0.5)
+-- v0.35 새 하단 메뉴 (반투명 어두운 띠 + 킷 아이콘, 선택된 칸은 나무 판이 위로 솟음)
+local NAV_ICON = { shop = "nav_shop", army = "nav_army", battle = "battle", quest = "nav_quest", ranking = "nav_social" }
+local navImgs = {}
+local function navImg(id)
+    local name = NAV_ICON[id]
+    if not name then return nil end
+    if navImgs[name] == nil then
+        local path = "art/ui_kit/" .. name .. ".png"
+        navImgs[name] = false
+        if love.filesystem.getInfo(path) then
+            local ok, im = pcall(love.graphics.newImage, path)
+            if ok and im then navImgs[name] = im end
+        end
     end
-    local t = love.timer.getTime()
+    return navImgs[name] or nil
+end
+function LobbyUI.drawNav(active, badges)
+    local top = 1150
+    love.graphics.setColor(0.16, 0.09, 0.05, 0.9)
+    love.graphics.rectangle("fill", 0, top, 720, 1280 - top)
+    love.graphics.setColor(0.98, 0.89, 0.71, 0.35)
+    love.graphics.rectangle("fill", 0, top, 720, 3)
     for i, nv in ipairs(LobbyUI.NAV) do
         local nx = (i - 1) * 144
         local on = (nv.id == active)
-        local hov = UI.isHovered(nx, LobbyUI.NAV_HIT, 144, 1280 - LobbyUI.NAV_HIT, true)
-        local s = on and 100 or 90
-        if hov and not on then s = 94 end
-        local cx, cy = nx + 72, ny + 10 + (on and -4 + math.sin(t * 4) * 2 or 0)
+        local cx = nx + 72
+        local cy = top + 52
+        local s = 76
         if on then
-            love.graphics.setColor(1.00, 0.84, 0.36, 0.35)
-            love.graphics.circle("fill", cx, cy, 56)
-            love.graphics.setColor(1.00, 0.92, 0.60, 0.5)
-            love.graphics.circle("line", cx, cy, 56)
+            cy = top + 30; s = 92
+            love.graphics.setColor(0.42, 0.25, 0.14)
+            love.graphics.rectangle("fill", nx + 8, top - 30, 128, 158, 20, 20)
+            love.graphics.setLineWidth(5); love.graphics.setColor(0.97, 0.65, 0.19)
+            love.graphics.rectangle("line", nx + 8, top - 30, 128, 158, 20, 20)
+            love.graphics.setLineWidth(1)
         end
-        local im = U.nav and U.nav[nv.id]
+        local im = navImg(nv.id)
         if im then
-            love.graphics.setColor(0, 0, 0, 0.35)
-            love.graphics.draw(im, cx - s / 2 + 4, cy - s / 2 + 6, 0, s / im:getWidth(), s / im:getHeight())
             love.graphics.setColor(1, 1, 1)
-            love.graphics.draw(im, cx - s / 2, cy - s / 2, 0, s / im:getWidth(), s / im:getHeight())
+            local k = s / math.max(im:getWidth(), im:getHeight())
+            love.graphics.draw(im, cx, cy, 0, k, k, im:getWidth() / 2, im:getHeight() / 2)
         else
             drawNavGlyph(nv.id, cx, cy, s * 0.5)
         end
-        -- 이름: 선택된 칸이거나 지금 누르고 있는 칸만
-        if on or (hov and love.mouse.isDown(1)) then
-            love.graphics.setColor(0, 0, 0, 0.7)
-            love.graphics.printf(nv.label, nx + 2, ny + 66 + 2, 144 / 1.05, "center", 0, 1.05, 1.05)
-            love.graphics.setColor(1, 0.88, 0.45)
-            love.graphics.printf(nv.label, nx, ny + 66, 144 / 1.05, "center", 0, 1.05, 1.05)
-        end
+        local lc = { 0.98, 0.89, 0.71 }
+        if on then lc = { 1, 0.84, 0.37 } end
+        LobbyUI.text(nv.label, nx, top + 92, 144, "center", 0.95, lc)
         local b = badges and badges[nv.id]
-        if b and b > 0 then LobbyUI.icon("excl", cx + 26, cy - 50, 34) end
+        if b and b > 0 then LobbyUI.icon("excl", cx + 22, cy - 44, 30) end
     end
 end
 
@@ -1274,6 +1281,8 @@ end
 -- 승리: 🏅 +10~20 · 랭크 🏆 +1 · 승리 팩 (유닛 카드 2종 + 골드 주머니)
 -- 패배: 🏅 -3~-8 · 패배 팩 (유닛 카드 소량 + 골드)
 function LobbyUI.applyMatchResult(Account, win, strong, gold)
+    -- v0.35 프로필 창: 현재 연승 · 최대 트로피
+    if win then Account.winStreak = (Account.winStreak or 0) + 1 else Account.winStreak = 0 end
     LobbyUI.init(Account)
     local res = { win = win, gold = gold or 0, cards = {}, vpDelta = 0, rankDelta = 0, chest = false }
     if win then

@@ -52,6 +52,8 @@ var heroFaceCache
 var gaugeRect
 var CHEST_WINS
 var NAV
+var NAV_ICON
+var navImgs
 var PP
 var SET_TRACK_X
 var SET_TRACK_W
@@ -123,7 +125,9 @@ func _lua_init() -> void:
 	heroFaceCache = {}
 	gaugeRect = {"x": 30, "y": 896, "w": 660, "h": 128}
 	CHEST_WINS = 3
-	NAV = {1: {"id": "shop", "label": "상점"}, 2: {"id": "army", "label": "컬렉션"}, 3: {"id": "hero", "label": "영웅"}, 4: {"id": "quest", "label": "퀘스트"}, 5: {"id": "ranking", "label": "소셜"}}
+	NAV = {1: {"id": "shop", "label": "상점"}, 2: {"id": "army", "label": "컬렉션"}, 3: {"id": "battle", "label": "전투"}, 4: {"id": "quest", "label": "퀘스트"}, 5: {"id": "ranking", "label": "소셜"}}
+	NAV_ICON = {"shop": "nav_shop", "army": "nav_army", "battle": "battle", "quest": "nav_quest", "ranking": "nav_social"}
+	navImgs = {}
 	PP = {"x": 40, "y": 150, "w": 640, "h": 980}
 	SET_TRACK_X = 170
 	SET_TRACK_W = 330
@@ -633,46 +637,57 @@ func drawNavGlyph(id = null, cx = null, cy = null, s = null, _x1 = null, _x2 = n
 	else:
 		icon("trophy", (cx - (s * 0.5)), (cy - (s * 0.5)), s)
 
+func navImg(id = null, _x1 = null, _x2 = null, _x3 = null):
+	var name = NAV_ICON.get(L.k(id))
+	if (not L.t(name)):
+		return null
+	if (navImgs.get(L.k(name)) == null):
+		var path = ("art/ui_kit/" + L.tostring(name) + ".png")
+		navImgs[L.k(name)] = false
+		if L.t(LOV.filesystem_getInfo(path)):
+			var __m = L.pcall(Callable(LG, "newImage"), [path])
+			var ok = __m[0] if __m.size() > 0 else null
+			var im = __m[1] if __m.size() > 1 else null
+			if (L.t(ok) and L.t(im)):
+				navImgs[L.k(name)] = im
+	return (navImgs.get(L.k(name)) if L.t(navImgs.get(L.k(name))) else null)
+
 func drawNav(active = null, badges = null, _x1 = null, _x2 = null, _x3 = null):
-	var U = ui
-	var ny = NAV_Y
-	LG.setColor(1, 1, 1)
-	if L.t(U.get("barNav")):
-		LG.draw(U.get("barNav"), 0, ny, 0, L.div(720, U.get("barNav").getWidth()), L.div(((1280 - ny) + 4), U.get("barNav").getHeight()))
-	elif L.t(UISkin.ready_):
-		UISkin.nine(UISkin.sheets.get("wood"), 0, ny, 720, (1280 - ny), 0.5)
-	var t = LOV.timer_getTime()
+	var top = 1150
+	LG.setColor(0.16, 0.09, 0.05, 0.9)
+	LG.rectangle("fill", 0, top, 720, (1280 - top))
+	LG.setColor(0.98, 0.89, 0.71, 0.35)
+	LG.rectangle("fill", 0, top, 720, 3)
 	for i in L.ipairs(NAV):
 		var nv = NAV[i]
 		var nx = ((i - 1) * 144)
 		var on = (nv.get("id") == active)
-		var hov = App.UI_isHovered(nx, NAV_HIT, 144, (1280 - NAV_HIT), true)
-		var s = (100 if L.t(on) else 90)
-		if (L.t(hov) and (not L.t(on))):
-			s = 94
 		var cx = (nx + 72)
-		var cy = ((ny + 10) + (((-4) + (sin((t * 4)) * 2)) if L.t(on) else 0))
+		var cy = (top + 52)
+		var s = 76
 		if L.t(on):
-			LG.setColor(1.0, 0.84, 0.36, 0.35)
-			LG.circle("fill", cx, cy, 56)
-			LG.setColor(1.0, 0.92, 0.6, 0.5)
-			LG.circle("line", cx, cy, 56)
-		var im = (U.get("nav").get(L.k(nv.get("id"))) if L.t(U.get("nav")) else U.get("nav"))
+			cy = (top + 30)
+			s = 92
+			LG.setColor(0.42, 0.25, 0.14)
+			LG.rectangle("fill", (nx + 8), (top - 30), 128, 158, 20, 20)
+			LG.setLineWidth(5)
+			LG.setColor(0.97, 0.65, 0.19)
+			LG.rectangle("line", (nx + 8), (top - 30), 128, 158, 20, 20)
+			LG.setLineWidth(1)
+		var im = navImg(nv.get("id"))
 		if L.t(im):
-			LG.setColor(0, 0, 0, 0.35)
-			LG.draw(im, ((cx - L.div(s, 2)) + 4), ((cy - L.div(s, 2)) + 6), 0, L.div(s, im.getWidth()), L.div(s, im.getHeight()))
 			LG.setColor(1, 1, 1)
-			LG.draw(im, (cx - L.div(s, 2)), (cy - L.div(s, 2)), 0, L.div(s, im.getWidth()), L.div(s, im.getHeight()))
+			var k = L.div(s, L.lmax(im.getWidth(), im.getHeight()))
+			LG.draw(im, cx, cy, 0, k, k, L.div(im.getWidth(), 2), L.div(im.getHeight(), 2))
 		else:
 			drawNavGlyph(nv.get("id"), cx, cy, (s * 0.5))
-		if (L.t(on) or (L.t(hov) and L.t(LOV.mouse_isDown(1)))):
-			LG.setColor(0, 0, 0, 0.7)
-			LG.printf(nv.get("label"), (nx + 2), ((ny + 66) + 2), L.div(144, 1.05), "center", 0, 1.05, 1.05)
-			LG.setColor(1, 0.88, 0.45)
-			LG.printf(nv.get("label"), nx, (ny + 66), L.div(144, 1.05), "center", 0, 1.05, 1.05)
+		var lc = {1: 0.98, 2: 0.89, 3: 0.71}
+		if L.t(on):
+			lc = {1: 1, 2: 0.84, 3: 0.37}
+		text(nv.get("label"), nx, (top + 92), 144, "center", 0.95, lc)
 		var b = (badges.get(L.k(nv.get("id"))) if L.t(badges) else badges)
 		if (L.t(b) and (b > 0)):
-			icon("excl", (cx + 26), (cy - 50), 34)
+			icon("excl", (cx + 22), (cy - 44), 30)
 
 func navClick(x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
 	if (y < NAV_HIT):
@@ -1159,6 +1174,10 @@ func drawToast(W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.printf(toastMsg, (L.div((W - w), 2) + 10), ((H * 0.42) + 17), (w - 20), "center")
 
 func applyMatchResult(Account = null, win = null, strong = null, gold = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(win):
+		Account["winStreak"] = ((Account.get("winStreak") if L.t(Account.get("winStreak")) else 0) + 1)
+	else:
+		Account["winStreak"] = 0
 	init_(Account)
 	var res = {"win": win, "gold": (gold if L.t(gold) else 0), "cards": {}, "vpDelta": 0, "rankDelta": 0, "chest": false}
 	if L.t(win):
