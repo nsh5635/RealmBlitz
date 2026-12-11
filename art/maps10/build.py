@@ -84,6 +84,40 @@ THEMES = [
 ]
 
 
+# ───────── 가운데 길 모양 (테마마다 다름 · 게임 데이터로도 쓸 값) ─────────
+#  river: "none"이면 강 없음 · slope: 강 기울기(엇갈린 다리)
+#  crossings: (x, 다리 폭, 위아래 위치 보정(강 중심 기준), 길이 배율)
+#  lanes: (점 목록, 폭, 진하기)  · island: 강 가운데 섬 (가로 반지름) · pond: 가운데 연못 (가로, 세로 반지름)
+LCX, LL, LR = CX, L[0], L[1]
+LAYOUTS = {
+    "summer":    dict(label="두 갈래 다리", crossings=[(LL, 170, 0, 1), (LR, 170, 0, 1)],
+                      lanes=[([(LL, ET), (LL, OT)], 100, 30), ([(LR, ET), (LR, OT)], 100, 30)]),
+    "snow":      dict(label="가운데 큰 다리 하나", crossings=[(LCX, 420, 0, 1)],
+                      lanes=[([(LL, ET), (LCX - 120, RV - 160), (LCX - 120, RV + 160), (LL, OT)], 110, 34),
+                             ([(LR, ET), (LCX + 120, RV - 160), (LCX + 120, RV + 160), (LR, OT)], 110, 34)]),
+    "lava":      dict(label="좁은 돌다리 하나 · 양옆 용암 웅덩이", crossings=[(LCX, 140, 0, 1)],
+                      lanes=[([(LL, ET), (LCX, RV - 200), (LCX, RV + 200), (LL, OT)], 90, 34),
+                             ([(LR, ET), (LCX, RV - 200), (LCX, RV + 200), (LR, OT)], 90, 34)]),
+    "graveyard": dict(label="좁은 다리 셋", crossings=[(LL - 20, 120, 0, 1), (LCX, 120, 0, 1), (LR + 20, 120, 0, 1)],
+                      lanes=[([(LL, ET), (LL - 20, OT)], 80, 30), ([(LR, ET), (LR + 20, OT)], 80, 30), ([(LCX, ET - 40), (LCX, OT + 40)], 70, 24)]),
+    "desert":    dict(label="강 없음 · 가운데 오아시스 연못", river="none", pond=(260, 150),
+                      lanes=[([(LL, ET), (LL - 30, RV), (LL, OT)], 110, 30), ([(LR, ET), (LR + 30, RV), (LR, OT)], 110, 30)]),
+    "autumn":    dict(label="큰 길 하나로 통일", crossings=[(LCX, 540, 0, 1)], road=True,
+                      lanes=[([(LCX, EK), (LCX, OK)], 470, 70), ([(LL, ET), (LCX - 200, ET + 120)], 120, 60), ([(LR, ET), (LCX + 200, ET + 120)], 120, 60),
+                             ([(LL, OT), (LCX - 200, OT - 120)], 120, 60), ([(LR, OT), (LCX + 200, OT - 120)], 120, 60)]),
+    "swamp":     dict(label="엇갈린 다리 · 비스듬한 강", slope=0.22, crossings=[(LL, 160, 0, 1), (LR, 160, 0, 1)],
+                      lanes=[([(LL, ET), (LL, OT)], 100, 30), ([(LR, ET), (LR, OT)], 100, 30)]),
+    "crystal":   dict(label="가운데 섬 교차로", island=260,
+                      crossings=[(LCX - 150, 110, -60, 0.6), (LCX + 150, 110, -60, 0.6), (LCX - 150, 110, 60, 0.6), (LCX + 150, 110, 60, 0.6)],
+                      lanes=[([(LL, ET), (LCX - 150, RV - 140)], 90, 30), ([(LR, ET), (LCX + 150, RV - 140)], 90, 30),
+                             ([(LL, OT), (LCX - 150, RV + 140)], 90, 30), ([(LR, OT), (LCX + 150, RV + 140)], 90, 30)]),
+    "coast": dict(label="", crossings=[]), "sea": dict(label="", crossings=[]),
+}
+def LY(th): return LAYOUTS.get(th["id"], LAYOUTS["summer"])
+def river_y(th, x):
+    return RV + LY(th).get("slope", 0) * (x - CX)
+
+
 def ground_texture(th):
     """전장 바닥 (원근 변형 전, W x H)"""
     kind = th["ground"][0]
@@ -134,7 +168,7 @@ RIVER = {  # 강 색 (가장자리, 물, 반짝임)
     "lava": ((60, 30, 30), (240, 90, 30), (255, 200, 60)),
     "poison": ((60, 50, 70), (80, 150, 90), (150, 230, 140)),
     "oasis": ((240, 210, 150), (40, 180, 200), (130, 230, 230)),
-    "murky": ((80, 90, 50), (70, 110, 80), (120, 160, 110)),
+    "murky": ((60, 70, 40), (60, 130, 120), (140, 200, 180)),
     "glow": ((60, 50, 110), (60, 200, 230), (190, 250, 255)),
 }
 
@@ -167,21 +201,35 @@ def draw_base(th):
     sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ImageDraw.Draw(sh).rounded_rectangle((FX0 - 4, FY0 - 4, FX1 + 4, FY1 + 4), 32, outline=(0, 0, 0, 90), width=14)
     base.alpha_composite(sh.filter(ImageFilter.GaussianBlur(6)))
-    # 은은한 길 (탑 → 다리)
+    # 길 (레이아웃대로) · 큰길은 흙길 색
+    lay = LY(th)
     ln = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     ld = ImageDraw.Draw(ln)
-    for lx in L: ld.rounded_rectangle((lx - 50, ET, lx + 50, OT), 30, fill=(0, 0, 0, 28))
-    ld.rounded_rectangle((CX - 50, EK, CX + 50, ET - 40), 30, fill=(0, 0, 0, 28))
-    ld.rounded_rectangle((CX - 50, OT + 40, CX + 50, OK), 30, fill=(0, 0, 0, 28))
-    base.alpha_composite(ln)
+    road_col = (120, 90, 50) if lay.get("road") else (0, 0, 0)
+    for pts, wd, al in lay.get("lanes", []):
+        ld.line(pts, fill=road_col + (al,), width=wd, joint="curve")
+        for x, y in pts: ld.ellipse((x - wd / 2, y - wd / 2, x + wd / 2, y + wd / 2), fill=road_col + (al,))
+    base.alpha_composite(ln.filter(ImageFilter.GaussianBlur(4)))
     # 강
     rk = th["river"]
+    if lay.get("river") == "none": rk = "none"
+    if lay.get("pond"):   # 가운데 연못 (가는 길이 양옆으로 갈라짐)
+        e, w_, s_ = RIVER["oasis"]
+        rx, ry = lay["pond"]
+        d = ImageDraw.Draw(base)
+        d.ellipse((CX - rx - 16, RV - ry - 16, CX + rx + 16, RV + ry + 16), fill=e)
+        d.ellipse((CX - rx, RV - ry, CX + rx, RV + ry), fill=w_)
+        d.ellipse((CX - rx * 0.6, RV - ry * 0.5, CX + rx * 0.2, RV - ry * 0.2), fill=s_)
     if rk in RIVER:
         e, w_, s = RIVER[rk]
         d = ImageDraw.Draw(base)
         RH = 74
-        top = [(x, RV - RH // 2 + 8 * math.sin(x / 70)) for x in range(-20, W + 40, 20)]
-        bot = [(x, RV + RH // 2 + 8 * math.sin(x / 70 + 1.3)) for x in range(W + 40, -40, -20)]
+        top = [(x, river_y(th, x) - RH // 2 + 8 * math.sin(x / 70)) for x in range(-20, W + 40, 20)]
+        bot = [(x, river_y(th, x) + RH // 2 + 8 * math.sin(x / 70 + 1.3)) for x in range(W + 40, -40, -20)]
+        if lay.get("island"):   # 섬 자리는 강을 넓혀서 둘러 흐르게
+            IR = lay["island"]
+            top = [(x, y - (70 * max(0, 1 - abs(x - CX) / (IR + 80))) ) for x, y in top]
+            bot = [(x, y + (70 * max(0, 1 - abs(x - CX) / (IR + 80))) ) for x, y in bot]
         d.polygon([(x, y - 12) for x, y in top] + [(x, y + 12) for x, y in bot], fill=e)
         d.polygon(top + bot, fill=w_)
         if rk == "lava":   # 용암 결 + 빛
@@ -194,6 +242,13 @@ def draw_base(th):
             x = rr.randrange(0, W)
             y = RV + rr.randrange(-20, 20)
             d.rounded_rectangle((x, y - 3, x + rr.randrange(30, 90), y + 3), 3, fill=s)
+        if lay.get("island"):   # 가운데 섬 (전장 바닥 무늬)
+            IR = lay["island"]
+            im = Image.new("L", (W, H), 0)
+            ImageDraw.Draw(im).ellipse((CX - IR, RV - 95, CX + IR, RV + 95), fill=255)
+            ImageDraw.Draw(base).ellipse((CX - IR - 12, RV - 107, CX + IR + 12, RV + 107), fill=e)
+            base.paste(gnd, (0, 0), im)
+            d = ImageDraw.Draw(base)
         if rk == "ice":   # 얼음 금
             for _ in range(14):
                 x = rr.randrange(0, W); y = RV + rr.randrange(-25, 25)
@@ -270,18 +325,24 @@ def border(c, th, rnd):
 
 def bridges(c, th):
     b = th["bridge"]
-    for lx in L:
+    lay = LY(th)
+    for x, bw, yo, ln in lay.get("crossings", []):
+        yb = river_y(th, x) + yo
         if b == "wood":
             t = P_SS("Wooden Bridge Vertical")
             if th["river"] == "ice": t = tint(t, (220, 235, 245), 0.25)
-            c.put(t, lx, RV + 95, 170)
+            n = max(1, round(bw / 170))   # 넓은 다리 = 여러 장을 나란히
+            for k in range(n):
+                xx = x + (k - (n - 1) / 2) * (bw / n)
+                tt = t.resize((t.width, max(1, round(t.height * ln))), Image.LANCZOS)
+                c.put(tt, xx, yb + 95 * ln, bw / n + 6)
         elif b == "stone":
             t = img(LV + "tiles/bridge-2.png").rotate(90, expand=True)
             if th["river"] == "glow": t = tint(t, (170, 150, 230), 0.4)
-            c.put(t, lx, RV + 92, 150)
+            t = t.resize((t.width, max(1, round(t.height * ln))), Image.LANCZOS)
+            c.put(t, x, yb + 92 * ln, bw)
         elif b == "pier":
-            t = img(SEA + "14.png")
-            c.put(t, lx, RV + 120, 150)
+            c.put(img(SEA + "14.png"), x, yb + 120, bw)
 
 
 def props(c, th, rnd):
@@ -305,7 +366,7 @@ def props(c, th, rnd):
             c.put(E(n), x, y, w)
         c.put(Bd("Igloo Front"), CX - 320, FY0 - 10, 200); c.put(Bd("Igloo Back"), CX + 330, FY0 - 20, 190)
         c.put(Bd("Villager House Front"), 190, BAR + 50, 260); c.put(Bd("Knight Post Front"), W - 200, BAR + 40, 220)
-        c.put(img(SN + "Environment/Top-Down Snowy Tileset_Tombstone.png"), CX, RV - 240, 60)
+        c.put(img(SN + "Environment/Top-Down Snowy Tileset_Tombstone.png"), FX0 + 90, RV - 240, 60)
     elif k == "lava":
         for x, y, n, w in [(FX0 + 70, FY0 + 90, "crystal-bottom-1", 90), (FX1 - 70, FY0 + 80, "crystal-bottom-2", 100), (FX0 + 70, FY1 - 50, "crystal-bottom-2", 90),
                            (FX1 - 70, FY1 - 60, "crystal-bottom-1", 90), (CX - 260, RV - 220, "bg-barrel", 60), (CX + 250, RV + 260, "bg-crate", 70)]:
@@ -341,7 +402,7 @@ def props(c, th, rnd):
         for x_ in (FX0 + 150, FX1 - 150):
             c.put(tint(P_SS("Bushes Large"), (220, 140, 50), 0.45), x_, RV - 330, 190); c.put(tint(P_SS("Bushes Large"), (230, 160, 60), 0.45), x_, RV + 420, 190)
         # 건초 더미
-        for x, y in ((CX - 260, RV - 220), (CX + 270, RV + 260), (FX0 + 110, RV + 120)):
+        for x, y in ((FX0 + 120, RV - 220), (FX1 - 120, RV + 260), (FX0 + 110, RV + 120)):
             hay = Image.new("RGBA", (180, 120), (0, 0, 0, 0)); hd = ImageDraw.Draw(hay)
             hd.ellipse((0, 20, 179, 119), fill=(196, 150, 60), outline=(120, 80, 30), width=5); hd.arc((20, 40, 160, 110), 200, 340, fill=(150, 105, 40), width=4)
             c.put(hay, x, y, 110)
@@ -456,6 +517,8 @@ def units(c, th):
     bs = [(L[0] + 40, RV + 420, 0.9), (L[0] + 220, RV + 470, 1), (L[1] + 10, RV + 190, 0.7), (CX - 60, RV + 300, 1), (L[1] + 90, OT - 120, 1), (L[0] - 90, OT - 110, 0.6)]
     for im, (x, y, hp) in zip(theirs, rs): U.append((y, x, "r", hp, im, scale_e))
     for im, (x, y, hp) in zip(ours, bs): U.append((y, x, "b", hp, im, 0.8))
+    if len(LY(th).get("crossings", [])) == 1:   # 다리가 하나면 유닛도 가운데로 모임
+        U = [(y, CX + (x - CX) * 0.45, t, hp, im, s) for y, x, t, hp, im, s in U]
     for y, x, team, hp, im, s in sorted(U, key=lambda u: u[0]):
         k = s * UPERSP(y)
         im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
@@ -526,7 +589,7 @@ def hud(c, th):
     y0 = 200
     nm = {"goblin": "고블린 족장", "skeleton": "해골 군주", "pirate": "해적 선장"}[th["enemy"]]
     d.text((40, y0), nm, font=F(58), fill=(255, 110, 120), stroke_width=6, stroke_fill=(50, 20, 30))
-    d.text((40, y0 + 76), th["name"], font=F(38), fill=(255, 255, 255), stroke_width=5, stroke_fill=(30, 30, 30))
+    d.text((40, y0 + 76), th["name"] + ("  ·  " + LY(th)["label"] if LY(th).get("label") else ""), font=F(34), fill=(255, 255, 255), stroke_width=5, stroke_fill=(30, 30, 30))
     d.rounded_rectangle((W - 300, y0 - 10, W - 30, y0 + 140), 18, fill=(20, 20, 24), outline=(255, 255, 255), width=3)
     d.text((W - 245, y0), "남은 시간", font=F(32), fill=(220, 220, 220)); d.text((W - 262, y0 + 42), "1:48", font=F(78), fill=(255, 255, 255))
     for i, (col, t) in enumerate([((236, 70, 90), "0"), ((70, 160, 240), "1")]):
