@@ -346,7 +346,7 @@ def quad(img,dst,size):
     for (X,Y),(x,y) in zip(dst,src):
         A.append([X,Y,1,0,0,0,-x*X,-x*Y]); B.append(x); A.append([0,0,0,X,Y,1,-y*X,-y*Y]); B.append(y)
     co=np.linalg.solve(np.array(A,float),np.array(B,float)); return img.transform(size,Image.PERSPECTIVE,tuple(co),Image.BICUBIC)
-DR=500; STEP=30; CYc=2690; LIFT=260
+DR=500; STEP=30; CYc=2690; LIFT=-200
 items=[]
 for k,c in enumerate(deck):
     th=(k-3)*STEP
