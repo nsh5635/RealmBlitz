@@ -94,11 +94,6 @@ UnitCatalog.BY_ID = {}
 for _, u in ipairs(UnitCatalog.LIST) do UnitCatalog.BY_ID[u.id] = u end
 
 function UnitCatalog.get(id) return UnitCatalog.BY_ID[id] end
-function UnitCatalog.raceOf(id)
-    local u = UnitCatalog.BY_ID[id]
-    if u then return u.race end
-    return "human"
-end
 function UnitCatalog.raceInfo(race) return UnitCatalog.RACES[race] or UnitCatalog.RACES.human end
 -- 종족의 카드 id 목록 (순서대로)
 function UnitCatalog.ofRace(race)

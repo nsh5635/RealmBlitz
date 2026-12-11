@@ -22,16 +22,20 @@ func new(n = null, _x1 = null, _x2 = null, _x3 = null):
 	return {"n": n, "pos": 0, "vel": 0, "drag": null, "tickIdx": 0}
 
 func wrap_(k = null, n = null, _x1 = null, _x2 = null, _x3 = null):
+	if (n <= 0):
+		return 0
 	k = L.mod(k, n)
 	if (k >= L.div(n, 2)):
 		k = (k - n)
 	return k
 
 func center(d = null, _x1 = null, _x2 = null, _x3 = null):
+	if (d.get("n") <= 0):
+		return null
 	return (L.mod(L.floor_((d.get("pos") + 0.5)), d.get("n")) + 1)
 
 func press(d = null, x = null, _x1 = null, _x2 = null, _x3 = null):
-	d["drag"] = {"x0": x, "pos0": d.get("pos"), "lastX": x}
+	d["drag"] = {"x0": x, "pos0": d.get("pos")}
 	d["vel"] = 0
 
 func move_(d = null, x = null, dt = null, _x1 = null, _x2 = null, _x3 = null):
@@ -41,7 +45,6 @@ func move_(d = null, x = null, dt = null, _x1 = null, _x2 = null, _x3 = null):
 	if (L.t(dt) and (dt > 0)):
 		d["vel"] = ((L.div((np - d.get("pos")), dt) * 0.6) + (d.get("vel") * 0.4))
 	d["pos"] = np
-	d.get("drag")["lastX"] = x
 
 func release(d = null, _x1 = null, _x2 = null, _x3 = null):
 	d["drag"] = null

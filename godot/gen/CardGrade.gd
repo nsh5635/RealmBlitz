@@ -25,9 +25,6 @@ func of(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
 		return L.lmax(1, L.lmin(MAX, p.get("grade")))
 	return (START.get(L.k(id)) if L.t(START.get(L.k(id))) else 1)
 
-func artStep(g = null, _x1 = null, _x2 = null, _x3 = null):
-	return L.lmax(0, L.lmin(3, ((g if L.t(g) else 1) - 1)))
-
 func canPromote(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
 	var g = of(Account, id)
 	if (g >= MAX):

@@ -77,18 +77,10 @@ end
 function MetaSys.petStarBonusPct(prog)
     return (MetaSys.petStar(prog) - 1) * MetaSys.PET_STAR.bonusPerStar
 end
-function MetaSys.petStarMult(prog)
-    return 1 + MetaSys.petStarBonusPct(prog) / 100
-end
 function MetaSys.petStarStep(prog)
     local s = MetaSys.petStar(prog)
     if s >= MetaSys.PET_STAR.max then return nil end
     return MetaSys.PET_STAR.steps[s]
-end
-function MetaSys.petShards(Account, petId)
-    local pr = Account.pets and Account.pets[petId]
-    if not pr then return 0 end
-    return pr.shards or 0
 end
 -- 승급 시도. 반환: "ok" | "fail" | nil(조건 부족)
 function MetaSys.starUpPet(Account, petId)
@@ -647,32 +639,6 @@ function MetaSys.update(dt)
     end
 end
 
--- === 전투 중 동행 펫 렌더링 ===
-function MetaSys.drawBattlePet(Account, heroObj)
-    local pd, prog = MetaSys.getActivePetInfo(Account)
-    if not pd or not prog then return end
-    local t = love.timer.getTime()
-    local px = heroObj.x - heroObj.facing * 36
-    local py = heroObj.y - 16 + math.sin(t * 5.2) * 5
-
-    -- 바닥 그림자
-    love.graphics.setColor(0, 0, 0, 0.25)
-    love.graphics.ellipse("fill", px, heroObj.y + 22, 12, 5)
-    -- 펫 오라
-    love.graphics.setColor(pd.color[1], pd.color[2], pd.color[3], 0.28)
-    love.graphics.circle("fill", px, py, 16)
-    -- 펫 본체
-    love.graphics.setColor(pd.color[1], pd.color[2], pd.color[3])
-    love.graphics.circle("fill", px, py, 11)
-    love.graphics.setColor(1, 1, 1, 0.85)
-    love.graphics.circle("fill", px - 3, py - 3, 3)
-    love.graphics.circle("fill", px + 3, py - 3, 3)
-    love.graphics.setColor(0.10, 0.11, 0.18)
-    love.graphics.circle("fill", px - 3, py - 3, 1.5)
-    love.graphics.circle("fill", px + 3, py - 3, 1.5)
-    love.graphics.setColor(1.00, 0.95, 0.66)
-    love.graphics.printf("펫 Lv." .. prog.level, px - 28, py - 24, 56, "center")
-end
 
 -- === UI 렌더링 ===
 
@@ -992,7 +958,6 @@ function MetaSys.startReveal(kind, headline, rewards, Account)
     SFX.play("click")
 end
 
-function MetaSys.revealActive() return MetaSys.reveal ~= nil end
 
 local revealPetThumbs = {}
 petThumb = function(id)

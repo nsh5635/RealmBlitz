@@ -16,6 +16,7 @@ function DeckDial.new(n)
 end
 
 local function wrap(k, n)
+    if n <= 0 then return 0 end   -- v0.33 빈 덱 보호 (0으로 나누기)
     k = k % n
     if k >= n / 2 then k = k - n end
     return k
@@ -23,11 +24,12 @@ end
 
 -- 가운데 카드 번호 (1부터)
 function DeckDial.center(d)
+    if d.n <= 0 then return nil end
     return (math.floor(d.pos + 0.5) % d.n) + 1
 end
 
 function DeckDial.press(d, x)
-    d.drag = { x0 = x, pos0 = d.pos, lastX = x }
+    d.drag = { x0 = x, pos0 = d.pos }
     d.vel = 0
 end
 
@@ -37,7 +39,6 @@ function DeckDial.move(d, x, dt)
     local np = d.drag.pos0 - (x - d.drag.x0) / DeckDial.PX_PER_CARD
     if dt and dt > 0 then d.vel = (np - d.pos) / dt * 0.6 + d.vel * 0.4 end
     d.pos = np
-    d.drag.lastX = x
 end
 
 function DeckDial.release(d)

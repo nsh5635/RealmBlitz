@@ -17,7 +17,7 @@ func info(tag: String) -> void:
 	var bt := 0; var rt := 0
 	for sl in app.World["blueSlots"].values(): if sl.get("crownTower") and sl["hp"] > 0: bt += 1
 	for sl in app.World["redSlots"].values(): if sl.get("crownTower") and sl["hp"] > 0: rt += 1
-	print("[AT] ", tag, " t=", snapped(app.World["gameTimer"], 0.1), " mana=", snapped(b["mana"], 0.1), "/", snapped(r["mana"], 0.1), " hand=", b["hand"], " next=", b["nextCard"], " towers=", bt, "/", rt, " units=", app.World["units"].size(), " phase=", app.World["gamePhase"], " slots=", app.World["blueSlots"].size(), "/", app.World["redSlots"].size())
+	print("[AT] ", tag, " t=", snapped(app.World["gameTimer"], 0.1), " mana=", snapped(b["mana"], 0.1), "/", snapped(r["mana"], 0.1), " hand=", b["hand"], " towers=", bt, "/", rt, " units=", app.World["units"].size(), " phase=", app.World["gamePhase"], " slots=", app.World["blueSlots"].size(), "/", app.World["redSlots"].size())
 func drag(x0: float, y0: float, x1: float, y1: float, n: int) -> void:
 	LOV.last_mouse = Vector2(x0, y0)
 	app.love_mousepressed(x0, y0, 1)

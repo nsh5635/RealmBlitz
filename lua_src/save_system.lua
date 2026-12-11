@@ -242,8 +242,5 @@ function SaveSystem.update(Account, dt)
     end
 end
 
-function SaveSystem.reset()
-    love.filesystem.remove(SaveSystem.FILE)
-end
 
 return SaveSystem

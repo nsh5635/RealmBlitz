@@ -630,41 +630,9 @@ function LobbyUI.drawAvatar(skinId, color, x, y, size, frame, zoom)
     love.graphics.setLineWidth(1)
 end
 
--- 승리 포인트 단계: 1단계 목표 200, 단계마다 +100
-function LobbyUI.tierInfo(vp)
-    local t, start, target = 1, 0, 200
-    while vp >= start + target do
-        start = start + target
-        t = t + 1
-        target = 200 + (t - 1) * 100
-    end
-    return t, start, target
-end
 
-function LobbyUI.tierRange(t)
-    local start = 0
-    for i = 1, t - 1 do start = start + 200 + (i - 1) * 100 end
-    return start, 200 + (t - 1) * 100
-end
 
--- 보상 칸 4개: 상자 · 골드 · 상자 · 골드 (25% · 50% · 75% · 100%)
-function LobbyUI.nodeReward(t, i)
-    if i == 1 or i == 3 then return "chest", 1 end
-    return "gold", 100 + t * 50 + (i == 4 and 100 or 0)
-end
 
-function LobbyUI.countClaimable(Account)
-    local cur = LobbyUI.tierInfo(Account.vp or 0)
-    local n = 0
-    for t = 1, cur do
-        local start, target = LobbyUI.tierRange(t)
-        for i = 1, 4 do
-            local need = start + math.floor(target * i / 4)
-            if (Account.vp or 0) >= need and not Account.rewardClaimed[t .. "-" .. i] then n = n + 1 end
-        end
-    end
-    return n
-end
 
 -- ───────── 인트로: 프로필 카드 ─────────
 function LobbyUI.drawProfileCard(Account, x, y, w, h, hov)
@@ -711,113 +679,8 @@ end
 -- ───────── 인트로: 보상 게이지 ─────────
 LobbyUI.gaugeRect = { x = 30, y = 896, w = 660, h = 128 }
 
-local function gaugeNodePos(i)
-    local g = LobbyUI.gaugeRect
-    local bx, bw = g.x + 40, g.w - 80
-    return bx + bw * i / 4, g.y + 86
-end
 
-function LobbyUI.drawGauge(Account, t)
-    local g = LobbyUI.gaugeRect
-    local curT = LobbyUI.tierInfo(Account.vp or 0)
-    local vt = (LobbyUI.viewTier > 0) and LobbyUI.viewTier or curT
-    local start, target = LobbyUI.tierRange(vt)
-    local cur = math.max(0, math.min(target, (Account.vp or 0) - start))
-    UI.drawPanel(g.x, g.y, g.w, g.h, 16, { 0.08, 0.10, 0.18, 0.92 }, { 0.95, 0.78, 0.28, 0.9 }, 2)
-    -- 단계 표시 ◀ 단계 n ▶
-    love.graphics.setColor(vt > 1 and 1 or 0.4, vt > 1 and 0.9 or 0.4, vt > 1 and 0.5 or 0.4)
-    love.graphics.print("◀", g.x + 22, g.y + 14, 0, 1.3, 1.3)
-    love.graphics.setColor(1.00, 0.92, 0.60)
-    love.graphics.printf("단계 " .. vt .. (vt == curT and "" or (vt < curT and " (지남)" or " (잠김)")), g.x + 50, g.y + 16, 180, "center", 0, 1.0, 1.0)
-    love.graphics.setColor(1.00, 0.88, 0.42)
-    love.graphics.print("▶", g.x + 236, g.y + 14, 0, 1.3, 1.3)
-    -- 🏅 현재 / 목표
-    LobbyUI.icon("medal", g.x + g.w - 210, g.y + 8, 34)
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.printf(cur .. " / " .. target, g.x + g.w - 172, g.y + 16, 150, "left", 0, 1.15, 1.15)
-    -- 막대
-    local bx, by, bw = g.x + 40, g.y + 76, g.w - 80
-    love.graphics.setColor(0.07, 0.09, 0.16)
-    love.graphics.rectangle("fill", bx, by, bw, 20, 10)
-    love.graphics.setColor(0.98, 0.71, 0.22)
-    love.graphics.rectangle("fill", bx, by, bw * cur / target, 20, 10)
-    love.graphics.setColor(1, 1, 1, 0.25)
-    love.graphics.rectangle("fill", bx + 4, by + 3, math.max(0, bw * cur / target - 8), 5, 3)
-    -- 보상 칸 4개
-    for i = 1, 4 do
-        local nx, ny = gaugeNodePos(i)
-        local need = start + math.floor(target * i / 4)
-        local key = vt .. "-" .. i
-        local claimed = Account.rewardClaimed[key]
-        local ready = (not claimed) and (Account.vp or 0) >= need
-        if ready then
-            local p = 0.5 + 0.5 * math.sin(t * 5 + i)
-            love.graphics.setColor(1.00, 0.88, 0.37, 0.35 + 0.35 * p)
-            love.graphics.circle("fill", nx, ny, 34 + p * 6)
-        end
-        love.graphics.setColor(claimed and 0.25 or 0.16, claimed and 0.32 or 0.20, claimed and 0.22 or 0.30)
-        love.graphics.circle("fill", nx, ny, 28)
-        love.graphics.setLineWidth(3)
-        love.graphics.setColor(ready and 1 or 0.75, ready and 0.85 or 0.62, ready and 0.3 or 0.3)
-        love.graphics.circle("line", nx, ny, 28)
-        love.graphics.setLineWidth(1)
-        local kind, amt = LobbyUI.nodeReward(vt, i)
-        if kind == "chest" then
-            local cim = LobbyUI.chestImg
-            if cim then
-                love.graphics.setColor(1, 1, 1, claimed and 0.5 or 1)
-                local k = 44 / cim:getWidth()
-                love.graphics.draw(cim, nx, ny + 18, 0, k, k, cim:getWidth() / 2, cim:getHeight())
-            end
-        else
-            love.graphics.setColor(1, 1, 1, claimed and 0.5 or 1)
-            if not (UISkin.ready and UISkin.icon("gold", nx - 20, ny - 22, 40)) then LobbyUI.icon("bag", nx - 20, ny - 22, 40, claimed and 0.5 or 1) end
-            love.graphics.setColor(1.00, 0.95, 0.65)
-            love.graphics.printf(tostring(amt), nx - 30, ny + 12, 60, "center", 0, 0.8, 0.8)
-        end
-        if claimed then LobbyUI.icon("check", nx + 4, ny - 30, 30) end
-    end
-end
 
-function LobbyUI.gaugeClick(Account, x, y)
-    local g = LobbyUI.gaugeRect
-    if not inside(x, y, g.x, g.y, g.w, g.h) then return false end
-    local curT = LobbyUI.tierInfo(Account.vp or 0)
-    local vt = (LobbyUI.viewTier > 0) and LobbyUI.viewTier or curT
-    if inside(x, y, g.x + 10, g.y + 4, 40, 44) then
-        LobbyUI.viewTier = math.max(1, vt - 1); SFX.play("click"); return true
-    end
-    if inside(x, y, g.x + 226, g.y + 4, 40, 44) then
-        LobbyUI.viewTier = math.min(curT + 1, vt + 1); SFX.play("click"); return true
-    end
-    local start, target = LobbyUI.tierRange(vt)
-    for i = 1, 4 do
-        local nx, ny = gaugeNodePos(i)
-        if inside(x, y, nx - 34, ny - 34, 68, 68) then
-            local need = start + math.floor(target * i / 4)
-            local key = vt .. "-" .. i
-            if Account.rewardClaimed[key] then
-                LobbyUI.toast("이미 받은 보상입니다")
-            elseif (Account.vp or 0) < need then
-                LobbyUI.toast("승리 포인트 " .. need .. "점이 되면 받을 수 있어요")
-            else
-                Account.rewardClaimed[key] = true
-                local kind, amt = LobbyUI.nodeReward(vt, i)
-                if kind == "chest" then
-                    HeroInv.grantVictoryChest(Account)
-                    LobbyUI.toast("보물 상자 +1 (출전 버튼 왼쪽에서 열기)")
-                else
-                    Account.gold = (Account.gold or 0) + amt
-                    LobbyUI.toast("골드 +" .. amt)
-                end
-                SFX.play("coin")
-                SaveSystem.save(Account)
-            end
-            return true
-        end
-    end
-    return true
-end
 
 -- ───────── 인트로: 보물 상자 위젯 (출전 왼쪽) ─────────
 LobbyUI.CHEST_WINS = 3

@@ -78,17 +78,6 @@ TeamArt.FA_ENEMY = {
                  Assassin = "e11", Gladiator = "e15", Skirmisher = "e13", Special1 = "e12", King = "e9" },
 }
 TeamArt.FACTIONS = { "goblin", "skeleton" }
-function TeamArt.unitArtKind(team, unitType, grade, faction)
-    if team == "blue" then
-        local t = TeamArt.FA_TROOP[unitType]
-        if not t then return nil end
-        return "fa_" .. t .. "_" .. tostring(math.max(1, math.min(4, grade or 1)))
-    end
-    local f = TeamArt.FA_ENEMY[faction or "goblin"] or TeamArt.FA_ENEMY.goblin
-    local e = f[unitType]
-    if not e then return nil end
-    return "en_" .. e
-end
 
 local cache = {}
 local shared = nil

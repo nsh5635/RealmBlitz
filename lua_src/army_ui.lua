@@ -445,14 +445,7 @@ function ArmyUI.skillById(id)
     return nil
 end
 
-function ArmyUI.skillUnlocked(Account, id)
-    local s = ArmyUI.skillById(id)
-    return s ~= nil and wins(Account) >= s.need
-end
 
-function ArmyUI.specialUnlocked(Account, id)
-    return ArmyUI.isOwned(Account, id)
-end
 
 function ArmyUI.buildingCost(lv)
     return 2 + lv * 2, 150 + lv * 100   -- 카드, 골드
@@ -780,38 +773,6 @@ local function drawUnitCard(Account, id, x, y, w, h, big)
     end
 end
 
--- v0.30 전투 손패용 작은 카드 (그림 · 비용 · 이름). dim = 마나 부족
-function ArmyUI.drawMiniCard(Account, id, x, y, w, h, dim, sel)
-    ArmyUI.load()
-    love.graphics.setColor(0, 0, 0, 0.45)
-    love.graphics.rectangle("fill", x + 2, y + 5, w, h, 12)
-    love.graphics.setColor(0.12, 0.11, 0.18)
-    love.graphics.rectangle("fill", x, y, w, h, 12)
-    local bu = ArmyUI.UNIT_BY_ID[id]
-    if bu and bu.kind == "building" then love.graphics.setColor(0.22, 0.34, 0.55) else love.graphics.setColor(0.28, 0.41, 0.74) end
-    love.graphics.rectangle("fill", x + 4, y + 4, w - 8, h - 8, 10)
-    drawThumb(id, x + 4, y + 4, w - 8, h - 30, Account, false)
-    love.graphics.setColor(0, 0, 0, 0.5)
-    love.graphics.rectangle("fill", x + 4, y + h - 28, w - 8, 24, 0)
-    shadowText(ArmyUI.unitName(id), x, y + h - 26, w, "center", 0.78, { 1, 1, 1 })
-    love.graphics.setColor(1, 1, 1)
-    frame(ArmyUI.art and ArmyUI.art.card, x, y, w, h, 0.16, 16)
-    if dim then
-        love.graphics.setColor(0.05, 0.05, 0.1, 0.55)
-        love.graphics.rectangle("fill", x, y, w, h, 12)
-    end
-    if sel then
-        love.graphics.setColor(1.00, 0.90, 0.35)
-        love.graphics.setLineWidth(4); love.graphics.rectangle("line", x - 2, y - 2, w + 4, h + 4, 13); love.graphics.setLineWidth(1)
-    end
-    local cr = 15
-    love.graphics.setColor(0.20, 0.06, 0.30)
-    love.graphics.circle("fill", x + 8, y + 10, cr + 3)
-    love.graphics.setColor(0.82, 0.30, 0.95)
-    love.graphics.circle("fill", x + 8, y + 8, cr)
-    local fh0 = love.graphics.getFont():getHeight()
-    shadowText(tostring(ArmyUI.costOf(id)), x + 8 - cr, y + 8 - fh0 * 1.0 / 2, cr * 2, "center", 1.0, { 1, 1, 1 })
-end
 
 -- ───────── 레이아웃 (병사 탭) ─────────
 local function unitsOf(bid)
@@ -820,28 +781,6 @@ local function unitsOf(bid)
     return list
 end
 
--- 반환: { {kind="bld", b, x,y,w,h, btn={x,y,w,h}} | {kind="unit", id, x,y,w,h} | {kind="line", y} }, 전체 높이
-local function layoutUnits()
-    local items = {}
-    table.insert(items, { kind = "info", x = 16, y = 18, w = 688, h = 64 })   -- v0.23 출전 칸 n/5
-    local y = 112
-    for i, b in ipairs(ArmyUI.BUILDINGS) do
-        table.insert(items, { kind = "bld", b = b, x = 16, y = y, w = 688, h = 168, btn = { x = 476, y = y + 82, w = 208, h = 70 } })
-        y = y + 182
-        local us = unitsOf(b.id)
-        for k, u in ipairs(us) do
-            local c = (k - 1) % 4
-            local r = math.floor((k - 1) / 4)
-            table.insert(items, { kind = "unit", id = u.id, x = 20 + c * 172, y = y + 10 + r * 246, w = CARD_W, h = CARD_H })
-        end
-        if #us > 0 then y = y + math.ceil(#us / 4) * 246 + 6 end
-        if i < #ArmyUI.BUILDINGS then
-            table.insert(items, { kind = "line", y = y + 4 })
-            y = y + 26
-        end
-    end
-    return items, y + 24
-end
 
 local function statLine(x, y, label, cur, nxt)
     shadowText(label, x, y, 80, "left", 1.15, { 1, 0.92, 0.7 })
@@ -893,84 +832,9 @@ local function drawBuildingPanel(Account, it, oy)
     goldButton(bx, it.btn.y + oy, it.btn.w, it.btn.h, "업그레이드\n" .. shortNum(needG) .. "G", "gold", can, 1.05)
 end
 
-local function drawUnitsTab(Account, oy)
-    local items, total = layoutUnits()
-    for _, it in ipairs(items) do
-        local y = it.y + oy
-        if y + (it.h or 10) > ArmyUI.TOP - 40 and y < ArmyUI.BOTTOM + 40 then
-            if it.kind == "info" then
-                local n = ArmyUI.deployedCount(Account)
-                love.graphics.setColor(0, 0, 0, 0.45)
-                love.graphics.rectangle("fill", it.x, y, it.w, it.h, 16)
-                love.graphics.setColor(1.00, 0.84, 0.37, 0.8)
-                love.graphics.setLineWidth(2); love.graphics.rectangle("line", it.x, y, it.w, it.h, 16); love.graphics.setLineWidth(1)
-                local fh = love.graphics.getFont():getHeight()
-                shadowText("출전 칸 " .. n .. " / " .. ArmyUI.MAX_LINES, it.x + 20, y + it.h / 2 - fh * 0.65, 260, "left", 1.3,
-                    (n >= ArmyUI.MAX_LINES) and { 1, 0.85, 0.35 } or { 0.45, 1, 0.5 })
-                shadowText("전사 · 궁수 + 3칸 선택", it.x + 280, y + it.h / 2 - fh * 0.5, it.w - 300, "right", 1.0, { 0.85, 0.85, 0.95 })
-            elseif it.kind == "bld" then drawBuildingPanel(Account, it, oy)
-            elseif it.kind == "unit" then drawUnitCard(Account, it.id, it.x, y, it.w, it.h)
-            elseif it.kind == "line" then
-                love.graphics.setColor(1.00, 0.84, 0.37, 0.35)
-                love.graphics.rectangle("fill", 40, y, 640, 4, 2)
-            end
-        end
-    end
-    return total
-end
 
--- ───────── 스킬 탭 ─────────
-local function skillCard(s, x, y, w, h, state, Account)
-    -- state: "deck" | "own" | "lock"
-    local ic = ArmyUI.icons[s.id]
-    love.graphics.setColor(0, 0, 0, 0.45)
-    love.graphics.rectangle("fill", x + 3, y + 6, w, h, 14)
-    love.graphics.setColor(0.12, 0.11, 0.18)
-    love.graphics.rectangle("fill", x, y, w, h, 14)
-    local bg = (state == "deck") and { 0.28, 0.60, 0.28 } or ((state == "own") and { 0.28, 0.41, 0.74 } or { 0.15, 0.17, 0.34 })
-    love.graphics.setColor(bg[1], bg[2], bg[3])
-    love.graphics.rectangle("fill", x + 6, y + 6, w - 12, w - 12, 10)
-    if ic then
-        love.graphics.setColor(1, 1, 1, state == "lock" and 0.4 or 1)
-        local k = (w - 40) / ic:getWidth()
-        love.graphics.draw(ic, x + 20, y + 20, 0, k, k)
-    end
-    love.graphics.setColor(1, 1, 1)
-    frame(ArmyUI.art and ArmyUI.art.card, x, y, w, w, 0.16, 20)
-    shadowText(s.name, x, y + w + 4, w, "center", 1.1, state == "lock" and { 0.7, 0.7, 0.75 } or { 1, 1, 1 })
-    love.graphics.setColor(0.81, 0.83, 0.88, state == "lock" and 0.6 or 1)
-    love.graphics.printf(s.desc, x + 8, y + w + 34, (w - 16) / 0.85, "center", 0, 0.85, 0.85)
-    if state == "lock" then
-        LobbyUI.icon("lock", x + w / 2 - 26, y + 40, 52)
-        shadowText(s.need .. "승 해금", x, y + 96, w, "center", 1.1, { 1, 0.85, 0.5 })   -- v0.21.5 설명과 겹치지 않게 그림 위로
-    elseif state == "deck" then
-        love.graphics.setColor(0.56, 0.89, 0.41)
-        love.graphics.circle("fill", x + w - 14, y + 8, 17)
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.setLineWidth(5)
-        love.graphics.line(x + w - 23, y + 8, x + w - 16, y + 15, x + w - 5, y + 0)
-        love.graphics.setLineWidth(1)
-    end
-end
 
-local function deckRect(i) return 30 + (i - 1) * 226, 62, 208, 300 end
-local function cardRect(i, top)
-    local col = (i - 1) % 3
-    local row = math.floor((i - 1) / 3)
-    return 30 + col * 226, top + row * 316, 208, 300
-end
 
-local function skillLists(Account)
-    local own, lock = {}, {}
-    for _, s in ipairs(ArmyUI.SKILLS) do
-        local inDeck = false
-        for _, d in ipairs(Account.skillDeck) do if d == s.id then inDeck = true end end
-        if not inDeck then
-            if wins(Account) >= s.need then table.insert(own, s) else table.insert(lock, s) end
-        end
-    end
-    return own, lock
-end
 
 local function sectionTitle(txt, y, sub)
     if UISkin.ready then
@@ -981,36 +845,6 @@ local function sectionTitle(txt, y, sub)
     if sub then shadowText(sub, 280, y + 10, 420, "left", 0.95, { 0.85, 0.88, 0.95 }) end
 end
 
-local function drawSkillsTab(Account, oy)
-    sectionTitle("덱 (3칸)", oy + 8, "칸을 고른 뒤 아래 카드를 눌러 바꾸기")
-    for i = 1, 3 do
-        local x, y, w, h = deckRect(i)
-        y = y + oy
-        local s = ArmyUI.skillById(Account.skillDeck[i])
-        if ArmyUI.selSlot == i then
-            love.graphics.setColor(0.61, 0.93, 0.46, 0.5 + 0.3 * math.sin(love.timer.getTime() * 5))
-            love.graphics.rectangle("fill", x - 6, y - 6, w + 12, h + 12, 18)
-        end
-        if s then skillCard(s, x, y, w, h, "deck", Account) end
-    end
-    local own, lock = skillLists(Account)
-    local top = 62 + 300 + 80
-    sectionTitle("카드", oy + top - 56)
-    for i, s in ipairs(own) do
-        local x, y, w, h = cardRect(i, top)
-        skillCard(s, x, y + oy, w, h, "own", Account)
-    end
-    if #own == 0 then
-        shadowText("덱에 넣지 않은 스킬이 없습니다", 30, oy + top + 10, 600, "left", 1.0, { 0.75, 0.8, 0.9 })
-    end
-    local top2 = top + math.max(1, math.ceil(#own / 3)) * 316 + 80
-    if #lock > 0 then sectionTitle("미해금", oy + top2 - 56) end
-    for i, s in ipairs(lock) do
-        local x, y, w, h = cardRect(i, top2)
-        skillCard(s, x, y + oy, w, h, "lock", Account)
-    end
-    return top2 + math.ceil(#lock / 3) * 316 + 20
-end
 
 -- ───────── v0.29 덱 탭 (카드 8장 + 캐슬 · 방어 타워) ─────────
 local DECK_TOP = 70
@@ -1735,54 +1569,7 @@ function ArmyUI.mousepressed(x, y, Account)
     return nil
 end
 
-local function tapUnits(Account, x, y)
-    local items = layoutUnits()
-    for _, it in ipairs(items) do
-        if it.kind == "bld" and inside(x, y, it.btn.x, it.btn.y, it.btn.w, it.btn.h) then
-            local b = it.b
-            local st = Account.buildings[b.id]
-            local c, g = ArmyUI.buildingCost(st.level)
-            if st.cards < c then LobbyUI.toast(b.name .. " 카드가 부족합니다 (" .. st.cards .. "/" .. c .. ")")
-            elseif (Account.gold or 0) < g then LobbyUI.toast("골드가 부족합니다 (필요 " .. g .. "G)")
-            else
-                st.cards = st.cards - c
-                Account.gold = Account.gold - g
-                st.level = st.level + 1
-                LobbyUI.toast(b.name .. " Lv." .. st.level .. " 업그레이드!")
-                SFX.play("coin")
-                SaveSystem.save(Account)
-            end
-            return
-        elseif it.kind == "unit" and inside(x, y, it.x, it.y, it.w, it.h) then
-            ArmyUI.openDetail(it.id)
-            return
-        end
-    end
-end
 
-local function tapSkills(Account, x, y)
-    for i = 1, 3 do
-        local dx, dy, dw, dh = deckRect(i)
-        if inside(x, y, dx, dy, dw, dh) then ArmyUI.selSlot = i; SFX.play("click"); return end
-    end
-    local own, lock = skillLists(Account)
-    local top = 62 + 300 + 80
-    for i, s in ipairs(own) do
-        local cx, cy, cw, ch = cardRect(i, top)
-        if inside(x, y, cx, cy, cw, ch) then
-            Account.skillDeck[ArmyUI.selSlot] = s.id
-            LobbyUI.toast(ArmyUI.selSlot .. "번 칸: " .. s.name)
-            SFX.play("click")
-            SaveSystem.save(Account)
-            return
-        end
-    end
-    local top2 = top + math.max(1, math.ceil(#own / 3)) * 316 + 80
-    for i, s in ipairs(lock) do
-        local cx, cy, cw, ch = cardRect(i, top2)
-        if inside(x, y, cx, cy, cw, ch) then LobbyUI.toast(s.name .. ": " .. s.need .. "승을 달성하면 해금"); return end
-    end
-end
 
 function ArmyUI.mousereleased(x, y, Account)
     if ArmyUI.pressY < 0 then return end

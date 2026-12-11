@@ -271,11 +271,6 @@ function HeroInv.fuseCopies(Account, item)
     end
     return n
 end
-function HeroInv.canFuse(Account, item)
-    if not item or not HeroInv.nextRarity(item.rarity) then return false end
-    if #HeroInv.fuseMaterialsFor(Account, item) < HeroInv.SYNTH_NEED - 1 then return false end
-    return (Account.gold or 0) >= HeroInv.synthCost(item)
-end
 -- v0.24.0 합성 (v0.20.2 규칙 그대로: 3개 → 한 등급 위 1개 · 강화 단계는 셋 중 최고 · 효과 +10%)
 --   장착 중인 부적을 고르면 결과도 그 칸에 장착. 반환: 새 부적 | nil
 function HeroInv.fuseItem(Account, item)

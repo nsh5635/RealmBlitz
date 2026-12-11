@@ -333,13 +333,6 @@ func fuseCopies(Account = null, item = null, _x1 = null, _x2 = null, _x3 = null)
 			n = (n + 1)
 	return n
 
-func canFuse(Account = null, item = null, _x1 = null, _x2 = null, _x3 = null):
-	if ((not L.t(item)) or (not L.t(nextRarity(item.get("rarity"))))):
-		return false
-	if (L.length(fuseMaterialsFor(Account, item)) < (SYNTH_NEED - 1)):
-		return false
-	return ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= synthCost(item))
-
 func fuseItem(Account = null, item = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(item)):
 		return null

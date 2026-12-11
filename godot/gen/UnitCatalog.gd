@@ -20,12 +20,6 @@ func _lua_init() -> void:
 func get_(id = null, _x1 = null, _x2 = null, _x3 = null):
 	return BY_ID.get(L.k(id))
 
-func raceOf(id = null, _x1 = null, _x2 = null, _x3 = null):
-	var u = BY_ID.get(L.k(id))
-	if L.t(u):
-		return u.get("race")
-	return "human"
-
 func raceInfo(race = null, _x1 = null, _x2 = null, _x3 = null):
 	return (RACES.get(L.k(race)) if L.t(RACES.get(L.k(race))) else RACES.get("human"))
 

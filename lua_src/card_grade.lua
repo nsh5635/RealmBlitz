@@ -28,8 +28,6 @@ function CardGrade.of(Account, id)
     return CardGrade.START[id] or 1
 end
 
--- 그림 단계 (킷 폴더 Lv0~Lv3)
-function CardGrade.artStep(g) return math.max(0, math.min(3, (g or 1) - 1)) end
 
 function CardGrade.canPromote(Account, id)
     local g = CardGrade.of(Account, id)

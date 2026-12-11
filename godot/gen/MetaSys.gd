@@ -109,20 +109,11 @@ func petStar(prog = null, _x1 = null, _x2 = null, _x3 = null):
 func petStarBonusPct(prog = null, _x1 = null, _x2 = null, _x3 = null):
 	return ((petStar(prog) - 1) * PET_STAR.get("bonusPerStar"))
 
-func petStarMult(prog = null, _x1 = null, _x2 = null, _x3 = null):
-	return (1 + L.div(petStarBonusPct(prog), 100))
-
 func petStarStep(prog = null, _x1 = null, _x2 = null, _x3 = null):
 	var s = petStar(prog)
 	if (s >= PET_STAR.get("max")):
 		return null
 	return PET_STAR.get("steps").get(L.k(s))
-
-func petShards(Account = null, petId = null, _x1 = null, _x2 = null, _x3 = null):
-	var pr = (Account.get("pets").get(L.k(petId)) if L.t(Account.get("pets")) else Account.get("pets"))
-	if (not L.t(pr)):
-		return 0
-	return (pr.get("shards") if L.t(pr.get("shards")) else 0)
 
 func starUpPet(Account = null, petId = null, _x1 = null, _x2 = null, _x3 = null):
 	init_(Account)
@@ -563,30 +554,6 @@ func update_(dt = null, _x1 = null, _x2 = null, _x3 = null):
 	if (toastTimer > 0):
 		toastTimer = L.lmax(0, (toastTimer - dt))
 
-func drawBattlePet(Account = null, heroObj = null, _x1 = null, _x2 = null, _x3 = null):
-	var __m = getActivePetInfo(Account)
-	var pd = __m[0] if __m.size() > 0 else null
-	var prog = __m[1] if __m.size() > 1 else null
-	if ((not L.t(pd)) or (not L.t(prog))):
-		return
-	var t = LOV.timer_getTime()
-	var px = (heroObj.get("x") - (heroObj.get("facing") * 36))
-	var py = ((heroObj.get("y") - 16) + (sin((t * 5.2)) * 5))
-	LG.setColor(0, 0, 0, 0.25)
-	LG.ellipse("fill", px, (heroObj.get("y") + 22), 12, 5)
-	LG.setColor(pd.get("color").get(1), pd.get("color").get(2), pd.get("color").get(3), 0.28)
-	LG.circle("fill", px, py, 16)
-	LG.setColor(pd.get("color").get(1), pd.get("color").get(2), pd.get("color").get(3))
-	LG.circle("fill", px, py, 11)
-	LG.setColor(1, 1, 1, 0.85)
-	LG.circle("fill", (px - 3), (py - 3), 3)
-	LG.circle("fill", (px + 3), (py - 3), 3)
-	LG.setColor(0.1, 0.11, 0.18)
-	LG.circle("fill", (px - 3), (py - 3), 1.5)
-	LG.circle("fill", (px + 3), (py - 3), 1.5)
-	LG.setColor(1.0, 0.95, 0.66)
-	LG.printf(("펫 Lv." + L.tostring(prog.get("level"))), (px - 28), (py - 24), 56, "center")
-
 func drawPetScreen(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 	pass
 
@@ -929,9 +896,6 @@ func startReveal(kind = null, headline = null, rewards = null, Account = null, _
 	reveal = {"kind": kind, "start": LOV.timer_getTime(), "headline": headline, "rewards": rewards, "sfxOpen": false, "shown": 0}
 	toastTimer = 0
 	SFX.play("click")
-
-func revealActive(_x1 = null, _x2 = null, _x3 = null):
-	return (reveal != null)
 
 func petThumb(id = null, _x1 = null, _x2 = null, _x3 = null):
 	if (revealPetThumbs.get(L.k(id)) == null):

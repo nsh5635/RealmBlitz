@@ -71,18 +71,6 @@ func unitKind(unitType = null, trait_ = null, _x1 = null, _x2 = null, _x3 = null
 		return unitType
 	return (TRAIT_KIND.get(L.k(trait_)) if L.t(trait_) else "warrior")
 
-func unitArtKind(team = null, unitType = null, grade = null, faction = null, _x1 = null, _x2 = null, _x3 = null):
-	if (team == "blue"):
-		var t = FA_TROOP.get(L.k(unitType))
-		if (not L.t(t)):
-			return null
-		return ("fa_" + L.tostring(t) + "_" + L.tostring(L.tostring(L.lmax(1, L.lmin(4, (grade if L.t(grade) else 1))))))
-	var f = (FA_ENEMY.get(L.k((faction if L.t(faction) else "goblin"))) if L.t(FA_ENEMY.get(L.k((faction if L.t(faction) else "goblin")))) else FA_ENEMY.get("goblin"))
-	var e = f.get(L.k(unitType))
-	if (not L.t(e)):
-		return null
-	return ("en_" + L.tostring(e))
-
 func exists(path = null, _x1 = null, _x2 = null, _x3 = null):
 	return (LOV.filesystem_getInfo(path) != null)
 

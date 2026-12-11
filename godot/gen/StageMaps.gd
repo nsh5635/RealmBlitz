@@ -67,9 +67,6 @@ func load_(index = null, _x1 = null, _x2 = null, _x3 = null):
 	cache[L.k(index)] = (data if L.t(data) else false)
 	return data
 
-func forStage(stage = null, _x1 = null, _x2 = null, _x3 = null):
-	return load_(indexForStage(stage))
-
 func dist(ax = null, ay = null, bx = null, by = null, _x1 = null, _x2 = null, _x3 = null):
 	var dx = (ax - bx)
 	var dy = (ay - by)

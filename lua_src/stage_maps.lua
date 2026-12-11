@@ -49,9 +49,6 @@ function StageMaps.load(index)
     return data
 end
 
-function StageMaps.forStage(stage)
-    return StageMaps.load(StageMaps.indexForStage(stage))
-end
 
 -- ===== 맵 오류 검사 =====
 -- Nav: pathfinding 모듈. 문제 목록(문자열 배열)을 돌려줌. 비어 있으면 정상
