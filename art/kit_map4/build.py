@@ -8,7 +8,7 @@ CG="/mnt/user-data/uploads/게임용 아트/castle_guards/Png/Hud and Gameplay A
 W,H=1320,2868; BAR=int(H*0.86)
 P=lambda r: int(H*r)
 L=[int(W*0.21),int(W*0.79)]; CX=W//2
-EK,ET,RV,OT,OK=P(.125),P(.25),P(.46),P(.62),P(.722)   # 적 성, 적 탑, 강, 우리 탑, 우리 성 (건물 중심)
+EK,ET,RV,OT,OK=P(.125),P(.25),P(.46),P(.615),P(.695)   # 적 성, 적 탑, 강, 우리 탑, 우리 성 (건물 중심)
 FX0,FX1,FY0,FY1=130,W-130,P(.115),P(.775)               # 전장 사각형
 rnd=random.Random(3)
 g=Image.new("RGBA",(W,H),(74,120,52,255)); d=ImageDraw.Draw(g)
@@ -188,11 +188,11 @@ def level_tag(x,y,lv,rar):
     c=RAR[rar][0]; w=96
     d.rounded_rectangle((x,y,x+w,y+40),12,fill=(25,20,35),outline=c,width=3); d.text((x+12,y+2),"Lv."+str(lv),font=F(30),fill=(255,255,255))
 
-WCX,WCY=CX,H+560         # 다이얼 중심(화면 아래 밖) — 작은 원
-RD=720                   # 다이얼 원판 반지름(하단에 살짝만 보임)
-RC=900                   # 카드가 부채꼴로 놓이는 반지름
+WCX,WCY=CX,H+960         # 다이얼 중심(화면 아래 밖) — 작은 원
+RD=1080                   # 다이얼 원판 반지름(하단에 살짝만 보임)
+RC=1250                   # 카드가 부채꼴로 놓이는 반지름
 mana=8
-SP=20                    # 카드 간격(도) — 겹치게
+SP=22                    # 카드 간격(도) — 겹치게
 # 다이얼 원판
 sh=Image.new("RGBA",(W,H),(0,0,0,0)); ImageDraw.Draw(sh).ellipse((WCX-RD-20,WCY-RD-10,WCX+RD+20,WCY+RD+30),fill=(0,0,0,120)); g.alpha_composite(sh.filter(ImageFilter.GaussianBlur(18)))
 d.ellipse((WCX-RD,WCY-RD,WCX+RD,WCY+RD),fill=(70,40,22)); d.ellipse((WCX-RD+14,WCY-RD+14,WCX+RD-14,WCY+RD-14),fill=(122,74,40))
@@ -202,7 +202,7 @@ for k in range(24):
 # 카드 8장: 45도 간격, 맨 위가 '선택' 칸
 deck=[("Guard",1,3,"common",9),("Archer",0,3,"rare",7),("Pikeman",1,3,"epic",5),("Paladin",3,5,"legend",3),
       ("Mage",2,4,"rare",6),("Swordman",0,3,"common",8),("Warrior",1,4,"epic",4),("Assasin",0,3,"rare",6)]
-cw,ch=300,374
+cw,ch=410,512
 def make_card(n,l,cost,rar,lv,sel):
     pad=40; C=Image.new("RGBA",(cw+pad*2,ch+pad*2),(0,0,0,0)); global g,d
     G0,D0=g,d; g=C; d=ImageDraw.Draw(C)
@@ -214,10 +214,10 @@ def make_card(n,l,cost,rar,lv,sel):
         for px,py in [(x+14,y+14),(x+cw-14,y+14),(x+14,y+ch-14),(x+cw-14,y+ch-14)]: d.ellipse((px-7,py-7,px+7,py+7),fill=(255,220,120),outline=(120,60,10),width=2)
     if rar=="epic":
         d.rounded_rectangle((x+8,y+8,x+cw-8,y+ch-8),14,outline=(240,210,255),width=4); px,py=x+cw//2,y+2; d.polygon([(px,py-14),(px+14,py),(px,py+14),(px-14,py)],fill=(120,230,255),outline=(40,20,60),width=3)
-    d.rounded_rectangle((x+20,y+18,x+104,y+52),10,fill=(25,20,35),outline=RAR[rar][0],width=3); d.text((x+30,y+18),"Lv."+str(lv),font=F(26),fill=(255,255,255))
+    d.rounded_rectangle((x+22,y+20,x+140,y+70),12,fill=(25,20,35),outline=RAR[rar][0],width=4); d.text((x+34,y+20),"Lv."+str(lv),font=F(38),fill=(255,255,255))
     cx_,cy_=x+cw//2,y+ch-4
     ok=cost<=mana
-    d.ellipse((cx_-38,cy_-38,cx_+38,cy_+38),fill=(200,60,220) if ok else (90,80,100),outline=(255,255,255),width=5); d.text((cx_-15,cy_-34),str(cost),font=F(56),fill=(255,255,255),stroke_width=4,stroke_fill=(90,20,110))
+    d.ellipse((cx_-52,cy_-52,cx_+52,cy_+52),fill=(200,60,220) if ok else (90,80,100),outline=(255,255,255),width=6); d.text((cx_-21,cy_-47),str(cost),font=F(78),fill=(255,255,255),stroke_width=4,stroke_fill=(90,20,110))
     g,d=G0,D0
     return C
 rot=0   # 현재 회전 각도(스와이프로 45도씩)
@@ -229,7 +229,7 @@ for k,c in enumerate(deck):
 for ang,c in sorted(items,key=lambda t: -abs(t[0]+90)):
     sel=abs(ang+90)<1
     card=make_card(*c,sel)
-    sc=1.12 if sel else 0.96
+    sc=1.08 if sel else 0.98
     card=card.resize((round(card.width*sc),round(card.height*sc)),Image.LANCZOS)
     if sel:
         gl=Image.new("RGBA",card.size,(0,0,0,0)); ImageDraw.Draw(gl).rounded_rectangle((20,20,card.width-20,card.height-20),30,fill=(255,240,150,200)); card=Image.alpha_composite(gl.filter(ImageFilter.GaussianBlur(16)),card)
@@ -239,14 +239,14 @@ for ang,c in sorted(items,key=lambda t: -abs(t[0]+90)):
 # 선택 표시 화살표
 
 # 마나 게이지: 부채 위쪽을 감싸는 원호
-MR=1225; a0,a1=-112,-68; mana=8
+MR=1618; a0,a1=-113,-67; mana=8
 for k in range(10):
     s0=a0+k*(a1-a0)/10+0.6; s1=a0+(k+1)*(a1-a0)/10-0.6
-    d.arc((WCX-MR,WCY-MR,WCX+MR,WCY+MR),s0,s1,fill=(20,10,30),width=40)
-    d.arc((WCX-MR+4,WCY-MR+4,WCX+MR-4,WCY+MR-4),s0+0.3,s1-0.3,fill=(225,70,235) if k<mana else (40,30,60),width=32)
-ax=WCX+math.cos(math.radians(a0-4))*MR; ay=WCY+math.sin(math.radians(a0-4))*MR
+    d.arc((WCX-MR,WCY-MR,WCX+MR,WCY+MR),s0,s1,fill=(20,10,30),width=34)
+    d.arc((WCX-MR+4,WCY-MR+4,WCX+MR-4,WCY+MR-4),s0+0.3,s1-0.3,fill=(225,70,235) if k<mana else (40,30,60),width=26)
+ax,ay=92,H-560
 d.ellipse((ax-58,ay-58,ax+58,ay+58),fill=(225,70,235),outline=(255,255,255),width=6); d.text((ax-22,ay-48),"8",font=F(80),fill=(255,255,255),stroke_width=5,stroke_fill=(90,20,110))
-bx=WCX+math.cos(math.radians(a1+4))*MR; by_=WCY+math.sin(math.radians(a1+4))*MR
+bx,by_=W-92,H-560
 d.ellipse((bx-58,by_-58,bx+58,by_+58),fill=(110,200,80),outline=(255,255,255),width=6); d.text((bx-34,by_-36),"자동",font=F(32),fill=(255,255,255)); d.text((bx-24,by_+2),"ON",font=F(32),fill=(255,255,255))
 # 회전 안내: 선택 카드 양옆 꺾쇠
 for sgn in (-1,1):
