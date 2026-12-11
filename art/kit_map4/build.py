@@ -188,11 +188,11 @@ def level_tag(x,y,lv,rar):
     c=RAR[rar][0]; w=96
     d.rounded_rectangle((x,y,x+w,y+40),12,fill=(25,20,35),outline=c,width=3); d.text((x+12,y+2),"Lv."+str(lv),font=F(30),fill=(255,255,255))
 
-WCX,WCY=CX,H+960         # 다이얼 중심(화면 아래 밖) — 작은 원
+WCX,WCY=CX,H+1040         # 다이얼 중심(화면 아래 밖) — 작은 원
 RD=1080                   # 다이얼 원판 반지름(하단에 살짝만 보임)
 RC=1250                   # 카드가 부채꼴로 놓이는 반지름
 mana=8
-SP=22                    # 카드 간격(도) — 겹치게
+SP=14                    # 카드 간격(도) — 겹치게
 # 다이얼 원판
 sh=Image.new("RGBA",(W,H),(0,0,0,0)); ImageDraw.Draw(sh).ellipse((WCX-RD-20,WCY-RD-10,WCX+RD+20,WCY+RD+30),fill=(0,0,0,120)); g.alpha_composite(sh.filter(ImageFilter.GaussianBlur(18)))
 d.ellipse((WCX-RD,WCY-RD,WCX+RD,WCY+RD),fill=(70,40,22)); d.ellipse((WCX-RD+14,WCY-RD+14,WCX+RD-14,WCY+RD-14),fill=(122,74,40))
@@ -202,23 +202,50 @@ for k in range(24):
 # 카드 8장: 45도 간격, 맨 위가 '선택' 칸
 deck=[("Guard",1,3,"common",9),("Archer",0,3,"rare",7),("Pikeman",1,3,"epic",5),("Paladin",3,5,"legend",3),
       ("Mage",2,4,"rare",6),("Swordman",0,3,"common",8),("Warrior",1,4,"epic",4),("Assasin",0,3,"rare",6)]
-cw,ch=410,512
+cw,ch=400,520
+NAME={"Guard":"기사","Archer":"궁수","Pikeman":"창병","Paladin":"기마병","Mage":"마법사","Swordman":"검사","Warrior":"광전사","Assasin":"암살자"}
+STAR={"common":1,"rare":2,"epic":3,"legend":4}
+PAPER_RNG=np.random.default_rng(7)
+def paper(w,h):
+    # 종이: 크림색 + 미세한 섬유 노이즈 + 가장자리 살짝 어둡게
+    base=np.zeros((h,w,3),np.float32); base[...]=(244,234,210)
+    base+=PAPER_RNG.normal(0,5,(h,w,1))
+    fib=PAPER_RNG.random((h,w))>0.996; base[fib]-=28
+    yy,xx=np.mgrid[0:h,0:w]; edge=np.minimum(np.minimum(xx,w-1-xx),np.minimum(yy,h-1-yy)); base-=np.clip(14-edge,0,14)[...,None]*2.2
+    return Image.fromarray(np.clip(base,0,255).astype(np.uint8),"RGB").convert("RGBA")
 def make_card(n,l,cost,rar,lv,sel):
-    pad=40; C=Image.new("RGBA",(cw+pad*2,ch+pad*2),(0,0,0,0)); global g,d
-    G0,D0=g,d; g=C; d=ImageDraw.Draw(C)
-    x,y=pad,pad
-    frame(x,y,cw,ch,rar)
-    inner=card_bg(cw-16,ch-16,rar); inner.alpha_composite(portrait_fill(T(n,l),cw-16,ch-16))
-    m=Image.new("L",inner.size,0); ImageDraw.Draw(m).rounded_rectangle((0,0,inner.width,inner.height),14,fill=255); C.paste(inner,(x+8,y+8),m)
-    if rar=="rare":
-        for px,py in [(x+14,y+14),(x+cw-14,y+14),(x+14,y+ch-14),(x+cw-14,y+ch-14)]: d.ellipse((px-7,py-7,px+7,py+7),fill=(255,220,120),outline=(120,60,10),width=2)
-    if rar=="epic":
-        d.rounded_rectangle((x+8,y+8,x+cw-8,y+ch-8),14,outline=(240,210,255),width=4); px,py=x+cw//2,y+2; d.polygon([(px,py-14),(px+14,py),(px,py+14),(px-14,py)],fill=(120,230,255),outline=(40,20,60),width=3)
-    d.rounded_rectangle((x+22,y+20,x+140,y+70),12,fill=(25,20,35),outline=RAR[rar][0],width=4); d.text((x+34,y+20),"Lv."+str(lv),font=F(38),fill=(255,255,255))
-    cx_,cy_=x+cw//2,y+ch-4
-    ok=cost<=mana
-    d.ellipse((cx_-52,cy_-52,cx_+52,cy_+52),fill=(200,60,220) if ok else (90,80,100),outline=(255,255,255),width=6); d.text((cx_-21,cy_-47),str(cost),font=F(78),fill=(255,255,255),stroke_width=4,stroke_fill=(90,20,110))
-    g,d=G0,D0
+    pad=40; C=Image.new("RGBA",(cw+pad*2,ch+pad*2),(0,0,0,0)); x,y=pad,pad
+    # 그림자(바닥에서 살짝 떠 있는 종이)
+    shd=Image.new("RGBA",C.size,(0,0,0,0)); ImageDraw.Draw(shd).rounded_rectangle((x+6,y+12,x+cw+6,y+ch+12),26,fill=(0,0,0,120)); C.alpha_composite(shd.filter(ImageFilter.GaussianBlur(10)))
+    # 종이 본체 + 두께(아래쪽 옆면)
+    ImageDraw.Draw(C).rounded_rectangle((x,y+5,x+cw,y+ch+5),26,fill=(196,180,150))
+    pm=Image.new("L",(cw,ch),0); ImageDraw.Draw(pm).rounded_rectangle((0,0,cw-1,ch-1),26,fill=255); C.paste(paper(cw,ch),(x,y),pm)
+    d2=ImageDraw.Draw(C); col=RAR[rar][0]
+    d2.rounded_rectangle((x,y,x+cw-1,y+ch-1),26,outline=(120,96,66),width=3)
+    # 인쇄된 안쪽 테두리(등급색)
+    d2.rounded_rectangle((x+12,y+12,x+cw-12,y+ch-12),18,outline=col,width=5)
+    if rar=="legend":
+        for k,cc in enumerate([(255,90,90),(255,190,60),(90,210,120),(80,160,255),(190,110,255)]):
+            d2.line((x+30+k*(cw-60)//5,y+12,x+30+(k+1)*(cw-60)//5,y+12),fill=cc,width=6)
+    # 그림 창
+    aw,ah=cw-56,int(ch*0.60); ax_,ay_=x+28,y+64
+    art=card_bg(aw,ah,rar); art.alpha_composite(portrait_fill(T(n,l),aw,ah))
+    am=Image.new("L",(aw,ah),0); ImageDraw.Draw(am).rounded_rectangle((0,0,aw-1,ah-1),12,fill=255); C.paste(art,(ax_,ay_),am)
+    d2.rounded_rectangle((ax_-3,ay_-3,ax_+aw+2,ay_+ah+2),14,outline=(90,70,50),width=4)
+    # 이름 띠 + 별(등급)
+    ny=ay_+ah+16
+    d2.rounded_rectangle((x+40,ny,x+cw-40,ny+62),14,fill=(232,218,188),outline=(150,120,85),width=3)
+    nm=NAME.get(n,n); tw=d2.textlength(nm,font=F(40)); d2.text((x+cw/2-tw/2,ny+8),nm,font=F(40),fill=(70,50,35))
+    for k in range(STAR[rar]):
+        sx=x+cw/2-(STAR[rar]-1)*22+k*44; sy=ny+86
+        pts=[(sx+math.cos(math.radians(-90+i*36))*(16 if i%2==0 else 7),sy+math.sin(math.radians(-90+i*36))*(16 if i%2==0 else 7)) for i in range(10)]
+        d2.polygon(pts,fill=col,outline=(90,60,30))
+    # 비용: 왼쪽 위 밀랍 도장 / 레벨: 오른쪽 위
+    ok=cost<=mana; cx_,cy_=x+40,y+40
+    d2.ellipse((cx_-40,cy_-40,cx_+40,cy_+40),fill=(190,50,200) if ok else (110,100,120),outline=(255,240,220),width=5)
+    d2.text((cx_-17,cy_-37),str(cost),font=F(62),fill=(255,255,255),stroke_width=4,stroke_fill=(80,20,90))
+    lt="Lv."+str(lv); tw=d2.textlength(lt,font=F(32))
+    d2.rounded_rectangle((x+cw-34-tw-16,y+22,x+cw-26,y+62),12,fill=(60,45,35)); d2.text((x+cw-34-tw-8,y+22),lt,font=F(32),fill=(255,240,210))
     return C
 rot=0   # 현재 회전 각도(스와이프로 45도씩)
 items=[]
@@ -229,7 +256,7 @@ for k,c in enumerate(deck):
 for ang,c in sorted(items,key=lambda t: -abs(t[0]+90)):
     sel=abs(ang+90)<1
     card=make_card(*c,sel)
-    sc=1.08 if sel else 0.98
+    sc=1.06 if sel else 0.97
     card=card.resize((round(card.width*sc),round(card.height*sc)),Image.LANCZOS)
     if sel:
         gl=Image.new("RGBA",card.size,(0,0,0,0)); ImageDraw.Draw(gl).rounded_rectangle((20,20,card.width-20,card.height-20),30,fill=(255,240,150,200)); card=Image.alpha_composite(gl.filter(ImageFilter.GaussianBlur(16)),card)
@@ -239,7 +266,7 @@ for ang,c in sorted(items,key=lambda t: -abs(t[0]+90)):
 # 선택 표시 화살표
 
 # 마나 게이지: 부채 위쪽을 감싸는 원호
-MR=1618; a0,a1=-113,-67; mana=8
+MR=1650; a0,a1=-111,-69; mana=8
 for k in range(10):
     s0=a0+k*(a1-a0)/10+0.6; s1=a0+(k+1)*(a1-a0)/10-0.6
     d.arc((WCX-MR,WCY-MR,WCX+MR,WCY+MR),s0,s1,fill=(20,10,30),width=34)
