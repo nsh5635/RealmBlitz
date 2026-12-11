@@ -9,7 +9,7 @@ W,H=1320,2868; BAR=int(H*0.86)
 P=lambda r: int(H*r)
 L=[int(W*0.21),int(W*0.79)]; CX=W//2
 DY=.045
-EK,ET,RV,OT,OK=P(.150+DY),P(.25+DY),P(.46+DY),P(.615+DY),P(.722+DY)   # 적 성, 적 탑, 강, 우리 탑, 우리 성 (건물 중심)
+EK,ET,RV,OT,OK=P(.038+DY),P(.25+DY),P(.46+DY),P(.615+DY),P(.722+DY)   # 적 성, 적 탑, 강, 우리 탑, 우리 성 (건물 중심)
 FX0,FX1,FY0,FY1=130,W-130,P(.115+DY),P(.775+DY)               # 전장 사각형
 rnd=random.Random(3)
 g=Image.new("RGBA",(W,H),(74,120,52,255)); d=ImageDraw.Draw(g)
@@ -80,7 +80,7 @@ TWR=lambda n,l: Image.open(TW+f"{n} - Level {l}.png").convert("RGBA")
 def place(img,cx,cy,w):
     t=img.resize((w,round(img.height*w/img.width)),Image.LANCZOS); g.alpha_composite(t,(cx-t.width//2,cy-t.height//2)); return t.height
 blds=[]
-blds.append(("r",CX,EK,place(TWR("Wooden Watchtower",4),CX,EK,280))); blds+= [("r",x,ET,place(TWR("Wooden Watchtower",3),x,ET,190)) for x in L]
+blds.append(("r",CX,EK,place(TWR("Wooden Watchtower",4),CX,EK,250))); blds+= [("r",x,ET,place(TWR("Wooden Watchtower",3),x,ET,190)) for x in L]
 blds+= [("b",x,OT,place(TWR("Brick Watchtower",3),x,OT,190)) for x in L]; blds.append(("b",CX,OK,place(TWR("Brick Watchtower",4),CX,OK,280)))
 def badge(x,y):
     d.polygon([(x,y+8),(x+10,y),(x+20,y+8),(x+30,y),(x+40,y+8),(x+40,y+44),(x,y+44)],fill=(250,200,40),outline=(90,60,20)); d.text((x+11,y+6),"2",font=F(32),fill=(90,60,20))
