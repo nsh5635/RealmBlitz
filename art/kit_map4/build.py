@@ -13,8 +13,8 @@ EK,ET,RV,OT,OK=P(.038+DY),P(.25+DY),P(.46+DY),P(.615+DY),P(.722+DY)   # 적 성,
 FX0,FX1,FY0,FY1=130,W-130,P(.115+DY),P(.775+DY)               # 전장 사각형
 rnd=random.Random(3)
 def PT(y): return min(1,max(0,(y-P(.05))/(P(.80)-P(.05))))
-def PERSP(y): return 0.82+0.24*PT(y)          # 크기 원근: 위 0.82 → 아래 1.06
-def SXF(y): return 0.84+0.16*PT(y)            # 땅 가로 원근: 위가 좁은 사다리꼴
+def PERSP(y): return 0.76+0.30*PT(y)          # 크기 원근: 위 0.76 → 아래 1.06
+def SXF(y): return 0.74+0.26*PT(y)            # 땅 가로 원근: 위가 좁은 사다리꼴
 def WX(x,y): return CX+(x-CX)*SXF(y)
 g=Image.new("RGBA",(W,H),(74,120,52,255)); d=ImageDraw.Draw(g)
 # 바깥: 짙은 숲 바닥
