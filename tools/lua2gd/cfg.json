@@ -46,8 +46,8 @@
    "autoload": "UISkin"
   },
   {
-   "src": "/home/claude/rb/RealmBlitz/lua_src/intro_scene.lua",
-   "autoload": "IntroScene"
+   "src": "/home/claude/rb/RealmBlitz/lua_src/village_scene.lua",
+   "autoload": "VillageScene"
   },
   {
    "src": "/home/claude/rb/RealmBlitz/lua_src/lobby_ui.lua",

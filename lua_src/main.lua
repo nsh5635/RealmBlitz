@@ -10,7 +10,7 @@ local Nav = require("pathfinding")
 local TeamArt = require("team_art")
 local StageMaps = require("stage_maps")
 local Skin = require("ui_skin")          -- v0.10 Tiny Swords UI 스킨
-local IntroScene = require("intro_scene") -- 인트로: 섬 마을
+local VillageScene = require("village_scene") -- v0.34 로비: 덱 마을
 local LobbyUI = require("lobby_ui")       -- v0.13 프로필 · 보상 게이지 · 결과 화면
 local StudioSplash = require("studio_splash") -- v0.26.0 별 스튜디오 로고 인트로 (인트로 시네마틱 앞)
 local ArmyUI = require("army_ui")         -- v0.13 군대 화면 (건물 · 유닛 · 스킬 덱)
@@ -3129,7 +3129,14 @@ local function handleTitleClick(x, y, button)
 
     -- 하단 아이콘 내비게이션
     local nav = LobbyUI.navClick(x, y)
-    if nav then openLobbyNav(nav) end
+    if nav then openLobbyNav(nav); return end
+
+    -- v0.34 덱 마을: 성을 누르면 성 모양 바꾸기, 주민을 누르면 깡충
+    local hit, msg = VillageScene.mousepressed(x, y, Account, love.timer.getTime())
+    if hit then
+        SFX.play("click")
+        if msg then LobbyUI.toast(msg); SaveSystem.markDirty() end
+    end
 end
 
 local function toggleAutoBattle()
@@ -5875,7 +5882,7 @@ end
 
 -- v0.32 카드 대전: 성 · 방어 타워는 진영별 그림 (우리 = 벽돌, 상대 = 맵의 enemyCastle)
 local function styleOf(team)
-    if team == "blue" then return "human" end
+    if team == "blue" then return Account.castleStyle or "human" end   -- v0.34 고른 성 모양 (마을과 같음)
     return (World.mapInfo and World.mapInfo.enemyCastle) or "wooden"
 end
 local function drawBuilding(slot, team)
@@ -6599,49 +6606,6 @@ local function drawCardModal(titleText, cards, withReroll)
     end
 end
 
-local function drawBlockCampBackground()
-    local highContrast = (Account.graphicsQuality == "고대비 사각화")
-    love.graphics.clear(highContrast and 0.10 or 0.14, highContrast and 0.23 or 0.28, highContrast and 0.15 or 0.20)
-
-    -- 잔디 타일 격자
-    for gx = 24, World.winW - 84, 96 do
-        for gy = 210, 860, 96 do
-            love.graphics.setColor(0.15, 0.40, 0.17, highContrast and 0.58 or 0.35)
-            love.graphics.rectangle("fill", gx, gy, 88, 88, 8)
-            love.graphics.setColor(0.55, 0.82, 0.51, 0.14)
-            love.graphics.rectangle("line", gx, gy, 88, 88, 8)
-        end
-    end
-
-    -- 중앙 진영 광장 플랫폼
-    UI.drawPanel(110, 326, 500, 444, 18, { 0.36, 0.28, 0.19, 0.86 }, { 0.95, 0.80, 0.35, 0.72 }, 2)
-    love.graphics.setColor(0.48, 0.34, 0.26, 0.55)
-    love.graphics.rectangle("fill", 124, 340, 472, 416, 14)
-
-    -- 캠프 헤더 라벨
-    love.graphics.setColor(0.10, 0.13, 0.21, 0.82)
-    love.graphics.rectangle("fill", 250, 314, 220, 26, 8)
-    love.graphics.setColor(1.00, 0.88, 0.41)
-    love.graphics.printf("아군 요새 미리보기", 250, 319, 220, "center")
-
-    local blocks = {
-        { x = 290, y = 470, w = 140, h = 110, r = 0.25, g = 0.65, b = 1.00, label = "영웅 본성", sub = "MAIN" },
-        { x = 152, y = 372, w = 114, h = 84,  r = 0.95, g = 0.78, b = 0.20, label = "금광", sub = "GOLD" },
-        { x = 152, y = 502, w = 114, h = 92,  r = 0.30, g = 0.72, b = 0.95, label = "병영", sub = "UNIT" },
-        { x = 454, y = 372, w = 114, h = 92,  r = 0.72, g = 0.42, b = 0.95, label = "마법사탑", sub = "MAGIC" },
-        { x = 454, y = 502, w = 114, h = 92,  r = 0.35, g = 0.85, b = 0.58, label = "방어용탑", sub = "DEF" },
-        { x = 290, y = 625, w = 140, h = 96,  r = 0.95, g = 0.65, b = 0.20, label = "왕실 근위소", sub = "ELITE" }
-    }
-    for _, blk in ipairs(blocks) do
-        UI.drawPanel(blk.x, blk.y, blk.w, blk.h, 10, { blk.r * 0.28, blk.g * 0.28, blk.b * 0.28, 0.92 }, { blk.r, blk.g, blk.b, 0.95 }, 2)
-        love.graphics.setColor(blk.r, blk.g, blk.b, 0.32)
-        love.graphics.rectangle("fill", blk.x + 2, blk.y + 2, blk.w - 4, 22, 8)
-        love.graphics.setColor(blk.r, blk.g, blk.b, 0.95)
-        love.graphics.printf(blk.sub, blk.x, blk.y + 5, blk.w, "center")
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.printf(blk.label, blk.x + 4, blk.y + blk.h / 2 + 2, blk.w - 8, "center")
-    end
-end
 
 
 
@@ -6827,6 +6791,13 @@ function drawMatchingScreen()
     love.graphics.print(string.format("%02d:%02d", math.floor(secs / 60), math.floor(secs % 60)), cx - 18, cy + 166)
 end
 
+-- 카드 이름: 카드 목록에 이름이 있으면 그것 (고블린 · 해골 · 새 유닛), 없으면 예전 유닛 이름
+local function cardNameOf(id)
+    local c = UnitCatalog.get(id)
+    if c and c.name then return c.name end
+    return ArmyUI.unitName(id)
+end
+
 local function drawMobileIntroScreen()
     local sx = love.graphics.getWidth() / PortraitW
     local sy = love.graphics.getHeight() / PortraitH
@@ -6835,9 +6806,7 @@ local function drawMobileIntroScreen()
 
     -- v0.10.1 인트로 배경: 바다 위 섬 마을에서 성을 짓는 장면 (에셋이 없으면 예전 요새 미리보기)
     love.graphics.clear(0.26, 0.55, 0.58)
-    if IntroScene.draw(Account.playerColor or "Blue", love.timer.getTime()) == false then
-        drawBlockCampBackground()
-    end
+    VillageScene.draw(Account, love.timer.getTime(), PortraitW, PortraitH, cardNameOf)   -- v0.34 덱 마을 (덱 8장 = 주민)
 
     -- ===== v0.15 인트로 UI (Higgsfield 에셋) =====
     local U = LobbyUI.ui

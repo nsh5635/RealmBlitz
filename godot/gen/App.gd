@@ -2798,6 +2798,15 @@ func handleTitleClick(x = null, y = null, button = null, _x1 = null, _x2 = null,
 	var nav = LobbyUI.navClick(x, y)
 	if L.t(nav):
 		openLobbyNav(nav)
+		return
+	var __m = VillageScene.mousepressed(x, y, Account, LOV.timer_getTime())
+	var hit = __m[0] if __m.size() > 0 else null
+	var msg = __m[1] if __m.size() > 1 else null
+	if L.t(hit):
+		SFX.play("click")
+		if L.t(msg):
+			LobbyUI.toast(msg)
+			SaveSystem.markDirty()
 
 func toggleAutoBattle(_x1 = null, _x2 = null, _x3 = null):
 	UI["autoBattle"] = (not L.t(UI.get("autoBattle")))
@@ -5637,7 +5646,7 @@ func drawBuildingLabels(slot = null, team = null, st = null, _x1 = null, _x2 = n
 
 func styleOf(team = null, _x1 = null, _x2 = null, _x3 = null):
 	if (team == "blue"):
-		return "human"
+		return (Account.get("castleStyle") if L.t(Account.get("castleStyle")) else "human")
 	return (World.get("mapInfo").get("enemyCastle") if L.t(World.get("mapInfo")) else "wooden")
 
 func drawBuilding(slot = null, team = null, _x1 = null, _x2 = null, _x3 = null):
@@ -6368,33 +6377,6 @@ func drawCardModal(titleText = null, cards = null, withReroll = null, _x1 = null
 		var canReroll = (World.get("blueGold") >= UI.get("REROLL_COST"))
 		UI_drawButton(rerollBtn.get("x"), rerollBtn.get("y"), rerollBtn.get("w"), rerollBtn.get("h"), ("다시 뽑기 (" + L.tostring(UI.get("REROLL_COST")) + "G)"), {1: 0.7, 2: 0.22, 3: 0.22}, {1: 1, 2: 1, 3: 1}, (UI_isHovered(rerollBtn.get("x"), rerollBtn.get("y"), rerollBtn.get("w"), rerollBtn.get("h"), false) if L.t(canReroll) else canReroll), (not L.t(canReroll)), 10, 1.1)
 
-func drawBlockCampBackground(_x1 = null, _x2 = null, _x3 = null):
-	var highContrast = (Account.get("graphicsQuality") == "고대비 사각화")
-	LG.clear((0.1 if L.t(highContrast) else 0.14), (0.23 if L.t(highContrast) else 0.28), (0.15 if L.t(highContrast) else 0.2))
-	for gx in L.irange(24, (World.get("winW") - 84), 96):
-		for gy in L.irange(210, 860, 96):
-			LG.setColor(0.15, 0.4, 0.17, (0.58 if L.t(highContrast) else 0.35))
-			LG.rectangle("fill", gx, gy, 88, 88, 8)
-			LG.setColor(0.55, 0.82, 0.51, 0.14)
-			LG.rectangle("line", gx, gy, 88, 88, 8)
-	UI_drawPanel(110, 326, 500, 444, 18, {1: 0.36, 2: 0.28, 3: 0.19, 4: 0.86}, {1: 0.95, 2: 0.8, 3: 0.35, 4: 0.72}, 2)
-	LG.setColor(0.48, 0.34, 0.26, 0.55)
-	LG.rectangle("fill", 124, 340, 472, 416, 14)
-	LG.setColor(0.1, 0.13, 0.21, 0.82)
-	LG.rectangle("fill", 250, 314, 220, 26, 8)
-	LG.setColor(1.0, 0.88, 0.41)
-	LG.printf("아군 요새 미리보기", 250, 319, 220, "center")
-	var blocks = {1: {"x": 290, "y": 470, "w": 140, "h": 110, "r": 0.25, "g": 0.65, "b": 1.0, "label": "영웅 본성", "sub": "MAIN"}, 2: {"x": 152, "y": 372, "w": 114, "h": 84, "r": 0.95, "g": 0.78, "b": 0.2, "label": "금광", "sub": "GOLD"}, 3: {"x": 152, "y": 502, "w": 114, "h": 92, "r": 0.3, "g": 0.72, "b": 0.95, "label": "병영", "sub": "UNIT"}, 4: {"x": 454, "y": 372, "w": 114, "h": 92, "r": 0.72, "g": 0.42, "b": 0.95, "label": "마법사탑", "sub": "MAGIC"}, 5: {"x": 454, "y": 502, "w": 114, "h": 92, "r": 0.35, "g": 0.85, "b": 0.58, "label": "방어용탑", "sub": "DEF"}, 6: {"x": 290, "y": 625, "w": 140, "h": 96, "r": 0.95, "g": 0.65, "b": 0.2, "label": "왕실 근위소", "sub": "ELITE"}}
-	for _u in L.ipairs(blocks):
-		var blk = blocks[_u]
-		UI_drawPanel(blk.get("x"), blk.get("y"), blk.get("w"), blk.get("h"), 10, {1: (blk.get("r") * 0.28), 2: (blk.get("g") * 0.28), 3: (blk.get("b") * 0.28), 4: 0.92}, {1: blk.get("r"), 2: blk.get("g"), 3: blk.get("b"), 4: 0.95}, 2)
-		LG.setColor(blk.get("r"), blk.get("g"), blk.get("b"), 0.32)
-		LG.rectangle("fill", (blk.get("x") + 2), (blk.get("y") + 2), (blk.get("w") - 4), 22, 8)
-		LG.setColor(blk.get("r"), blk.get("g"), blk.get("b"), 0.95)
-		LG.printf(blk.get("sub"), blk.get("x"), (blk.get("y") + 5), blk.get("w"), "center")
-		LG.setColor(1, 1, 1)
-		LG.printf(blk.get("label"), (blk.get("x") + 4), ((blk.get("y") + L.div(blk.get("h"), 2)) + 2), (blk.get("w") - 8), "center")
-
 func drawMatchingScreen(_x1 = null, _x2 = null, _x3 = null):
 	var m = UI.get("matching")
 	if (not L.t(m)):
@@ -6561,14 +6543,19 @@ func drawMatchingScreen(_x1 = null, _x2 = null, _x3 = null):
 	LG.setColor(1, 1, 1)
 	LG.lprint(L.format("%02d:%02d", [L.floor_(L.div(secs, 60)), L.floor_(L.mod(secs, 60))]), (cx - 18), (cy + 166))
 
+func cardNameOf(id = null, _x1 = null, _x2 = null, _x3 = null):
+	var c = UnitCatalog.get_(id)
+	if (L.t(c) and L.t(c.get("name"))):
+		return c.get("name")
+	return ArmyUI.unitName(id)
+
 func drawMobileIntroScreen(_x1 = null, _x2 = null, _x3 = null):
 	var sx = L.div(LG.getWidth(), PortraitW)
 	var sy = L.div(LG.getHeight(), PortraitH)
 	LG.push()
 	LG.scale(sx, sy)
 	LG.clear(0.26, 0.55, 0.58)
-	if (IntroScene.draw_((Account.get("playerColor") if L.t(Account.get("playerColor")) else "Blue"), LOV.timer_getTime()) == false):
-		drawBlockCampBackground()
+	VillageScene.draw_(Account, LOV.timer_getTime(), PortraitW, PortraitH, cardNameOf)
 	var U = LobbyUI.ui
 	var tNow = LOV.timer_getTime()
 	var noModal = (not L.t(LobbyUI.isOpen()))
