@@ -16,6 +16,7 @@ local LobbyUI = require("lobby_ui")
 local LobbyHud = require("lobby_hud")
 local CardDeck = require("card_deck")
 local CardGrade = require("card_grade")
+local CardFace = require("card_face")
 local BadgeArt = require("badge_art")
 local VillageScene = require("village_scene")
 local ArmyUI = {}
@@ -877,6 +878,7 @@ ArmyUI.TABS = {
     { id = "badge", name = "배지", icon = "col_badge" },
 }
 ArmyUI.deckMenu = false     -- 덱 메뉴(☰) 열림
+ArmyUI.SHOW_NAME = true     -- v0.37.1 카드에 이름 표시
 local TAB_Y, TAB_H, TAB_W, TAB_GAP = 110, 76, 128, 9
 local function colTabRect(i)
     return 22 + (i - 1) * (TAB_W + TAB_GAP), TAB_Y, TAB_W, TAB_H
@@ -977,78 +979,49 @@ local function gradeStars(x, y, g, n)
 end
 
 -- mode: "deck" | "owned" | "sealed" · lifted: 눌린 카드는 살짝 들림
--- v0.37.0 양피지 종이 카드 (매직 더 개더링 구성 참고): 검은 테두리 · 양피지 바탕 · 위 제목 띠(등급 별 + 마나 젬)
---   · 그림 창 · 아래 종류 띠(Lv) · 등급 색은 안쪽 가는 테두리로만. 이름은 카드에 안 씀.
+-- v0.37.1 컨셉아트(전투 손패)와 같은 카드 앞면(CardFace: 매직 더 개더링식 · 종족색 판 · 등급 별 · 양피지 칸)을
+--   컬렉션에서도 그대로 씀. 이름은 카드에 안 씀(감독님 지시) · 미발견은 어둡게 + 봉인.
 local function drawRealCard(Account, id, x, y, mode, lifted)
-    local w, h = RC_W, RC_H
     if lifted then y = y - 10 end
     local g = cardGrade(Account, id)
-    local gc = GRADE_COL[g]
-    local paper = { 0.95, 0.88, 0.72 }
-    local paperD = { 0.86, 0.76, 0.56 }
-    if mode == "sealed" then paper = { 0.62, 0.57, 0.50 }; paperD = { 0.52, 0.47, 0.41 }; gc = { 0.40, 0.36, 0.34 } end
-    -- 바닥 그림자 · 종이 두께
-    love.graphics.setColor(0, 0, 0, 0.35)
-    love.graphics.ellipse("fill", x + w / 2, y + h + 10, w * 0.46, 8)
-    love.graphics.setColor(0.72, 0.64, 0.50)
-    love.graphics.rectangle("fill", x + 1, y + 3, w, h, 10, 10)
-    -- 양피지 종이 (테두리는 가는 짙은 선 한 줄 · 둥근 모서리 · 가장자리는 살짝 그을림)
-    love.graphics.setColor(paper[1], paper[2], paper[3])
-    love.graphics.rectangle("fill", x, y, w, h, 10, 10)
-    local seed = 0
-    for i = 1, #id do seed = seed + string.byte(id, i) end
-    paperGrain(x + 3, y + 3, w - 6, h - 6, seed)
-    love.graphics.setLineWidth(5); love.graphics.setColor(paperD[1] * 0.92, paperD[2] * 0.88, paperD[3] * 0.80, 0.55)
-    love.graphics.rectangle("line", x + 4, y + 4, w - 8, h - 8, 8, 8)
-    love.graphics.setLineWidth(1.5); love.graphics.setColor(0.24, 0.18, 0.12)
-    love.graphics.rectangle("line", x, y, w, h, 10, 10)
-    -- 등급 색 가는 안쪽 선 + 위쪽 빛
-    love.graphics.setLineWidth(2); love.graphics.setColor(gc[1], gc[2], gc[3])
-    love.graphics.rectangle("line", x + 8, y + 8, w - 16, h - 16, 6, 6); love.graphics.setLineWidth(1)
-    love.graphics.setColor(1, 1, 1, 0.22)
-    love.graphics.rectangle("fill", x + 3, y + 3, w - 6, 4, 2, 2)
-    -- 위 제목 띠 (등급 별 · 오른쪽 마나 젬)
-    local tx, ty, tw, th = x + 12, y + 12, w - 24, 34
-    love.graphics.setColor(paperD[1], paperD[2], paperD[3]); love.graphics.rectangle("fill", tx, ty, tw, th, 6, 6)
-    love.graphics.setColor(0.42, 0.32, 0.20); love.graphics.setLineWidth(1.5); love.graphics.rectangle("line", tx, ty, tw, th, 6, 6); love.graphics.setLineWidth(1)
-    if mode ~= "sealed" then gradeStars(tx + 14, ty + th / 2, g, 4) end
-    -- 그림 창
-    local ax, ay, aw, ah = x + 14, ty + th + 6, w - 28, h - th - 84
-    love.graphics.setColor(0.20, 0.30, 0.50)
-    love.graphics.rectangle("fill", ax, ay, aw, ah, 4, 4)
-    local path = TeamArt.cardArtPath(id, g)
-    local im = nil
-    if path then im = LobbyHud.img(path) end
-    love.graphics.stencil(function() love.graphics.rectangle("fill", ax, ay, aw, ah, 4, 4) end, "replace", 1)
-    love.graphics.setStencilTest("greater", 0)
-    if im then
-        if mode == "sealed" then love.graphics.setColor(0.13, 0.11, 0.16) else love.graphics.setColor(1, 1, 1) end
-        local k = math.max(aw / im:getWidth(), ah / im:getHeight())
-        love.graphics.draw(im, ax + aw / 2, ay + ah / 2, 0, k, k, im:getWidth() / 2, im:getHeight() / 2)
+    local cat = UnitCatalog.get(id)
+    local bu = ArmyUI.UNIT_BY_ID[id]
+    local spec = HeroRoster.HEROES.human.units[id] or {}
+    local p = Account.unitProgress[id] or { level = 1 }
+    local c = { name = "", level = p.level or 1, grade = g, cost = ArmyUI.costOf(id), typeLine = "유닛", desc = "",
+        race = "human", atk = math.floor(spec.atk or 0), hp = math.floor(spec.hp or 0), gradeFrame = true, curl = true, oldPaper = true }
+    if ArmyUI.SHOW_NAME then c.name = ArmyUI.unitName(id) end
+    if cat then
+        c.typeLine = "유닛 · " .. (cat.kind or "")   -- 글귀(flavor)는 작은 카드에서 설명과 겹쳐 뺌
+        c.race = cat.race or "human"
     end
-    love.graphics.setColor(1, 1, 1, 0.14)
-    love.graphics.polygon("fill", ax + aw * 0.10, ay, ax + aw * 0.40, ay, ax + aw * 0.02, ay + ah, ax - aw * 0.28, ay + ah)
-    love.graphics.setStencilTest()
-    love.graphics.setLineWidth(2); love.graphics.setColor(0.30, 0.22, 0.14)
-    love.graphics.rectangle("line", ax, ay, aw, ah, 4, 4); love.graphics.setLineWidth(1)
-    -- 아래 종류 띠 (Lv)
-    local lx, ly, lw, lh = x + 12, ay + ah + 6, w - 24, 30
-    love.graphics.setColor(paperD[1], paperD[2], paperD[3]); love.graphics.rectangle("fill", lx, ly, lw, lh, 6, 6)
-    love.graphics.setColor(0.42, 0.32, 0.20); love.graphics.setLineWidth(1.5); love.graphics.rectangle("line", lx, ly, lw, lh, 6, 6); love.graphics.setLineWidth(1)
+    if bu and bu.desc then c.desc = bu.desc end
     if mode == "sealed" then
-        drawSeal(ax, ay, aw, ah)
-        LobbyHud.text("미발견", lx, ly + 3, lw, "center", 0.95, { 0.25, 0.20, 0.16 }, false)
+        c.dim = true
+        c.desc = "아직 발견하지 못한 카드"
+        c.flavor = nil
+    end
+    local s = RC_W / CardFace.W
+    love.graphics.push()
+    love.graphics.translate(x, y)
+    love.graphics.scale(s, s)
+    CardFace.draw(c, function(ax, ay, aw, ah)
+        local path = TeamArt.cardArtPath(id, g)
+        local im = nil
+        if path then im = LobbyHud.img(path) end
+        if im then
+            if mode == "sealed" then love.graphics.setColor(0.13, 0.11, 0.16) else love.graphics.setColor(1, 1, 1) end
+            love.graphics.draw(im, ax, ay, 0, aw / im:getWidth(), ah / im:getHeight())
+        end
+    end)
+    love.graphics.pop()
+    if mode == "sealed" then
+        drawSeal(x + 16 * s, y + 48 * s, (CardFace.W - 32) * s, 128 * s)
         return
     end
-    local p = Account.unitProgress[id] or { level = 1 }
-    LobbyHud.text("Lv " .. tostring(p.level or 1), lx, ly + 3, lw, "center", 1.0, { 0.30, 0.20, 0.10 }, false)
-    -- 아래 받침 (종이 아래 여백에 작은 금 장식)
-    love.graphics.setColor(gc[1], gc[2], gc[3]); love.graphics.circle("fill", x + w / 2, y + h - 12, 4)
-    -- 마나 젬 (제목 띠 오른쪽)
-    manaGem(x + w - 26, ty + th / 2, ArmyUI.costOf(id))
     if lifted then
         love.graphics.setLineWidth(4); love.graphics.setColor(1, 0.84, 0.37)
-        love.graphics.rectangle("line", x - 4, y - 4, w + 8, h + 8, 14, 14); love.graphics.setLineWidth(1)
+        love.graphics.rectangle("line", x - 4, y - 4, RC_W + 8, RC_H + 8, 14, 14); love.graphics.setLineWidth(1)
     end
 end
 

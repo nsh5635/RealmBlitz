@@ -8,14 +8,75 @@ local UnitCatalog = require("unit_catalog")
 local CardFace = {}
 
 CardFace.W, CardFace.H = 230, 321   -- MTG 비율 63:88
+CardFace.fontPath = "NanumMyeongjoExtraBold.ttf"   -- v0.37.1 카드 전용 글꼴 나눔명조 (없으면 게임 기본 글꼴)
+CardFace.curl = false     -- v0.37.1 양피지 오른쪽 아래 모서리 말림 (카드마다 c.curl로도 켬 · 전투 손패는 끔)
+CardFace.FONT_SIZE = 23
+local fontCache = {}
+local function cardFont()
+    local p = CardFace.fontPath
+    if not p then return nil end
+    if fontCache[p] == nil then
+        fontCache[p] = false
+        if love.filesystem.getInfo(p) then
+            local ok, f = pcall(love.graphics.newFont, p, CardFace.FONT_SIZE)
+            if ok and f then
+                pcall(f.setFilter, f, "linear", "linear")
+                fontCache[p] = f
+            end
+        end
+    end
+    return fontCache[p] or nil
+end
 
 local PAPER = { 0.96, 0.92, 0.82 }
+-- v0.37.1 낡은 양피지 질감 (c.oldPaper일 때 종이 판을 이 그림으로 그림)
+local parchImgs = {}
+local function parch(name)
+    if parchImgs[name] == nil then
+        parchImgs[name] = false
+        local path = "art/ui_kit/card/parch_" .. name .. ".png"
+        if love.filesystem.getInfo(path) then
+            local ok, im = pcall(love.graphics.newImage, path)
+            if ok and im then parchImgs[name] = im end
+        end
+    end
+    return parchImgs[name] or nil
+end
+-- 종이 판: 질감 그림이 있으면 그것을, 없으면 단색
+local function paperRect(old, name, x, y, w, h, r)
+    local im = nil
+    if old then im = parch(name) end
+    if im then
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(im, x, y, 0, w / im:getWidth(), h / im:getHeight())
+    else
+        love.graphics.setColor(PAPER)
+        love.graphics.rectangle("fill", x, y, w, h, r)
+    end
+end
 local INK = { 0.16, 0.11, 0.08 }
 local RAINBOW = { { 1, 0.35, 0.35 }, { 1, 0.75, 0.24 }, { 0.35, 0.82, 0.47 }, { 0.31, 0.63, 1 }, { 0.75, 0.43, 1 } }
 
 local function txt(s, x, y, w, align, sc, col)
     love.graphics.setColor(col[1], col[2], col[3], col[4] or 1)
     love.graphics.printf(s, x, y, w / sc, align, 0, sc, sc)
+end
+
+-- 한 줄 글씨: 칸(x~x+w) 안에 맞춰 줄이고 cy에 세로 가운데 맞춤
+--   printf는 작은 배율을 최소 0.85로 키우므로(폰 가독성) 짧은 꼬리표에는 print로 정확한 크기를 씀
+local function txt1(s, x, cy, w, align, sc, col)
+    local f = love.graphics.getFont()
+    local tw = f:getWidth(s) * sc
+    if tw > w then
+        sc = sc * w / tw
+        tw = w
+    end
+    local dx = 0
+    if align == "center" then dx = (w - tw) / 2 end
+    if align == "right" then dx = w - tw end
+    local th = f:getHeight() * sc
+    love.graphics.setColor(col[1], col[2], col[3], col[4] or 1)
+    love.graphics.print(s, x + dx, cy - th / 2, 0, sc, sc)
 end
 
 local function star(cx, cy, r)
@@ -34,18 +95,59 @@ local function star(cx, cy, r)
     love.graphics.polygon("line", pts)
 end
 
--- c = { name, level, grade, race, cost, typeLine, desc, flavor, atk, hp, dim(마나 부족), cd(0~1 재사용 대기), sel }
--- 카드 바탕 색 = 종족 (인간 파랑 · 고블린 초록 · 해골 보라), 안쪽 테두리 · 별 = 등급
+-- 오른쪽 아래 모서리만 살짝 말려 올라간 종이 (모서리 끝이 접혀 뒷면이 보이는 강아지 귀 모양)
+--   bg = 카드 뒤 바탕색 (잘린 모서리 자리)
+local function drawCornerCurl(W, H, col, bg)
+    local r = 30
+    local ax, ay = W - r, H        -- 접힌 선 아래 끝
+    local bx, by = W, H - r        -- 접힌 선 위 끝
+    local tx, ty = W - r * 0.62, H - r * 0.62   -- 접힌 끝 (안쪽으로 말려 들어옴)
+    -- 1) 잘린 모서리 자리를 바탕색으로
+    love.graphics.setColor(bg[1], bg[2], bg[3])
+    love.graphics.polygon("fill", ax, ay, W + 1, H + 1, bx, by)
+    -- 2) 접힌 조각 그림자
+    love.graphics.setColor(0, 0, 0, 0.28)
+    love.graphics.polygon("fill", ax - 2, ay, bx, by - 2, tx - 5, ty - 1)
+    -- 3) 접힌 조각 (안쪽 두 변은 살짝 둥글게)
+    local pts = { ax, ay }
+    for k = 1, 6 do
+        local t = k / 6
+        local x = ax + (tx - ax) * t + math.sin(t * math.pi) * 2
+        local y = ay + (ty - ay) * t + math.sin(t * math.pi) * 2
+        table.insert(pts, x); table.insert(pts, y)
+    end
+    for k = 1, 6 do
+        local t = k / 6
+        local x = tx + (bx - tx) * t + math.sin(t * math.pi) * 2
+        local y = ty + (by - ty) * t + math.sin(t * math.pi) * 2
+        table.insert(pts, x); table.insert(pts, y)
+    end
+    love.graphics.setColor(col[1] * 0.86, col[2] * 0.80, col[3] * 0.70)
+    love.graphics.polygon("fill", pts)
+    -- 접힌 선 쪽은 밝게 (말려서 빛 받는 면)
+    love.graphics.setColor(1, 0.98, 0.92, 0.55)
+    love.graphics.polygon("fill", ax, ay, bx, by, bx - r * 0.22, by + r * 0.10, ax + r * 0.10, ay - r * 0.22)
+    love.graphics.setColor(0.24, 0.18, 0.12)
+    love.graphics.setLineWidth(1.5)
+    love.graphics.polygon("line", pts)
+    love.graphics.setLineWidth(1)
+end
+
+-- c = { name, level, grade, race, cost, typeLine, desc, flavor, atk, hp, dim(마나 부족), cd(0~1 재사용 대기), sel, gradeFrame(판 색 = 등급) }
 function CardFace.draw(c, artFn)
     local W, H = CardFace.W, CardFace.H
+    local prevFont = love.graphics.getFont()
+    local cf = cardFont()
+    if cf then love.graphics.setFont(cf) end
     local gi = CardGrade.info(c.grade)
     local ri = UnitCatalog.raceInfo(c.race)
     local col = ri.color
+    if c.gradeFrame then col = gi.color end   -- v0.37.1 컨셉아트처럼 판 색 = 등급 색 (전설 금 · 영웅 보라 · 희귀 주황 · 일반 파랑)
     local fh = love.graphics.getFont():getHeight()
     -- 그림자 + 바깥 테두리(짙은 갈색 얇게) + 등급색 판
     love.graphics.setColor(0, 0, 0, 0.35)
     love.graphics.rectangle("fill", 3, 7, W, H, 12)
-    love.graphics.setColor(0.36, 0.28, 0.21)
+    if c.gradeFrame then love.graphics.setColor(0.10, 0.08, 0.07) else love.graphics.setColor(0.36, 0.28, 0.21) end
     love.graphics.rectangle("fill", 0, 0, W, H, 12)
     love.graphics.setColor(col[1], col[2], col[3])
     love.graphics.rectangle("fill", 3, 3, W - 6, H - 6, 10)
@@ -65,42 +167,41 @@ function CardFace.draw(c, artFn)
         end
     end
     -- 이름줄
-    love.graphics.setColor(PAPER)
-    love.graphics.rectangle("fill", 12, 12, W - 24, 30, 15)
+    local old = c.oldPaper
+    paperRect(old, "name", 12, 12, W - 24, 30, 15)
     love.graphics.setColor(0.24, 0.18, 0.12)
     love.graphics.setLineWidth(2)
     love.graphics.rectangle("line", 12, 12, W - 24, 30, 15)
     love.graphics.setColor(0.24, 0.18, 0.13)
     love.graphics.rectangle("fill", 17, 16, 40, 22, 6)
-    txt("Lv." .. tostring(c.level or 1), 17, 27 - fh * 0.6 / 2, 40, "center", 0.6, { 1, 0.93, 0.78 })
-    txt(c.name or "", 62, 27 - fh * 0.82 / 2, W - 110, "left", 0.82, INK)
+    txt1("Lv." .. tostring(c.level or 1), 19, 27, 36, "center", 0.62, { 1, 0.93, 0.78 })
+    txt1(c.name or "", 62, 27, W - 110, "left", 0.82, INK)
     -- 마나 (오른쪽 원)
     love.graphics.setColor(0.16, 0.08, 0.16)
     love.graphics.circle("fill", W - 30, 27, 15)
     love.graphics.setColor(0.80, 0.24, 0.84)
     love.graphics.circle("fill", W - 30, 27, 13)
-    txt(tostring(c.cost or 0), W - 45, 27 - fh * 0.85 / 2, 30, "center", 0.85, { 1, 1, 1 })
+    txt1(tostring(c.cost or 0), W - 42, 27, 24, "center", 0.85, { 1, 1, 1 })
     -- 그림
     local ax, ay, aw, ah = 16, 48, W - 32, 128
     love.graphics.setColor(0.31, 0.24, 0.17)
     love.graphics.rectangle("fill", ax - 2, ay - 2, aw + 4, ah + 4)
-    love.graphics.setColor(gi.color[1] * 0.3 + 0.6, gi.color[2] * 0.3 + 0.6, gi.color[3] * 0.3 + 0.6)
+    if c.gradeFrame then love.graphics.setColor(0.99, 0.95, 0.80) else love.graphics.setColor(gi.color[1] * 0.3 + 0.6, gi.color[2] * 0.3 + 0.6, gi.color[3] * 0.3 + 0.6) end
     love.graphics.rectangle("fill", ax, ay, aw, ah)
+    if old then paperRect(old, "art", ax, ay, aw, ah, 0) end
     if artFn then
         artFn(ax, ay, aw, ah)
     end
     -- 유형줄 + 등급 별
     local ty = ay + ah + 5
-    love.graphics.setColor(PAPER)
-    love.graphics.rectangle("fill", 12, ty, W - 24, 24, 12)
+    paperRect(old, "type", 12, ty, W - 24, 24, 12)
     love.graphics.setColor(0.24, 0.18, 0.12)
     love.graphics.rectangle("line", 12, ty, W - 24, 24, 12)
-    txt(c.typeLine or "유닛", 20, ty + 12 - fh * 0.6 / 2, W - 90, "left", 0.6, INK)
+    txt1(c.typeLine or "유닛", 20, ty + 12, W - 30 - gi.stars * 13 - 14, "left", 0.66, INK)
     for s = 1, gi.stars do star(W - 24 - (s - 1) * 13, ty + 12, 6) end
     -- 능력 · 글귀 상자
     local by = ty + 30
-    love.graphics.setColor(PAPER)
-    love.graphics.rectangle("fill", 16, by, W - 32, H - 16 - by)
+    paperRect(old, "desc", 16, by, W - 32, H - 16 - by, 0)
     love.graphics.setColor(0.24, 0.18, 0.12)
     love.graphics.setLineWidth(1)
     love.graphics.rectangle("line", 16, by, W - 32, H - 16 - by)
@@ -110,13 +211,24 @@ function CardFace.draw(c, artFn)
     end
     -- 공격 / 체력
     local pt = tostring(c.atk or 0) .. "/" .. tostring(c.hp or 0)
-    love.graphics.setColor(0.91, 0.86, 0.77)
-    love.graphics.rectangle("fill", W - 70, H - 32, 58, 24, 6)
+    local px = W - 70
+    if CardFace.curl or c.curl then px = W - 100 end   -- 말린 모서리에 가리지 않게
+    if old and parch("pt") then
+        paperRect(old, "pt", px, H - 32, 58, 24, 6)
+    else
+        love.graphics.setColor(0.91, 0.86, 0.77)
+        love.graphics.rectangle("fill", px, H - 32, 58, 24, 6)
+    end
     love.graphics.setColor(0.16, 0.12, 0.08)
     love.graphics.setLineWidth(2)
-    love.graphics.rectangle("line", W - 70, H - 32, 58, 24, 6)
+    love.graphics.rectangle("line", px, H - 32, 58, 24, 6)
     love.graphics.setLineWidth(1)
-    txt(pt, W - 70, H - 20 - fh * 0.68 / 2, 58, "center", 0.68, INK)
+    txt1(pt, px + 4, H - 20, 50, "center", 0.68, INK)
+    -- 양피지 오른쪽 아래 모서리만 살짝 말림
+    local curl = CardFace.curl or c.curl
+    local curlCol = PAPER
+    if old then curlCol = { 0.86, 0.76, 0.58 } end
+    if curl then drawCornerCurl(W, H, curlCol, c.bg or { 0.13, 0.19, 0.35 }) end
     -- 마나 부족 · 재사용 대기
     if c.dim then
         love.graphics.setColor(0.05, 0.04, 0.10, 0.45)
@@ -132,6 +244,7 @@ function CardFace.draw(c, artFn)
         love.graphics.rectangle("line", -3, -3, W + 6, H + 6, 14)
         love.graphics.setLineWidth(1)
     end
+    if cf then love.graphics.setFont(prevFont) end
 end
 
 return CardFace

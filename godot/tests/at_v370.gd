@@ -14,7 +14,7 @@ func vclick(vx: float, vy: float) -> void:
 	app.love_mousereleased(vx, vy, 1)
 func _ready() -> void:
 	seq = [
-		func(): StudioSplash.finish(); LobbyUI.skipSplash(); ArmyUI.TEST_OPEN = OS.get_environment("RB_SEAL") != "1"; return 30,
+		func(): StudioSplash.finish(); LobbyUI.skipSplash(); ArmyUI.TEST_OPEN = OS.get_environment("RB_SEAL") != "1"; (func(): for k in (3 if OS.get_environment("RB_SEAL") == "1" else 0): ArmyUI.ALL_CARDS[ArmyUI.ALL_CARDS.size() - 1 - k]["need"] = 999).call(); return 30,
 		func(): shot("lobby"); vclick(216, 1210); return 20,
 		func(): shot("cards"); print("[AT] tab=", ArmyUI.tab, " decks=", app.Account["decks"].size()); vclick(56, 196 + 84 + 30); return 10,
 		func(): shot("deckmenu"); vclick(160, 196 + 84 + 70 + 16 + 29); return 10,

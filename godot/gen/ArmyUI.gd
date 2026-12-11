@@ -44,6 +44,7 @@ var CARD_W
 var CARD_H
 var TABS
 var deckMenu
+var SHOW_NAME
 var TAB_Y
 var TAB_H
 var TAB_W
@@ -149,6 +150,7 @@ func _lua_init() -> void:
 	CARD_H = 222
 	TABS = {1: {"id": "cards", "name": "카드 컬렉션", "icon": "nav2_army"}, 2: {"id": "magic", "name": "마법 스킬", "icon": "col_magic"}, 3: {"id": "emote", "name": "이모티콘", "icon": "col_emote"}, 4: {"id": "tower", "name": "타워 컬렉션", "icon": "col_tower"}, 5: {"id": "badge", "name": "배지", "icon": "col_badge"}}
 	deckMenu = false
+	SHOW_NAME = true
 	TAB_Y = 110
 	TAB_H = 76
 	TAB_W = 128
@@ -980,103 +982,49 @@ func gradeStars(x = null, y = null, g = null, n = null, _x1 = null, _x2 = null, 
 		LG.polygon("fill", pts)
 
 func drawRealCard(Account = null, id = null, x = null, y = null, mode = null, lifted = null, _x1 = null, _x2 = null, _x3 = null):
-	var w = RC_W
-	var h = RC_H
 	if L.t(lifted):
 		y = (y - 10)
 	var g = cardGrade(Account, id)
-	var gc = GRADE_COL.get(L.k(g))
-	var paper = {1: 0.95, 2: 0.88, 3: 0.72}
-	var paperD = {1: 0.86, 2: 0.76, 3: 0.56}
-	if (mode == "sealed"):
-		paper = {1: 0.62, 2: 0.57, 3: 0.5}
-		paperD = {1: 0.52, 2: 0.47, 3: 0.41}
-		gc = {1: 0.4, 2: 0.36, 3: 0.34}
-	LG.setColor(0, 0, 0, 0.35)
-	LG.ellipse("fill", (x + L.div(w, 2)), ((y + h) + 10), (w * 0.46), 8)
-	LG.setColor(0.72, 0.64, 0.5)
-	LG.rectangle("fill", (x + 1), (y + 3), w, h, 10, 10)
-	LG.setColor(paper.get(1), paper.get(2), paper.get(3))
-	LG.rectangle("fill", x, y, w, h, 10, 10)
-	var seed_ = 0
-	for i in range(1, int(L.length(id)) + 1):
-		seed_ = (seed_ + L.sbyte(id, i))
-	paperGrain((x + 3), (y + 3), (w - 6), (h - 6), seed_)
-	LG.setLineWidth(5)
-	LG.setColor((paperD.get(1) * 0.92), (paperD.get(2) * 0.88), (paperD.get(3) * 0.8), 0.55)
-	LG.rectangle("line", (x + 4), (y + 4), (w - 8), (h - 8), 8, 8)
-	LG.setLineWidth(1.5)
-	LG.setColor(0.24, 0.18, 0.12)
-	LG.rectangle("line", x, y, w, h, 10, 10)
-	LG.setLineWidth(2)
-	LG.setColor(gc.get(1), gc.get(2), gc.get(3))
-	LG.rectangle("line", (x + 8), (y + 8), (w - 16), (h - 16), 6, 6)
-	LG.setLineWidth(1)
-	LG.setColor(1, 1, 1, 0.22)
-	LG.rectangle("fill", (x + 3), (y + 3), (w - 6), 4, 2, 2)
-	var tx = (x + 12)
-	var ty = (y + 12)
-	var tw = (w - 24)
-	var th = 34
-	LG.setColor(paperD.get(1), paperD.get(2), paperD.get(3))
-	LG.rectangle("fill", tx, ty, tw, th, 6, 6)
-	LG.setColor(0.42, 0.32, 0.2)
-	LG.setLineWidth(1.5)
-	LG.rectangle("line", tx, ty, tw, th, 6, 6)
-	LG.setLineWidth(1)
-	if (mode != "sealed"):
-		gradeStars((tx + 14), (ty + L.div(th, 2)), g, 4)
-	var ax = (x + 14)
-	var ay = ((ty + th) + 6)
-	var aw = (w - 28)
-	var ah = ((h - th) - 84)
-	LG.setColor(0.2, 0.3, 0.5)
-	LG.rectangle("fill", ax, ay, aw, ah, 4, 4)
-	var path = TeamArt.cardArtPath(id, g)
-	var im = null
-	if L.t(path):
-		im = LobbyHud.img(path)
-	var __lf8 = func(_x1 = null, _x2 = null, _x3 = null):
-		LG.rectangle("fill", ax, ay, aw, ah, 4, 4)
-	LG.stencil(__lf8, "replace", 1)
-	LG.setStencilTest("greater", 0)
-	if L.t(im):
-		if (mode == "sealed"):
-			LG.setColor(0.13, 0.11, 0.16)
-		else:
-			LG.setColor(1, 1, 1)
-		var k = L.lmax(L.div(aw, im.getWidth()), L.div(ah, im.getHeight()))
-		LG.draw(im, (ax + L.div(aw, 2)), (ay + L.div(ah, 2)), 0, k, k, L.div(im.getWidth(), 2), L.div(im.getHeight(), 2))
-	LG.setColor(1, 1, 1, 0.14)
-	LG.polygon("fill", (ax + (aw * 0.1)), ay, (ax + (aw * 0.4)), ay, (ax + (aw * 0.02)), (ay + ah), (ax - (aw * 0.28)), (ay + ah))
-	LG.setStencilTest()
-	LG.setLineWidth(2)
-	LG.setColor(0.3, 0.22, 0.14)
-	LG.rectangle("line", ax, ay, aw, ah, 4, 4)
-	LG.setLineWidth(1)
-	var lx = (x + 12)
-	var ly = ((ay + ah) + 6)
-	var lw = (w - 24)
-	var lh = 30
-	LG.setColor(paperD.get(1), paperD.get(2), paperD.get(3))
-	LG.rectangle("fill", lx, ly, lw, lh, 6, 6)
-	LG.setColor(0.42, 0.32, 0.2)
-	LG.setLineWidth(1.5)
-	LG.rectangle("line", lx, ly, lw, lh, 6, 6)
-	LG.setLineWidth(1)
-	if (mode == "sealed"):
-		drawSeal(ax, ay, aw, ah)
-		LobbyHud.text("미발견", lx, (ly + 3), lw, "center", 0.95, {1: 0.25, 2: 0.2, 3: 0.16}, false)
-		return
+	var cat = UnitCatalog.get_(id)
+	var bu = UNIT_BY_ID.get(L.k(id))
+	var spec = (HeroRoster.HEROES.get("human").get("units").get(L.k(id)) if L.t(HeroRoster.HEROES.get("human").get("units").get(L.k(id))) else {})
 	var p = (Account.get("unitProgress").get(L.k(id)) if L.t(Account.get("unitProgress").get(L.k(id))) else {"level": 1})
-	LobbyHud.text(("Lv " + L.tostring(L.tostring((p.get("level") if L.t(p.get("level")) else 1)))), lx, (ly + 3), lw, "center", 1.0, {1: 0.3, 2: 0.2, 3: 0.1}, false)
-	LG.setColor(gc.get(1), gc.get(2), gc.get(3))
-	LG.circle("fill", (x + L.div(w, 2)), ((y + h) - 12), 4)
-	manaGem(((x + w) - 26), (ty + L.div(th, 2)), costOf(id))
+	var c = {"name": "", "level": (p.get("level") if L.t(p.get("level")) else 1), "grade": g, "cost": costOf(id), "typeLine": "유닛", "desc": "", "race": "human", "atk": L.floor_((spec.get("atk") if L.t(spec.get("atk")) else 0)), "hp": L.floor_((spec.get("hp") if L.t(spec.get("hp")) else 0)), "gradeFrame": true, "curl": true, "oldPaper": true}
+	if L.t(SHOW_NAME):
+		c["name"] = unitName(id)
+	if L.t(cat):
+		c["typeLine"] = ("유닛 · " + L.tostring((cat.get("kind") if L.t(cat.get("kind")) else "")))
+		c["race"] = (cat.get("race") if L.t(cat.get("race")) else "human")
+	if (L.t(bu) and L.t(bu.get("desc"))):
+		c["desc"] = bu.get("desc")
+	if (mode == "sealed"):
+		c["dim"] = true
+		c["desc"] = "아직 발견하지 못한 카드"
+		c["flavor"] = null
+	var s = L.div(RC_W, CardFace.W)
+	LG.push()
+	LG.translate(x, y)
+	LG.scale(s, s)
+	var __lf8 = func(ax = null, ay = null, aw = null, ah = null, _x1 = null, _x2 = null, _x3 = null):
+		var path = TeamArt.cardArtPath(id, g)
+		var im = null
+		if L.t(path):
+			im = LobbyHud.img(path)
+		if L.t(im):
+			if (mode == "sealed"):
+				LG.setColor(0.13, 0.11, 0.16)
+			else:
+				LG.setColor(1, 1, 1)
+			LG.draw(im, ax, ay, 0, L.div(aw, im.getWidth()), L.div(ah, im.getHeight()))
+	CardFace.draw_(c, __lf8)
+	LG.pop()
+	if (mode == "sealed"):
+		drawSeal((x + (16 * s)), (y + (48 * s)), ((CardFace.W - 32) * s), (128 * s))
+		return
 	if L.t(lifted):
 		LG.setLineWidth(4)
 		LG.setColor(1, 0.84, 0.37)
-		LG.rectangle("line", (x - 4), (y - 4), (w + 8), (h + 8), 14, 14)
+		LG.rectangle("line", (x - 4), (y - 4), (RC_W + 8), (RC_H + 8), 14, 14)
 		LG.setLineWidth(1)
 
 func drawCardProgress(Account = null, id = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
