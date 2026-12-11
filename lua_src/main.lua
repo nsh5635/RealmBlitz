@@ -582,12 +582,12 @@ end
 local blueState = newTeamState()
 local redState = newTeamState()
 
--- v0.17: 기본 글꼴 메이플스토리 Bold (넥슨 무료 서체 · 둥글고 굵어 폰에서 잘 보임)
+-- v0.17: 기본 글꼴 메이플스토리 Bold → v0.37.0 나눔고딕 ExtraBold (OFL · 고딕체로 전체 통일)
 --   글씨는 화면에 그려지는 실제 크기로 다시 그려져 선명함 (godot/runtime/LG.gd _d_text)
 local UI_FONT_SIZE = 23   -- v0.21: 폰에서 잘 보이게 18 → 23 (줄바꿈 글씨는 최소 배율 0.85, LG.gd)
 local function loadKoreanFont()
-    local fontPath = "MaplestoryBold.otf"
-    if not love.filesystem.getInfo(fontPath) then fontPath = "Galmuri11-Bold.ttf" end
+    local fontPath = "NanumGothicExtraBold.ttf"
+    if not love.filesystem.getInfo(fontPath) then fontPath = "MaplestoryBold.otf" end
     if not love.filesystem.getInfo(fontPath) then fontPath = "NanumGothic.ttf" end
     if love.filesystem.getInfo(fontPath) then
         local ok, font = pcall(love.graphics.newFont, fontPath, UI_FONT_SIZE)
@@ -3038,9 +3038,7 @@ local function openLobbyNav(nav)
         ArmyUI.openScreen("units", Account)
     elseif nav == "shop" or nav == "quest" or nav == "ranking" then
         MetaSys.open(nav, Account)
-    elseif nav == "hero" then
-        HeroInv.openScreen("hero", Account)
-    end
+    end   -- v0.37.0 영웅 화면 삭제
 end
 
 local function handleTitleClick(x, y, button)
@@ -7034,6 +7032,34 @@ local function depthDrawAll()
     depthDyn.n = 0
 end
 
+-- v0.37.0 섹션(로비 · 상점 · 컬렉션 · 퀘스트 · 소셜 · 컬렉션 안 탭)이 바뀌면 모든 화면 같은 전환:
+--   어두운 남색 막이 0.28초 동안 걷히며, 위에서 금빛 줄이 한 번 지나감
+local sectionKey, sectionT = nil, -10
+local function currentSectionKey()
+    if MetaSys.isOpen() then return "meta:" .. tostring(MetaSys.activeScreen) end
+    if HeroInv.isOpen() then return "chest" end
+    if ArmyUI.isOpen() then return "army:" .. tostring(ArmyUI.tab) end
+    return "lobby"
+end
+local function drawSectionTransition()
+    local key = currentSectionKey()
+    local now = love.timer.getTime()
+    if key ~= sectionKey then
+        if sectionKey ~= nil then sectionT = now end
+        sectionKey = key
+    end
+    local k = (now - sectionT) / 0.28
+    if k >= 1 or k < 0 then return end
+    love.graphics.push()
+    love.graphics.scale(love.graphics.getWidth() / PortraitW, love.graphics.getHeight() / PortraitH)
+    love.graphics.setColor(0.05, 0.07, 0.15, 0.55 * (1 - k) * (1 - k))
+    love.graphics.rectangle("fill", 0, 0, PortraitW, PortraitH)
+    love.graphics.setColor(1.0, 0.84, 0.37, 0.35 * (1 - k))
+    love.graphics.rectangle("fill", 0, PortraitH * k - 6, PortraitW, 6)
+    love.graphics.pop()
+    love.graphics.setColor(1, 1, 1)
+end
+
 function love.draw()
     if World.gamePhase ~= "title" then
         -- 가로 화면: 1280x720 가상 해상도를 실제 창 크기에 맞춰 확대/축소 (레터박스)
@@ -7071,6 +7097,7 @@ function love.draw()
             MetaSys.drawReveal(PortraitW, PortraitH, Account, HeroInv)
             love.graphics.pop()
         end
+        drawSectionTransition()
         return
     end
 

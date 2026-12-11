@@ -31,6 +31,7 @@ function CardDeck.avgCost(Account, costFn)
 end
 function CardDeck.removeAt(Account, i)
     if Account.cardDeck and Account.cardDeck[i] then Account.cardDeck[i] = "" end
+    CardDeck.storeSlot(Account)
 end
 -- 새 계정 기본 덱 (보유한 것만 들어감, 모자라면 보유 유닛으로 채움)
 CardDeck.DEFAULT = { "Knight", "Archer", "Horseman", "Mage", "Lancer", "Swordsman", "Assassin", "Skirmisher" }   -- v0.31 카드 목록 유닛만
@@ -87,6 +88,8 @@ function CardDeck.ensure(Account, isOwned, allIds)
         for _, id in ipairs(allIds) do fill(id) end
     end
     Account.cardDeck = clean
+    CardDeck.initSlots(Account)   -- v0.37.0 덱 칸
+    CardDeck.storeSlot(Account)
     return clean
 end
 
@@ -108,6 +111,7 @@ function CardDeck.put(Account, i, id)
     local j = CardDeck.slotOf(Account, id)
     if j then deck[i], deck[j] = deck[j], deck[i]
     else deck[i] = id end
+    CardDeck.storeSlot(Account)
     return true
 end
 
@@ -122,6 +126,115 @@ function CardDeck.syncLines(Account, unitById)
     for line, _ in pairs(ad) do ad[line] = lines[line] or "" end
     for line, id in pairs(lines) do ad[line] = id end
     Account.armyDeck = ad
+end
+
+-- ───────── v0.37.0 덱 칸 1~4 (Account.decks · Account.deckIndex) ─────────
+-- 전투는 언제나 Account.cardDeck(지금 고른 덱)을 쓴다. 덱 칸은 cardDeck 사본을 보관하고,
+-- 칸을 바꾸면 그 칸의 덱을 cardDeck으로 옮겨 온다. 덱을 고칠 때마다 storeSlot으로 지금 칸에 저장.
+CardDeck.MAX_DECKS = 4
+CardDeck.clip = nil   -- 복사한 덱 (붙여넣기용, 저장 안 함)
+
+local function copy8(src)
+    local t = {}
+    for i = 1, CardDeck.SIZE do
+        local v = src and src[i]
+        if type(v) ~= "string" then v = "" end
+        t[i] = v
+    end
+    return t
+end
+
+function CardDeck.initSlots(Account)
+    if type(Account.decks) ~= "table" or #Account.decks == 0 then
+        Account.decks = { copy8(Account.cardDeck) }
+        Account.deckIndex = 1
+    end
+    if type(Account.deckIndex) ~= "number" or Account.deckIndex < 1 or Account.deckIndex > #Account.decks then
+        Account.deckIndex = 1
+    end
+end
+
+function CardDeck.storeSlot(Account)
+    if type(Account.decks) ~= "table" then return end
+    local i = Account.deckIndex or 1
+    if Account.decks[i] then Account.decks[i] = copy8(Account.cardDeck) end
+end
+
+function CardDeck.slotCount(Account)
+    CardDeck.initSlots(Account)
+    return #Account.decks
+end
+
+-- 덱 칸 i로 바꾸기 (지금 덱은 먼저 저장)
+function CardDeck.selectSlot(Account, i)
+    CardDeck.initSlots(Account)
+    if i < 1 or i > #Account.decks then return false end
+    CardDeck.storeSlot(Account)
+    Account.deckIndex = i
+    Account.cardDeck = copy8(Account.decks[i])
+    return true
+end
+
+-- 덱 추가: 지금 덱을 본뜬 새 칸을 만들고 그 칸으로 (최대 4칸). 새 칸 번호 또는 nil
+function CardDeck.addSlot(Account)
+    CardDeck.initSlots(Account)
+    if #Account.decks >= CardDeck.MAX_DECKS then return nil end
+    CardDeck.storeSlot(Account)
+    table.insert(Account.decks, copy8(Account.cardDeck))
+    Account.deckIndex = #Account.decks
+    return Account.deckIndex
+end
+
+-- 지금 덱 칸 삭제 (마지막 한 칸은 못 지움)
+function CardDeck.deleteSlot(Account)
+    CardDeck.initSlots(Account)
+    if #Account.decks <= 1 then return false end
+    table.remove(Account.decks, Account.deckIndex)
+    if Account.deckIndex > #Account.decks then Account.deckIndex = #Account.decks end
+    Account.cardDeck = copy8(Account.decks[Account.deckIndex])
+    return true
+end
+
+-- 자동 채우기: 빈 칸을 덱에 없는 보유 카드로 (orderIds 순서). 채운 장 수
+function CardDeck.autoFill(Account, isOwned, orderIds)
+    local n = 0
+    for i = 1, CardDeck.SIZE do
+        if Account.cardDeck[i] == "" then
+            for _, id in ipairs(orderIds) do
+                if isOwned(id) and not CardDeck.slotOf(Account, id) then
+                    Account.cardDeck[i] = id
+                    n = n + 1
+                    break
+                end
+            end
+        end
+    end
+    CardDeck.storeSlot(Account)
+    return n
+end
+
+function CardDeck.copyDeck(Account)
+    CardDeck.clip = copy8(Account.cardDeck)
+end
+
+-- 붙여넣기: 복사한 덱 중 보유한 카드만. 성공 여부
+function CardDeck.pasteDeck(Account, isOwned)
+    if not CardDeck.clip then return false end
+    local t = {}
+    for i = 1, CardDeck.SIZE do
+        local id = CardDeck.clip[i]
+        if id ~= "" and isOwned(id) then t[i] = id else t[i] = "" end
+    end
+    Account.cardDeck = t
+    CardDeck.storeSlot(Account)
+    return true
+end
+
+-- 덱 공유 코드 ("DH1:" + 카드 id 8개)
+function CardDeck.linkCode(Account)
+    local parts = {}
+    for i = 1, CardDeck.SIZE do parts[i] = Account.cardDeck[i] or "" end
+    return "DH1:" .. table.concat(parts, ",")
 end
 
 return CardDeck

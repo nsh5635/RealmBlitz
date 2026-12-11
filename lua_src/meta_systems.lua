@@ -125,15 +125,13 @@ MetaSys.RARITY = {
 -- 일일/일반 상품
 MetaSys.SHOP_DAILY_ITEMS = {
     { id = "buy_gold_pack",    title = "왕실 골드 주머니",     desc = "골드 +800G 즉시 지급",                  currency = "gems", cost = 15,  color = { 0.99, 0.82, 0.31 }, kind = "gold",      amount = 800 },
-    { id = "buy_hero_cards",   title = "영웅 카드 5장 묶음",   desc = "영웅 레벨업용 영웅 카드 +5장",          currency = "gold", cost = 450, color = { 0.42, 0.76, 0.95 }, kind = "heroCards", amount = 5 },
     { id = "buy_unit_bundle",  title = "5종 유닛 훈련 세트",   desc = "5종 유닛 전체 카드 각 +3장 지급",        currency = "gold", cost = 550, color = { 0.49, 0.83, 0.48 }, kind = "allUnits",  amount = 3 },
     { id = "buy_pet_food",     title = "고급 펫 먹이 5개",     desc = "펫 레벨업에 필요한 펫 먹이 +5개",       currency = "gold", cost = 350, color = { 0.89, 0.58, 0.25 }, kind = "petFood",   amount = 5 }
 }
 
 -- 상자 & 소환 상품
 MetaSys.SHOP_CHEST_ITEMS = {
-    { id = "buy_victory_chest", title = "승리 보상 상자 (1개)", desc = "골드·영웅카드·유닛카드2종·부적 (5종 보상)", currency = "gold", cost = 600, color = { 0.98, 0.81, 0.31 }, kind = "chest",     amount = 1 },
-    { id = "buy_epic_gear",     title = "유니크~신화 부적 소환",  desc = "부적 30종 중 유니크(80%) / 신화(20%) 1개",  currency = "gems", cost = 25,  color = { 0.72, 0.49, 0.99 }, kind = "epicGear",  amount = 1 },
+    { id = "buy_victory_chest", title = "승리 보상 상자 (1개)", desc = "골드 · 유닛 카드 2종 (3종 보상)", currency = "gold", cost = 600, color = { 0.98, 0.81, 0.31 }, kind = "chest",     amount = 1 },
     { id = "buy_pet_egg",       title = "신비한 펫 알 부화",    desc = "랜덤 펫 1마리 획득 (중복 시 펫 조각)",   currency = "gems", cost = 20,  color = { 0.56, 0.88, 0.92 }, kind = "petEgg",    amount = 1 },
     -- 교환비 주의: 보석→골드(약 53G/개)보다 골드→보석(150G/개)이 항상 비싸야 무한 증식이 불가능
     { id = "buy_gem_pack",      title = "보석 지원 상자",       desc = "보석 +20개 지급 (골드 교환 상품)",          currency = "gold", cost = 3000, color = { 0.78, 0.53, 1.00 }, kind = "gems",     amount = 20 }
@@ -152,14 +150,13 @@ MetaSys.HERO_SHOP_CATALOG = {
 MetaSys.QUEST_DEFS = {
     -- 일일 퀘스트
     { id = "dq_win_1",      tab = "daily",   title = "오늘의 첫 승리",       desc = "전투에서 1회 승리하기",             statKey = "wins",           target = 1,  rewardType = "gold",      rewardAmt = 300, rewardLabel = "+300G" },
-    { id = "dq_skill_3",    tab = "daily",   title = "지휘관의 일격",        desc = "영웅 광역 마법 3회 시전하기",        statKey = "heroSkills",     target = 3,  rewardType = "heroCards", rewardAmt = 3,   rewardLabel = "영웅카드 +3" },
     { id = "dq_chest_1",    tab = "daily",   title = "보물 상자 개봉",       desc = "승리 보상 상자 1회 열기",            statKey = "chestsOpened",   target = 1,  rewardType = "gems",      rewardAmt = 15,  rewardLabel = "보석 +15" },
     { id = "dq_shop_1",     tab = "daily",   title = "상점 첫 거래",         desc = "상점에서 상품 1회 구매하기",         statKey = "shopBuys",       target = 1,  rewardType = "petFood",   rewardAmt = 4,   rewardLabel = "펫먹이 +4" },
     -- 업적 퀘스트
     { id = "aq_win_5",      tab = "achieve", title = "백전노장 지휘관",      desc = "누적 전투 5회 승리 달성",            statKey = "wins",           target = 5,  rewardType = "chest",     rewardAmt = 1,   rewardLabel = "보상상자 +1" },
     { id = "aq_equip_up_3", tab = "achieve", title = "대장간의 달인",        desc = "부적 강화 누적 3회 달성",       statKey = "equipUpgrades",  target = 3,  rewardType = "gems",      rewardAmt = 25,  rewardLabel = "보석 +25" },
     { id = "aq_pet_lv_3",   tab = "achieve", title = "든든한 동반자",        desc = "펫 레벨업 누적 2회 달성",            statKey = "petUpgrades",    target = 2,  rewardType = "gold",      rewardAmt = 600, rewardLabel = "+600G" },
-    { id = "aq_stage_8",    tab = "achieve", title = "왕국 정복자",          desc = "스테이지 8단계 이상 도달",           statKey = "stage",          target = 8,  rewardType = "heroCards", rewardAmt = 6,   rewardLabel = "영웅카드 +6" }
+    { id = "aq_stage_8",    tab = "achieve", title = "왕국 정복자",          desc = "스테이지 8단계 이상 도달",           statKey = "stage",          target = 8,  rewardType = "gold",      rewardAmt = 600, rewardLabel = "+600G" }
 }
 
 -- === 4. 가상 랭커 데이터 (플레이어 실시간 순위 비교용) ===
@@ -655,7 +652,7 @@ for _, list in ipairs({ MetaSys.SHOP_DAILY_ITEMS, MetaSys.SHOP_CHEST_ITEMS }) do
         if list[i].kind == "petFood" or list[i].kind == "petEgg" then table.remove(list, i) end
     end
 end
-MetaSys.SHOP_TABS = { { id = "daily", label = "일일 상점" }, { id = "chest", label = "소환·상자" }, { id = "hero_shop", label = "영웅" } }
+MetaSys.SHOP_TABS = { { id = "daily", label = "일일 상점" }, { id = "chest", label = "소환·상자" } }   -- v0.37.0 영웅 탭 삭제
 MetaSys.QUEST_TABS = { { id = "daily", label = "일일 퀘스트" }, { id = "achieve", label = "업적" } }
 MetaSys.RANK_TABS = { { id = "power", label = "전투력" }, { id = "rank", label = "랭크 점수" }, { id = "wins", label = "승수" } }
 

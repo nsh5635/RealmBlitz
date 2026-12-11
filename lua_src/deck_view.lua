@@ -14,8 +14,8 @@ local CLOSE = { x = P.x + P.w - 74, y = P.y + 14, w = 58, h = 56 }
 local EDIT = { x = P.x + P.w / 2 - 150, y = P.y + P.h - 104, w = 300, h = 80 }
 local INK = { 0.23, 0.14, 0.09 }
 local PAPER = { 0.98, 0.89, 0.71 }
-local WOOD = { 0.42, 0.25, 0.14 }
-local DARKW = { 0.17, 0.09, 0.05 }
+local WOOD = { 0.20, 0.32, 0.56 }
+local DARKW = { 0.08, 0.11, 0.21 }
 local GOLD = { 1.0, 0.84, 0.37 }
 
 DeckView.open_ = false

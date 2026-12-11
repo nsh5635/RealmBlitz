@@ -127,7 +127,7 @@ func _lua_init() -> void:
 	gaugeRect = {"x": 30, "y": 896, "w": 660, "h": 128}
 	CHEST_WINS = 3
 	NAV = {1: {"id": "shop", "label": "상점"}, 2: {"id": "army", "label": "컬렉션"}, 3: {"id": "battle", "label": "전투"}, 4: {"id": "quest", "label": "퀘스트"}, 5: {"id": "ranking", "label": "소셜"}}
-	NAV_ICON = {"shop": "nav_shop", "army": "nav_army", "battle": "battle", "quest": "nav_quest", "ranking": "nav_social"}
+	NAV_ICON = {"shop": "nav2_shop", "army": "nav2_army", "battle": "nav2_battle", "quest": "nav2_quest", "ranking": "nav2_ranking"}
 	navImgs = {}
 	PP = {"x": 40, "y": 150, "w": 640, "h": 980}
 	SET_TRACK_X = 170
@@ -647,7 +647,7 @@ func navImg(id = null, _x1 = null, _x2 = null, _x3 = null):
 
 func drawNav(active = null, badges = null, _x1 = null, _x2 = null, _x3 = null):
 	var top = 1150
-	LG.setColor(0.16, 0.09, 0.05, 0.9)
+	LG.setColor(0.08, 0.11, 0.21, 0.9)
 	LG.rectangle("fill", 0, top, 720, (1280 - top))
 	LG.setColor(0.98, 0.89, 0.71, 0.35)
 	LG.rectangle("fill", 0, top, 720, 3)
@@ -661,7 +661,7 @@ func drawNav(active = null, badges = null, _x1 = null, _x2 = null, _x3 = null):
 		if L.t(on):
 			cy = (top + 30)
 			s = 92
-			LG.setColor(0.42, 0.25, 0.14)
+			LG.setColor(0.2, 0.32, 0.56)
 			LG.rectangle("fill", (nx + 8), (top - 30), 128, 158, 20, 20)
 			LG.setLineWidth(5)
 			LG.setColor(0.97, 0.65, 0.19)
@@ -1449,25 +1449,10 @@ func text(txt = null, x = null, y = null, w = null, align = null, sc = null, col
 	LG.printf(txt, x, y, L.div(w, sc), (align if L.t(align) else "left"), 0, sc, sc)
 
 func panel(x = null, y = null, w = null, h = null, tone = null, _x1 = null, _x2 = null, _x3 = null):
-	var K = kit()
-	LG.setColor(0, 0, 0, 0.4)
-	LG.rectangle("fill", (x + 3), (y + 7), w, h, 18)
-	if (tone == "dark"):
-		LG.setColor(0.71, 0.69, 0.77)
-	elif (tone == "hi"):
-		LG.setColor(1.0, 1.0, 0.89)
-	else:
-		LG.setColor(1, 1, 1)
-	var d = L.lmin(46, (h * 0.32))
-	if ((w < 420) or (h < 200)):
-		d = L.lmin(d, 26)
-	if (not L.t(frame(K.get("panel"), x, y, w, h, 0.22, d))):
-		LG.setColor(0.31, 0.19, 0.14)
-		LG.rectangle("fill", x, y, w, h, 14)
-		LG.setColor(0.95, 0.79, 0.31)
-		LG.setLineWidth(3)
-		LG.rectangle("line", x, y, w, h, 14)
-		LG.setLineWidth(1)
+	var t = tone
+	if (t == "wood"):
+		t = null
+	LobbyHud.clothPanel(x, y, w, h, t)
 
 func button(x = null, y = null, w = null, h = null, label = null, kind = null, enabled = null, sc = null, _x1 = null, _x2 = null, _x3 = null):
 	var c = (BTN.get(L.k(kind)) if L.t(BTN.get(L.k(kind))) else BTN.get("gold"))
@@ -1506,13 +1491,7 @@ func bar(x = null, y = null, w = null, h = null, ratio = null, col = null, _x1 =
 		LG.rectangle("fill", (x + 4), (y + 3), L.lmax(0, ((w - 8) * r)), ((h - 4) * 0.35), 3)
 
 func drawScreenBg(_x1 = null, _x2 = null, _x3 = null):
-	LG.clear(0.14, 0.11, 0.2)
-	for i in range(0, int(15) + 1):
-		LG.setColor((0.16 + (i * 0.003)), (0.13 + (i * 0.003)), (0.24 + (i * 0.002)), 1)
-		LG.rectangle("fill", 0, (i * 80), 720, 81)
-	LG.setColor(1, 1, 1, 0.035)
-	for i_2 in L.irange((-6), 18, 1):
-		LG.polygon("fill", (i_2 * 90), 0, ((i_2 * 90) + 40), 0, ((i_2 * 90) - 600), 1280, ((i_2 * 90) - 640), 1280)
+	LobbyHud.drawScreenBg()
 
 func shortNum(n = null, _x1 = null, _x2 = null, _x3 = null):
 	n = (n if L.t(n) else 0)
@@ -1525,9 +1504,9 @@ func shortNum(n = null, _x1 = null, _x2 = null, _x3 = null):
 	return L.tostring(L.floor_(n))
 
 func drawTopBar(Account = null, _x1 = null, _x2 = null, _x3 = null):
-	LG.setColor(0.11, 0.11, 0.19, 0.96)
+	LG.setColor(0.08, 0.11, 0.21, 0.97)
 	LG.rectangle("fill", 0, 96, 720, (SCREEN_TOP - 96))
-	LG.setColor(0.99, 0.81, 0.34, 0.5)
+	LG.setColor(1.0, 0.84, 0.37, 0.5)
 	LG.rectangle("fill", 0, (SCREEN_TOP - 4), 720, 4)
 	LobbyHud.drawTopBand(Account)
 
@@ -1546,14 +1525,21 @@ func drawTabs(tabs = null, active = null, _x1 = null, _x2 = null, _x3 = null):
 		var w = __m[2] if __m.size() > 2 else null
 		var h = __m[3] if __m.size() > 3 else null
 		var on = (tb.get("id") == active)
-		var tsc = (1.15 if (L.length(tabs) >= 3) else 1.35)
+		LobbyHud.tab(x, y, w, h, on)
+		var tsc = 1.15
+		if (L.length(tabs) < 3):
+			tsc = 1.3
 		var lw = LG.getFont().getWidth(tb.get("label"))
 		if ((lw * tsc) > (w - 16)):
 			tsc = L.div((w - 16), L.lmax(1, lw))
-		button(x, y, w, h, tb.get("label"), ("gold" if L.t(on) else "blue"), true, tsc)
-		if (not L.t(on)):
-			LG.setColor(0, 0, 0, 0.25)
-			LG.rectangle("fill", x, y, w, h, 14)
+		var fh = LG.getFont().getHeight()
+		var ty = (((y + L.div(h, 2)) - L.div((fh * tsc), 2)) - 2)
+		if L.t(on):
+			ty = (ty - 4)
+		var c = {1: 0.98, 2: 0.89, 3: 0.71}
+		if L.t(on):
+			c = {1: 1, 2: 0.84, 3: 0.37}
+		LobbyHud.text(tb.get("label"), x, ty, w, "center", tsc, c)
 
 func tabHit(tabs = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
 	for i in L.ipairs(tabs):
@@ -1568,9 +1554,5 @@ func tabHit(tabs = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null)
 	return null
 
 func drawTitle(txt = null, _x1 = null, _x2 = null, _x3 = null):
-	if L.t(UISkin.ready_):
-		LG.setColor(1, 1, 1)
-		UISkin.ribbon(160, 100, 400, 70, 3)
-	var fh = LG.getFont().getHeight()
-	text(txt, 160, ((135 - L.div((fh * 1.45), 2)) - 4), 400, "center", 1.45)
+	LobbyHud.ribbon(txt, 360, 108, 360, 1.3)
 

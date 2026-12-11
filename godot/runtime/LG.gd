@@ -242,7 +242,7 @@ func _ready() -> void:
 	_grow_text_cache(ThemeDB.fallback_font)
 	_add_mat = CanvasItemMaterial.new()
 	_add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	_default_font = _load_font_file("res://NanumGothic.ttf")
+	_default_font = _load_font_file("res://NanumGothicExtraBold.ttf")   # v0.37.0 고딕체 통일
 	font = LFont.new(_default_font, 12)
 
 

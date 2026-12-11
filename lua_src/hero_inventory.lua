@@ -651,9 +651,7 @@ function HeroInv.openOneChest(Account)
     local goldReward = 160 + math.min(stage, 12) * 25 + math.random(20, 90)   -- v0.21.5 상한 (상점 상자 값 600G보다 항상 적게)
     Account.gold = (Account.gold or 0) + goldReward
 
-    -- 2) 영웅 카드 보상
-    local heroCardReward = math.random(2, 4) + math.floor(stage / 4)
-    Account.heroCards = (Account.heroCards or 0) + heroCardReward
+    -- v0.37.0 영웅 · 부적(장비) 삭제: 영웅 카드 · 부적 보상 없음
 
     -- 3~4) 유닛 업그레이드 카드 2종 (기사/궁수/매지션/그랜드마스터/그리핀 중 서로 다른 2종)
     local pool = {}
@@ -670,20 +668,11 @@ function HeroInv.openOneChest(Account)
     Account.unitProgress[ud1.id].cards = Account.unitProgress[ud1.id].cards + uCnt1
     Account.unitProgress[ud2.id].cards = Account.unitProgress[ud2.id].cards + uCnt2
 
-    -- 5) 신규 장비 아이템 1개 (14개 부위 유형 중 랜덤)
-    local kind = HeroInv.KIND_ORDER[math.random(1, #HeroInv.KIND_ORDER)]
-    local rarity = rollRarity(stage)
-    local newItem = HeroInv.createItem(kind, rarity, 1)
-    table.insert(Account.inventory, newItem)
-    local rarInfo = HeroInv.RARITY[rarity]
-    local kMeta = HeroInv.KIND_META[kind]
 
     HeroInv.lastOpenedRewards = {
-        { tag = "보상 1 · 골드",      title = "+" .. goldReward .. "G",               desc = "영웅·유닛·부적 강화 재화",          color = { 1.00, 0.84, 0.33 } },
-        { tag = "보상 2\n영웅 카드", title = "영웅 카드 +" .. heroCardReward .. "장", desc = "영웅 레벨업에 사용",                color = { 0.44, 0.78, 0.96 } },
-        { tag = "보상 3\n유닛 카드", title = ud1.name .. " +" .. uCnt1 .. "장",      desc = ud1.role .. " 레벨업 카드",          color = ud1.color },
-        { tag = "보상 4\n유닛 카드", title = ud2.name .. " +" .. uCnt2 .. "장",      desc = ud2.role .. " 레벨업 카드",          color = ud2.color },
-        { tag = "보상 5\n부적 획득", title = "[" .. rarInfo.label .. "] " .. newItem.name, desc = kMeta.label .. " · " .. kMeta.statLabel .. " +" .. HeroInv.getItemStatValue(newItem) .. kMeta.unit, color = rarInfo.color }
+        { tag = "보상 1 · 골드",      title = "+" .. goldReward .. "G",               desc = "유닛 강화 재화",                    color = { 1.00, 0.84, 0.33 } },
+        { tag = "보상 2\n유닛 카드", title = ud1.name .. " +" .. uCnt1 .. "장",      desc = ud1.role .. " 레벨업 카드",          color = ud1.color },
+        { tag = "보상 3\n유닛 카드", title = ud2.name .. " +" .. uCnt2 .. "장",      desc = ud2.role .. " 레벨업 카드",          color = ud2.color }
     }
     HeroInv.chestAnimTimer = 0.65
     if Account.stats then
@@ -691,14 +680,14 @@ function HeroInv.openOneChest(Account)
         Account.dailyStats = Account.dailyStats or {}
         Account.dailyStats.chestsOpened = (Account.dailyStats.chestsOpened or 0) + 1
     end
-    setToast("승리 보상 상자 개봉! 5가지 보상을 모두 획득했습니다.", { 1.0, 0.92, 0.42 }, 3.2)
+    setToast("승리 보상 상자 개봉! 3가지 보상을 모두 획득했습니다.", { 1.0, 0.92, 0.42 }, 3.2)
     return HeroInv.lastOpenedRewards
 end
 
 function HeroInv.openScreen(tabName, Account)
     if Account then HeroInv.init(Account) end
     HeroInv.open = true
-    HeroInv.activeTab = tabName or "hero"
+    HeroInv.activeTab = "chest"   -- v0.37.0 영웅 · 부적 · 대장간 삭제: 보상 상자만
     HeroInv.forgeAnim = nil   -- v0.24.0
     HeroInv.selectedSlotKey = nil
     HeroInv.selectedBagIndex = nil
@@ -2377,6 +2366,9 @@ HeroInv.CS = 0.873
 HeroInv.CX = (720 - 720 * 0.873) / 2
 HeroInv.CY = 186
 function HeroInv.tabList(Account)
+    if true then   -- v0.37.0 영웅 · 부적 · 대장간 삭제: 보상 상자 탭만
+        return { { id = "chest", label = "보상 상자 (" .. (Account.pendingChests or 0) .. ")" } }
+    end
     local petLabel = "펫"
     if not MetaSys.petsUnlocked(Account) then petLabel = "펫 (Lv." .. MetaSys.PET_UNLOCK_HERO_LV .. ")" end
     if not MetaSys.PETS_ENABLED then   -- v0.32.1 펫 시스템 삭제: 펫 탭 없음

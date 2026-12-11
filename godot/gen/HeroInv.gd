@@ -571,8 +571,6 @@ func openOneChest(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var stage = (Account.get("stage") if L.t(Account.get("stage")) else 1)
 	var goldReward = ((160 + (L.lmin(stage, 12) * 25)) + L.random(20, 90))
 	Account["gold"] = ((Account.get("gold") if L.t(Account.get("gold")) else 0) + goldReward)
-	var heroCardReward = (L.random(2, 4) + L.floor_(L.div(stage, 4)))
-	Account["heroCards"] = ((Account.get("heroCards") if L.t(Account.get("heroCards")) else 0) + heroCardReward)
 	var pool = {}
 	var __it16 = (Account.get("ownedUnits") if L.t(Account.get("ownedUnits")) else {})
 	for _u in L.ipairs(__it16):
@@ -591,26 +589,20 @@ func openOneChest(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var uCnt2 = L.random(3, 6)
 	Account.get("unitProgress").get(L.k(ud1.get("id")))["cards"] = (Account.get("unitProgress").get(L.k(ud1.get("id"))).get("cards") + uCnt1)
 	Account.get("unitProgress").get(L.k(ud2.get("id")))["cards"] = (Account.get("unitProgress").get(L.k(ud2.get("id"))).get("cards") + uCnt2)
-	var kind = KIND_ORDER.get(L.k(L.random(1, L.length(KIND_ORDER))))
-	var rarity = rollRarity(stage)
-	var newItem = createItem(kind, rarity, 1)
-	L.tinsert(Account.get("inventory"), newItem)
-	var rarInfo = RARITY.get(L.k(rarity))
-	var kMeta = KIND_META.get(L.k(kind))
-	lastOpenedRewards = {1: {"tag": "보상 1 · 골드", "title": ("+" + L.tostring(goldReward) + "G"), "desc": "영웅·유닛·부적 강화 재화", "color": {1: 1.0, 2: 0.84, 3: 0.33}}, 2: {"tag": "보상 2\n영웅 카드", "title": ("영웅 카드 +" + L.tostring(heroCardReward) + "장"), "desc": "영웅 레벨업에 사용", "color": {1: 0.44, 2: 0.78, 3: 0.96}}, 3: {"tag": "보상 3\n유닛 카드", "title": (L.tostring(ud1.get("name")) + " +" + L.tostring(uCnt1) + "장"), "desc": (L.tostring(ud1.get("role")) + " 레벨업 카드"), "color": ud1.get("color")}, 4: {"tag": "보상 4\n유닛 카드", "title": (L.tostring(ud2.get("name")) + " +" + L.tostring(uCnt2) + "장"), "desc": (L.tostring(ud2.get("role")) + " 레벨업 카드"), "color": ud2.get("color")}, 5: {"tag": "보상 5\n부적 획득", "title": ("[" + L.tostring(rarInfo.get("label")) + "] " + L.tostring(newItem.get("name"))), "desc": (L.tostring(kMeta.get("label")) + " · " + L.tostring(kMeta.get("statLabel")) + " +" + L.tostring(getItemStatValue(newItem)) + L.tostring(kMeta.get("unit"))), "color": rarInfo.get("color")}}
+	lastOpenedRewards = {1: {"tag": "보상 1 · 골드", "title": ("+" + L.tostring(goldReward) + "G"), "desc": "유닛 강화 재화", "color": {1: 1.0, 2: 0.84, 3: 0.33}}, 2: {"tag": "보상 2\n유닛 카드", "title": (L.tostring(ud1.get("name")) + " +" + L.tostring(uCnt1) + "장"), "desc": (L.tostring(ud1.get("role")) + " 레벨업 카드"), "color": ud1.get("color")}, 3: {"tag": "보상 3\n유닛 카드", "title": (L.tostring(ud2.get("name")) + " +" + L.tostring(uCnt2) + "장"), "desc": (L.tostring(ud2.get("role")) + " 레벨업 카드"), "color": ud2.get("color")}}
 	chestAnimTimer = 0.65
 	if L.t(Account.get("stats")):
 		Account.get("stats")["chestsOpened"] = ((Account.get("stats").get("chestsOpened") if L.t(Account.get("stats").get("chestsOpened")) else 0) + 1)
 		Account["dailyStats"] = (Account.get("dailyStats") if L.t(Account.get("dailyStats")) else {})
 		Account.get("dailyStats")["chestsOpened"] = ((Account.get("dailyStats").get("chestsOpened") if L.t(Account.get("dailyStats").get("chestsOpened")) else 0) + 1)
-	setToast("승리 보상 상자 개봉! 5가지 보상을 모두 획득했습니다.", {1: 1.0, 2: 0.92, 3: 0.42}, 3.2)
+	setToast("승리 보상 상자 개봉! 3가지 보상을 모두 획득했습니다.", {1: 1.0, 2: 0.92, 3: 0.42}, 3.2)
 	return lastOpenedRewards
 
 func openScreen(tabName = null, Account = null, _x1 = null, _x2 = null, _x3 = null):
 	if L.t(Account):
 		init_(Account)
 	open = true
-	activeTab = (tabName if L.t(tabName) else "hero")
+	activeTab = "chest"
 	forgeAnim = null
 	selectedSlotKey = null
 	selectedBagIndex = null
@@ -2191,6 +2183,8 @@ func drawForgeAnim(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		LobbyUI.text("눌러서 건너뛰기", 0, 960, 720, "center", 0.8, {1: 0.7, 2: 0.7, 3: 0.75})
 
 func tabList(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	if true:
+		return {1: {"id": "chest", "label": ("보상 상자 (" + L.tostring((Account.get("pendingChests") if L.t(Account.get("pendingChests")) else 0)) + ")")}}
 	var petLabel = "펫"
 	if (not L.t(MetaSys.petsUnlocked(Account))):
 		petLabel = ("펫 (Lv." + L.tostring(MetaSys.PET_UNLOCK_HERO_LV) + ")")

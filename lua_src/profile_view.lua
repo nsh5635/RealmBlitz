@@ -15,8 +15,8 @@ local VIEW_H = P.h - HEAD
 local CONTENT_H = 1870
 local INK = { 0.23, 0.14, 0.09 }
 local PAPER = { 0.98, 0.89, 0.71 }
-local WOOD = { 0.42, 0.25, 0.14 }
-local DARKW = { 0.17, 0.09, 0.05 }
+local WOOD = { 0.20, 0.32, 0.56 }
+local DARKW = { 0.08, 0.11, 0.21 }
 local GOLD = { 1.0, 0.84, 0.37 }
 local CLOSE = { x = P.x + P.w - 74, y = P.y + 12, w = 58, h = 56 }
 
@@ -196,7 +196,7 @@ function ProfileView.draw(ctx, t)
     local maxS = CONTENT_H - VIEW_H
     local bh = VIEW_H * VIEW_H / CONTENT_H
     local by = VIEW_Y + (VIEW_H - bh) * (ProfileView.scroll / maxS)
-    love.graphics.setColor(0.42, 0.25, 0.14, 0.5)
+    love.graphics.setColor(0.20, 0.32, 0.56, 0.5)
     love.graphics.rectangle("fill", P.x + P.w - 14, by, 6, bh, 3, 3)
     love.graphics.pop()
     ProfileView.curBadge = ctx.badgeId

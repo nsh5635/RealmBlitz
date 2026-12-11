@@ -5,6 +5,8 @@ var SIZE
 var COST
 var DEFAULT
 var ROLE_NAME
+var MAX_DECKS
+var clip
 
 
 func _ready() -> void:
@@ -15,6 +17,8 @@ func _lua_init() -> void:
 	COST = {"Knight": 3, "Swordsman": 4, "Berserker": 4, "Lancer": 3, "Horseman": 4, "Special2": 5, "Archer": 3, "Mage": 4, "Special1": 4, "Griffin": 4, "SkyKnight": 6, "BarracksCard": 4, "ArcheryCard": 4, "MageCard": 5, "GriffinCard": 5}
 	DEFAULT = {1: "Knight", 2: "Archer", 3: "Horseman", 4: "Mage", 5: "Lancer", 6: "Swordsman", 7: "Assassin", 8: "Skirmisher"}
 	ROLE_NAME = {"melee": "근접", "ranged": "활", "magic": "마법", "building": "건물"}
+	MAX_DECKS = 4
+	clip = null
 
 func costOf(id = null, u = null, baseOf = null, _x1 = null, _x2 = null, _x3 = null):
 	var c = UnitCatalog.get_(id)
@@ -43,6 +47,7 @@ func avgCost(Account = null, costFn = null, _x1 = null, _x2 = null, _x3 = null):
 func removeAt(Account = null, i = null, _x1 = null, _x2 = null, _x3 = null):
 	if (L.t(Account.get("cardDeck")) and L.t(Account.get("cardDeck").get(L.k(i)))):
 		Account.get("cardDeck")[L.k(i)] = ""
+	storeSlot(Account)
 
 func roleOf(u = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(u)):
@@ -106,6 +111,8 @@ func ensure(Account = null, isOwned = null, allIds = null, _x1 = null, _x2 = nul
 			var id_3 = allIds[_u_2]
 			fill.call(id_3)
 	Account["cardDeck"] = clean
+	initSlots(Account)
+	storeSlot(Account)
 	return clean
 
 func slotOf(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
@@ -137,6 +144,7 @@ func put(Account = null, i = null, id = null, _x1 = null, _x2 = null, _x3 = null
 		deck[L.k(j)] = __a7
 	else:
 		deck[L.k(i)] = id
+	storeSlot(Account)
 	return true
 
 func syncLines(Account = null, unitById = null, _x1 = null, _x2 = null, _x3 = null):
@@ -155,4 +163,95 @@ func syncLines(Account = null, unitById = null, _x1 = null, _x2 = null, _x3 = nu
 		var id_2 = lines[line_2]
 		ad[L.k(line_2)] = id_2
 	Account["armyDeck"] = ad
+
+func copy8(src = null, _x1 = null, _x2 = null, _x3 = null):
+	var t = {}
+	for i in range(1, int(SIZE) + 1):
+		var v = (src.get(i) if L.t(src) else src)
+		if (L.type_(v) != "string"):
+			v = ""
+		t[i] = v
+	return t
+
+func initSlots(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	if ((L.type_(Account.get("decks")) != "table") or (L.length(Account.get("decks")) == 0)):
+		Account["decks"] = {1: copy8(Account.get("cardDeck"))}
+		Account["deckIndex"] = 1
+	if (((L.type_(Account.get("deckIndex")) != "number") or (Account.get("deckIndex") < 1)) or (Account.get("deckIndex") > L.length(Account.get("decks")))):
+		Account["deckIndex"] = 1
+
+func storeSlot(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	if (L.type_(Account.get("decks")) != "table"):
+		return
+	var i = (Account.get("deckIndex") if L.t(Account.get("deckIndex")) else 1)
+	if L.t(Account.get("decks").get(L.k(i))):
+		Account.get("decks")[L.k(i)] = copy8(Account.get("cardDeck"))
+
+func slotCount(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	initSlots(Account)
+	return L.length(Account.get("decks"))
+
+func selectSlot(Account = null, i = null, _x1 = null, _x2 = null, _x3 = null):
+	initSlots(Account)
+	if ((i < 1) or (i > L.length(Account.get("decks")))):
+		return false
+	storeSlot(Account)
+	Account["deckIndex"] = i
+	Account["cardDeck"] = copy8(Account.get("decks").get(L.k(i)))
+	return true
+
+func addSlot(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	initSlots(Account)
+	if (L.length(Account.get("decks")) >= MAX_DECKS):
+		return null
+	storeSlot(Account)
+	L.tinsert(Account.get("decks"), copy8(Account.get("cardDeck")))
+	Account["deckIndex"] = L.length(Account.get("decks"))
+	return Account.get("deckIndex")
+
+func deleteSlot(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	initSlots(Account)
+	if (L.length(Account.get("decks")) <= 1):
+		return false
+	L.tremove(Account.get("decks"), Account.get("deckIndex"))
+	if (Account.get("deckIndex") > L.length(Account.get("decks"))):
+		Account["deckIndex"] = L.length(Account.get("decks"))
+	Account["cardDeck"] = copy8(Account.get("decks").get(L.k(Account.get("deckIndex"))))
+	return true
+
+func autoFill(Account = null, isOwned = null, orderIds = null, _x1 = null, _x2 = null, _x3 = null):
+	var n = 0
+	for i in range(1, int(SIZE) + 1):
+		if (Account.get("cardDeck").get(i) == ""):
+			for _u in L.ipairs(orderIds):
+				var id = orderIds[_u]
+				if (L.t(isOwned.call(id)) and (not L.t(slotOf(Account, id)))):
+					Account.get("cardDeck")[i] = id
+					n = (n + 1)
+					break
+	storeSlot(Account)
+	return n
+
+func copyDeck(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	clip = copy8(Account.get("cardDeck"))
+
+func pasteDeck(Account = null, isOwned = null, _x1 = null, _x2 = null, _x3 = null):
+	if (not L.t(clip)):
+		return false
+	var t = {}
+	for i in range(1, int(SIZE) + 1):
+		var id = clip.get(i)
+		if ((id != "") and L.t(isOwned.call(id))):
+			t[i] = id
+		else:
+			t[i] = ""
+	Account["cardDeck"] = t
+	storeSlot(Account)
+	return true
+
+func linkCode(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	var parts = {}
+	for i in range(1, int(SIZE) + 1):
+		parts[i] = (Account.get("cardDeck").get(i) if L.t(Account.get("cardDeck").get(i)) else "")
+	return ("DH1:" + L.tostring(L.tconcat(parts, ",")))
 

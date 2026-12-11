@@ -35,8 +35,8 @@ func _lua_init() -> void:
 	CONTENT_H = 1870
 	INK = {1: 0.23, 2: 0.14, 3: 0.09}
 	PAPER = {1: 0.98, 2: 0.89, 3: 0.71}
-	WOOD = {1: 0.42, 2: 0.25, 3: 0.14}
-	DARKW = {1: 0.17, 2: 0.09, 3: 0.05}
+	WOOD = {1: 0.2, 2: 0.32, 3: 0.56}
+	DARKW = {1: 0.08, 2: 0.11, 3: 0.21}
 	GOLD = {1: 1.0, 2: 0.84, 3: 0.37}
 	CLOSE = {"x": ((P.get("x") + P.get("w")) - 74), "y": (P.get("y") + 12), "w": 58, "h": 56}
 	open_ = false
@@ -217,7 +217,7 @@ func draw_(ctx = null, t = null, _x1 = null, _x2 = null, _x3 = null):
 	var maxS = (CONTENT_H - VIEW_H)
 	var bh = L.div((VIEW_H * VIEW_H), CONTENT_H)
 	var by = (VIEW_Y + ((VIEW_H - bh) * L.div(scroll, maxS)))
-	LG.setColor(0.42, 0.25, 0.14, 0.5)
+	LG.setColor(0.2, 0.32, 0.56, 0.5)
 	LG.rectangle("fill", ((P.get("x") + P.get("w")) - 14), by, 6, bh, 3, 3)
 	LG.pop()
 	curBadge = ctx.get("badgeId")

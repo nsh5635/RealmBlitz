@@ -78,6 +78,8 @@ var EMOTE_REPLY
 var DECK_R
 var depthStatic
 var depthDyn
+var sectionKey
+var sectionT
 
 
 func _lua_init() -> void:
@@ -208,6 +210,8 @@ func _lua_init() -> void:
 	DECK_R = 52
 	depthStatic = {"sig": (-1), "n": 0, "list": {}}
 	depthDyn = {"n": 0, "list": {}}
+	sectionKey = null
+	sectionT = (-10)
 
 func vibrate(ms = null, _x1 = null, _x2 = null, _x3 = null):
 	if (Account.get("vibrateOn") == false):
@@ -456,9 +460,9 @@ func newTeamState(_x1 = null, _x2 = null, _x3 = null):
 	return {"hasBarracks": false, "hasMageTower": false, "hasGrandMasterTower": false, "hasDefenseTower": false, "hasRoyalGuardPost": false, "hasGriffinNest": false, "griffinClass": "Griffin", "griffinTimer": 0, "allow": {"lancer": true, "mage": true, "special1": true, "special2": true, "griffin": true}, "prodMult": {}, "uskill": {}, "heroReady": false, "heroAutoT": 0, "castleTimer": 0, "petTimer": 0, "prodBoost": 0, "hasArchery": false, "lancerUnlocked": false, "lancerCap": 1, "warriorClass": "Knight", "lancerClass": "Lancer", "archerClass": "Archer", "mageClass": "Mage", "kingUsed": false, "kingChargeTimer": 18, "archerUnlocked": false, "special1Unlocked": false, "special2Unlocked": false, "special3Unlocked": false, "special1Cap": 1, "special2Cap": 1, "special3Cap": 1, "special1Timer": 0, "special2Timer": 0, "special3Timer": 0, "knightCap": 1, "archerCap": 1, "mageCap": 1, "grandMasterCap": 1, "griffinCap": 1, "knightSkillCount": 0, "archerSkillCount": 0, "gmSkillCount": 0, "griffinSkillCount": 0, "mageSkillCount": 0, "heroSkillUpCount": 0, "learnedElementSkills": {}, "knightBonusAtk": 0, "knightBonusDef": 0, "archerBonusAtk": 0, "archerRangeMult": 1.0, "archerAreaMult": 1.0, "gmBonusAtk": 0, "gmBonusDef": 0, "griffinBonusAtk": 0, "griffinBonusRange": 0, "griffinAreaTargets": 2, "mageElement": null, "mageBonusAtk": 0, "mageBonusRange": 0, "mageBonusArea": 0, "fireDotBonus": 0, "iceSlowBonus": 0, "windPowerBonus": 0, "heroBonusPower": 0, "heroBonusRadius": 0}
 
 func loadKoreanFont(_x1 = null, _x2 = null, _x3 = null):
-	var fontPath = "MaplestoryBold.otf"
+	var fontPath = "NanumGothicExtraBold.ttf"
 	if (not L.t(LOV.filesystem_getInfo(fontPath))):
-		fontPath = "Galmuri11-Bold.ttf"
+		fontPath = "MaplestoryBold.otf"
 	if (not L.t(LOV.filesystem_getInfo(fontPath))):
 		fontPath = "NanumGothic.ttf"
 	if L.t(LOV.filesystem_getInfo(fontPath)):
@@ -2729,8 +2733,6 @@ func openLobbyNav(nav = null, _x1 = null, _x2 = null, _x3 = null):
 		ArmyUI.openScreen("units", Account)
 	elif (((nav == "shop") or (nav == "quest")) or (nav == "ranking")):
 		MetaSys.open(nav, Account)
-	elif (nav == "hero"):
-		HeroInv.openScreen("hero", Account)
 
 func handleTitleClick(x = null, y = null, button = null, _x1 = null, _x2 = null, _x3 = null):
 	if (button != 1):
@@ -6807,6 +6809,34 @@ func depthDrawAll(_x1 = null, _x2 = null, _x3 = null):
 			e_2.get("fn").call(e_2.get("a"), e_2.get("b"))
 	depthDyn["n"] = 0
 
+func currentSectionKey(_x1 = null, _x2 = null, _x3 = null):
+	if L.t(MetaSys.isOpen()):
+		return ("meta:" + L.tostring(L.tostring(MetaSys.activeScreen)))
+	if L.t(HeroInv.isOpen()):
+		return "chest"
+	if L.t(ArmyUI.isOpen()):
+		return ("army:" + L.tostring(L.tostring(ArmyUI.tab)))
+	return "lobby"
+
+func drawSectionTransition(_x1 = null, _x2 = null, _x3 = null):
+	var key = currentSectionKey()
+	var now = LOV.timer_getTime()
+	if (key != sectionKey):
+		if (sectionKey != null):
+			sectionT = now
+		sectionKey = key
+	var k = L.div((now - sectionT), 0.28)
+	if ((k >= 1) or (k < 0)):
+		return
+	LG.push()
+	LG.scale(L.div(LG.getWidth(), PortraitW), L.div(LG.getHeight(), PortraitH))
+	LG.setColor(0.05, 0.07, 0.15, ((0.55 * (1 - k)) * (1 - k)))
+	LG.rectangle("fill", 0, 0, PortraitW, PortraitH)
+	LG.setColor(1.0, 0.84, 0.37, (0.35 * (1 - k)))
+	LG.rectangle("fill", 0, ((PortraitH * k) - 6), PortraitW, 6)
+	LG.pop()
+	LG.setColor(1, 1, 1)
+
 func love_draw(_x1 = null, _x2 = null, _x3 = null):
 	if (World.get("gamePhase") != "title"):
 		LG.clear(0, 0, 0)
@@ -6837,6 +6867,7 @@ func love_draw(_x1 = null, _x2 = null, _x3 = null):
 			LG.scale(L.div(LG.getWidth(), PortraitW), L.div(LG.getHeight(), PortraitH))
 			MetaSys.drawReveal(PortraitW, PortraitH, Account, HeroInv)
 			LG.pop()
+		drawSectionTransition()
 		return
 
 func drawBattleScreen(_x1 = null, _x2 = null, _x3 = null):

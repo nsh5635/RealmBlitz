@@ -9,8 +9,8 @@ local LobbyHud = {}
 
 -- 공통 색
 local INK = { 0.23, 0.14, 0.09 }
-local WOOD = { 0.42, 0.25, 0.14 }
-local DARK = { 0.17, 0.09, 0.05 }
+local WOOD = { 0.20, 0.32, 0.56 }
+local DARK = { 0.08, 0.11, 0.21 }
 local PAPER = { 0.98, 0.89, 0.71 }
 local ORANGE = { 0.97, 0.65, 0.19 }
 local GREEN = { 0.55, 0.78, 0.25 }
@@ -19,7 +19,7 @@ local GOLD = { 1.0, 0.84, 0.37 }
 -- 화면 영역 (720 × 1280)
 LobbyHud.R = {
     level = { x = 16, y = 44, w = 221, h = 50 }, gold = { x = 249, y = 44, w = 221, h = 50 }, gem = { x = 482, y = 44, w = 221, h = 50 },
-    profile = { x = 0, y = 100, w = 470, h = 202 },
+    profile = { x = 0, y = 100, w = 470, h = 160 },
     friends = { x = 492, y = 104, w = 64, h = 64 }, help = { x = 564, y = 104, w = 64, h = 64 }, menu = { x = 636, y = 104, w = 64, h = 64 },
     pass = { x = 492, y = 180, w = 212, h = 112 },
     event = { x = 598, y = 302, w = 104, h = 130 },
@@ -116,6 +116,85 @@ function LobbyHud.drawResourceBar(level, exp, maxExp, gold, gems)
 
 end
 
+-- ───────── v0.37.0 화면 공통 스타일 (모든 탭 화면이 같이 씀) ─────────
+-- 바탕: 로열 블루 문장 천 (마름모 무늬 + 가장자리 어둡게) — v0.37.0 나무 느낌은 컨셉에서 뺌
+function LobbyHud.drawScreenBg()
+    love.graphics.clear(0.11, 0.16, 0.30)
+    for k = 0, 15 do
+        col({ 0.13 + k * 0.002, 0.19 + k * 0.002, 0.35 + k * 0.002 })
+        love.graphics.rectangle("fill", 0, k * 80, 720, 81)
+    end
+    -- 마름모 격자 (가는 금빛 실)
+    love.graphics.setLineWidth(2)
+    col({ 1.0, 0.84, 0.37 }, 0.07)
+    for k = -10, 20 do
+        love.graphics.line(k * 90, 0, k * 90 + 1280, 1280)
+        love.graphics.line(k * 90, 0, k * 90 - 1280, 1280)
+    end
+    love.graphics.setLineWidth(1)
+    -- 격자 교차점 작은 별점
+    col({ 1.0, 0.90, 0.60 }, 0.10)
+    for gy = 0, 28 do
+        for gx = 0, 8 do
+            local x = gx * 90 + (gy % 2) * 45
+            love.graphics.circle("fill", x, gy * 45, 3)
+        end
+    end
+    for k = 0, 5 do
+        col({ 0.02, 0.03, 0.08 }, 0.14 - k * 0.022)
+        love.graphics.rectangle("fill", k * 10, 0, 10, 1280)
+        love.graphics.rectangle("fill", 710 - k * 10, 0, 10, 1280)
+    end
+end
+
+-- 천 패널 (남색 + 금테) — 상점 · 퀘스트 · 순위 · 건물 칸 공통. tone: nil | "hi" | "dark"
+function LobbyHud.clothPanel(x, y, w, h, tone)
+    local r = math.min(18, h / 4)
+    local c = { 0.15, 0.22, 0.40 }
+    if tone == "hi" then c = { 0.22, 0.32, 0.56 } end
+    if tone == "dark" then c = { 0.12, 0.14, 0.22 } end
+    col({ 0, 0, 0 }, 0.35); love.graphics.rectangle("fill", x + 2, y + 6, w, h, r, r)
+    LobbyHud.box(x, y, w, h, r, c, INK, 4)
+    col({ c[1] + 0.06, c[2] + 0.07, c[3] + 0.10 }); love.graphics.rectangle("fill", x + 5, y + 5, w - 10, math.min(40, h * 0.3), r - 3, r - 3)
+    love.graphics.setLineWidth(2)
+    if tone == "dark" then col({ 0.6, 0.6, 0.7 }, 0.5) else col(GOLD, 0.8) end
+    love.graphics.rectangle("line", x + 6, y + 6, w - 12, h - 12, r - 4, r - 4)
+    love.graphics.setLineWidth(1)
+end
+
+-- 리본 제목 (붉은 천 + 금 줄 + 양옆 꼬리)
+function LobbyHud.ribbon(txt, cx, y, w, sc)
+    w = w or 300
+    local h = 54
+    for side = -1, 1, 2 do
+        local x0 = cx + side * (w / 2 - 14)
+        local x1 = x0 + side * 56
+        local x2 = x0 + side * 40
+        col(INK)
+        love.graphics.polygon("fill", x0, y + 8, x1, y + 8, x2, y + h / 2 + 6, x1, y + h + 6, x0, y + h + 6)
+        col({ 0.55, 0.17, 0.12 })
+        love.graphics.polygon("fill", x0, y + 12, x1 - side * 6, y + 12, x2 - side * 4, y + h / 2 + 6, x1 - side * 6, y + h + 2, x0, y + h + 2)
+    end
+    col({ 0, 0, 0 }, 0.3); love.graphics.rectangle("fill", cx - w / 2, y + 6, w, h, 12, 12)
+    LobbyHud.box(cx - w / 2, y, w, h, 12, { 0.72, 0.22, 0.16 }, INK, 4)
+    col({ 0.86, 0.33, 0.24 }); love.graphics.rectangle("fill", cx - w / 2 + 4, y + 4, w - 8, h * 0.45, 9, 9)
+    col(GOLD); love.graphics.rectangle("fill", cx - w / 2 + 12, y + 7, w - 24, 3)
+    text(txt, cx - w / 2, y + 11, w, "center", sc or 1.25)
+end
+
+-- 탭 (고른 탭은 양피지로 솟고 금테 · 안 고른 탭은 남색) — 글씨 또는 아이콘은 부르는 쪽이 그림
+function LobbyHud.tab(x, y, w, h, on)
+    if on then
+        col({ 0, 0, 0 }, 0.35); love.graphics.rectangle("fill", x, y - 2, w, h + 6, 16, 16)
+        LobbyHud.box(x, y - 8, w, h + 6, 16, { 0.97, 0.91, 0.76 }, INK, 4)
+        col({ 1.00, 0.96, 0.86 }); love.graphics.rectangle("fill", x + 5, y - 3, w - 10, (h + 6) * 0.4, 11, 11)
+        love.graphics.setLineWidth(3); col(GOLD); love.graphics.rectangle("line", x + 4, y - 4, w - 8, h - 2, 12, 12); love.graphics.setLineWidth(1)
+    else
+        LobbyHud.box(x, y, w, h, 16, { 0.12, 0.18, 0.33 }, INK, 3)
+        col({ 0.17, 0.25, 0.44 }); love.graphics.rectangle("fill", x + 4, y + 4, w - 8, h * 0.4, 10, 10)
+    end
+end
+
 -- v0.36.1 탭 화면(상점 · 컬렉션 · 퀘스트 · 소셜 · 영웅) 위쪽: 어두운 띠 + 로비와 같은 자원 바
 function LobbyHud.drawTopBand(Account)
     col(DARK, 0.96); love.graphics.rectangle("fill", 0, 0, 720, 100)
@@ -138,16 +217,18 @@ function LobbyHud.draw(ctx)
 
     -- 배지 깃발 + 이름 띠
     local p = R.profile
-    BadgeArt.draw(ctx.badgeId, 0, p.y + 4, 452)   -- v0.36.1 배지 깃발 10종 (사과 문장 → 킷 병사 초상)
-    LobbyHud.box(-20, p.y + 142, 480, 58, 29, { 0.17, 0.09, 0.05, 0.92 }, INK, 4)
+    -- v0.37.0 배지 깃발 안 왼쪽에 이름 · 길드 · 트로피 칸 (메달은 깃발 오른쪽)
+    local by0 = p.y + 6
+    BadgeArt.draw(ctx.badgeId, 0, by0, 452)
+    LobbyHud.box(12, by0 + 20, 232, 92, 20, { 0.07, 0.09, 0.18, 0.82 }, INK, 3)
     love.graphics.setLineWidth(2); col(GOLD, 0.55)
-    love.graphics.rectangle("line", -14, p.y + 148, 468, 46, 23, 23); love.graphics.setLineWidth(1)
-    text(ctx.name or "", 18, p.y + 147, 220, "left", 1.25)
+    love.graphics.rectangle("line", 17, by0 + 25, 222, 82, 16, 16); love.graphics.setLineWidth(1)
+    text(ctx.name or "", 28, by0 + 30, 210, "left", 1.1)
     local guild = ctx.guild
     if not guild then guild = "길드 없음" end
-    text(guild, 18, p.y + 175, 220, "left", 0.72, PAPER, false)
-    icon("nav_social", 300, p.y + 168, 46)
-    text(shortNum(ctx.vp), 326, p.y + 152, 120, "left", 1.35, GOLD)
+    text(guild, 30, by0 + 74, 120, "left", 0.68, PAPER, false)
+    icon("nav_social", 150, by0 + 84, 34)
+    text(shortNum(ctx.vp), 168, by0 + 70, 72, "left", 1.0, GOLD)
 
     -- 오른쪽: 친구 · 도움말 · 메뉴
     for _, k in ipairs({ "friends", "help", "menu" }) do
@@ -202,7 +283,7 @@ function LobbyHud.draw(ctx)
 
     -- 상자 칸 4개
     local ch = R.chest
-    LobbyHud.box(ch.x, ch.y, ch.w, ch.h, 22, { 0.17, 0.09, 0.05, 0.88 }, ORANGE, 4)
+    LobbyHud.box(ch.x, ch.y, ch.w, ch.h, 22, { 0.08, 0.11, 0.21, 0.88 }, ORANGE, 4)
     local n = ctx.pendingChests or 0
     for i = 0, 3 do
         local bx = ch.x + 8 + i * 90

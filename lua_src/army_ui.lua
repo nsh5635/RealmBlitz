@@ -15,13 +15,16 @@ local UISkin = require("ui_skin")
 local LobbyUI = require("lobby_ui")
 local LobbyHud = require("lobby_hud")
 local CardDeck = require("card_deck")
+local CardGrade = require("card_grade")
+local BadgeArt = require("badge_art")
+local VillageScene = require("village_scene")
 local ArmyUI = {}
 
 -- 테스트 기간: 승리 수 해금 · 전직 조건을 모두 열어 둠 (false로 바꾸면 정상 조건)
 ArmyUI.TEST_OPEN = true
 
 ArmyUI.open = false
-ArmyUI.tab = "deck"        -- "deck" | "collection" (v0.29)
+ArmyUI.tab = "cards"       -- v0.37.0 "cards" | "magic" | "emote" | "tower" | "badge"
 ArmyUI.picker = false      -- v0.29 덱 칸 카드 고르기 창 열림
 ArmyUI.menu = nil          -- v0.29.2 카드를 눌렀을 때 작은 메뉴 { id, slot, x, y } (화면 좌표)
 ArmyUI.useId = nil         -- v0.29.2 [사용]을 누른 카드: 덱에서 바꿀 카드를 누르면 교체
@@ -38,7 +41,7 @@ ArmyUI.detail = nil        -- 열린 유닛 상세 창의 유닛 id
 ArmyUI.detailT = 0
 ArmyUI.perkRects = {}
 
-ArmyUI.TOP = 176           -- 스크롤 영역 위
+ArmyUI.TOP = 196           -- 스크롤 영역 위 (v0.37.0 아이콘 탭 5칸)
 ArmyUI.BOTTOM = 1126       -- 스크롤 영역 아래 (하단 내비)
 
 -- 건물: 레벨마다 건물 체력 +10% · 공격 +5% (방어 타워 공격 +8% · 캐슬 체력 +8%)
@@ -473,7 +476,8 @@ function ArmyUI.openScreen(tab, Account)
     ArmyUI.load()
     ArmyUI.init(Account)
     ArmyUI.open = true
-    ArmyUI.tab = (tab == "collection") and "collection" or "deck"
+    ArmyUI.tab = "cards"   -- v0.37.0 컬렉션 탭은 언제나 카드 컬렉션부터
+    ArmyUI.deckMenu = false
     ArmyUI.scroll = 0
     ArmyUI.detail = nil
     ArmyUI.picker = false
@@ -802,9 +806,7 @@ local function drawBuildingPanel(Account, it, oy)
     love.graphics.setColor(0, 0, 0, 0.4)
     love.graphics.rectangle("fill", x + 3, y + 8, w, h, 18)
     if producer then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.80, 0.78, 0.85) end
-    if not frame(ArmyUI.art and ArmyUI.art.panel, x, y, w, h, 0.22, 46) then
-        UI.drawPanel(x, y, w, h, 16, { 0.25, 0.16, 0.08, 0.96 }, { 0.95, 0.78, 0.28, 0.9 }, 2)
-    end
+    LobbyHud.clothPanel(x, y, w, h)   -- v0.37.0 남색 천 + 금테 (나무 액자 대신)
     -- 건물 그림 (패널 위로 살짝 튀어나옴) + Lv
     drawBuildingArt(b.art, Account.playerColor, x + 8, y - 22, 158)
     love.graphics.setColor(0, 0, 0, 0.55)
@@ -847,274 +849,6 @@ local function sectionTitle(txt, y, sub)
 end
 
 
--- ───────── v0.29 덱 탭 (카드 8장 + 캐슬 · 방어 타워) ─────────
-local DECK_TOP = 70
-local function deckSlotRect(i)
-    local c = (i - 1) % 4
-    local r = math.floor((i - 1) / 4)
-    return 20 + c * 172, DECK_TOP + r * 262, CARD_W, CARD_H
-end
-local DECK_BLDS = { "castle", "defense_tower" }
-local function deckBuildingItems()
-    local items, y = {}, DECK_TOP + 2 * 262 + 70
-    for _, bid in ipairs(DECK_BLDS) do
-        for _, b in ipairs(ArmyUI.BUILDINGS) do
-            if b.id == bid then
-                table.insert(items, { kind = "bld", b = b, x = 16, y = y, w = 688, h = 168, btn = { x = 476, y = y + 82, w = 208, h = 70 } })
-                y = y + 194
-            end
-        end
-    end
-    return items, y
-end
-
-local function emptySlot(x, y, w, h)
-    love.graphics.setColor(0, 0, 0, 0.35)
-    love.graphics.rectangle("fill", x, y, w, h - 40, 14)
-    love.graphics.setColor(1, 1, 1, 0.35)
-    love.graphics.setLineWidth(3); love.graphics.rectangle("line", x, y, w, h - 40, 14); love.graphics.setLineWidth(1)
-    shadowText("+", x, y + (h - 40) / 2 - 30, w, "center", 2.6, { 1, 1, 1 })
-end
-
-local function divider(txt, y)
-    love.graphics.setColor(1, 1, 1, 0.18)
-    love.graphics.rectangle("fill", 30, y + 12, 250, 4, 2)
-    love.graphics.rectangle("fill", 440, y + 12, 250, 4, 2)
-    shadowText(txt, 0, y, 720, "center", 1.05, { 0.92, 0.94, 1 })
-end
-
--- v0.29.2 덱 탭 아래 "카드 컬렉션": 덱에 없는 보유 카드(발견함) / 못 얻은 카드(미발견)
-local function deckCollectionLayout(Account, top)
-    local found, missing = {}, {}
-    for _, id in ipairs(CardDeck.collectionOrder(ArmyUI.ALL_CARDS)) do
-        if ArmyUI.isOwned(Account, id) then
-            if not CardDeck.slotOf(Account, id) then table.insert(found, id) end
-        else table.insert(missing, id) end
-    end
-    local items = {}
-    local y = top + 70
-    local foundY = y
-    y = y + 44
-    for k, id in ipairs(found) do
-        local c = (k - 1) % 4
-        local r = math.floor((k - 1) / 4)
-        table.insert(items, { kind = "unit", id = id, x = 20 + c * 172, y = y + r * 246, w = CARD_W, h = CARD_H })
-    end
-    y = y + math.max(1, math.ceil(#found / 4)) * 246 + 10
-    local missY = y
-    y = y + 44
-    for k, id in ipairs(missing) do
-        local c = (k - 1) % 4
-        local r = math.floor((k - 1) / 4)
-        table.insert(items, { kind = "unit", id = id, x = 20 + c * 172, y = y + r * 246, w = CARD_W, h = CARD_H })
-    end
-    y = y + math.ceil(#missing / 4) * 246
-    return items, foundY, missY, #found, y + 20
-end
-
-local function drawDeckTab(Account, oy)
-    local avg = CardDeck.avgCost(Account, ArmyUI.costOf)
-    sectionTitle("전투 덱", oy + 8, string.format("평균 비용 %.1f · 카드를 누르면 [정보][제거]", avg))
-    local t = love.timer.getTime()
-    for i = 1, CardDeck.SIZE do
-        local x, y, w, h = deckSlotRect(i)
-        y = y + oy
-        local id = Account.cardDeck[i]
-        if ArmyUI.useId then
-            -- [사용] 중: 덱 카드가 흔들려 바꿀 칸을 알려 줌
-            y = y + math.sin(t * 14 + i) * 3
-        end
-        if id and id ~= "" then drawUnitCard(Account, id, x, y, w, h) else emptySlot(x, y, w, h) end
-    end
-    local items, btop = deckBuildingItems()
-    sectionTitle("건물", oy + items[1].y - 64)
-    for _, it in ipairs(items) do drawBuildingPanel(Account, it, oy) end
-    -- 카드 컬렉션
-    local own, all = 0, #ArmyUI.ALL_CARDS
-    for _, u in ipairs(ArmyUI.ALL_CARDS) do if ArmyUI.isOwned(Account, u.id) then own = own + 1 end end
-    local citems, foundY, missY, nFound, total = deckCollectionLayout(Account, btop)
-    sectionTitle("카드 컬렉션", oy + btop + 8, "찾음: " .. own .. " / " .. all)
-    divider("발견함", oy + foundY)
-    if nFound == 0 then shadowText("덱에 넣지 않은 카드가 없어요", 0, oy + foundY + 110, 720, "center", 1.0, { 0.75, 0.8, 0.9 }) end
-    divider("미발견", oy + missY)
-    for _, it in ipairs(citems) do
-        local y = it.y + oy
-        if y + it.h > ArmyUI.TOP - 40 and y < ArmyUI.BOTTOM + 40 then drawUnitCard(Account, it.id, it.x, y, it.w, it.h) end
-    end
-    return total
-end
-
--- v0.29.2 카드 작은 메뉴 ([정보] + [제거] 또는 [사용])
-local MENU_W, MENU_BH = 176, 66
-local function menuRects()
-    local m = ArmyUI.menu
-    local x = math.max(8, math.min(720 - MENU_W - 8, m.x))
-    local y = m.y
-    if y + MENU_BH * 2 + 20 > ArmyUI.BOTTOM then y = ArmyUI.BOTTOM - MENU_BH * 2 - 20 end
-    return { x = x, y = y, w = MENU_W, h = MENU_BH * 2 + 20 },
-           { x = x + 8, y = y + 6, w = MENU_W - 16, h = MENU_BH },
-           { x = x + 8, y = y + 14 + MENU_BH, w = MENU_W - 16, h = MENU_BH }
-end
-local function drawMenu(Account)
-    local m = ArmyUI.menu
-    if not m then return end
-    local box, b1, b2 = menuRects()
-    love.graphics.setColor(0, 0, 0, 0.35)
-    love.graphics.rectangle("fill", 0, ArmyUI.TOP, 720, ArmyUI.BOTTOM - ArmyUI.TOP)
-    UI.drawPanel(box.x, box.y, box.w, box.h, 16, { 0.16, 0.36, 0.72, 0.98 }, { 0.62, 0.84, 1.0, 1 }, 3)
-    goldButton(b1.x, b1.y, b1.w, b1.h, "정보", "blue", true, 1.15)
-    if m.slot then goldButton(b2.x, b2.y, b2.w, b2.h, "제거", "red", true, 1.15)
-    else goldButton(b2.x, b2.y, b2.w, b2.h, "사용", "green", true, 1.15) end
-end
-local function menuClick(Account, x, y)
-    local m = ArmyUI.menu
-    local _, b1, b2 = menuRects()
-    ArmyUI.menu = nil
-    if inside(x, y, b1.x, b1.y, b1.w, b1.h) then ArmyUI.openDetail(m.id); return end
-    if inside(x, y, b2.x, b2.y, b2.w, b2.h) then
-        if m.slot then
-            CardDeck.removeAt(Account, m.slot)
-            CardDeck.syncLines(Account, ArmyUI.UNIT_BY_ID)
-            LobbyUI.toast(ArmyUI.unitName(m.id) .. " 카드를 덱에서 뺐어요 (빈 칸을 눌러 채우기)")
-            SaveSystem.save(Account)
-        else
-            ArmyUI.useId = m.id
-            ArmyUI.scroll = 0
-            LobbyUI.toast("바꿀 덱 카드를 누르세요")
-        end
-        SFX.play("click")
-    end
-end
-
--- ───────── v0.29 카드 고르기 창 (덱 칸을 눌렀을 때) ─────────
-local PK = { x = 24, y = 150, w = 672, h = 1000 }
-local function pickerList(Account)
-    local list = {}
-    for _, id in ipairs(CardDeck.collectionOrder(ArmyUI.ALL_CARDS)) do
-        if ArmyUI.isOwned(Account, id) and not CardDeck.slotOf(Account, id) then table.insert(list, id) end
-    end
-    return list
-end
-local function pickerRect(k)
-    local c = (k - 1) % 4
-    local r = math.floor((k - 1) / 4)
-    return PK.x + 22 + c * 160, PK.y + 110 + r * 214, 144, 200
-end
-local function drawPicker(Account)
-    if not ArmyUI.picker then return end
-    love.graphics.setColor(0.05, 0.05, 0.12, 0.8)
-    love.graphics.rectangle("fill", 0, 0, 720, 1280)
-    love.graphics.setColor(1, 1, 1)
-    if not frame(ArmyUI.art and ArmyUI.art.panel, PK.x, PK.y, PK.w, PK.h, 0.22, 56) then
-        UI.drawPanel(PK.x, PK.y, PK.w, PK.h, 20, { 0.25, 0.16, 0.08, 0.97 }, { 0.95, 0.78, 0.28, 1 }, 3)
-    end
-    local cur = Account.cardDeck[ArmyUI.picker]
-    local title = ArmyUI.picker .. "번 칸" .. ((cur and cur ~= "") and (" · 지금: " .. ArmyUI.unitName(cur)) or "")
-    shadowText(title, PK.x, PK.y + 30, PK.w, "center", 1.3, { 1, 0.95, 0.75 })
-    shadowText("넣을 카드를 고르세요", PK.x, PK.y + 70, PK.w, "center", 0.95, { 0.85, 0.88, 0.95 })
-    local list = pickerList(Account)
-    for k, id in ipairs(list) do
-        if k > 16 then break end
-        local x, y, w, h = pickerRect(k)
-        drawUnitCard(Account, id, x, y, w, h)
-    end
-    if #list == 0 then shadowText("덱에 넣을 수 있는 다른 카드가 없어요", PK.x, PK.y + 300, PK.w, "center", 1.1, { 1, 0.85, 0.5 }) end
-    goldButton(PK.x + PK.w / 2 - 110, PK.y + PK.h - 90, 220, 66, "닫기", "gray", true, 1.2)
-end
-local function pickerClick(Account, x, y)
-    if inside(x, y, PK.x + PK.w / 2 - 110, PK.y + PK.h - 90, 220, 66) or not inside(x, y, PK.x, PK.y, PK.w, PK.h) then
-        ArmyUI.picker = false; SFX.play("click"); return
-    end
-    for k, id in ipairs(pickerList(Account)) do
-        if k > 16 then break end
-        local cx, cy, cw, ch = pickerRect(k)
-        if inside(x, y, cx, cy, cw, ch) then
-            CardDeck.put(Account, ArmyUI.picker, id)
-            CardDeck.syncLines(Account, ArmyUI.UNIT_BY_ID)
-            LobbyUI.toast(ArmyUI.picker .. "번 칸: " .. ArmyUI.unitName(id))
-            ArmyUI.picker = false
-            SFX.play("click")
-            SaveSystem.save(Account)
-            return
-        end
-    end
-end
-
--- ───────── v0.29 컬렉션 탭 (유닛: 근접 · 활 · 마법 섞기 / 영웅: 따로) ─────────
-local HERO_W, HERO_H = 208, 290
-local function collectionLayout()
-    local items = {}
-    local order = CardDeck.collectionOrder(ArmyUI.ALL_CARDS)
-    local top = 76
-    for k, id in ipairs(order) do
-        local c = (k - 1) % 4
-        local r = math.floor((k - 1) / 4)
-        table.insert(items, { kind = "unit", id = id, x = 20 + c * 172, y = top + r * 246, w = CARD_W, h = CARD_H })
-    end
-    local hy = top + math.ceil(#order / 4) * 246 + 80
-    for k, hid in ipairs(HeroRoster.ORDER) do
-        local c = (k - 1) % 3
-        local r = math.floor((k - 1) / 3)
-        table.insert(items, { kind = "hero", hid = hid, x = 24 + c * 226, y = hy + r * (HERO_H + 20), w = HERO_W, h = HERO_H })
-    end
-    return items, hy, hy + math.ceil(#HeroRoster.ORDER / 3) * (HERO_H + 20) + 20
-end
-
-local function drawHeroCard(Account, hid, x, y, w, h)
-    local hdef = HeroRoster.HEROES[hid]
-    if not hdef then return end
-    local owned = Account.ownedHeroes ~= nil and Account.ownedHeroes[hid] == true
-    local sel = Account.selectedHeroId == hid
-    local col = hdef.color or { 1, 0.84, 0.37 }
-    love.graphics.setColor(0, 0, 0, 0.45)
-    love.graphics.rectangle("fill", x + 3, y + 6, w, h, 16)
-    love.graphics.setColor(0.12, 0.11, 0.18)
-    love.graphics.rectangle("fill", x, y, w, h, 16)
-    love.graphics.setColor(col[1] * 0.55, col[2] * 0.55, col[3] * 0.55)
-    love.graphics.rectangle("fill", x + 6, y + 6, w - 12, h - 70, 12)
-    local im = ArmyUI.art and ArmyUI.art.heroPort and ArmyUI.art.heroPort[hid]
-    if im then
-        local k = math.min((w - 20) / im:getWidth(), (h - 82) / im:getHeight())
-        if owned then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.32, 0.32, 0.4) end
-        love.graphics.draw(im, x + w / 2, y + 12 + (h - 82) / 2, 0, k, k, im:getWidth() / 2, im:getHeight() / 2)
-    end
-    love.graphics.setColor(1, 1, 1)
-    if not frame(ArmyUI.art and ArmyUI.art.card, x, y, w, h - 58, 0.16, 20) then
-        love.graphics.setColor(col[1], col[2], col[3]); love.graphics.setLineWidth(3); love.graphics.rectangle("line", x, y, w, h - 58, 14); love.graphics.setLineWidth(1)
-    end
-    shadowText(hdef.name or hid, x, y + h - 52, w, "center", 1.1, owned and { 1, 1, 1 } or { 0.7, 0.7, 0.75 })
-    shadowText(hdef.title or "", x, y + h - 24, w, "center", 0.8, { 0.85, 0.85, 0.95 })
-    if not owned then
-        LobbyUI.icon("lock", x + w / 2 - 26, y + 70, 52)
-        local txt = hdef.unlockWins and (hdef.unlockWins .. "승 해금") or "미획득"
-        shadowText(txt, x, y + 128, w, "center", 1.0, { 1, 0.88, 0.5 })
-    elseif sel then
-        love.graphics.setColor(0.98, 0.81, 0.32)
-        love.graphics.rectangle("fill", x + w / 2 - 44, y - 12, 88, 28, 14)
-        local fh = love.graphics.getFont():getHeight()
-        love.graphics.setColor(0.26, 0.13, 0.10)
-        love.graphics.printf("출전 중", x + w / 2 - 44, y + 2 - fh / 2, 88, "center")
-    end
-end
-
-local function drawCollectionTab(Account, oy)
-    local items, hy, total = collectionLayout()
-    local own, all = 0, 0
-    for _, u in ipairs(ArmyUI.ALL_CARDS) do all = all + 1; if ArmyUI.isOwned(Account, u.id) then own = own + 1 end end
-    sectionTitle("유닛", oy + 8, "보유 " .. own .. " / " .. all .. " · 근접 · 활 · 마법")
-    local hown = 0
-    for _, hid in ipairs(HeroRoster.ORDER) do if Account.ownedHeroes and Account.ownedHeroes[hid] then hown = hown + 1 end end
-    sectionTitle("영웅", oy + hy - 64, "보유 " .. hown .. " / " .. #HeroRoster.ORDER .. " · 누르면 출전 영웅으로")
-    for _, it in ipairs(items) do
-        local y = it.y + oy
-        if y + it.h > ArmyUI.TOP - 40 and y < ArmyUI.BOTTOM + 40 then
-            if it.kind == "unit" then drawUnitCard(Account, it.id, it.x, y, it.w, it.h)
-            else drawHeroCard(Account, it.hid, it.x, y, it.w, it.h) end
-        end
-    end
-    return total
-end
-
 local function tapBuilding(Account, it)
     local b = it.b
     local st = Account.buildings[b.id]
@@ -1131,25 +865,516 @@ local function tapBuilding(Account, it)
     end
 end
 
-local function tapDeck(Account, x, y)
-    -- 화면 좌표 (메뉴 위치용)
-    local sy = y - ArmyUI.scroll + ArmyUI.TOP
+
+-- ───────── v0.37.0 컬렉션 탭 5칸 (아이콘만 · 들어가면 리본 제목으로 이름) ─────────
+-- 카드 컬렉션: 덱 칸 1~4 + 덱 메뉴 + 지금 전투 덱 8장(실물 카드) + 해금된 카드 / 미발견 카드(봉인 씰)
+-- 마법 스킬 · 이모티콘(곧 열림) · 타워 컬렉션(성 모양 + 건물 강화) · 배지(10종)
+ArmyUI.TABS = {
+    { id = "cards", name = "카드 컬렉션", icon = "nav2_army" },
+    { id = "magic", name = "마법 스킬", icon = "col_magic" },
+    { id = "emote", name = "이모티콘", icon = "col_emote" },
+    { id = "tower", name = "타워 컬렉션", icon = "col_tower" },
+    { id = "badge", name = "배지", icon = "col_badge" },
+}
+ArmyUI.deckMenu = false     -- 덱 메뉴(☰) 열림
+local TAB_Y, TAB_H, TAB_W, TAB_GAP = 110, 76, 128, 9
+local function colTabRect(i)
+    return 22 + (i - 1) * (TAB_W + TAB_GAP), TAB_Y, TAB_W, TAB_H
+end
+
+-- ── 실물 카드 ──
+local RC_W, RC_H = 208, 290          -- 카드 앞면 (v0.37.0 한 줄 3장 · 실제 카드 비율)
+local RC_CELL = 350                  -- 줄 간격 (카드 + 진행 막대)
+local RC_COLS = 3
+local COL_X = { 24, 256, 488 }       -- 3열
+local GRADE_COL = { { 0.80, 0.52, 0.28 }, { 0.80, 0.84, 0.90 }, { 1.00, 0.80, 0.30 }, { 0.72, 0.47, 0.96 } }
+local INK = { 0.23, 0.14, 0.09 }
+local PAPER = { 0.98, 0.89, 0.71 }
+
+local function cardGrade(Account, id)
+    local g = CardGrade.of(Account, id) or 1
+    if g < 1 then g = 1 end
+    if g > 4 then g = 4 end
+    return g
+end
+
+-- 오른쪽 위 마나 젬 (보라 마름모 + 숫자)
+local function manaGem(cx, cy, n)
+    love.graphics.setColor(INK[1], INK[2], INK[3])
+    love.graphics.polygon("fill", cx, cy - 24, cx + 21, cy, cx, cy + 24, cx - 21, cy)
+    love.graphics.setColor(0.62, 0.30, 0.90)
+    love.graphics.polygon("fill", cx, cy - 19, cx + 16, cy, cx, cy + 19, cx - 16, cy)
+    love.graphics.setColor(0.80, 0.58, 1.00)
+    love.graphics.polygon("fill", cx, cy - 19, cx + 16, cy, cx, cy - 2, cx - 16, cy)
+    love.graphics.setColor(1, 1, 1, 0.6)
+    love.graphics.polygon("fill", cx - 4, cy - 14, cx + 1, cy - 9, cx - 7, cy - 4)
+    LobbyHud.text(tostring(n), cx - 20, cy - 12, 40, "center", 1.0)
+end
+
+-- 봉인: 사슬 두 줄 + 붉은 밀랍 씰 + 금 자물쇠
+local function drawSeal(x, y, w, h)
+    local cx, cy = x + w / 2, y + h / 2
+    for side = -1, 1, 2 do
+        local x1, y1 = x + 10, y + h / 2 - side * h * 0.34
+        local x2, y2 = x + w - 10, y + h / 2 + side * h * 0.34
+        love.graphics.setLineWidth(9); love.graphics.setColor(INK[1], INK[2], INK[3])
+        love.graphics.line(x1, y1, x2, y2)
+        love.graphics.setLineWidth(5); love.graphics.setColor(0.62, 0.62, 0.68)
+        love.graphics.line(x1, y1, x2, y2)
+        love.graphics.setLineWidth(1)
+        for k = 1, 6 do
+            local t = k / 7
+            love.graphics.setColor(0.78, 0.78, 0.84)
+            love.graphics.circle("fill", x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 4)
+        end
+    end
+    love.graphics.setColor(INK[1], INK[2], INK[3]); love.graphics.circle("fill", cx, cy, 34)
+    love.graphics.setColor(0.70, 0.15, 0.12); love.graphics.circle("fill", cx, cy, 30)
+    love.graphics.setColor(0.55, 0.10, 0.08); love.graphics.circle("fill", cx, cy, 23)
+    love.graphics.setColor(0.86, 0.30, 0.24); love.graphics.circle("fill", cx - 10, cy - 12, 6)
+    love.graphics.setLineWidth(4); love.graphics.setColor(1.0, 0.80, 0.30)
+    local sh = {}
+    for k = 0, 8 do
+        local t = math.pi + math.pi * k / 8
+        table.insert(sh, cx + math.cos(t) * 8)
+        table.insert(sh, cy - 3 + math.sin(t) * 8)
+    end
+    love.graphics.line(sh)   -- 자물쇠 고리 (반원)
+    love.graphics.setLineWidth(1)
+    love.graphics.rectangle("fill", cx - 11, cy - 3, 22, 16, 3, 3)
+    love.graphics.setColor(INK[1], INK[2], INK[3]); love.graphics.circle("fill", cx, cy + 4, 2.5)
+end
+
+-- 양피지 종이 결 (작은 얼룩 · 섬유 줄)
+local function paperGrain(x, y, w, h, seed)
+    for k = 1, 7 do
+        local px = x + ((seed * 37 + k * 53) % 100) / 100 * w
+        local py = y + ((seed * 71 + k * 29) % 100) / 100 * h
+        love.graphics.setColor(0.55, 0.40, 0.20, 0.07)
+        love.graphics.ellipse("fill", px, py, 10 + (k % 3) * 6, 5 + (k % 2) * 4)
+    end
+    love.graphics.setColor(0.45, 0.32, 0.16, 0.10)
+    for k = 1, 4 do
+        local ly = y + h * k / 5
+        love.graphics.rectangle("fill", x + 4, ly, w - 8, 1)
+    end
+end
+
+-- 등급 별 (1~4)
+local function gradeStars(x, y, g, n)
+    for k = 1, n do
+        local cx = x + (k - 1) * 15
+        local pts = {}
+        for j = 0, 9 do
+            local a = -math.pi / 2 + j * math.pi / 5
+            local r = 6.5
+            if j % 2 == 1 then r = 2.8 end
+            table.insert(pts, cx + math.cos(a) * r); table.insert(pts, y + math.sin(a) * r)
+        end
+        if k <= g then love.graphics.setColor(0.90, 0.62, 0.12) else love.graphics.setColor(0.62, 0.52, 0.40, 0.6) end
+        love.graphics.polygon("fill", pts)
+    end
+end
+
+-- mode: "deck" | "owned" | "sealed" · lifted: 눌린 카드는 살짝 들림
+-- v0.37.0 양피지 종이 카드 (매직 더 개더링 구성 참고): 검은 테두리 · 양피지 바탕 · 위 제목 띠(등급 별 + 마나 젬)
+--   · 그림 창 · 아래 종류 띠(Lv) · 등급 색은 안쪽 가는 테두리로만. 이름은 카드에 안 씀.
+local function drawRealCard(Account, id, x, y, mode, lifted)
+    local w, h = RC_W, RC_H
+    if lifted then y = y - 10 end
+    local g = cardGrade(Account, id)
+    local gc = GRADE_COL[g]
+    local paper = { 0.95, 0.88, 0.72 }
+    local paperD = { 0.86, 0.76, 0.56 }
+    if mode == "sealed" then paper = { 0.62, 0.57, 0.50 }; paperD = { 0.52, 0.47, 0.41 }; gc = { 0.40, 0.36, 0.34 } end
+    -- 바닥 그림자 · 종이 두께
+    love.graphics.setColor(0, 0, 0, 0.35)
+    love.graphics.ellipse("fill", x + w / 2, y + h + 10, w * 0.46, 8)
+    love.graphics.setColor(0.72, 0.64, 0.50)
+    love.graphics.rectangle("fill", x + 1, y + 3, w, h, 10, 10)
+    -- 양피지 종이 (테두리는 가는 짙은 선 한 줄 · 둥근 모서리 · 가장자리는 살짝 그을림)
+    love.graphics.setColor(paper[1], paper[2], paper[3])
+    love.graphics.rectangle("fill", x, y, w, h, 10, 10)
+    local seed = 0
+    for i = 1, #id do seed = seed + string.byte(id, i) end
+    paperGrain(x + 3, y + 3, w - 6, h - 6, seed)
+    love.graphics.setLineWidth(5); love.graphics.setColor(paperD[1] * 0.92, paperD[2] * 0.88, paperD[3] * 0.80, 0.55)
+    love.graphics.rectangle("line", x + 4, y + 4, w - 8, h - 8, 8, 8)
+    love.graphics.setLineWidth(1.5); love.graphics.setColor(0.24, 0.18, 0.12)
+    love.graphics.rectangle("line", x, y, w, h, 10, 10)
+    -- 등급 색 가는 안쪽 선 + 위쪽 빛
+    love.graphics.setLineWidth(2); love.graphics.setColor(gc[1], gc[2], gc[3])
+    love.graphics.rectangle("line", x + 8, y + 8, w - 16, h - 16, 6, 6); love.graphics.setLineWidth(1)
+    love.graphics.setColor(1, 1, 1, 0.22)
+    love.graphics.rectangle("fill", x + 3, y + 3, w - 6, 4, 2, 2)
+    -- 위 제목 띠 (등급 별 · 오른쪽 마나 젬)
+    local tx, ty, tw, th = x + 12, y + 12, w - 24, 34
+    love.graphics.setColor(paperD[1], paperD[2], paperD[3]); love.graphics.rectangle("fill", tx, ty, tw, th, 6, 6)
+    love.graphics.setColor(0.42, 0.32, 0.20); love.graphics.setLineWidth(1.5); love.graphics.rectangle("line", tx, ty, tw, th, 6, 6); love.graphics.setLineWidth(1)
+    if mode ~= "sealed" then gradeStars(tx + 14, ty + th / 2, g, 4) end
+    -- 그림 창
+    local ax, ay, aw, ah = x + 14, ty + th + 6, w - 28, h - th - 84
+    love.graphics.setColor(0.20, 0.30, 0.50)
+    love.graphics.rectangle("fill", ax, ay, aw, ah, 4, 4)
+    local path = TeamArt.cardArtPath(id, g)
+    local im = nil
+    if path then im = LobbyHud.img(path) end
+    love.graphics.stencil(function() love.graphics.rectangle("fill", ax, ay, aw, ah, 4, 4) end, "replace", 1)
+    love.graphics.setStencilTest("greater", 0)
+    if im then
+        if mode == "sealed" then love.graphics.setColor(0.13, 0.11, 0.16) else love.graphics.setColor(1, 1, 1) end
+        local k = math.max(aw / im:getWidth(), ah / im:getHeight())
+        love.graphics.draw(im, ax + aw / 2, ay + ah / 2, 0, k, k, im:getWidth() / 2, im:getHeight() / 2)
+    end
+    love.graphics.setColor(1, 1, 1, 0.14)
+    love.graphics.polygon("fill", ax + aw * 0.10, ay, ax + aw * 0.40, ay, ax + aw * 0.02, ay + ah, ax - aw * 0.28, ay + ah)
+    love.graphics.setStencilTest()
+    love.graphics.setLineWidth(2); love.graphics.setColor(0.30, 0.22, 0.14)
+    love.graphics.rectangle("line", ax, ay, aw, ah, 4, 4); love.graphics.setLineWidth(1)
+    -- 아래 종류 띠 (Lv)
+    local lx, ly, lw, lh = x + 12, ay + ah + 6, w - 24, 30
+    love.graphics.setColor(paperD[1], paperD[2], paperD[3]); love.graphics.rectangle("fill", lx, ly, lw, lh, 6, 6)
+    love.graphics.setColor(0.42, 0.32, 0.20); love.graphics.setLineWidth(1.5); love.graphics.rectangle("line", lx, ly, lw, lh, 6, 6); love.graphics.setLineWidth(1)
+    if mode == "sealed" then
+        drawSeal(ax, ay, aw, ah)
+        LobbyHud.text("미발견", lx, ly + 3, lw, "center", 0.95, { 0.25, 0.20, 0.16 }, false)
+        return
+    end
+    local p = Account.unitProgress[id] or { level = 1 }
+    LobbyHud.text("Lv " .. tostring(p.level or 1), lx, ly + 3, lw, "center", 1.0, { 0.30, 0.20, 0.10 }, false)
+    -- 아래 받침 (종이 아래 여백에 작은 금 장식)
+    love.graphics.setColor(gc[1], gc[2], gc[3]); love.graphics.circle("fill", x + w / 2, y + h - 12, 4)
+    -- 마나 젬 (제목 띠 오른쪽)
+    manaGem(x + w - 26, ty + th / 2, ArmyUI.costOf(id))
+    if lifted then
+        love.graphics.setLineWidth(4); love.graphics.setColor(1, 0.84, 0.37)
+        love.graphics.rectangle("line", x - 4, y - 4, w + 8, h + 8, 14, 14); love.graphics.setLineWidth(1)
+    end
+end
+
+-- 카드 아래 진행 막대 (카드 수 / 레벨업에 필요한 수)
+local function drawCardProgress(Account, id, x, y)
+    local owned, deployed, p, needC, needG, ready = cardState(Account, id)
+    local c = { 0.30, 0.62, 1.0 }
+    if ready then c = { 0.35, 0.95, 0.4 } end
+    bar(x + 30, y, RC_W - 32, 26, p.cards / math.max(1, needC), c)
+    upArrow(x + 2, y - 4, 30, ready)
+    local fh = love.graphics.getFont():getHeight()
+    shadowText(p.cards .. "/" .. needC, x + 30, y + 13 - fh * 0.9 / 2 - 1, RC_W - 32, "center", 0.9)
+end
+
+-- 빈 덱 칸
+local function drawEmptyCard(x, y)
+    love.graphics.setColor(0, 0, 0, 0.3)
+    love.graphics.rectangle("fill", x, y, RC_W, RC_H, 14, 14)
+    love.graphics.setLineWidth(3); love.graphics.setColor(1, 0.85, 0.6, 0.45)
+    love.graphics.rectangle("line", x + 4, y + 4, RC_W - 8, RC_H - 8, 12, 12); love.graphics.setLineWidth(1)
+    shadowText("+", x, y + RC_H / 2 - 34, RC_W, "center", 2.6, { 1, 0.9, 0.7 })
+end
+
+-- 소제목 (양옆 금 줄)
+local function subTitle(txt, y)
+    love.graphics.setColor(1, 0.84, 0.37, 0.7)
+    love.graphics.rectangle("fill", 30, y + 13, 220, 3)
+    love.graphics.rectangle("fill", 470, y + 13, 220, 3)
+    LobbyHud.text(txt, 250, y, 220, "center", 1.05, { 1, 0.88, 0.5 })
+end
+
+-- ── 카드 컬렉션 배치 ──
+local CT_BAR, CT_DECK = 84, 176
+local function deckCardPos(i)
+    local c = (i - 1) % RC_COLS
+    local r = math.floor((i - 1) / RC_COLS)
+    return COL_X[c + 1], CT_DECK + r * RC_CELL
+end
+local CT_COL = CT_DECK + 3 * RC_CELL + 10    -- "내 카드 컬렉션" 리본 (덱 8장 = 3 · 3 · 2)
+local function slotTabRect(i) return 104 + (i - 1) * 84, CT_BAR, 76, 64 end
+local MENU_BTN = { x = 20, y = CT_BAR, w = 72, h = 64 }
+
+local function collectionItems(Account)
+    local owned, sealed = {}, {}
+    for _, id in ipairs(CardDeck.collectionOrder(ArmyUI.ALL_CARDS)) do
+        if ArmyUI.isOwned(Account, id) then
+            if not CardDeck.slotOf(Account, id) then table.insert(owned, id) end
+        else
+            table.insert(sealed, id)
+        end
+    end
+    local items = {}
+    local y = CT_COL + 100
+    local ownY = y
+    y = y + 44
+    for k, id in ipairs(owned) do
+        local c = (k - 1) % RC_COLS
+        local r = math.floor((k - 1) / RC_COLS)
+        table.insert(items, { id = id, x = COL_X[c + 1], y = y + r * RC_CELL, mode = "owned" })
+    end
+    y = y + math.max(1, math.ceil(#owned / RC_COLS)) * RC_CELL
+    local sealY = y
+    y = y + 44
+    for k, id in ipairs(sealed) do
+        local c = (k - 1) % RC_COLS
+        local r = math.floor((k - 1) / RC_COLS)
+        table.insert(items, { id = id, x = COL_X[c + 1], y = y + r * (RC_H + 34), mode = "sealed" })
+    end
+    y = y + math.ceil(#sealed / RC_COLS) * (RC_H + 34)
+    return items, ownY, sealY, #owned, y + 30
+end
+
+local function drawCardsTab(Account, oy)
+    CardDeck.initSlots(Account)
+    LobbyHud.ribbon("카드 컬렉션", 360, oy + 10, 330)
+    -- 덱 메뉴 ☰ + 덱 칸 1~4 + 평균 마나
+    LobbyHud.tab(MENU_BTN.x, MENU_BTN.y + oy, MENU_BTN.w, MENU_BTN.h, ArmyUI.deckMenu)
+    love.graphics.setColor(PAPER[1], PAPER[2], PAPER[3])
+    for k = 0, 2 do love.graphics.rectangle("fill", MENU_BTN.x + 18, MENU_BTN.y + oy + 17 + k * 12, 36, 6, 3, 3) end
+    for i = 1, #Account.decks do
+        local x, y, w, h = slotTabRect(i)
+        local on = (i == Account.deckIndex)
+        LobbyHud.tab(x, y + oy, w, h, on)
+        local c = PAPER
+        local ty = y + oy + 12
+        if on then c = { 1, 0.84, 0.37 }; ty = ty - 4 end
+        LobbyHud.text(tostring(i), x, ty, w, "center", 1.5, c)
+    end
+    local avg = CardDeck.avgCost(Account, ArmyUI.costOf)
+    LobbyHud.box(476, CT_BAR + oy + 6, 224, 54, 27, { 0.08, 0.11, 0.21 }, INK, 4)
+    manaGem(506, CT_BAR + oy + 33, "")
+    LobbyHud.text(string.format("평균 %.1f", avg), 528, CT_BAR + oy + 18, 164, "center", 1.05, { 0.85, 0.65, 1 })
+    -- 지금 전투 덱 8장
     for i = 1, CardDeck.SIZE do
-        local dx, dy, dw, dh = deckSlotRect(i)
-        if inside(x, y, dx, dy, dw, dh) then
+        local x, y = deckCardPos(i)
+        y = y + oy
+        local id = Account.cardDeck[i]
+        if ArmyUI.useId then y = y + math.sin(love.timer.getTime() * 14 + i) * 3 end
+        if id and id ~= "" then
+            local lifted = ArmyUI.menu ~= nil and ArmyUI.menu.slot == i
+            drawRealCard(Account, id, x, y, "deck", lifted)
+            drawCardProgress(Account, id, x, y + RC_H + 14)
+        else
+            drawEmptyCard(x, y)
+        end
+    end
+    -- 내 카드 컬렉션
+    local items, ownY, sealY, nOwn, total = collectionItems(Account)
+    local own, all = 0, #ArmyUI.ALL_CARDS
+    for _, u in ipairs(ArmyUI.ALL_CARDS) do
+        if ArmyUI.isOwned(Account, u.id) then own = own + 1 end
+    end
+    LobbyHud.ribbon("내 카드 컬렉션", 360, CT_COL + oy, 360)
+    LobbyHud.text("모은 카드 " .. own .. " / " .. all, 0, CT_COL + oy + 62, 720, "center", 0.95, PAPER)
+    subTitle("해금된 카드", ownY + oy)
+    if nOwn == 0 then LobbyHud.text("덱에 넣지 않은 카드가 없어요", 0, ownY + oy + 110, 720, "center", 0.95, PAPER) end
+    subTitle("미발견 카드", sealY + oy)
+    for _, it in ipairs(items) do
+        local y = it.y + oy
+        if y + RC_CELL > ArmyUI.TOP - 40 and y < ArmyUI.BOTTOM + 40 then
+            local lifted = ArmyUI.menu ~= nil and ArmyUI.menu.slot == nil and ArmyUI.menu.id == it.id
+            drawRealCard(Account, it.id, it.x, y, it.mode, lifted)
+            if it.mode == "owned" then drawCardProgress(Account, it.id, it.x, y + RC_H + 14)
+            end
+        end
+    end
+    return total
+end
+
+-- ── 덱 메뉴 (☰) ──
+local DECK_MENU = {
+    { id = "add", label = "덱 추가", kind = "green" },
+    { id = "del", label = "삭제", kind = "red", gapAfter = true },
+    { id = "auto", label = "자동 채우기", kind = "green" },
+    { id = "copy", label = "복사", kind = "blue" },
+    { id = "paste", label = "붙여넣기", kind = "gray", gapAfter = true },
+    { id = "link", label = "링크", kind = "blue" },
+}
+local function deckMenuRects()
+    local x = 20
+    local y = math.max(ArmyUI.TOP + 6, ArmyUI.TOP + CT_BAR - ArmyUI.scroll + 70)
+    local rects = {}
+    local by = y + 16
+    for i, it in ipairs(DECK_MENU) do
+        rects[i] = { x = x + 16, y = by, w = 248, h = 58 }
+        by = by + 68
+        if it.gapAfter then by = by + 14 end
+    end
+    return { x = x, y = y, w = 280, h = by - y + 6 }, rects
+end
+local function drawDeckMenu()
+    if not ArmyUI.deckMenu then return end
+    love.graphics.setColor(0, 0, 0, 0.35)
+    love.graphics.rectangle("fill", 0, ArmyUI.TOP, 720, ArmyUI.BOTTOM - ArmyUI.TOP)
+    local panel, rects = deckMenuRects()
+    LobbyHud.box(panel.x, panel.y, panel.w, panel.h, 20, PAPER, INK, 5)
+    for i, it in ipairs(DECK_MENU) do
+        local r = rects[i]
+        goldButton(r.x, r.y, r.w, r.h, it.label, it.kind, true, 1.15)
+        if it.gapAfter then
+            love.graphics.setColor(0.6, 0.45, 0.3, 0.6)
+            love.graphics.rectangle("fill", r.x + 20, r.y + r.h + 9, r.w - 40, 3)
+        end
+    end
+end
+local function afterDeckChange(Account)
+    CardDeck.syncLines(Account, ArmyUI.UNIT_BY_ID)
+    SaveSystem.save(Account)
+end
+local function deckMenuClick(Account, x, y)
+    local panel, rects = deckMenuRects()
+    ArmyUI.deckMenu = false
+    local act = nil
+    for i, it in ipairs(DECK_MENU) do
+        local r = rects[i]
+        if inside(x, y, r.x, r.y, r.w, r.h) then act = it.id end
+    end
+    if not act then return end
+    SFX.play("click")
+    if act == "add" then
+        local n = CardDeck.addSlot(Account)
+        if n then LobbyUI.toast(n .. "번 덱을 만들었어요 (지금 덱을 본떠 시작)")
+        else LobbyUI.toast("덱은 " .. CardDeck.MAX_DECKS .. "개까지 만들 수 있어요") end
+    elseif act == "del" then
+        if CardDeck.deleteSlot(Account) then LobbyUI.toast("덱을 지웠어요")
+        else LobbyUI.toast("마지막 덱은 지울 수 없어요") end
+    elseif act == "auto" then
+        local n = CardDeck.autoFill(Account, function(id) return ArmyUI.isOwned(Account, id) end, CardDeck.collectionOrder(ArmyUI.ALL_CARDS))
+        if n > 0 then LobbyUI.toast("빈 칸 " .. n .. "개를 채웠어요")
+        else LobbyUI.toast("채울 빈 칸이 없어요") end
+    elseif act == "copy" then
+        CardDeck.copyDeck(Account)
+        LobbyUI.toast("덱을 복사했어요")
+    elseif act == "paste" then
+        if CardDeck.pasteDeck(Account, function(id) return ArmyUI.isOwned(Account, id) end) then LobbyUI.toast("복사한 덱을 붙여넣었어요")
+        else LobbyUI.toast("먼저 덱을 복사하세요") end
+    elseif act == "link" then
+        local code = CardDeck.linkCode(Account)
+        love.system.setClipboardText(code)
+        LobbyUI.toast("덱 코드를 복사했어요")
+    end
+    afterDeckChange(Account)
+end
+
+-- ── 카드 작은 메뉴 ([정보] + [제거] 또는 [사용]) ──
+local MENU_W, MENU_BH = 176, 62
+local function menuRects()
+    local m = ArmyUI.menu
+    local x = math.max(8, math.min(720 - MENU_W - 8, m.x))
+    local y = m.y
+    if y + MENU_BH * 2 + 26 > ArmyUI.BOTTOM then y = ArmyUI.BOTTOM - MENU_BH * 2 - 26 end
+    if y < ArmyUI.TOP + 4 then y = ArmyUI.TOP + 4 end
+    return { x = x, y = y, w = MENU_W, h = MENU_BH * 2 + 26 },
+           { x = x + 10, y = y + 8, w = MENU_W - 20, h = MENU_BH },
+           { x = x + 10, y = y + 16 + MENU_BH, w = MENU_W - 20, h = MENU_BH }
+end
+local function drawMenu(Account)
+    local m = ArmyUI.menu
+    if not m then return end
+    local panel, b1, b2 = menuRects()
+    love.graphics.setColor(0, 0, 0, 0.25)
+    love.graphics.rectangle("fill", 0, ArmyUI.TOP, 720, ArmyUI.BOTTOM - ArmyUI.TOP)
+    LobbyHud.box(panel.x, panel.y, panel.w, panel.h, 16, PAPER, INK, 4)
+    goldButton(b1.x, b1.y, b1.w, b1.h, "정보", "blue", true, 1.15)
+    if m.slot then goldButton(b2.x, b2.y, b2.w, b2.h, "제거", "red", true, 1.15)
+    else goldButton(b2.x, b2.y, b2.w, b2.h, "사용", "green", true, 1.15) end
+end
+local function menuClick(Account, x, y)
+    local m = ArmyUI.menu
+    local _, b1, b2 = menuRects()
+    ArmyUI.menu = nil
+    if inside(x, y, b1.x, b1.y, b1.w, b1.h) then ArmyUI.openDetail(m.id); return end
+    if inside(x, y, b2.x, b2.y, b2.w, b2.h) then
+        if m.slot then
+            CardDeck.removeAt(Account, m.slot)
+            afterDeckChange(Account)
+            LobbyUI.toast(ArmyUI.unitName(m.id) .. " 카드를 덱에서 뺐어요 (빈 칸을 눌러 채우기)")
+        else
+            ArmyUI.useId = m.id
+            ArmyUI.scroll = 0
+            LobbyUI.toast("바꿀 덱 카드를 누르세요")
+        end
+        SFX.play("click")
+    end
+end
+
+-- ── 카드 고르기 창 (빈 덱 칸을 눌렀을 때) ──
+local PK = { x = 24, y = 150, w = 672, h = 1000 }
+local function pickerList(Account)
+    local list = {}
+    for _, id in ipairs(CardDeck.collectionOrder(ArmyUI.ALL_CARDS)) do
+        if ArmyUI.isOwned(Account, id) and not CardDeck.slotOf(Account, id) then table.insert(list, id) end
+    end
+    return list
+end
+local PICK_S = 0.68   -- 고르기 창 카드 배율
+local function pickerRect(k)
+    local c = (k - 1) % 4
+    local r = math.floor((k - 1) / 4)
+    return PK.x + 22 + c * 160, PK.y + 110 + r * 212, RC_W * PICK_S, RC_H * PICK_S
+end
+local function drawPicker(Account)
+    if not ArmyUI.picker then return end
+    love.graphics.setColor(0.05, 0.03, 0.01, 0.75)
+    love.graphics.rectangle("fill", 0, 0, 720, 1280)
+    LobbyHud.box(PK.x, PK.y, PK.w, PK.h, 26, { 0.20, 0.32, 0.56 }, INK, 6)
+    LobbyHud.ribbon(ArmyUI.picker .. "번 칸에 넣을 카드", PK.x + PK.w / 2, PK.y + 24, 420, 1.1)
+    local list = pickerList(Account)
+    for k, id in ipairs(list) do
+        if k > 16 then break end
+        local x, y = pickerRect(k)
+        love.graphics.push(); love.graphics.translate(x, y); love.graphics.scale(PICK_S, PICK_S)
+        drawRealCard(Account, id, 0, 0, "owned", false)
+        love.graphics.pop()
+    end
+    if #list == 0 then LobbyHud.text("덱에 넣을 수 있는 다른 카드가 없어요", PK.x, PK.y + 300, PK.w, "center", 1.1, { 1, 0.85, 0.5 }) end
+    goldButton(PK.x + PK.w / 2 - 110, PK.y + PK.h - 90, 220, 66, "닫기", "gray", true, 1.2)
+end
+local function pickerClick(Account, x, y)
+    if inside(x, y, PK.x + PK.w / 2 - 110, PK.y + PK.h - 90, 220, 66) or not inside(x, y, PK.x, PK.y, PK.w, PK.h) then
+        ArmyUI.picker = false; SFX.play("click"); return
+    end
+    for k, id in ipairs(pickerList(Account)) do
+        if k > 16 then break end
+        local cx, cy, cw, ch = pickerRect(k)
+        if inside(x, y, cx, cy, cw, ch) then
+            CardDeck.put(Account, ArmyUI.picker, id)
+            afterDeckChange(Account)
+            LobbyUI.toast(ArmyUI.picker .. "번 칸: " .. ArmyUI.unitName(id))
+            ArmyUI.picker = false
+            SFX.play("click")
+            return
+        end
+    end
+end
+
+local function tapCards(Account, x, y)
+    CardDeck.initSlots(Account)
+    if inside(x, y, MENU_BTN.x, MENU_BTN.y, MENU_BTN.w, MENU_BTN.h) then
+        ArmyUI.deckMenu = true; SFX.play("click"); return
+    end
+    for i = 1, #Account.decks do
+        local sx, sy, sw, sh = slotTabRect(i)
+        if inside(x, y, sx, sy, sw, sh) then
+            if i ~= Account.deckIndex then
+                CardDeck.selectSlot(Account, i)
+                afterDeckChange(Account)
+                LobbyUI.toast(i .. "번 덱으로 바꿨어요 (전투에 이 덱이 나가요)")
+            end
+            SFX.play("click")
+            return
+        end
+    end
+    for i = 1, CardDeck.SIZE do
+        local dx, dy = deckCardPos(i)
+        if inside(x, y, dx, dy, RC_W, RC_H) then
             local id = Account.cardDeck[i]
             if ArmyUI.useId then
                 local nid = ArmyUI.useId
                 ArmyUI.useId = nil
                 CardDeck.put(Account, i, nid)
-                CardDeck.syncLines(Account, ArmyUI.UNIT_BY_ID)
-                LobbyUI.toast(i .. "번 칸: " .. ArmyUI.unitName(nid) .. ((id and id ~= "") and (" (" .. ArmyUI.unitName(id) .. " 대신)") or ""))
-                SaveSystem.save(Account)
+                afterDeckChange(Account)
+                LobbyUI.toast(i .. "번 칸: " .. ArmyUI.unitName(nid))
             elseif id and id ~= "" then
-                ArmyUI.selSlot = i
-                ArmyUI.menu = { id = id, slot = i, x = dx - 9, y = dy + dh - ArmyUI.scroll + ArmyUI.TOP - 60 }
+                ArmyUI.menu = { id = id, slot = i, x = dx - 12, y = dy + RC_H - ArmyUI.scroll + ArmyUI.TOP - 70 }
             else
-                ArmyUI.selSlot = i
                 ArmyUI.picker = i
             end
             SFX.play("click")
@@ -1157,44 +1382,230 @@ local function tapDeck(Account, x, y)
         end
     end
     if ArmyUI.useId then ArmyUI.useId = nil; LobbyUI.toast("교체를 취소했어요"); return end
-    local items, btop = deckBuildingItems()
+    local items = collectionItems(Account)
+    for _, it in ipairs(items) do
+        if inside(x, y, it.x, it.y, RC_W, RC_H) then
+            if it.mode == "owned" then
+                ArmyUI.menu = { id = it.id, slot = nil, x = it.x - 12, y = it.y + RC_H - ArmyUI.scroll + ArmyUI.TOP - 70 }
+            else
+                LobbyUI.toast("아직 발견하지 못한 카드예요 · 보상 상자와 상점에서 얻을 수 있어요")
+            end
+            SFX.play("click")
+            return
+        end
+    end
+end
+
+-- ── 마법 스킬 ──
+local MAGIC_W, MAGIC_H, MAGIC_CELL = 208, 214, 270
+local function magicList()
+    local list = {}
+    for _, s in ipairs(ArmyUI.SKILLS) do
+        if s.id ~= "king" then table.insert(list, s) end   -- v0.37.0 영웅 삭제: 영웅의 돌격 빼기
+    end
+    return list
+end
+local function magicPos(k)
+    local c = (k - 1) % 3
+    local r = math.floor((k - 1) / 3)
+    return 24 + c * 232, 96 + r * MAGIC_CELL
+end
+local function magicUnlocked(Account, s)
+    if ArmyUI.TEST_OPEN then return true end
+    return wins(Account) >= (s.need or 0)
+end
+local function drawMagicTab(Account, oy)
+    LobbyHud.ribbon("마법 스킬", 360, oy + 10, 300)
+    local list = magicList()
+    for k, s in ipairs(list) do
+        local x, y = magicPos(k)
+        y = y + oy
+        local open = magicUnlocked(Account, s)
+        local fc = { 0.72, 0.47, 0.96 }
+        if not open then fc = { 0.46, 0.40, 0.42 } end
+        love.graphics.setColor(0, 0, 0, 0.35); love.graphics.ellipse("fill", x + MAGIC_W / 2, y + MAGIC_H + 12, MAGIC_W * 0.45, 9)
+        love.graphics.setColor(fc[1] * 0.45, fc[2] * 0.45, fc[3] * 0.45); love.graphics.rectangle("fill", x, y + 7, MAGIC_W, MAGIC_H, 14, 14)
+        LobbyHud.box(x, y, MAGIC_W, MAGIC_H, 14, fc, INK, 4)
+        local ax, ay, aw, ah = x + 9, y + 9, MAGIC_W - 18, MAGIC_H - 60
+        love.graphics.setColor(0.16, 0.12, 0.30); love.graphics.rectangle("fill", ax, ay, aw, ah, 10, 10)
+        local ic = ArmyUI.icons[s.id]
+        if ic then
+            if open then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.15, 0.13, 0.18) end
+            local kk = math.min(aw / ic:getWidth(), ah / ic:getHeight()) * 0.9
+            love.graphics.draw(ic, ax + aw / 2, ay + ah / 2, 0, kk, kk, ic:getWidth() / 2, ic:getHeight() / 2)
+        end
+        if not open then drawSeal(ax, ay, aw, ah) end
+        LobbyHud.text(s.name, x, y + MAGIC_H - 44, MAGIC_W, "center", 1.0, PAPER)
+        if open then LobbyHud.text("재사용 " .. tostring(s.cd or 0) .. "초", x, y + MAGIC_H + 18, MAGIC_W, "center", 0.8, { 1, 0.88, 0.5 })
+        else LobbyHud.text(tostring(s.need or 0) .. "승 해금", x, y + MAGIC_H + 18, MAGIC_W, "center", 0.8, { 0.85, 0.7, 0.6 }) end
+    end
+    return 96 + math.ceil(#list / 3) * MAGIC_CELL + 40
+end
+local function tapMagic(Account, x, y)
+    for k, s in ipairs(magicList()) do
+        local mx, my = magicPos(k)
+        if inside(x, y, mx, my, MAGIC_W, MAGIC_H) then
+            if magicUnlocked(Account, s) then LobbyUI.toast(s.name .. ": " .. (s.desc or ""))
+            else LobbyUI.toast(s.name .. ": " .. tostring(s.need or 0) .. "승을 달성하면 해금돼요") end
+            SFX.play("click")
+            return
+        end
+    end
+end
+
+-- ── 이모티콘 (곧 열림) ──
+local function drawEmoteTab(Account, oy)
+    LobbyHud.ribbon("이모티콘", 360, oy + 10, 280)
+    LobbyHud.box(40, oy + 96, 640, 120, 22, PAPER, INK, 4)
+    LobbyHud.text("곧 열려요", 40, oy + 116, 640, "center", 1.4, { 0.20, 0.32, 0.56 }, false)
+    LobbyHud.text("전투 중에 쓸 이모티콘을 모을 수 있어요", 40, oy + 166, 640, "center", 0.95, { 0.54, 0.35, 0.17 }, false)
+    for k = 1, 8 do
+        local c = (k - 1) % 4
+        local r = math.floor((k - 1) / 4)
+        local cx, cy = 104 + c * 170, oy + 330 + r * 190
+        love.graphics.setColor(0, 0, 0, 0.3); love.graphics.circle("fill", cx, cy + 8, 66)
+        love.graphics.setColor(INK[1], INK[2], INK[3]); love.graphics.circle("fill", cx, cy, 66)
+        love.graphics.setColor(0.36, 0.30, 0.30); love.graphics.circle("fill", cx, cy, 60)
+        love.graphics.polygon("fill", cx - 30, cy + 40, cx - 46, cy + 76, cx - 4, cy + 54)
+        drawSeal(cx - 60, cy - 60, 120, 120)
+    end
+    return 760
+end
+
+-- ── 타워 컬렉션 (성 모양 + 건물 강화) ──
+local TW_W, TW_H = 320, 250
+local function towerPos(k)
+    local c = (k - 1) % 2
+    local r = math.floor((k - 1) / 2)
+    return 26 + c * 348, 96 + r * (TW_H + 30)
+end
+local function towerBuildingItems(top)
+    local items, y = {}, top
+    for _, bid in ipairs({ "castle", "defense_tower" }) do
+        for _, b in ipairs(ArmyUI.BUILDINGS) do
+            if b.id == bid then
+                table.insert(items, { kind = "bld", b = b, x = 16, y = y, w = 688, h = 168, btn = { x = 476, y = y + 82, w = 208, h = 70 } })
+                y = y + 194
+            end
+        end
+    end
+    return items, y
+end
+local TW_BLD_TOP = 96 + 2 * (TW_H + 30) + 110
+local function drawTowerTab(Account, oy)
+    LobbyHud.ribbon("타워 컬렉션", 360, oy + 10, 330)
+    local cur = Account.castleStyle or "human"
+    for k, st in ipairs(VillageScene.STYLES) do
+        local x, y = towerPos(k)
+        y = y + oy
+        local on = (st == cur)
+        local fc = { 0.80, 0.84, 0.90 }
+        if on then fc = { 1.0, 0.80, 0.30 } end
+        love.graphics.setColor(0, 0, 0, 0.35); love.graphics.ellipse("fill", x + TW_W / 2, y + TW_H + 12, TW_W * 0.45, 10)
+        love.graphics.setColor(fc[1] * 0.45, fc[2] * 0.45, fc[3] * 0.45); love.graphics.rectangle("fill", x, y + 7, TW_W, TW_H, 16, 16)
+        LobbyHud.box(x, y, TW_W, TW_H, 16, fc, INK, 4)
+        love.graphics.setColor(0.36, 0.58, 0.30); love.graphics.rectangle("fill", x + 10, y + 10, TW_W - 20, TW_H - 64, 12, 12)
+        love.graphics.setColor(0.52, 0.74, 0.92); love.graphics.rectangle("fill", x + 10, y + 10, TW_W - 20, (TW_H - 64) * 0.5, 12, 12)
+        local im = LobbyHud.img("art/buildings_fa/" .. st .. "_castle.png")
+        if im then
+            love.graphics.setColor(1, 1, 1)
+            local kk = math.min((TW_W - 40) / im:getWidth(), (TW_H - 80) / im:getHeight())
+            love.graphics.draw(im, x + TW_W / 2, y + TW_H - 60, 0, kk, kk, im:getWidth() / 2, im:getHeight())
+        end
+        LobbyHud.text(VillageScene.STYLE_NAMES[st] or st, x, y + TW_H - 46, TW_W, "center", 1.1, { 0.23, 0.14, 0.09 }, false)
+        if on then
+            LobbyHud.box(x + TW_W / 2 - 54, y - 16, 108, 34, 17, { 0.55, 0.78, 0.25 }, INK, 3)
+            LobbyHud.text("사용 중", x + TW_W / 2 - 54, y - 11, 108, "center", 0.85)
+        end
+    end
+    LobbyHud.ribbon("건물 강화", 360, TW_BLD_TOP - 92 + oy, 260)
+    local items, bottom = towerBuildingItems(TW_BLD_TOP)
+    for _, it in ipairs(items) do drawBuildingPanel(Account, it, oy) end
+    return bottom + 30
+end
+local function tapTower(Account, x, y)
+    for k, st in ipairs(VillageScene.STYLES) do
+        local tx, ty = towerPos(k)
+        if inside(x, y, tx, ty, TW_W, TW_H) then
+            Account.castleStyle = st
+            SaveSystem.save(Account)
+            LobbyUI.toast("성 모양: " .. (VillageScene.STYLE_NAMES[st] or st) .. " (전투 · 마을에 바로 적용)")
+            SFX.play("click")
+            return
+        end
+    end
+    local items = towerBuildingItems(TW_BLD_TOP)
     for _, it in ipairs(items) do
         if inside(x, y, it.btn.x, it.btn.y, it.btn.w, it.btn.h) then tapBuilding(Account, it); return end
     end
-    local citems = deckCollectionLayout(Account, btop)
-    for _, it in ipairs(citems) do
-        if inside(x, y, it.x, it.y, it.w, it.h) then
-            if ArmyUI.isOwned(Account, it.id) then
-                ArmyUI.menu = { id = it.id, slot = nil, x = it.x - 9, y = it.y + it.h - ArmyUI.scroll + ArmyUI.TOP - 60 }
-                SFX.play("click")
-            else
-                ArmyUI.openDetail(it.id)
-            end
+end
+
+-- ── 배지 ──
+local BG_W, BG_H = 320, 170
+local function badgePos(k)
+    local c = (k - 1) % 2
+    local r = math.floor((k - 1) / 2)
+    return 26 + c * 348, 96 + r * (BG_H + 24)
+end
+local function drawBadgeTab(Account, oy)
+    LobbyHud.ribbon("배지", 360, oy + 10, 240)
+    local cur = BadgeArt.current(Account)
+    for k, b in ipairs(BadgeArt.LIST) do
+        local x, y = badgePos(k)
+        y = y + oy
+        local on = (b.id == cur)
+        if on then LobbyHud.box(x - 4, y - 4, BG_W + 8, BG_H + 8, 18, { 1, 0.84, 0.37 }, INK, 4)
+        else LobbyHud.box(x, y, BG_W, BG_H, 16, { 0.93, 0.82, 0.62 }, { 0.6, 0.42, 0.24 }, 3) end
+        BadgeArt.draw(b.id, x + 8, y + 16, (BG_W - 16) * BadgeArt.BANNER_W / BadgeArt.SRC_W)
+        local label = b.name
+        if on then label = label .. " · 사용 중" end
+        LobbyHud.text(label, x, y + BG_H - 38, BG_W, "center", 0.9, { 0.23, 0.14, 0.09 }, false)
+    end
+    return 96 + math.ceil(#BadgeArt.LIST / 2) * (BG_H + 24) + 30
+end
+local function tapBadge(Account, x, y)
+    for k, b in ipairs(BadgeArt.LIST) do
+        local bx, by = badgePos(k)
+        if inside(x, y, bx, by, BG_W, BG_H) then
+            Account.badgeId = b.id
+            SaveSystem.save(Account)
+            LobbyUI.toast("배지를 '" .. b.name .. "'(으)로 바꿨어요")
+            SFX.play("click")
             return
         end
     end
 end
 
-local function tapCollection(Account, x, y)
-    local items = collectionLayout()
-    for _, it in ipairs(items) do
-        if inside(x, y, it.x, it.y, it.w, it.h) then
-            if it.kind == "unit" then ArmyUI.openDetail(it.id); return end
-            local hdef = HeroRoster.HEROES[it.hid]
-            if Account.ownedHeroes and Account.ownedHeroes[it.hid] then
-                HeroRoster.selectHero(Account, it.hid)
-                LobbyUI.toast("출전 영웅: " .. (hdef and hdef.name or it.hid))
-                SFX.play("click")
-                SaveSystem.save(Account)
-            else
-                LobbyUI.toast((hdef and hdef.name or it.hid) .. ": " .. ((hdef and hdef.unlockWins) and (hdef.unlockWins .. "승을 달성하면 해금") or "아직 얻지 못한 영웅"))
-            end
-            return
-        end
+local function drawTabContent(Account, oy)
+    local t = ArmyUI.tab
+    if t == "magic" then return drawMagicTab(Account, oy) end
+    if t == "emote" then return drawEmoteTab(Account, oy) end
+    if t == "tower" then return drawTowerTab(Account, oy) end
+    if t == "badge" then return drawBadgeTab(Account, oy) end
+    return drawCardsTab(Account, oy)
+end
+local function tapTabContent(Account, x, cy)
+    local t = ArmyUI.tab
+    if t == "magic" then tapMagic(Account, x, cy)
+    elseif t == "tower" then tapTower(Account, x, cy)
+    elseif t == "badge" then tapBadge(Account, x, cy)
+    elseif t == "cards" then tapCards(Account, x, cy) end
+end
+
+-- 위쪽 아이콘 탭 5칸
+local function drawColTabs()
+    for i, tb in ipairs(ArmyUI.TABS) do
+        local x, y, w, h = colTabRect(i)
+        local on = (ArmyUI.tab == tb.id)
+        LobbyHud.tab(x, y, w, h, on)
+        local s = 58
+        local cy = y + h / 2
+        if on then s = 68; cy = cy - 4 end
+        LobbyHud.icon(tb.icon, x + w / 2, cy, s)
     end
 end
 
--- ───────── 위쪽 바 (인트로와 같은 나무 바 + 자원 캡슐) ─────────
+-- ───────── 위쪽 바 (로비와 같은 자원 바) ─────────
 local function drawTopBar(Account)
     LobbyHud.drawTopBand(Account)   -- v0.36.1 로비와 같은 자원 바로 통일
 end
@@ -1257,11 +1668,13 @@ local function drawDetail(Account)
     end
     -- 창
     love.graphics.setColor(1, 1, 1)
-    if not frame(ArmyUI.art and ArmyUI.art.panel, DP.x, DP.y, DP.w, DP.h, 0.22, 56) then
-        UI.drawPanel(DP.x, DP.y, DP.w, DP.h, 20, { 0.25, 0.16, 0.08, 0.97 }, { 0.95, 0.78, 0.28, 1 }, 3)
-    end
-    -- 왼쪽: 카드
-    drawUnitCard(Account, id, DP.x + 34, DP.y + 40, 176, 246, true)
+    LobbyHud.clothPanel(DP.x, DP.y, DP.w, DP.h, "hi")   -- v0.37.0 남색 천 + 금테
+    -- 왼쪽: 카드 (양피지 실물 카드)
+    local dmode = "deck"
+    if not ArmyUI.isOwned(Account, id) then dmode = "sealed" end
+    love.graphics.push(); love.graphics.translate(DP.x + 34, DP.y + 40); love.graphics.scale(0.85, 0.85)
+    drawRealCard(Account, id, 0, 0, dmode, false)
+    love.graphics.pop()
     -- 오른쪽: 이름 · 설명 · 태그
     local nx, ny, nw = DP.x + 232, DP.y + 40, DP.w - 266
     love.graphics.setColor(0.10, 0.12, 0.30, 0.95)
@@ -1450,39 +1863,21 @@ function ArmyUI.draw(Account, PortraitW, PortraitH)
     local sy = love.graphics.getHeight() / PortraitH
     love.graphics.push()
     love.graphics.scale(sx, sy)
-    love.graphics.clear(0.14, 0.11, 0.20)
-    -- 바탕: 어두운 보랏빛 + 비스듬한 무늬
-    for i = 0, 15 do
-        love.graphics.setColor(0.16 + i * 0.003, 0.13 + i * 0.003, 0.24 + i * 0.002, 1)
-        love.graphics.rectangle("fill", 0, i * 80, 720, 81)
-    end
-    love.graphics.setColor(1, 1, 1, 0.035)
-    for i = -6, 18 do
-        love.graphics.polygon("fill", i * 90, 0, i * 90 + 40, 0, i * 90 - 600, 1280, i * 90 - 640, 1280)
-    end
+    LobbyHud.drawScreenBg()   -- v0.37.0 로열 블루 바탕
     -- 스크롤 내용
     love.graphics.setScissor(0, ArmyUI.TOP * sy, love.graphics.getWidth(), (ArmyUI.BOTTOM - ArmyUI.TOP) * sy)
     local oy = ArmyUI.TOP - ArmyUI.scroll
     local contentH
-    if ArmyUI.tab == "collection" then contentH = drawCollectionTab(Account, oy) else contentH = drawDeckTab(Account, oy) end
+    contentH = drawTabContent(Account, oy)
     love.graphics.setScissor()
     ArmyUI.maxScroll = math.max(0, contentH - (ArmyUI.BOTTOM - ArmyUI.TOP))
-    -- 위: 자원 바 + 탭
-    love.graphics.setColor(0.11, 0.11, 0.19, 0.96)
+    -- 위: 자원 바 + 아이콘 탭 5칸
+    love.graphics.setColor(0.08, 0.11, 0.21, 0.97)
     love.graphics.rectangle("fill", 0, 96, 720, ArmyUI.TOP - 96)
-    love.graphics.setColor(0.99, 0.81, 0.34, 0.5)
+    love.graphics.setColor(1.0, 0.84, 0.37, 0.5)
     love.graphics.rectangle("fill", 0, ArmyUI.TOP - 4, 720, 4)
     drawTopBar(Account)
-    local tabs = { { id = "deck", label = "덱" }, { id = "collection", label = "컬렉션" } }
-    for i, tb in ipairs(tabs) do
-        local tx = 80 + (i - 1) * 290
-        local on = ArmyUI.tab == tb.id
-        goldButton(tx, 104, 270, 62, tb.label, on and "gold" or "blue", true, 1.4)
-        if not on then
-            love.graphics.setColor(0, 0, 0, 0.25)
-            love.graphics.rectangle("fill", tx, 104, 270, 62, 14)
-        end
-    end
+    drawColTabs()
     -- 스크롤 표시
     if ArmyUI.maxScroll > 0 then
         local trackH = ArmyUI.BOTTOM - ArmyUI.TOP - 20
@@ -1495,6 +1890,7 @@ function ArmyUI.draw(Account, PortraitW, PortraitH)
     LobbyUI.drawNav("army", { army = ArmyUI.countUpgradable(Account) })
     drawPicker(Account)
     drawMenu(Account)
+    drawDeckMenu()
     if ArmyUI.detail then drawDetail(Account) end
     LobbyUI.drawToast(720, 1280)
     love.graphics.pop()
@@ -1511,7 +1907,7 @@ function ArmyUI.update(dt)
 end
 
 function ArmyUI.wheel(dy)
-    if ArmyUI.detail or ArmyUI.picker then return end
+    if ArmyUI.detail or ArmyUI.picker or ArmyUI.deckMenu then return end
     ArmyUI.scroll = math.max(0, math.min(ArmyUI.maxScroll, ArmyUI.scroll - dy * 80))
 end
 
@@ -1529,16 +1925,22 @@ function ArmyUI.mousepressed(x, y, Account)
         menuClick(Account, x, y)
         return nil
     end
+    if ArmyUI.deckMenu then
+        deckMenuClick(Account, x, y)
+        return nil
+    end
     if y >= LobbyUI.NAV_HIT then
         local nav = LobbyUI.navClick(x, y)
         if nav and nav ~= "army" then ArmyUI.open = false; return nav end
         if nav == "army" then ArmyUI.open = false end   -- v0.14: 같은 탭을 다시 누르면 로비로
         return nil
     end
-    for i, id in ipairs({ "deck", "collection" }) do
-        if inside(x, y, 80 + (i - 1) * 290, 104, 270, 62) then
+    for i, tb in ipairs(ArmyUI.TABS) do
+        local tx, ty, tw, th = colTabRect(i)
+        if inside(x, y, tx, ty - 8, tw, th + 8) then
             ArmyUI.useId = nil
-            ArmyUI.tab = id; ArmyUI.scroll = 0; SFX.play("click"); return nil
+            ArmyUI.menu = nil
+            ArmyUI.tab = tb.id; ArmyUI.scroll = 0; SFX.play("click"); return nil
         end
     end
     if y >= ArmyUI.TOP and y <= ArmyUI.BOTTOM then
@@ -1554,9 +1956,9 @@ function ArmyUI.mousereleased(x, y, Account)
     local wasDrag = ArmyUI.dragged
     ArmyUI.pressY = -1
     ArmyUI.dragged = false
-    if wasDrag or ArmyUI.detail or ArmyUI.picker or ArmyUI.menu then return end
+    if wasDrag or ArmyUI.detail or ArmyUI.picker or ArmyUI.menu or ArmyUI.deckMenu then return end
     local cy = y - ArmyUI.TOP + ArmyUI.scroll
-    if ArmyUI.tab == "collection" then tapCollection(Account, x, cy) else tapDeck(Account, x, cy) end
+    tapTabContent(Account, x, cy)
 end
 
 return ArmyUI

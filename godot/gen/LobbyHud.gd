@@ -22,13 +22,13 @@ func _ready() -> void:
 
 func _lua_init() -> void:
 	INK = {1: 0.23, 2: 0.14, 3: 0.09}
-	WOOD = {1: 0.42, 2: 0.25, 3: 0.14}
-	DARK = {1: 0.17, 2: 0.09, 3: 0.05}
+	WOOD = {1: 0.2, 2: 0.32, 3: 0.56}
+	DARK = {1: 0.08, 2: 0.11, 3: 0.21}
 	PAPER = {1: 0.98, 2: 0.89, 3: 0.71}
 	ORANGE = {1: 0.97, 2: 0.65, 3: 0.19}
 	GREEN = {1: 0.55, 2: 0.78, 3: 0.25}
 	GOLD = {1: 1.0, 2: 0.84, 3: 0.37}
-	R = {"level": {"x": 16, "y": 44, "w": 221, "h": 50}, "gold": {"x": 249, "y": 44, "w": 221, "h": 50}, "gem": {"x": 482, "y": 44, "w": 221, "h": 50}, "profile": {"x": 0, "y": 100, "w": 470, "h": 202}, "friends": {"x": 492, "y": 104, "w": 64, "h": 64}, "help": {"x": 564, "y": 104, "w": 64, "h": 64}, "menu": {"x": 636, "y": 104, "w": 64, "h": 64}, "pass": {"x": 492, "y": 180, "w": 212, "h": 112}, "event": {"x": 598, "y": 302, "w": 104, "h": 130}, "chest": {"x": 175, "y": 866, "w": 370, "h": 74}, "deck": {"x": 36, "y": 966, "w": 130, "h": 130}, "battle": {"x": 178, "y": 972, "w": 364, "h": 120}, "mode": {"x": 554, "y": 966, "w": 130, "h": 130}}
+	R = {"level": {"x": 16, "y": 44, "w": 221, "h": 50}, "gold": {"x": 249, "y": 44, "w": 221, "h": 50}, "gem": {"x": 482, "y": 44, "w": 221, "h": 50}, "profile": {"x": 0, "y": 100, "w": 470, "h": 160}, "friends": {"x": 492, "y": 104, "w": 64, "h": 64}, "help": {"x": 564, "y": 104, "w": 64, "h": 64}, "menu": {"x": 636, "y": 104, "w": 64, "h": 64}, "pass": {"x": 492, "y": 180, "w": 212, "h": 112}, "event": {"x": 598, "y": 302, "w": 104, "h": 130}, "chest": {"x": 175, "y": 866, "w": 370, "h": 74}, "deck": {"x": 36, "y": 966, "w": 130, "h": 130}, "battle": {"x": 178, "y": 972, "w": 364, "h": 120}, "mode": {"x": 554, "y": 966, "w": 130, "h": 130}}
 	ORDER = {1: "level", 2: "gold", 3: "gem", 4: "profile", 5: "friends", 6: "help", 7: "menu", 8: "pass", 9: "event", 10: "chest", 11: "deck", 12: "battle", 13: "mode"}
 	imgs = {}
 	m_img = img
@@ -128,6 +128,83 @@ func drawResourceBar(level = null, exp_ = null, maxExp = null, gold = null, gems
 		m_text.call(shortNum(v), (r.get("x") + 44), (r.get("y") + 10), (r.get("w") - 92), "right", 1.25, vc)
 		plusBtn(((r.get("x") + r.get("w")) - 42), (r.get("y") + 8))
 
+func drawScreenBg(_x1 = null, _x2 = null, _x3 = null):
+	LG.clear(0.11, 0.16, 0.3)
+	for k in range(0, int(15) + 1):
+		col({1: (0.13 + (k * 0.002)), 2: (0.19 + (k * 0.002)), 3: (0.35 + (k * 0.002))})
+		LG.rectangle("fill", 0, (k * 80), 720, 81)
+	LG.setLineWidth(2)
+	col({1: 1.0, 2: 0.84, 3: 0.37}, 0.07)
+	for k_2 in L.irange((-10), 20, 1):
+		LG.line((k_2 * 90), 0, ((k_2 * 90) + 1280), 1280)
+		LG.line((k_2 * 90), 0, ((k_2 * 90) - 1280), 1280)
+	LG.setLineWidth(1)
+	col({1: 1.0, 2: 0.9, 3: 0.6}, 0.1)
+	for gy in range(0, int(28) + 1):
+		for gx in range(0, int(8) + 1):
+			var x = ((gx * 90) + (L.mod(gy, 2) * 45))
+			LG.circle("fill", x, (gy * 45), 3)
+	for k_3 in range(0, int(5) + 1):
+		col({1: 0.02, 2: 0.03, 3: 0.08}, (0.14 - (k_3 * 0.022)))
+		LG.rectangle("fill", (k_3 * 10), 0, 10, 1280)
+		LG.rectangle("fill", (710 - (k_3 * 10)), 0, 10, 1280)
+
+func clothPanel(x = null, y = null, w = null, h = null, tone = null, _x1 = null, _x2 = null, _x3 = null):
+	var r = L.lmin(18, L.div(h, 4))
+	var c = {1: 0.15, 2: 0.22, 3: 0.4}
+	if (tone == "hi"):
+		c = {1: 0.22, 2: 0.32, 3: 0.56}
+	if (tone == "dark"):
+		c = {1: 0.12, 2: 0.14, 3: 0.22}
+	col({1: 0, 2: 0, 3: 0}, 0.35)
+	LG.rectangle("fill", (x + 2), (y + 6), w, h, r, r)
+	box(x, y, w, h, r, c, INK, 4)
+	col({1: (c.get(1) + 0.06), 2: (c.get(2) + 0.07), 3: (c.get(3) + 0.1)})
+	LG.rectangle("fill", (x + 5), (y + 5), (w - 10), L.lmin(40, (h * 0.3)), (r - 3), (r - 3))
+	LG.setLineWidth(2)
+	if (tone == "dark"):
+		col({1: 0.6, 2: 0.6, 3: 0.7}, 0.5)
+	else:
+		col(GOLD, 0.8)
+	LG.rectangle("line", (x + 6), (y + 6), (w - 12), (h - 12), (r - 4), (r - 4))
+	LG.setLineWidth(1)
+
+func ribbon(txt = null, cx = null, y = null, w = null, sc = null, _x1 = null, _x2 = null, _x3 = null):
+	w = (w if L.t(w) else 300)
+	var h = 54
+	for side in L.irange((-1), 1, 2):
+		var x0 = (cx + (side * (L.div(w, 2) - 14)))
+		var x1 = (x0 + (side * 56))
+		var x2 = (x0 + (side * 40))
+		col(INK)
+		LG.polygon("fill", x0, (y + 8), x1, (y + 8), x2, ((y + L.div(h, 2)) + 6), x1, ((y + h) + 6), x0, ((y + h) + 6))
+		col({1: 0.55, 2: 0.17, 3: 0.12})
+		LG.polygon("fill", x0, (y + 12), (x1 - (side * 6)), (y + 12), (x2 - (side * 4)), ((y + L.div(h, 2)) + 6), (x1 - (side * 6)), ((y + h) + 2), x0, ((y + h) + 2))
+	col({1: 0, 2: 0, 3: 0}, 0.3)
+	LG.rectangle("fill", (cx - L.div(w, 2)), (y + 6), w, h, 12, 12)
+	box((cx - L.div(w, 2)), y, w, h, 12, {1: 0.72, 2: 0.22, 3: 0.16}, INK, 4)
+	col({1: 0.86, 2: 0.33, 3: 0.24})
+	LG.rectangle("fill", ((cx - L.div(w, 2)) + 4), (y + 4), (w - 8), (h * 0.45), 9, 9)
+	col(GOLD)
+	LG.rectangle("fill", ((cx - L.div(w, 2)) + 12), (y + 7), (w - 24), 3)
+	m_text.call(txt, (cx - L.div(w, 2)), (y + 11), w, "center", (sc if L.t(sc) else 1.25))
+
+func tab(x = null, y = null, w = null, h = null, on = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(on):
+		col({1: 0, 2: 0, 3: 0}, 0.35)
+		LG.rectangle("fill", x, (y - 2), w, (h + 6), 16, 16)
+		box(x, (y - 8), w, (h + 6), 16, {1: 0.97, 2: 0.91, 3: 0.76}, INK, 4)
+		col({1: 1.0, 2: 0.96, 3: 0.86})
+		LG.rectangle("fill", (x + 5), (y - 3), (w - 10), ((h + 6) * 0.4), 11, 11)
+		LG.setLineWidth(3)
+		col(GOLD)
+		LG.rectangle("line", (x + 4), (y - 4), (w - 8), (h - 2), 12, 12)
+		LG.setLineWidth(1)
+	else:
+		box(x, y, w, h, 16, {1: 0.12, 2: 0.18, 3: 0.33}, INK, 3)
+		col({1: 0.17, 2: 0.25, 3: 0.44})
+		LG.rectangle("fill", (x + 4), (y + 4), (w - 8), (h * 0.4), 10, 10)
+
 func drawTopBand(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	col(DARK, 0.96)
 	LG.rectangle("fill", 0, 0, 720, 100)
@@ -143,19 +220,20 @@ func draw_(ctx = null, _x1 = null, _x2 = null, _x3 = null):
 		LG.rectangle("fill", 0, (k * 32), 720, 32)
 	drawResourceBar(ctx.get("level"), ctx.get("exp"), ctx.get("maxExp"), ctx.get("gold"), ctx.get("gems"))
 	var p = R_2.get("profile")
-	BadgeArt.draw_(ctx.get("badgeId"), 0, (p.get("y") + 4), 452)
-	box((-20), (p.get("y") + 142), 480, 58, 29, {1: 0.17, 2: 0.09, 3: 0.05, 4: 0.92}, INK, 4)
+	var by0 = (p.get("y") + 6)
+	BadgeArt.draw_(ctx.get("badgeId"), 0, by0, 452)
+	box(12, (by0 + 20), 232, 92, 20, {1: 0.07, 2: 0.09, 3: 0.18, 4: 0.82}, INK, 3)
 	LG.setLineWidth(2)
 	col(GOLD, 0.55)
-	LG.rectangle("line", (-14), (p.get("y") + 148), 468, 46, 23, 23)
+	LG.rectangle("line", 17, (by0 + 25), 222, 82, 16, 16)
 	LG.setLineWidth(1)
-	m_text.call((ctx.get("name") if L.t(ctx.get("name")) else ""), 18, (p.get("y") + 147), 220, "left", 1.25)
+	m_text.call((ctx.get("name") if L.t(ctx.get("name")) else ""), 28, (by0 + 30), 210, "left", 1.1)
 	var guild = ctx.get("guild")
 	if (not L.t(guild)):
 		guild = "길드 없음"
-	m_text.call(guild, 18, (p.get("y") + 175), 220, "left", 0.72, PAPER, false)
-	icon("nav_social", 300, (p.get("y") + 168), 46)
-	m_text.call(shortNum(ctx.get("vp")), 326, (p.get("y") + 152), 120, "left", 1.35, GOLD)
+	m_text.call(guild, 30, (by0 + 74), 120, "left", 0.68, PAPER, false)
+	icon("nav_social", 150, (by0 + 84), 34)
+	m_text.call(shortNum(ctx.get("vp")), 168, (by0 + 70), 72, "left", 1.0, GOLD)
 	var __it3 = {1: "friends", 2: "help", 3: "menu"}
 	for _u in L.ipairs(__it3):
 		var k_2 = __it3[_u]
@@ -220,7 +298,7 @@ func draw_(ctx = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.setLineWidth(1)
 	m_text.call((ctx.get("eventTime") if L.t(ctx.get("eventTime")) else ""), (ev.get("x") - 20), (ev.get("y") + 102), (ev.get("w") + 40), "center", 0.8)
 	var ch = R_2.get("chest")
-	box(ch.get("x"), ch.get("y"), ch.get("w"), ch.get("h"), 22, {1: 0.17, 2: 0.09, 3: 0.05, 4: 0.88}, ORANGE, 4)
+	box(ch.get("x"), ch.get("y"), ch.get("w"), ch.get("h"), 22, {1: 0.08, 2: 0.11, 3: 0.21, 4: 0.88}, ORANGE, 4)
 	var n = (ctx.get("pendingChests") if L.t(ctx.get("pendingChests")) else 0)
 	for i in range(0, int(3) + 1):
 		var bx = ((ch.get("x") + 8) + (i * 90))
