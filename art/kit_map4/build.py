@@ -14,6 +14,7 @@ FX0,FX1,FY0,FY1=130,W-130,P(.115+DY),P(.775+DY)               # 전장 사각형
 rnd=random.Random(3)
 def PT(y): return min(1,max(0,(y-P(.05))/(P(.80)-P(.05))))
 def PERSP(y): return 0.76+0.30*PT(y)          # 크기 원근: 위 0.76 → 아래 1.06
+def UPERSP(y): return 0.76+0.50*PT(y)**1.4  # 유닛 원근: 위 0.76 → 아래 1.26 (가까울수록 더 빨리 커짐)
 def SXF(y): return 0.74+0.26*PT(y)            # 땅 가로 원근: 위가 좁은 사다리꼴
 def WX(x,y): return CX+(x-CX)*SXF(y)
 g=Image.new("RGBA",(W,H),(74,120,52,255)); d=ImageDraw.Draw(g)
@@ -115,11 +116,11 @@ def T(n,l): i=Image.open(glob.glob(BS+f"Troops/{n}/{n} Lv{l}/Idle/*.png")[0]).co
 def E(n): i=Image.open(glob.glob(BS+f"Enemies/E{n}/Idle/*.png")[0]).convert("RGBA"); return i.crop(i.getbbox())
 S=0.8; U=[]
 def put(img,x,y,team,hp=1.0,sc=S):
-    sc=sc*PERSP(y); U.append((y,x,team,hp,img.resize((round(img.width*sc),round(img.height*sc)),Image.LANCZOS)))
+    sc=sc*UPERSP(y); U.append((y,x,team,hp,img.resize((round(img.width*sc),round(img.height*sc)),Image.LANCZOS)))
 put(E(6),L[1]+20,RV-150,"r",0.8,0.92); put(E(1),L[0]+40,RV-170,"r",0.7); put(E(4),L[0]+190,RV-330,"r")
 put(E(7),L[0]+10,RV+230,"r",0.5); put(E(2),L[0]+150,RV+280,"r"); put(E(3),L[1]-40,RV+250,"r",0.4)
 put(T("Guard",1),L[0]+40,RV+420,"b",0.9); put(T("Swordman",0),L[0]+220,RV+470,"b"); put(T("Paladin",2),L[1]-60,RV+380,"b",0.7)
-put(T("Pikeman",1),CX+60,RV+380,"b"); put(T("Archer",0),L[1]+90,OT-120,"b"); put(T("Mage",2),L[0]-90,OT-110,"b",0.6)
+put(T("Pikeman",1),CX+60,RV+380,"b"); put(T("Archer",0),L[1]+90,OT-120,"b"); put(T("Mage",2),L[0]-90,OT-110,"b",0.6); put(T("Warrior",1),CX+250,P(.70+DY),"b"); put(T("Guard",2),CX-250,P(.72+DY),"b")
 for y,x,team,hp,im in sorted(U,key=lambda u:u[0]):
     x=int(WX(x,y))
     col=(70,160,240) if team=="b" else (236,70,90)
