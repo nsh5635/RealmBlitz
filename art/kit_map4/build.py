@@ -9,7 +9,7 @@ W,H=1320,2868; BAR=int(H*0.86)
 P=lambda r: int(H*r)
 L=[int(W*0.21),int(W*0.79)]; CX=W//2
 DY=.045
-EK,ET,RV,OT,OK=P(.038+DY),P(.25+DY),P(.46+DY),P(.615+DY),P(.722+DY)   # 적 성, 적 탑, 강, 우리 탑, 우리 성 (건물 중심)
+EK,ET,RV,OT,OK=P(.038+DY),P(.215+DY),P(.46+DY),P(.648+DY),P(.722+DY)   # 적 성, 적 탑, 강, 우리 탑, 우리 성 (건물 중심)
 FX0,FX1,FY0,FY1=130,W-130,P(.115+DY),P(.775+DY)               # 전장 사각형
 rnd=random.Random(3)
 def PT(y): return min(1,max(0,(y-P(.05))/(P(.80)-P(.05))))
