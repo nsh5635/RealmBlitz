@@ -340,33 +340,46 @@ def tilt(img,bot=0.80,vs=1.0):
     sh=Image.new("RGBA",(w,nh),(0,0,0,0)); a=np.zeros((nh,w),np.uint8); a[:]=np.linspace(0,60,nh)[:,None].astype(np.uint8)
     m=np.array(out)[...,3]; a=np.minimum(a,m); sh.putalpha(Image.fromarray(a)); out.alpha_composite(sh)
     return out
-rot=0   # 현재 회전 각도(스와이프로 45도씩)
+# 통(드럼) 모양: 카드가 세로로 선 원통 둘레에 붙어 있고, 통을 돌려 고름
+def quad(img,dst,size):
+    w,h=img.size; src=[(0,0),(w,0),(w,h),(0,h)]; A=[];B=[]
+    for (X,Y),(x,y) in zip(dst,src):
+        A.append([X,Y,1,0,0,0,-x*X,-x*Y]); B.append(x); A.append([0,0,0,X,Y,1,-y*X,-y*Y]); B.append(y)
+    co=np.linalg.solve(np.array(A,float),np.array(B,float)); return img.transform(size,Image.PERSPECTIVE,tuple(co),Image.BICUBIC)
+DR=600; STEP=27; CYc=2665; LIFT=110
 items=[]
 for k,c in enumerate(deck):
-    ang=-90+(k-3)*SP+rot
-    items.append((ang,c))
-# 화면 위쪽(선택칸)에 가까운 카드를 나중에 그림
-for ang,c in sorted(items,key=lambda t: -abs(t[0]+90)):
-    sel=abs(ang+90)<1
+    th=(k-3)*STEP
+    if abs(th)<=82: items.append((th,c))
+for th,c in sorted(items,key=lambda t:-abs(t[0])):
+    sel=th==0
     card=make_card(*c,sel)
-    sc=1.06 if sel else 0.97
-    card=card.resize((round(card.width*sc),round(card.height*sc)),Image.LANCZOS)
     if sel:
         gl=Image.new("RGBA",card.size,(0,0,0,0)); ImageDraw.Draw(gl).rounded_rectangle((20,20,card.width-20,card.height-20),30,fill=(255,240,150,200)); card=Image.alpha_composite(gl.filter(ImageFilter.GaussianBlur(16)),card)
-    card=tilt(card)
-    card=card.rotate(-(ang+90),resample=Image.BICUBIC,expand=True)
-    rr=RC+(50 if sel else 0); px=WCX+math.cos(math.radians(ang))*rr; py=WCY+math.sin(math.radians(ang))*rr
-    if py-card.height/2<H: g.alpha_composite(card,(int(px-card.width/2),int(py-card.height/2)))
+    r=math.radians(th); co_=math.cos(r); sn=math.sin(r)
+    sc=(1.06 if sel else 1.0)*(0.86+0.14*co_)
+    w=card.width*sc; h=card.height*sc; vw=max(8,w*co_)
+    outer=h*(1-0.16*abs(sn))
+    cx=CX+DR*sn; cy=CYc-LIFT*(1-co_)
+    W2=int(vw+4); H2=int(h+4)
+    if th<0: dst=[(0,(h-outer)/2),(vw,0),(vw,h),(0,(h+outer)/2)]
+    elif th>0: dst=[(0,0),(vw,(h-outer)/2),(vw,(h+outer)/2),(0,h)]
+    else: dst=[(0,0),(vw,0),(vw,h),(0,h)]
+    im=quad(card,dst,(W2,H2))
+    shade=int(150*(1-co_))
+    if shade>0:
+        sh=Image.new("RGBA",im.size,(20,10,30,0)); a=np.minimum(np.array(im)[...,3],shade).astype(np.uint8); sh.putalpha(Image.fromarray(a)); im.alpha_composite(sh)
+    g.alpha_composite(im,(int(cx-W2/2),int(cy-H2/2)))
 # 선택 표시 화살표
 
 # 마나: 표시선(화면 85%) 아래 왼쪽 보석 + 둘레 10칸 링 / 자동: 오른쪽
 LINE=int(H*0.85)
-ax,ay,gr=104,LINE+1,62
+ax,ay,gr=104,LINE-75,62
 for k in range(10):
     a0_=-90+k*36+3; a1_=-90+(k+1)*36-3
     d.arc((ax-gr-22,ay-gr-22,ax+gr+22,ay+gr+22),a0_,a1_,fill=(225,70,235) if k<mana else (40,30,60),width=16)
 d.ellipse((ax-gr,ay-gr,ax+gr,ay+gr),fill=(225,70,235),outline=(255,255,255),width=6); d.text((ax-23,ay-50),str(mana),font=F(84),fill=(255,255,255),stroke_width=5,stroke_fill=(90,20,110))
-bx,by_=W-104,LINE+1
+bx,by_=W-104,LINE-75
 d.ellipse((bx-62,by_-62,bx+62,by_+62),fill=(110,200,80),outline=(255,255,255),width=6); d.text((bx-36,by_-38),"자동",font=F(34),fill=(255,255,255)); d.text((bx-25,by_+2),"ON",font=F(34),fill=(255,255,255))
 # 회전 안내: 선택 카드 양옆 꺾쇠
 for sgn in (-1,1):
