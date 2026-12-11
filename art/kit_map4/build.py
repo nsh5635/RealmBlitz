@@ -8,8 +8,9 @@ CG="/mnt/user-data/uploads/게임용 아트/castle_guards/Png/Hud and Gameplay A
 W,H=1320,2868; BAR=int(H*0.86)
 P=lambda r: int(H*r)
 L=[int(W*0.21),int(W*0.79)]; CX=W//2
-EK,ET,RV,OT,OK=P(.125),P(.25),P(.46),P(.615),P(.695)   # 적 성, 적 탑, 강, 우리 탑, 우리 성 (건물 중심)
-FX0,FX1,FY0,FY1=130,W-130,P(.115),P(.775)               # 전장 사각형
+DY=.045
+EK,ET,RV,OT,OK=P(.125+DY),P(.25+DY),P(.46+DY),P(.615+DY),P(.695+DY)   # 적 성, 적 탑, 강, 우리 탑, 우리 성 (건물 중심)
+FX0,FX1,FY0,FY1=130,W-130,P(.115+DY),P(.775+DY)               # 전장 사각형
 rnd=random.Random(3)
 g=Image.new("RGBA",(W,H),(74,120,52,255)); d=ImageDraw.Draw(g)
 # 바깥: 짙은 숲 바닥
@@ -53,10 +54,10 @@ for x in (CX-120,CX+150,90,W-80): put_prop(rnd.choice(["Rock 02","Rock 03","Rock
 T1=Image.open(CG+"Tree.png").convert("RGBA"); T2=Image.open(CG+"Tree2.png").convert("RGBA")
 def tree(x,y,s,t): t=t.resize((round(t.width*s),round(t.height*s)),Image.LANCZOS); g.alpha_composite(t,(int(x-t.width/2),int(y-t.height)))
 spots=[]
-for y in range(-40,P(.12),70):
+for y in range(-40,P(.12+DY),70):
     for x in range(-30,W+60,90):
         if abs(x-CX)>330 or y<60: spots.append((x+rnd.randrange(-20,20),y+rnd.randrange(-10,10)))
-for y in range(P(.12),BAR+80,85):
+for y in range(P(.12+DY),BAR+80,85):
     spots.append((rnd.randrange(-25,30),y)); spots.append((rnd.randrange(W-30,W+25),y))
 for x,y in sorted(spots,key=lambda p:p[1]): tree(x,y,rnd.choice([0.7,0.8,0.9]),T1 if rnd.random()<0.85 else T2)
 # 적 진영(위): 고블린 야영지
@@ -64,9 +65,9 @@ put_prop("Tent",CX-300,FY0-20,200); put_prop("Tent",CX+310,FY0-30,190,True); put
 put_prop("Wooden Barrel",CX+470,FY0-10,70); put_prop("Wooden Barrel",CX+520,FY0+0,60); put_prop("Tree Stump Tall",CX-560,FY0+10,90)
 # 측면 띠: 적 반쪽은 빨간 깃발, 우리 반쪽은 파란 깃발 + 울타리·덤불·바위
 for side,x in (("L",70),("R",W-70)):
-    put_prop("Red Banner",x,P(.20),78); put_prop("Red Banner",x,P(.36),78)
-    put_prop("Blue Banner",x,P(.58),78); put_prop("Blue Banner",x,P(.72),78)
-    put_prop("Bushes Small",x,P(.29),90); put_prop("Rock 01",x,P(.41),70); put_prop("Bushes Medium",x,P(.52),100); put_prop("Wooden Barrel",x,P(.66),56)
+    put_prop("Red Banner",x,P(.20+DY),78); put_prop("Red Banner",x,P(.36+DY),78)
+    put_prop("Blue Banner",x,P(.58+DY),78); put_prop("Blue Banner",x,P(.72+DY),78)
+    put_prop("Bushes Small",x,P(.29+DY),90); put_prop("Rock 01",x,P(.41+DY),70); put_prop("Bushes Medium",x,P(.52+DY),100); put_prop("Wooden Barrel",x,P(.66+DY),56)
 # 우리 진영(아래): 마을 (카드 바 위로 살짝 보이게)
 put_prop("Windmill",200,BAR+120,330); put_prop("House",W-190,BAR+150,250); put_prop("Well",CX-330,BAR+20,110); put_prop("Wooden Cart",CX+340,BAR+10,150)
 put_prop("Wooden Fence Horizontal",CX-200,FY1+P(.05)+30,150); put_prop("Wooden Fence Horizontal",CX+200,FY1+P(.05)+30,150)
@@ -121,7 +122,7 @@ def cloud(cx,cy,sc,alpha=235):
 def shadow(cx,cy,sc):
     sh=cloud(0,0,sc); a=np.array(sh); a[...,:3]=(20,40,20); a[...,3]=(a[...,3]>0)*55
     sh=Image.fromarray(a).filter(ImageFilter.GaussianBlur(14)); g.alpha_composite(sh,(int(cx-sh.width/2),int(cy-sh.height/2)))
-shadow(CX+250,P(.36),1.6); shadow(CX-380,P(.70),1.3)
+shadow(CX+250,P(.36+DY),1.6); shadow(CX-380,P(.70),1.3)
 for cx,cy,sc in [(W-200,P(.03),1.0),(140,P(.995),0.0001)]:
     c=cloud(0,0,sc); g.alpha_composite(c,(int(cx-c.width/2),int(cy-c.height/2)))
 # 상단 겹침 HUD (안전영역 아래)
