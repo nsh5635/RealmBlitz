@@ -248,7 +248,7 @@ def make_card(n,l,cost,rar,lv,sel):
         for k,cc in enumerate([(255,90,90),(255,190,60),(90,210,120),(80,160,255),(190,110,255)]):
             d2.line((x+30+k*(cw-60)//5,y+12,x+30+(k+1)*(cw-60)//5,y+12),fill=cc,width=6)
     # 그림 창
-    aw,ah=cw-56,int(ch*0.60); ax_,ay_=x+28,y+64
+    aw,ah=cw-56,int(ch*0.58); ax_,ay_=x+28,y+92
     art=card_bg(aw,ah,rar); art.alpha_composite(portrait_fill(T(n,l),aw,ah))
     am=Image.new("L",(aw,ah),0); ImageDraw.Draw(am).rounded_rectangle((0,0,aw-1,ah-1),12,fill=255); C.paste(art,(ax_,ay_),am)
     d2.rounded_rectangle((ax_-3,ay_-3,ax_+aw+2,ay_+ah+2),14,outline=(90,70,50),width=4)
@@ -256,16 +256,23 @@ def make_card(n,l,cost,rar,lv,sel):
     ny=ay_+ah+16
     d2.rounded_rectangle((x+40,ny,x+cw-40,ny+62),14,fill=(232,218,188),outline=(150,120,85),width=3)
     nm=NAME.get(n,n); tw=d2.textlength(nm,font=F(40)); d2.text((x+cw/2-tw/2,ny+8),nm,font=F(40),fill=(70,50,35))
-    for k in range(STAR[rar]):
-        sx=x+cw/2-(STAR[rar]-1)*22+k*44; sy=ny+86
+    for k in range(0):
+        sx=0; sy=0
         pts=[(sx+math.cos(math.radians(-90+i*36))*(16 if i%2==0 else 7),sy+math.sin(math.radians(-90+i*36))*(16 if i%2==0 else 7)) for i in range(10)]
         d2.polygon(pts,fill=col,outline=(90,60,30))
-    # 비용: 왼쪽 위 밀랍 도장 / 레벨: 오른쪽 위
-    ok=cost<=mana; cx_,cy_=x+40,y+40
-    d2.ellipse((cx_-40,cy_-40,cx_+40,cy_+40),fill=(190,50,200) if ok else (110,100,120),outline=(255,240,220),width=5)
-    d2.text((cx_-17,cy_-37),str(cost),font=F(62),fill=(255,255,255),stroke_width=4,stroke_fill=(80,20,90))
-    lt="Lv."+str(lv); tw=d2.textlength(lt,font=F(32))
-    d2.rounded_rectangle((x+cw-34-tw-16,y+22,x+cw-26,y+62),12,fill=(60,45,35)); d2.text((x+cw-34-tw-8,y+22),lt,font=F(32),fill=(255,240,210))
+    # 레벨: 왼쪽 위 / 비용(마나 잼): 오른쪽 위 / 등급 별: 위 가운데
+    lt="Lv."+str(lv); tw=d2.textlength(lt,font=F(34))
+    d2.rounded_rectangle((x+20,y+22,x+20+tw+24,y+66),12,fill=(60,45,35),outline=col,width=3); d2.text((x+32,y+22),lt,font=F(34),fill=(255,240,210))
+    ok=cost<=mana; gx,gy=x+cw-44,y+44
+    gem=[(gx,gy-46),(gx+38,gy-12),(gx+26,gy+38),(gx-26,gy+38),(gx-38,gy-12)]
+    d2.polygon(gem,fill=(205,60,215) if ok else (110,100,120),outline=(255,240,220),width=5)
+    d2.polygon([(gx,gy-38),(gx+18,gy-14),(gx-18,gy-14)],fill=(240,150,250) if ok else (150,140,160))
+    d2.text((gx-17,gy-30),str(cost),font=F(60),fill=(255,255,255),stroke_width=4,stroke_fill=(80,20,90))
+    n_=STAR[rar]; sp=34; sx0=x+cw/2-(n_-1)*sp/2; sy=y+44
+    for k in range(n_):
+        sx=sx0+k*sp
+        pts=[(sx+math.cos(math.radians(-90+q*36))*(17 if q%2==0 else 7.5),sy+math.sin(math.radians(-90+q*36))*(17 if q%2==0 else 7.5)) for q in range(10)]
+        d2.polygon(pts,fill=(255,210,60),outline=(110,70,15),width=2)
     return C
 rot=0   # 현재 회전 각도(스와이프로 45도씩)
 items=[]
