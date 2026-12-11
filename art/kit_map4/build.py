@@ -188,30 +188,21 @@ def level_tag(x,y,lv,rar):
     c=RAR[rar][0]; w=96
     d.rounded_rectangle((x,y,x+w,y+40),12,fill=(25,20,35),outline=c,width=3); d.text((x+12,y+2),"Lv."+str(lv),font=F(30),fill=(255,255,255))
 
-WCX,WCY=CX,H+250         # 다이얼 중심(화면 아래 밖) — 작은 원
-RD=470                   # 다이얼 원판 반지름(하단에 살짝만 보임)
-RC=610                   # 카드가 부채꼴로 놓이는 반지름
-SP=17                    # 카드 간격(도) — 겹치게
+WCX,WCY=CX,H+560         # 다이얼 중심(화면 아래 밖) — 작은 원
+RD=720                   # 다이얼 원판 반지름(하단에 살짝만 보임)
+RC=900                   # 카드가 부채꼴로 놓이는 반지름
+mana=8
+SP=20                    # 카드 간격(도) — 겹치게
 # 다이얼 원판
 sh=Image.new("RGBA",(W,H),(0,0,0,0)); ImageDraw.Draw(sh).ellipse((WCX-RD-20,WCY-RD-10,WCX+RD+20,WCY+RD+30),fill=(0,0,0,120)); g.alpha_composite(sh.filter(ImageFilter.GaussianBlur(18)))
 d.ellipse((WCX-RD,WCY-RD,WCX+RD,WCY+RD),fill=(70,40,22)); d.ellipse((WCX-RD+14,WCY-RD+14,WCX+RD-14,WCY+RD-14),fill=(122,74,40))
 for r in range(RD-40,150,-44): d.ellipse((WCX-r,WCY-r,WCX+r,WCY+r),outline=(104,62,32),width=6)
 for k in range(24):
     a=math.radians(-180+k*15); px,py=WCX+math.cos(a)*(RD-26),WCY+math.sin(a)*(RD-26); d.ellipse((px-8,py-8,px+8,py+8),fill=(250,205,90),outline=(110,70,20),width=2)
-# 마나 게이지: 부채 위쪽을 감싸는 원호
-MR=800; a0,a1=-124,-56; mana=8
-for k in range(10):
-    s0=a0+k*(a1-a0)/10+0.6; s1=a0+(k+1)*(a1-a0)/10-0.6
-    d.arc((WCX-MR,WCY-MR,WCX+MR,WCY+MR),s0,s1,fill=(20,10,30),width=40)
-    d.arc((WCX-MR+4,WCY-MR+4,WCX+MR-4,WCY+MR-4),s0+0.3,s1-0.3,fill=(225,70,235) if k<mana else (40,30,60),width=32)
-ax=WCX+math.cos(math.radians(a0-6))*MR; ay=WCY+math.sin(math.radians(a0-6))*MR
-d.ellipse((ax-58,ay-58,ax+58,ay+58),fill=(225,70,235),outline=(255,255,255),width=6); d.text((ax-22,ay-48),"8",font=F(80),fill=(255,255,255),stroke_width=5,stroke_fill=(90,20,110))
-bx=WCX+math.cos(math.radians(a1+6))*MR; by_=WCY+math.sin(math.radians(a1+6))*MR
-d.ellipse((bx-58,by_-58,bx+58,by_+58),fill=(110,200,80),outline=(255,255,255),width=6); d.text((bx-34,by_-36),"자동",font=F(32),fill=(255,255,255)); d.text((bx-24,by_+2),"ON",font=F(32),fill=(255,255,255))
 # 카드 8장: 45도 간격, 맨 위가 '선택' 칸
 deck=[("Guard",1,3,"common",9),("Archer",0,3,"rare",7),("Pikeman",1,3,"epic",5),("Paladin",3,5,"legend",3),
       ("Mage",2,4,"rare",6),("Swordman",0,3,"common",8),("Warrior",1,4,"epic",4),("Assasin",0,3,"rare",6)]
-cw,ch=210,262
+cw,ch=300,374
 def make_card(n,l,cost,rar,lv,sel):
     pad=40; C=Image.new("RGBA",(cw+pad*2,ch+pad*2),(0,0,0,0)); global g,d
     G0,D0=g,d; g=C; d=ImageDraw.Draw(C)
@@ -243,13 +234,23 @@ for ang,c in sorted(items,key=lambda t: -abs(t[0]+90)):
     if sel:
         gl=Image.new("RGBA",card.size,(0,0,0,0)); ImageDraw.Draw(gl).rounded_rectangle((20,20,card.width-20,card.height-20),30,fill=(255,240,150,200)); card=Image.alpha_composite(gl.filter(ImageFilter.GaussianBlur(16)),card)
     card=card.rotate(-(ang+90),resample=Image.BICUBIC,expand=True)
-    rr=RC+(40 if sel else 0); px=WCX+math.cos(math.radians(ang))*rr; py=WCY+math.sin(math.radians(ang))*rr
+    rr=RC+(50 if sel else 0); px=WCX+math.cos(math.radians(ang))*rr; py=WCY+math.sin(math.radians(ang))*rr
     if py-card.height/2<H: g.alpha_composite(card,(int(px-card.width/2),int(py-card.height/2)))
 # 선택 표시 화살표
 
+# 마나 게이지: 부채 위쪽을 감싸는 원호
+MR=1225; a0,a1=-112,-68; mana=8
+for k in range(10):
+    s0=a0+k*(a1-a0)/10+0.6; s1=a0+(k+1)*(a1-a0)/10-0.6
+    d.arc((WCX-MR,WCY-MR,WCX+MR,WCY+MR),s0,s1,fill=(20,10,30),width=40)
+    d.arc((WCX-MR+4,WCY-MR+4,WCX+MR-4,WCY+MR-4),s0+0.3,s1-0.3,fill=(225,70,235) if k<mana else (40,30,60),width=32)
+ax=WCX+math.cos(math.radians(a0-4))*MR; ay=WCY+math.sin(math.radians(a0-4))*MR
+d.ellipse((ax-58,ay-58,ax+58,ay+58),fill=(225,70,235),outline=(255,255,255),width=6); d.text((ax-22,ay-48),"8",font=F(80),fill=(255,255,255),stroke_width=5,stroke_fill=(90,20,110))
+bx=WCX+math.cos(math.radians(a1+4))*MR; by_=WCY+math.sin(math.radians(a1+4))*MR
+d.ellipse((bx-58,by_-58,bx+58,by_+58),fill=(110,200,80),outline=(255,255,255),width=6); d.text((bx-34,by_-36),"자동",font=F(32),fill=(255,255,255)); d.text((bx-24,by_+2),"ON",font=F(32),fill=(255,255,255))
 # 회전 안내: 선택 카드 양옆 꺾쇠
 for sgn in (-1,1):
-    x=CX+sgn*640; y=H-150
+    x=CX+sgn*640; y=-999
     d.polygon([(x,y-26),(x+sgn*24,y),(x,y+26)],fill=(255,230,150),outline=(90,60,10),width=3)
 d.rounded_rectangle((W//2-180,H-40,W//2+180,H-28),6,fill=(230,230,230))
 g.convert("RGB").save("/mnt/user-data/outputs/eldoria_wheel_17promax.png"); print("ok")
