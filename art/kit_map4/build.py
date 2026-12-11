@@ -327,17 +327,17 @@ def make_card(n,l,cost,rar,lv,sel):
         pts=[(sx+math.cos(math.radians(-90+q*36))*(17 if q%2==0 else 7.5),sy+math.sin(math.radians(-90+q*36))*(17 if q%2==0 else 7.5)) for q in range(10)]
         d2.polygon(pts,fill=(255,210,60),outline=(110,70,15),width=2)
     return C
-def tilt(img,top=0.82,vs=0.92):
-    # 카드 윗부분이 내 쪽으로 눕는 원근: 위 가장자리를 좁히고 세로를 살짝 줄임
-    w,h=img.size; nh=int(h*vs); dx=w*(1-top)/2
-    dst=[(dx,0),(w-dx,0),(w,nh),(0,nh)]; src=[(0,0),(w,0),(w,h),(0,h)]
+def tilt(img,bot=0.80,vs=1.0):
+    # 카드를 세운 느낌: 카메라에 가까운 윗부분은 넓게, 바닥(아래)은 좁게
+    w,h=img.size; nh=int(h*vs); dx=w*(1-bot)/2
+    dst=[(0,0),(w,0),(w-dx,nh),(dx,nh)]; src=[(0,0),(w,0),(w,h),(0,h)]
     A=[];B=[]
     for (X,Y),(x,y) in zip(dst,src):
         A.append([X,Y,1,0,0,0,-x*X,-x*Y]); B.append(x); A.append([0,0,0,X,Y,1,-y*X,-y*Y]); B.append(y)
     co=np.linalg.solve(np.array(A,float),np.array(B,float))
     out=img.transform((w,nh),Image.PERSPECTIVE,tuple(co),Image.BICUBIC)
-    # 윗부분은 살짝 어둡게(빛이 덜 닿음)
-    sh=Image.new("RGBA",(w,nh),(0,0,0,0)); a=np.zeros((nh,w),np.uint8); a[:]=np.linspace(45,0,nh)[:,None].astype(np.uint8)
+    # 바닥 쪽을 살짝 어둡게(땅에 닿는 그늘)
+    sh=Image.new("RGBA",(w,nh),(0,0,0,0)); a=np.zeros((nh,w),np.uint8); a[:]=np.linspace(0,60,nh)[:,None].astype(np.uint8)
     m=np.array(out)[...,3]; a=np.minimum(a,m); sh.putalpha(Image.fromarray(a)); out.alpha_composite(sh)
     return out
 rot=0   # 현재 회전 각도(스와이프로 45도씩)
