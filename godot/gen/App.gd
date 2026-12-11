@@ -7259,6 +7259,9 @@ func _ready() -> void:
 		if OS.get_environment("RB_TUTORIAL") == "":
 			Account["tutDone"] = true
 			Account["tutMatchDone"] = true   # 자동 테스트는 튜토리얼 끔 (RB_TUTORIAL=1이면 켬)
+		# RB_SHOTW=1320 RB_SHOTH=2347 이면 창을 키워 큰 화면으로 캡처 (폰용 장면 모음)
+		if OS.get_environment("RB_SHOTW") != "":
+			get_window().size = Vector2i(int(OS.get_environment("RB_SHOTW")), int(OS.get_environment("RB_SHOTH")))
 		var drv = load(at).new()
 		drv.app = self
 		add_child(drv)

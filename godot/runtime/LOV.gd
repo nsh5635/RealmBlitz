@@ -161,6 +161,8 @@ func window_setMode(w, h, flags = null):
 		DisplayServer.screen_set_orientation(DisplayServer.SCREEN_SENSOR_LANDSCAPE if vw > vh else DisplayServer.SCREEN_PORTRAIT)
 	if not is_touch_platform() and win.mode == Window.MODE_WINDOWED:
 		win.size = Vector2i(int(w), int(h))
+		if OS.get_environment("RB_SHOTW") != "":   # 자동 테스트 큰 화면 캡처 (폰용 장면 모음)
+			win.size = Vector2i(int(OS.get_environment("RB_SHOTW")), int(OS.get_environment("RB_SHOTH")))
 		var scr := DisplayServer.screen_get_usable_rect(win.current_screen)
 		win.position = scr.position + (scr.size - win.size) / 2
 	_update_texture_filter()
