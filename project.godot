@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="RealmBlitz"
-config/version="0.35.0"
+config/version="0.36.0"
 config/quit_on_go_back=false
 run/main_scene="res://godot/main.tscn"
 config/icon="res://icon.png"
@@ -38,6 +38,7 @@ CardFace="*res://godot/gen/CardFace.gd"
 ClashMode="*res://godot/gen/ClashMode.gd"
 ArmyUI="*res://godot/gen/ArmyUI.gd"
 StudioSplash="*res://godot/gen/StudioSplash.gd"
+LogoSplash="*res://godot/gen/LogoSplash.gd"
 App="*res://godot/gen/App.gd"
 
 [debug]

@@ -13,7 +13,7 @@ REQUIRE_MAP = {
     "save_system": "SaveSystem", "sfx": "SFX", "pathfinding": "Nav", "team_art": "TeamArt",
     "stage_maps": "StageMaps", "sprite_manifest": "SpriteManifest",
     "ui_skin": "UISkin", "intro_scene": "IntroScene", "match_names": "MatchNames",
-    "lobby_ui": "LobbyUI", "army_ui": "ArmyUI", "studio_splash": "StudioSplash", "card_deck": "CardDeck", "clash_mode": "ClashMode",
+    "lobby_ui": "LobbyUI", "army_ui": "ArmyUI", "studio_splash": "StudioSplash", "logo_splash": "LogoSplash", "card_deck": "CardDeck", "clash_mode": "ClashMode",
     "card_grade": "CardGrade", "unit_catalog": "UnitCatalog", "deck_dial": "DeckDial", "card_face": "CardFace", "village_scene": "VillageScene", "lobby_hud": "LobbyHud", "profile_view": "ProfileView",
 }
 AUTOLOADS = set(REQUIRE_MAP.values()) | {"App"}

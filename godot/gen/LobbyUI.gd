@@ -32,6 +32,7 @@ var TRIBE
 var CODES
 var NEWS
 var SPLASH_VIDEO_LEN
+var LOGO_LEN
 var INTRO_VIDEO
 var INTRO_LEN
 var INTRO_FADE
@@ -64,7 +65,6 @@ var SCREEN_TOP
 var kitImg
 var frameQuads
 var BTN
-var logoImg
 
 
 func _ready() -> void:
@@ -106,6 +106,7 @@ func _lua_init() -> void:
 	CODES = {"REALM2026": {"gold": 500, "gems": 10, "label": "500 골드 · 보석 10개"}, "BLITZ": {"gold": 300, "gems": 0, "label": "300 골드"}}
 	NEWS = {1: "v0.30.0", 2: "· 카드 대전: 처음부터 캐슬 + 방어 타워 2개, 덱 순서대로 손패 4장 · 마나로 카드 놓기", 3: "· 건물도 카드: 놓으면 5초 동안 병사 3명을 천천히 내보내고 사라짐 · 경기 2분", 4: "", 5: "v0.29.2", 6: "· 덱 화면: 카드 비용 · 평균 비용 · [정보][제거][사용] · 카드 컬렉션(발견함/미발견)", 7: "", 8: "v0.29.1", 9: "· 전투 맵이 화면에 꽉 차게 (전장 길이를 줄이고 맵 10종 새로 그림)", 10: "", 11: "v0.29.0", 12: "· 컬렉션 화면: [덱] 카드 8장 + 캐슬·방어 타워 / [컬렉션] 모든 유닛 + 영웅", 13: "", 14: "v0.28.0", 15: "· 새 세로 맵 10종 (가운데 강 + 다리) · 보통 6 · 어려움 4", 16: "", 17: "v0.27.1", 18: "· 아래 메뉴: 군대 → 컬렉션 · 랭킹 → 소셜, 이름은 누른 칸만 보이게", 19: "", 20: "v0.27.0", 21: "· 게임 전체 색감 통일 (그림 1,261장 · 영상 · 화면 색)", 22: "", 23: "v0.26.0", 24: "· 게임 시작 때 별 스튜디오(BYEOL STUDIO) 로고 영상 · 소리", 25: "", 26: "v0.25.0", 27: "· 전투 화면도 세로로! (아군 아래 · 적군 위)", 28: "· 전투 화면 버튼 · 카드 · 결과 화면 세로 배치", 29: "", 30: "v0.24.5", 31: "· 영웅 6명 스킬 이펙트 · 스킬 아이콘 새로", 32: "", 33: "v0.24.4", 34: "· 오프닝 영상: 맨 앞 칼·도끼 장면 삭제 (16초)", 35: "", 36: "v0.24.3", 37: "· 오프닝 영상 배경음악을 웅장한 곡(Epic Journey)으로", 38: "", 39: "v0.24.2", 40: "· 오프닝 영상 끝에 RealmBlitz 로고 등장", 41: "", 42: "v0.24.1", 43: "· 오프닝 영상 새로 (19초 · 결연한 음악과 전투 소리)", 44: "", 45: "v0.24.0", 46: "· 영웅 전용 유닛 12종 · 대장간 탭 (부적 강화·합성 · 펫 승급)", 47: "· 새 오프닝 영상 · 전투 음악 4곡 · 자연스러운 효과음 · 치명타 연출", 48: "", 49: "v0.23.3", 50: "· 영웅이 스킬을 스스로 사용 · 외침 연출", 51: "· 영웅 동작 새로 · 캐슬 일꾼 표시 · 렉 줄임", 52: "", 53: "v0.23.2", 54: "· 영웅 오라 이펙트 · 네크로맨서 소환 마법진", 55: "· 유닛 겹침 줄임", 56: "", 57: "v0.23.1", 58: "· 영웅 1분 30초에 출전 · 영웅 크기 키움", 59: "· 네크로맨서 소환이 해골 병사 모습으로", 60: "", 61: "v0.23.0", 62: "· 출전 칸 최대 5개 (전사 · 궁수 + 3칸 선택)", 63: "· 전직 없음: 검사 · 광전사 · 기마병 · 하늘기사는 레벨 해금", 64: "", 65: "v0.22.0", 66: "· 새 영웅 6명: 레오 · 엘라 · 세라 · 그롬 · 실바 · 모르그", 67: "· 상점 → 영웅에서 승리 수 또는 보석으로 열기", 68: "", 69: "v0.21.5", 70: "· 난이도 완화: 5승까지 초보 보호 · 연패하면 약한 상대", 71: "· 글씨가 단어 중간에서 끊기지 않게 · 군대 화면 겹침 수정", 72: "", 73: "v0.21.4", 74: "· 전체 점검: 글씨 겹침 · 정렬 · 버그 수정", 75: "· 항복은 패배 처리 · 뒤로 가기 버튼 지원", 76: "", 77: "v0.21.3", 78: "· 상자 · 부적 소환 · 펫 알 · 보석 상자 여는 연출", 79: "· 영웅 출전 버튼을 스킬 줄 오른쪽으로 · 처음 설치하면 튜토리얼", 80: "", 81: "v0.21.2", 82: "· 설정 화면 새 디자인 · 인트로 도움말(?) 버튼", 83: "· 튜토리얼은 처음 한 번만 자동 · 강아지 형제 새 움직임", 84: "· 영웅은 전투 2분 뒤 출전 가능 · 스킬 쓸 때 진동", 85: "", 86: "v0.21.1", 87: "· 부적 가방: 한 화면에 5개 · 큰 부적 그림", 88: "", 89: "v0.21.0", 90: "· 새 펫: 강아지 형제 나홍준·나승준", 91: "· 튜토리얼: 쉬운 첫 판 · 시스템 안내 · 전투 꿀팁 · 다시 보기", 92: "· 글씨 크게 · 추천 카드 강조", 93: "", 94: "v0.20.3", 95: "· 시작 로딩 영상 (8초) · 처음 하는 분을 위한 튜토리얼", 96: "", 97: "v0.20.2", 98: "· 부적 합성 (같은 부적 3개 → 한 등급 위) · +5부터 강화 실패", 99: "· 마법·스킬 속성 효과 (불 · 얼음 · 바람 · 번개)", 100: "· 생산 속도 카드 +30% / +60% · 새 전투 버튼 · 건물 배치", 101: "", 102: "v0.20.1", 103: "· 적군이 더 강해졌어요 (체력 · 공격 · 골드 · 본성)", 104: "", 105: "v0.20.0", 106: "· 펫이 전장에 함께 (역할별 동행 · 10단계 빛기둥 출격)", 107: "· 건물을 모두 지으면 [영웅 등장] 버튼 · 더 똑똑한 유닛", 108: "· 부적 30종 · 5등급 · 유닛 스킬 10개 (최대 Lv20)", 109: "· 새 효과음 · 승리/패배 음악", 110: "", 111: "v0.19.0", 112: "· 새 맵 10개: 산 · 바다 · 묘지 · 유적 · 설산 · 유황 · 신전", 113: "· 어려운 맵 3개 (협곡 · 유황 지옥 · 망자의 신전)", 114: "", 115: "v0.18.0", 116: "· 펫 5종 (10단계에 전투 참여) · 영웅 화면 새 능력치판", 117: "· 장비 → 부적 3칸 · 캐슬 화살 공격 · 유닛별 스킬 카드", 118: "· 유닛 해금 레벨 · 병영이 있어야 다른 건물 생산", 119: "", 120: "v0.17.0", 121: "· 새 글꼴 (메이플스토리) · 선명한 글씨", 122: "· 화산 · 설원 테스트 맵 · 하단 메뉴 항상 표시", 123: "· 상점 · 영웅 · 퀘스트 · 랭킹 화면 새 디자인", 124: "· 생산 표시 건물 안으로 · 유닛·건물 크기 조정", 125: "", 126: "v0.15.0", 127: "· 새 글꼴 (갈무리11) · 게임 로고 · 시작 화면", 128: "· 배경음악 (로비 · 매칭 · 전투)", 129: "· 새 VS 매칭 화면 · 전 세계 상대 아이디", 130: "· 메테오 · 빙결 · 덫 직접 조준 · 스킬 설명", 131: "· 성 체력 게이지 수정 · 캐릭터 30% 크게", 132: "", 133: "v0.13.0", 134: "· 플레이어 프로필 · 닉네임 · 칭호 · 스킨 5종", 135: "· 승리 포인트 보상 게이지 · 새 결과 화면", 136: "· 군대 화면 개편 (건물 업그레이드 · 스킬 덱)", 137: "· 새 스킬 6종 · VS 매칭 화면 · 전투 HUD", 138: "", 139: "v0.12.0", 140: "· 가로 전장 · 매칭 · 맵 10개와 날씨 · 타격감"}
 	SPLASH_VIDEO_LEN = 8.0
+	LOGO_LEN = 4.5
 	INTRO_VIDEO = "video/intro_cinematic.ogv"
 	INTRO_LEN = 16.4
 	INTRO_FADE = 0.8
@@ -168,7 +169,6 @@ func load_(_x1 = null, _x2 = null, _x3 = null):
 			AV_BOXMAP[L.k(avatars.get(i))] = AV_BOX.get(i)
 	chestImg = img("art/ui/chest_closed.png")
 	chestOpenImg = img("art/ui/chest_open.png")
-	logoImg = img("art/ui/logo.png")
 	ui = {"barTop": img("art/ui/bar_top.png"), "barNav": img("art/ui/bar_nav.png"), "pill": img("art/ui/pill_res.png"), "btnBattle": img("art/ui/btn_battle_v20.png"), "battle": img("art/ui/ic_battle.png"), "gold": img("art/ui/ic_gold2.png"), "gem": img("art/ui/ic_gem2.png"), "gear": img("art/ui/ic_gear.png"), "help": img("art/ui/ic_help.png"), "level": img("art/ui/ic_level.png"), "plate": img("art/ui/vs_plate.png"), "nav": {"shop": img("art/ui/nav_shop.png"), "army": img("art/ui/nav_army.png"), "hero": img("art/ui/nav_hero.png"), "quest": img("art/ui/nav_quest.png"), "ranking": img("art/ui/nav_rank.png")}}
 
 func splashActive(_x1 = null, _x2 = null, _x3 = null):
@@ -189,8 +189,8 @@ func trySkipSplash(_x1 = null, _x2 = null, _x3 = null):
 		if ((splashEnd - now) > 0.8):
 			splashEnd = (now + 0.8)
 		return
-	if (L.t(splashLen) and (splashT < (splashLen - 2.0))):
-		skipSplash()
+	if ((L.t(splashLen) and (splashT < (splashLen - 0.6))) and (splashT > 0.35)):
+		splashEnd = (LOV.timer_getTime() + 0.35)
 
 func easeOutBack(x = null, _x1 = null, _x2 = null, _x3 = null):
 	var c1 = 1.70158
@@ -316,7 +316,9 @@ func drawSplash(W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
 		if ((not L.t(loadVideo)) and L.t(LOV.filesystem_getInfo("video/loading.ogv"))):
 			loadVideo = (LG.newVideo("video/loading.ogv") if L.t(LG.newVideo("video/loading.ogv")) else false)
 	if (not L.t(splashEnd)):
-		splashLen = (SPLASH_VIDEO_LEN if L.t(loadVideo) else 2.4)
+		splashLen = LOGO_LEN
+		if L.t(loadVideo):
+			splashLen = SPLASH_VIDEO_LEN
 		if L.t(isIntro):
 			splashLen = INTRO_LEN
 		splashStart = now
@@ -360,20 +362,11 @@ func drawSplash(W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
 		LG.setColor(1.0, 0.95, 0.66, a)
 		LG.printf(("로딩 중... " + L.tostring(L.floor_((p * 100))) + "%"), 0, (H * 0.944), L.div(W, 1.1), "center", 0, 1.1, 1.1)
 		return
-	LG.setColor(0.08, 0.1, 0.19, (0.92 * a))
-	LG.rectangle("fill", 0, 0, W, H)
-	var im = logoImg
-	if L.t(im):
-		var w = (W * 0.86)
-		var sc_2 = L.div(w, im.getWidth())
-		var bob = (sin((LOV.timer_getTime() * 2.2)) * 6)
-		LG.setColor(1, 1, 1, a)
-		LG.draw(im, L.div((W - w), 2), (((H * 0.36) - L.div((im.getHeight() * sc_2), 2)) + bob), 0, sc_2, sc_2)
-	else:
-		LG.setColor(1.0, 0.85, 0.35, a)
-		LG.printf("REALM BLITZ", 0, (H * 0.34), L.div(W, 3), "center", 0, 3, 3)
-	LG.setColor(1, 1, 1, (0.75 * a))
-	LG.printf("화면을 눌러 시작", 0, (H * 0.62), L.div(W, 1.2), "center", 0, 1.2, 1.2)
+	LogoSplash.draw_(W, H, (now - (splashStart if L.t(splashStart) else now)), a)
+	LG.setColor(0.17, 0.1, 0.06, (0.55 * a))
+	LG.printf("화면을 누르면 시작", 2, ((H * 0.8) + 2), L.div(W, 1.2), "center", 0, 1.2, 1.2)
+	LG.setColor(1, 1, 1, (a * (0.75 + (0.25 * sin((now * 3))))))
+	LG.printf("화면을 누르면 시작", 0, (H * 0.8), L.div(W, 1.2), "center", 0, 1.2, 1.2)
 
 func toast(msg = null, _x1 = null, _x2 = null, _x3 = null):
 	toastMsg = msg

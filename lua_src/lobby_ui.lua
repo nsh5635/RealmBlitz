@@ -8,6 +8,7 @@ local SaveSystem = require("save_system")
 local SFX = require("sfx")
 local HeroInv = require("hero_inventory")
 local UISkin = require("ui_skin")
+local LogoSplash = require("logo_splash")
 local LobbyUI = {}
 
 LobbyUI.loaded = false
@@ -235,7 +236,6 @@ function LobbyUI.load()
     end
     LobbyUI.chestImg = img("art/ui/chest_closed.png")
     LobbyUI.chestOpenImg = img("art/ui/chest_open.png")
-    LobbyUI.logoImg = img("art/ui/logo.png")
     -- v0.15: Higgsfield 인트로 UI 에셋
     LobbyUI.ui = {
         barTop = img("art/ui/bar_top.png"), barNav = img("art/ui/bar_nav.png"), pill = img("art/ui/pill_res.png"),
@@ -250,6 +250,7 @@ end
 -- v0.14: 게임 시작 시 로고 스플래시 (약 2.4초, 누르면 바로 닫힘)
 -- v0.20.2 시작 로딩 화면: Higgsfield 8초 영상 (video/loading.ogv) + 아래 로딩 바 · 영상이 없으면 예전 로고 화면 2.4초
 LobbyUI.SPLASH_VIDEO_LEN = 8.0
+LobbyUI.LOGO_LEN = 4.5   -- v0.36.0 영상이 없을 때 나오는 새 로고 화면 길이(초)
 -- v0.24.0 인트로 시네마틱 (video/intro_cinematic.ogv · 세로 720x1280 · v0.24.1 약 19초 + 음악 music/intro_cinematic.ogg · 한 번만 재생 · 누르면 건너뛰기)
 LobbyUI.INTRO_VIDEO = "video/intro_cinematic.ogv"
 LobbyUI.INTRO_LEN = 16.4
@@ -279,7 +280,10 @@ function LobbyUI.trySkipSplash()
         if LobbyUI.splashEnd - now > 0.8 then LobbyUI.splashEnd = now + 0.8 end
         return
     end
-    if LobbyUI.splashLen and LobbyUI.splashT < LobbyUI.splashLen - 2.0 then LobbyUI.skipSplash() end
+    -- v0.36.0 로고 화면은 0.6초 뒤부터 누르면 짧게 사라지며 넘어감
+    if LobbyUI.splashLen and LobbyUI.splashT < LobbyUI.splashLen - 0.6 and LobbyUI.splashT > 0.35 then
+        LobbyUI.splashEnd = love.timer.getTime() + 0.35
+    end
 end
 -- v0.24.1 인트로 영상 끝에 게임 로고 (투석기 발사 · 음악이 커지는 16.3초에 튀어오르며 등장 → 금빛 섬광 → 빛줄기 → 함께 사라짐)
 LobbyUI.INTRO_LOGO_T = 13.6   -- v0.24.4 맨 앞 칼·도끼 장면 삭제 → 배경음악 큰 타격(13.6초)에 맞춤
@@ -420,7 +424,8 @@ function LobbyUI.drawSplash(W, H)
         end
     end
     if not LobbyUI.splashEnd then
-        LobbyUI.splashLen = LobbyUI.loadVideo and LobbyUI.SPLASH_VIDEO_LEN or 2.4
+        LobbyUI.splashLen = LobbyUI.LOGO_LEN
+        if LobbyUI.loadVideo then LobbyUI.splashLen = LobbyUI.SPLASH_VIDEO_LEN end
         if LobbyUI.isIntro then LobbyUI.splashLen = LobbyUI.INTRO_LEN end
         LobbyUI.splashStart = now
         LobbyUI.splashEnd = now + LobbyUI.splashLen
@@ -461,21 +466,12 @@ function LobbyUI.drawSplash(W, H)
         love.graphics.printf("로딩 중... " .. math.floor(p * 100) .. "%", 0, H * 0.944, W / 1.1, "center", 0, 1.1, 1.1)
         return
     end
-    love.graphics.setColor(0.08, 0.10, 0.19, 0.92 * a)
-    love.graphics.rectangle("fill", 0, 0, W, H)
-    local im = LobbyUI.logoImg
-    if im then
-        local w = W * 0.86
-        local sc = w / im:getWidth()
-        local bob = math.sin(love.timer.getTime() * 2.2) * 6
-        love.graphics.setColor(1, 1, 1, a)
-        love.graphics.draw(im, (W - w) / 2, H * 0.36 - im:getHeight() * sc / 2 + bob, 0, sc, sc)
-    else
-        love.graphics.setColor(1.00, 0.85, 0.35, a)
-        love.graphics.printf("REALM BLITZ", 0, H * 0.34, W / 3, "center", 0, 3, 3)
-    end
-    love.graphics.setColor(1, 1, 1, 0.75 * a)
-    love.graphics.printf("화면을 눌러 시작", 0, H * 0.62, W / 1.2, "center", 0, 1.2, 1.2)
+    -- v0.36.0 새 로고 화면: 방패 엠블럼 + 움직이는 병사·몬스터 (LogoSplash)
+    LogoSplash.draw(W, H, now - (LobbyUI.splashStart or now), a)
+    love.graphics.setColor(0.17, 0.10, 0.06, 0.55 * a)
+    love.graphics.printf("화면을 누르면 시작", 2, H * 0.80 + 2, W / 1.2, "center", 0, 1.2, 1.2)
+    love.graphics.setColor(1, 1, 1, a * (0.75 + 0.25 * math.sin(now * 3)))
+    love.graphics.printf("화면을 누르면 시작", 0, H * 0.80, W / 1.2, "center", 0, 1.2, 1.2)
 end
 
 function LobbyUI.toast(msg)

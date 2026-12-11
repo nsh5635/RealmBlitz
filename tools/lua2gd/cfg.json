@@ -90,6 +90,10 @@
    "autoload": "StudioSplash"
   },
   {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/logo_splash.lua",
+   "autoload": "LogoSplash"
+  },
+  {
    "src": "/home/claude/rb/RealmBlitz/lua_src/main.lua",
    "autoload": "App",
    "app": true
