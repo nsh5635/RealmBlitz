@@ -14,6 +14,11 @@ var SIZE_MULT
 var UNIT_SCALE
 var KIND_SCALE_EX
 var KIND_SCALE
+var KIND_SCALE_FA
+var FA_SIZE
+var FA_TROOP
+var FA_ENEMY
+var FACTIONS
 var cache
 var m_shared
 var imageCache
@@ -41,6 +46,14 @@ func _lua_init() -> void:
 	for k in L.pairs(KIND_SCALE_EX):
 		var v = KIND_SCALE_EX[k]
 		KIND_SCALE[L.k(k)] = v
+	KIND_SCALE_FA = {"en_e1": 0.365, "en_e10": 0.439, "en_e11": 0.527, "en_e12": 0.405, "en_e13": 0.508, "en_e14": 0.369, "en_e15": 0.468, "en_e2": 0.496, "en_e3": 0.389, "en_e4": 0.514, "en_e5": 0.468, "en_e6": 0.31, "en_e7": 0.521, "en_e8": 0.219, "en_e9": 0.338, "fa_archer_1": 0.541, "fa_archer_2": 0.541, "fa_archer_3": 0.541, "fa_archer_4": 0.541, "fa_assasin_1": 0.49, "fa_assasin_2": 0.49, "fa_assasin_3": 0.49, "fa_assasin_4": 0.49, "fa_gladiator_1": 0.484, "fa_gladiator_2": 0.484, "fa_gladiator_3": 0.484, "fa_gladiator_4": 0.479, "fa_guard_1": 0.514, "fa_guard_2": 0.514, "fa_guard_3": 0.496, "fa_guard_4": 0.479, "fa_mage_1": 0.417, "fa_mage_2": 0.408, "fa_mage_3": 0.369, "fa_mage_4": 0.359, "fa_paladin_1": 0.455, "fa_paladin_2": 0.459, "fa_paladin_3": 0.431, "fa_paladin_4": 0.424, "fa_pikeman_1": 0.336, "fa_pikeman_2": 0.336, "fa_pikeman_3": 0.336, "fa_pikeman_4": 0.333, "fa_skirmisher_1": 0.49, "fa_skirmisher_2": 0.49, "fa_skirmisher_3": 0.496, "fa_skirmisher_4": 0.479, "fa_swordman_1": 0.508, "fa_swordman_2": 0.508, "fa_swordman_3": 0.468, "fa_swordman_4": 0.417, "fa_warrior_1": 0.479, "fa_warrior_2": 0.479, "fa_warrior_3": 0.448, "fa_warrior_4": 0.405}
+	FA_SIZE = 1.35
+	for k_2 in L.pairs(KIND_SCALE_FA):
+		var v_2 = KIND_SCALE_FA[k_2]
+		KIND_SCALE[L.k(k_2)] = (v_2 * FA_SIZE)
+	FA_TROOP = {"Knight": "guard", "Swordsman": "swordman", "Berserker": "warrior", "Lancer": "pikeman", "Horseman": "paladin", "Archer": "archer", "Mage": "mage", "Assassin": "assasin", "Gladiator": "gladiator", "Skirmisher": "skirmisher", "Special1": "mage"}
+	FA_ENEMY = {"goblin": {"Knight": "e4", "Swordsman": "e7", "Berserker": "e5", "Lancer": "e6", "Horseman": "e1", "Archer": "e2", "Mage": "e3", "Assassin": "e4", "Gladiator": "e6", "Skirmisher": "e2", "Special1": "e3", "King": "e8"}, "skeleton": {"Knight": "e15", "Swordsman": "e11", "Berserker": "e10", "Lancer": "e14", "Horseman": "e9", "Archer": "e13", "Mage": "e12", "Assassin": "e11", "Gladiator": "e15", "Skirmisher": "e13", "Special1": "e12", "King": "e9"}}
+	FACTIONS = {1: "goblin", 2: "skeleton"}
 	cache = {}
 	m_shared = null
 	imageCache = {}
@@ -53,6 +66,18 @@ func unitKind(unitType = null, trait_ = null, _x1 = null, _x2 = null, _x3 = null
 	if ((L.type_(unitType) == "string") and (L.ssub(unitType, 1, 2) == "u_")):
 		return unitType
 	return (TRAIT_KIND.get(L.k(trait_)) if L.t(trait_) else "warrior")
+
+func unitArtKind(team = null, unitType = null, grade = null, faction = null, _x1 = null, _x2 = null, _x3 = null):
+	if (team == "blue"):
+		var t = FA_TROOP.get(L.k(unitType))
+		if (not L.t(t)):
+			return null
+		return ("fa_" + L.tostring(t) + "_" + L.tostring(L.tostring(L.lmax(1, L.lmin(4, (grade if L.t(grade) else 1))))))
+	var f = (FA_ENEMY.get(L.k((faction if L.t(faction) else "goblin"))) if L.t(FA_ENEMY.get(L.k((faction if L.t(faction) else "goblin")))) else FA_ENEMY.get("goblin"))
+	var e = f.get(L.k(unitType))
+	if (not L.t(e)):
+		return null
+	return ("en_" + L.tostring(e))
 
 func exists(path = null, _x1 = null, _x2 = null, _x3 = null):
 	return (LOV.filesystem_getInfo(path) != null)
@@ -89,7 +114,7 @@ func loadAnim(def = null, color = null, _x1 = null, _x2 = null, _x3 = null):
 		img = loadImage(L.sgsub(path, "_Attack_", "_Attac_")[0])
 	if (not L.t(img)):
 		return null
-	return {"img": img, "quads": stripQuads(img, def.get("size")), "size": def.get("size"), "frames": def.get("frames"), "footY": def.get("footY")}
+	return {"img": img, "quads": stripQuads(img, def.get("size")), "size": def.get("size"), "frames": def.get("frames"), "footY": def.get("footY"), "flip": def.get("flip")}
 
 func get_(color = null, _x1 = null, _x2 = null, _x3 = null):
 	color = (color if L.t(color) else "Blue")
@@ -278,13 +303,21 @@ func drawAnim(anim = null, x = null, y = null, facing = null, scale = null, t = 
 		idx = L.lmin(n, (L.floor_((progress * n)) + 1))
 	else:
 		idx = (L.mod(L.floor_(((t if L.t(t) else 0) * (fps if L.t(fps) else 8))), n) + 1)
-	LG.draw(anim.get("img"), anim.get("quads").get(L.k(idx)), x, y, 0, ((facing if L.t(facing) else 1) * scale), (scale * (ymul if L.t(ymul) else 1)), L.div(anim.get("size"), 2), anim.get("footY"))
+	var f = (facing if L.t(facing) else 1)
+	if L.t(anim.get("flip")):
+		f = (-f)
+	LG.draw(anim.get("img"), anim.get("quads").get(L.k(idx)), x, y, 0, (f * scale), (scale * (ymul if L.t(ymul) else 1)), L.div(anim.get("size"), 2), anim.get("footY"))
 	return true
 
 func heroDecoScale(kind = null, _x1 = null, _x2 = null, _x3 = null):
 	if (kind == "king"):
 		return L.div(KIND_SCALE.get("king"), KING_OLD_SCALE)
 	return 1
+
+func cardArtPath(id = null, grade = null, _x1 = null, _x2 = null, _x3 = null):
+	if (not L.t(UnitCatalog.gradeArt(id))):
+		grade = 1
+	return ("art/cards/" + L.tostring(id) + "_g" + L.tostring(L.tostring((grade if L.t(grade) else 1))) + ".png")
 
 func kindScale(kind = null, _x1 = null, _x2 = null, _x3 = null):
 	return ((KIND_SCALE.get(L.k(kind)) if L.t(KIND_SCALE.get(L.k(kind))) else UNIT_SCALE) * SIZE_MULT)

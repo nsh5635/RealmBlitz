@@ -60,6 +60,35 @@ TeamArt.KIND_SCALE_EX = { u_lionshield = 0.36, u_lionhalberd = 0.34, u_paladin =
 TeamArt.KIND_SCALE = { hero_leo = 0.43, hero_ella = 0.43, hero_sera = 0.43, hero_grom = 0.44, hero_sylva = 0.43, hero_morg = 0.43, king = 0.44, skeleton = 0.30, pawn = 0.42, catapult = 0.42, horseman = 0.46, lancer = 0.46, swordsman = 0.44, griffin = 0.40, skyknight = 0.414 }
 
 for k, v in pairs(TeamArt.KIND_SCALE_EX) do TeamArt.KIND_SCALE[k] = v end
+-- v0.31 판타지 군대 킷 크기 (Idle 몸 높이 → 화면 약 70px, 기병·큰 몸 84~88px)
+TeamArt.KIND_SCALE_FA = { en_e1 = 0.365, en_e10 = 0.439, en_e11 = 0.527, en_e12 = 0.405, en_e13 = 0.508, en_e14 = 0.369, en_e15 = 0.468, en_e2 = 0.496, en_e3 = 0.389, en_e4 = 0.514, en_e5 = 0.468, en_e6 = 0.31, en_e7 = 0.521, en_e8 = 0.219, en_e9 = 0.338, fa_archer_1 = 0.541, fa_archer_2 = 0.541, fa_archer_3 = 0.541, fa_archer_4 = 0.541, fa_assasin_1 = 0.49, fa_assasin_2 = 0.49, fa_assasin_3 = 0.49, fa_assasin_4 = 0.49, fa_gladiator_1 = 0.484, fa_gladiator_2 = 0.484, fa_gladiator_3 = 0.484, fa_gladiator_4 = 0.479, fa_guard_1 = 0.514, fa_guard_2 = 0.514, fa_guard_3 = 0.496, fa_guard_4 = 0.479, fa_mage_1 = 0.417, fa_mage_2 = 0.408, fa_mage_3 = 0.369, fa_mage_4 = 0.359, fa_paladin_1 = 0.455, fa_paladin_2 = 0.459, fa_paladin_3 = 0.431, fa_paladin_4 = 0.424, fa_pikeman_1 = 0.336, fa_pikeman_2 = 0.336, fa_pikeman_3 = 0.336, fa_pikeman_4 = 0.333, fa_skirmisher_1 = 0.49, fa_skirmisher_2 = 0.49, fa_skirmisher_3 = 0.496, fa_skirmisher_4 = 0.479, fa_swordman_1 = 0.508, fa_swordman_2 = 0.508, fa_swordman_3 = 0.468, fa_swordman_4 = 0.417, fa_warrior_1 = 0.479, fa_warrior_2 = 0.479, fa_warrior_3 = 0.448, fa_warrior_4 = 0.405 }
+TeamArt.FA_SIZE = 1.35   -- 킷 유닛 전체 크기 (시안처럼 조금 크게)
+for k, v in pairs(TeamArt.KIND_SCALE_FA) do TeamArt.KIND_SCALE[k] = v * TeamArt.FA_SIZE end
+
+-- v0.31 유닛 그림 고르기: 우리 편 = 킷 병사(등급 1~4 그림), 상대 = 진영(고블린 · 해골)별 적
+-- 게임 유닛 → 킷 병사 폴더 이름
+TeamArt.FA_TROOP = { Knight = "guard", Swordsman = "swordman", Berserker = "warrior", Lancer = "pikeman", Horseman = "paladin",
+    Archer = "archer", Mage = "mage", Assassin = "assasin", Gladiator = "gladiator", Skirmisher = "skirmisher",
+    Special1 = "mage" }
+-- 상대 진영별 게임 유닛 → 적 그림 (E1~E8 고블린 · E9~E15 해골)
+TeamArt.FA_ENEMY = {
+    goblin = { Knight = "e4", Swordsman = "e7", Berserker = "e5", Lancer = "e6", Horseman = "e1", Archer = "e2", Mage = "e3",
+               Assassin = "e4", Gladiator = "e6", Skirmisher = "e2", Special1 = "e3", King = "e8" },
+    skeleton = { Knight = "e15", Swordsman = "e11", Berserker = "e10", Lancer = "e14", Horseman = "e9", Archer = "e13", Mage = "e12",
+                 Assassin = "e11", Gladiator = "e15", Skirmisher = "e13", Special1 = "e12", King = "e9" },
+}
+TeamArt.FACTIONS = { "goblin", "skeleton" }
+function TeamArt.unitArtKind(team, unitType, grade, faction)
+    if team == "blue" then
+        local t = TeamArt.FA_TROOP[unitType]
+        if not t then return nil end
+        return "fa_" .. t .. "_" .. tostring(math.max(1, math.min(4, grade or 1)))
+    end
+    local f = TeamArt.FA_ENEMY[faction or "goblin"] or TeamArt.FA_ENEMY.goblin
+    local e = f[unitType]
+    if not e then return nil end
+    return "en_" .. e
+end
 
 local cache = {}
 local shared = nil
@@ -100,7 +129,7 @@ local function loadAnim(def, color)
         img = loadImage((path:gsub("_Attack_", "_Attac_")))
     end
     if not img then return nil end
-    return { img = img, quads = stripQuads(img, def.size), size = def.size, frames = def.frames, footY = def.footY }
+    return { img = img, quads = stripQuads(img, def.size), size = def.size, frames = def.frames, footY = def.footY, flip = def.flip }
 end
 
 -- 색상별 유닛·건물 세트 (처음 사용할 때 한 번만 로드)
@@ -287,7 +316,9 @@ function TeamArt.drawAnim(anim, x, y, facing, scale, t, fps, progress, ymul)
     local idx
     if progress then idx = math.min(n, math.floor(progress * n) + 1)
     else idx = math.floor((t or 0) * (fps or 8)) % n + 1 end
-    love.graphics.draw(anim.img, anim.quads[idx], x, y, 0, (facing or 1) * scale, scale * (ymul or 1), anim.size / 2, anim.footY)
+    local f = facing or 1
+    if anim.flip then f = -f end   -- v0.31 왼쪽을 보는 그림(상대 킷 적)
+    love.graphics.draw(anim.img, anim.quads[idx], x, y, 0, f * scale, scale * (ymul or 1), anim.size / 2, anim.footY)
     return true
 end
 
@@ -296,6 +327,13 @@ TeamArt.KING_OLD_SCALE = 0.74
 function TeamArt.heroDecoScale(kind)
     if kind == "king" then return TeamArt.KIND_SCALE.king / TeamArt.KING_OLD_SCALE end
     return 1
+end
+
+-- v0.31 카드 그림 (등급별): art/cards/<카드 id>_g<등급>.png
+local UnitCatalog = require("unit_catalog")
+function TeamArt.cardArtPath(id, grade)
+    if not UnitCatalog.gradeArt(id) then grade = 1 end   -- 고블린 · 해골은 그림 1장
+    return "art/cards/" .. id .. "_g" .. tostring(grade or 1) .. ".png"
 end
 
 function TeamArt.kindScale(kind)

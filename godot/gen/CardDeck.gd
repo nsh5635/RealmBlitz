@@ -13,10 +13,13 @@ func _ready() -> void:
 func _lua_init() -> void:
 	SIZE = 8
 	COST = {"Knight": 3, "Swordsman": 4, "Berserker": 4, "Lancer": 3, "Horseman": 4, "Special2": 5, "Archer": 3, "Mage": 4, "Special1": 4, "Griffin": 4, "SkyKnight": 6, "BarracksCard": 4, "ArcheryCard": 4, "MageCard": 5, "GriffinCard": 5}
-	DEFAULT = {1: "Knight", 2: "Archer", 3: "BarracksCard", 4: "Mage", 5: "Lancer", 6: "ArcheryCard", 7: "Special1", 8: "Griffin"}
+	DEFAULT = {1: "Knight", 2: "Archer", 3: "Horseman", 4: "Mage", 5: "Lancer", 6: "Swordsman", 7: "Assassin", 8: "Skirmisher"}
 	ROLE_NAME = {"melee": "근접", "ranged": "활", "magic": "마법", "building": "건물"}
 
 func costOf(id = null, u = null, baseOf = null, _x1 = null, _x2 = null, _x3 = null):
+	var c = UnitCatalog.get_(id)
+	if (L.t(c) and L.t(c.get("cost"))):
+		return c.get("cost")
 	if L.t(COST.get(L.k(id))):
 		return COST.get(L.k(id))
 	var b = (baseOf.call(id) if L.t(baseOf) else baseOf)

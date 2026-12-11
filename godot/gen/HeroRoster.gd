@@ -35,18 +35,28 @@ func _lua_init() -> void:
 		if (((e.get("line") == "warrior") or (e.get("line") == "lancer")) or (e.get("line") == "griffin")):
 			CLASS_LINE[L.k(e.get("id"))] = e.get("line")
 		HEROES.get("human").get("units")[L.k(e.get("id"))] = {"name": e.get("name"), "mark": e.get("mark"), "hp": e.get("hp"), "atk": e.get("atk"), "def": e.get("def"), "range": e.get("range"), "area": e.get("area"), "atkSpeed": e.get("atkSpeed"), "speed": e.get("speed"), "color": e.get("color"), "trait": e.get("trait"), "traitDesc": e.get("traitDesc"), "isAir": e.get("isAir"), "canHitAir": e.get("canHitAir"), "hero": e.get("hero")}
+	var __it1 = UnitCatalog.LIST
+	for _u_2 in L.ipairs(__it1):
+		var c = __it1[_u_2]
+		if (L.t(c.get("hp")) and (not L.t(HEROES.get("human").get("units").get(L.k(c.get("id")))))):
+			var b = (HEROES.get("human").get("units").get(L.k(c.get("base"))) if L.t(HEROES.get("human").get("units").get(L.k(c.get("base")))) else HEROES.get("human").get("units").get("Knight"))
+			var rc = UnitCatalog.raceInfo(c.get("race")).get("color")
+			HEROES.get("human").get("units")[L.k(c.get("id"))] = {"name": c.get("name"), "mark": L.ssub(c.get("name"), 1, 3), "hp": c.get("hp"), "atk": c.get("atk"), "def": c.get("def"), "range": c.get("range"), "area": c.get("area"), "atkSpeed": c.get("atkSpeed"), "speed": c.get("speed"), "color": rc, "trait": b.get("trait"), "traitDesc": c.get("desc"), "isAir": false, "canHitAir": b.get("canHitAir")}
+			BASE_TYPE[L.k(c.get("id"))] = c.get("base")
+			if L.t(CLASS_LINE.get(L.k(c.get("base")))):
+				CLASS_LINE[L.k(c.get("id"))] = CLASS_LINE.get(L.k(c.get("base")))
 	NEW_HEROES = {1: {"id": "leo", "skillShout": "전군, 돌격하라!", "auraShort": "방어 +5", "name": "사자 장군 레오", "title": "근접 탱커", "color": {1: 0.95, 2: 0.65, 3: 0.19}, "skillName": "전쟁 함성", "skillType": "warcry", "skillDesc": "범위 피해 + 주변 아군 6초 광폭화(공격 속도↑)", "aura": "guard", "auraDesc": "주변 아군 방어 +5", "unlockWins": 10, "unlockGems": 300, "king": {"hp": 640, "atk": 40, "def": 20, "range": 42, "area": 2, "atkSpeed": 0.95, "speed": 70}}, 2: {"id": "ella", "skillShout": "별빛이여, 얼어붙어라!", "auraShort": "원거리 공격+25%", "name": "서리 마녀 엘라", "title": "원거리 마법", "color": {1: 0.49, 2: 0.78, 3: 0.96}, "skillName": "별빛 낙하", "skillType": "starfall", "skillDesc": "넓은 범위 피해 + 3.5초 얼려서 느리게", "aura": "arcane", "auraDesc": "주변 아군 원거리 유닛 공격 +25%", "unlockWins": 20, "unlockGems": 450, "king": {"hp": 400, "atk": 46, "def": 8, "range": 140, "area": 3, "atkSpeed": 1.3, "speed": 64, "canHitAir": true}}, 3: {"id": "sera", "skillShout": "빛이여, 우리를 지켜주소서!", "auraShort": "체력 회복", "name": "새벽의 성녀 세라", "title": "지원 · 회복", "color": {1: 1.0, 2: 0.88, 3: 0.41}, "skillName": "치유의 빛", "skillType": "bless", "skillDesc": "약한 범위 피해 + 범위 안 아군 회복 · 건물과 본성 수리", "aura": "heal", "auraDesc": "주변 아군 체력 천천히 회복", "unlockWins": 30, "unlockGems": 600, "king": {"hp": 440, "atk": 26, "def": 10, "range": 120, "area": 2, "atkSpeed": 1.2, "speed": 66, "canHitAir": true}}, 4: {"id": "grom", "skillShout": "대지여, 갈라져라!", "auraShort": "근접 공격+20%", "name": "오크 대족장 그롬", "title": "근접 돌격", "color": {1: 0.52, 2: 0.82, 3: 0.35}, "skillName": "대지 강타", "skillType": "quake", "skillDesc": "강한 범위 피해 + 1초 기절", "aura": "fury", "auraDesc": "주변 아군 근접 유닛 공격 +20%", "unlockWins": 45, "unlockGems": 750, "king": {"hp": 560, "atk": 56, "def": 12, "range": 42, "area": 2, "atkSpeed": 0.95, "speed": 76}}, 5: {"id": "sylva", "skillShout": "화살비를 퍼부어라!", "auraShort": "원거리 속도+15%", "name": "숲의 엘프 실바", "title": "장거리 사수", "color": {1: 0.61, 2: 0.9, 3: 0.43}, "skillName": "화살비", "skillType": "volley", "skillDesc": "범위 안 적에게 큰 피해 · 공중 유닛은 1.5배", "aura": "swift", "auraDesc": "주변 아군 원거리 유닛 공격 속도 +15%", "unlockWins": 60, "unlockGems": 900, "king": {"hp": 360, "atk": 40, "def": 6, "range": 170, "area": 1, "atkSpeed": 0.8, "speed": 74, "canHitAir": true}}, 6: {"id": "morg", "skillShout": "망자여, 일어나라!", "auraShort": "해골 부활", "name": "네크로맨서 모르그", "title": "소환사", "color": {1: 0.72, 2: 0.5, 3: 1.0}, "skillName": "망자 소환", "skillType": "raise", "skillDesc": "범위 피해 + 해골 병사 2기 소환(25초)", "aura": "soul", "auraDesc": "주변에서 적이 쓰러지면 가끔 해골 병사가 일어남", "unlockWins": 80, "unlockGems": 1000, "king": {"hp": 420, "atk": 34, "def": 8, "range": 120, "area": 2, "atkSpeed": 1.1, "speed": 66, "canHitAir": true}}}
 	HEROES.get("human")["title"] = "균형형"
 	HEROES.get("human")["aura"] = "king"
 	HEROES.get("human")["auraDesc"] = "주변 아군 공격 +5% · 방어 +3"
 	HEROES.get("human")["auraShort"] = "공격+5%"
 	HEROES.get("human")["name"] = "왕국의 영웅"
-	for _u_2 in L.ipairs(NEW_HEROES):
-		var d = NEW_HEROES[_u_2]
+	for _u_3 in L.ipairs(NEW_HEROES):
+		var d = NEW_HEROES[_u_3]
 		var units = {}
-		var __it2 = HEROES.get("human").get("units")
-		for k in L.pairs(__it2):
-			var v = __it2[k]
+		var __it3 = HEROES.get("human").get("units")
+		for k in L.pairs(__it3):
+			var v = __it3[k]
 			units[L.k(k)] = v
 		var base = HEROES.get("human").get("units").get("King")
 		var kg = d.get("king")
@@ -55,9 +65,9 @@ func _lua_init() -> void:
 
 func exclusiveNames(heroId = null, _x1 = null, _x2 = null, _x3 = null):
 	var names = {}
-	var __it1 = (EX_OF_HERO.get(L.k(heroId)) if L.t(EX_OF_HERO.get(L.k(heroId))) else {})
-	for _u in L.ipairs(__it1):
-		var eid = __it1[_u]
+	var __it2 = (EX_OF_HERO.get(L.k(heroId)) if L.t(EX_OF_HERO.get(L.k(heroId))) else {})
+	for _u in L.ipairs(__it2):
+		var eid = __it2[_u]
 		L.tinsert(names, EX_BY_ID.get(L.k(eid)).get("name"))
 	return L.tconcat(names, " · ")
 

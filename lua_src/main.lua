@@ -15,6 +15,10 @@ local LobbyUI = require("lobby_ui")       -- v0.13 프로필 · 보상 게이지
 local StudioSplash = require("studio_splash") -- v0.26.0 별 스튜디오 로고 인트로 (인트로 시네마틱 앞)
 local ArmyUI = require("army_ui")         -- v0.13 군대 화면 (건물 · 유닛 · 스킬 덱)
 local ClashMode = require("clash_mode")   -- v0.30 카드 대전 규칙 (성 1 + 방어 타워 2 · 마나 · 덱 순환 손패)
+local UnitCatalog = require("unit_catalog")   -- v0.31 카드 유닛 목록 (종족 · 그림 · 능력치)
+local CardGrade = require("card_grade")     -- v0.31 카드 등급 4단계 (그림이 바뀜)
+local DeckDial = require("deck_dial")       -- v0.31 손에 쥔 부채꼴 회전 덱
+local CardFace = require("card_face")       -- v0.31 매직 더 개더링식 카드 앞면
 local MatchNames = require("match_names") -- 매칭 상대 아이디 (한·영·중·일 각 100개)
 StageMaps.setParser(SaveSystem.parse)
 local buildNavGrid  -- 아래에서 정의 (resetGame에서 사용하므로 미리 선언)
@@ -24,7 +28,7 @@ local drawPetBadge           -- v0.20 펫 레벨 배지
 local drawPetHearts          -- v0.21.2 강아지 펫 하트 효과
 local Tut                    -- v0.21.2 인트로 도움말 버튼에서 사용
 local deckSlotPos            -- v0.20.2 스킬 칸 위치 (튜토리얼에서도 사용)
-local clashSetup, clashUpdate, clashDrawHand, clashMousePressed, clashResolveTime   -- v0.30 카드 대전 (아래에서 정의)
+local clashSetup, clashUpdate, clashDrawHand, clashMousePressed, clashResolveTime, clashMouseMoved, clashMouseReleased, clashDialUpdate   -- v0.30 카드 대전 (아래에서 정의)
 local petVisStart            -- v0.20 전투 시작 시 펫 등장
 local heroBtnPos             -- v0.20 영웅 등장 버튼 위치 (아래에서 정의)
 local AI_RALLY_DX = 330          -- 본성에서 집결 지점까지 거리
@@ -208,7 +212,7 @@ local UI = {
     heroSkillIcon = { x = 330, y = 612, size = 76 },                    -- 아래: 영웅 광역 마법
     kingSkillIcon = { x = 418, y = 612, size = 76 },                    -- 그 옆: 왕의 돌격 (왕 생존 시)
     surrenderBtn  = { x = 1176, y = 84, w = 90, h = 40 },
-    autoBattleBtn = { x = 562, y = 1166, w = 150, h = 84 },   -- v0.25 세로 전투: 오른쪽 아래 (건설 버튼 옆)
+    autoBattleBtn = { x = 600, y = 994, w = 106, h = 56 },   -- v0.31 카드 대전: 맵 오른쪽 아래 유리 패널 (예전 562,1166,150,84)   -- v0.25 세로 전투: 오른쪽 아래 (건설 버튼 옆)
     armyMenuOpen = false,
     matching = nil,
     matchCancelBtn = { x = PortraitW / 2 - 120, y = 1136, w = 240, h = 56 },
@@ -1172,6 +1176,12 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
         nu.heroAura = hdef.aura or "king"
         nu.heroColor = hdef.color or { 1.00, 0.84, 0.36 }   -- v0.23.2 오라 색 = 영웅 고유 색
         if heroId ~= "human" then nu.artKind = "hero_" .. heroId end
+    end
+    -- v0.31 카드 목록 유닛 그림 (사람 병사는 카드 등급 그림 · 상대는 등급 1)
+    if not nu.artKind and UnitCatalog.get(unitType) then
+        local grade = 1
+        if team == "blue" then grade = CardGrade.of(Account, unitType) end
+        nu.artKind = UnitCatalog.artKind(unitType, grade)
     end
     assignLane(nu)
     local slv = st.uskill[unitType] or 0
@@ -4136,6 +4146,10 @@ function love.mousepressed(x, y, button)
 end
 
 function love.mousereleased(x, y, button)
+    if ClashMode.on and button == 1 and UI.dialPress and (World.gamePhase == "prep" or World.gamePhase == "battle") then
+        local vx, vy = Screen.toVirtual(x, y)
+        clashMouseReleased(vx, vy)
+    end
     if World.gamePhase == "title" and ArmyUI.isOpen() and button == 1 then
         ArmyUI.mousereleased(x * PortraitW / love.graphics.getWidth(), y * PortraitH / love.graphics.getHeight(), Account)
         return
@@ -4167,6 +4181,7 @@ end
 function love.mousemoved(x, y, dx, dy)
     x, y = Screen.toVirtual(x, y)
     dx, dy = dx / Screen.scale, dy / Screen.scale
+    if ClashMode.on and UI.dialPress then clashMouseMoved(x, y) end
     if DevEditor.active and not DevEditor.saveModalOpen then
         if y > 76 then
             local wx, wy = x + World.camX, y
@@ -4227,19 +4242,21 @@ clashSetup = function()
     local bdeck, used = {}, {}
     for i = 1, CardDeck.SIZE do
         local id = Account.cardDeck and Account.cardDeck[i]
-        if type(id) == "string" and id ~= "" then table.insert(bdeck, id); used[id] = true end
+        -- v0.31 카드 목록(새 그림) 유닛만 전투에 (예전 그림 유닛 · 건물 카드는 건너뜀)
+        if type(id) == "string" and id ~= "" and UnitCatalog.get(id) then table.insert(bdeck, id); used[id] = true end
     end
     for _, id in ipairs(CardDeck.DEFAULT) do
         if #bdeck >= CardDeck.SIZE then break end
         if not used[id] then table.insert(bdeck, id); used[id] = true end
     end
     ClashMode.start("blue", bdeck)
-    -- 적 덱: 유닛 + 건물 카드를 섞어 8장
-    local pool = { "Knight", "Archer", "Lancer", "Mage", "Swordsman", "Special1", "Special2", "Griffin", "Berserker",
-                   "BarracksCard", "ArcheryCard", "MageCard", "GriffinCard" }
+    -- v0.31 적 덱: 판마다 고블린 / 해골 군대를 번갈아 (그 종족 카드 전부)
+    Account.raceTurn = ((Account.raceTurn or 0) % 2) + 1
+    World.redFaction = (Account.raceTurn == 1) and "goblin" or "skeleton"
+    local pool = UnitCatalog.ofRace(World.redFaction)
     for i = #pool, 2, -1 do local j = math.random(1, i); pool[i], pool[j] = pool[j], pool[i] end
     local rdeck = {}
-    for i = 1, 8 do rdeck[i] = pool[i] end
+    for i = 1, math.min(8, #pool) do rdeck[i] = pool[i] end
     ClashMode.start("red", rdeck)
     UI.clashSel = nil
 end
@@ -4322,6 +4339,7 @@ end
 clashUpdate = function(dt)
     if World.gamePhase ~= "prep" and World.gamePhase ~= "battle" then return end
     ClashMode.tick(dt, World.gameTimer)
+    clashDialUpdate(dt)
     clashBuildings("blue", dt); clashBuildings("red", dt)
     clashAi("red", dt)
     if UI.autoBattle then clashAi("blue", dt) end
@@ -4336,91 +4354,298 @@ clashResolveTime = function()
     local rR = World.redBaseHp / math.max(1, World.baseHpMax.red)
     beginMatchEnd(bR >= rR and "BLUE" or "RED")
 end
--- 손패 위치 (아래 HUD 왼쪽 · 자동전투 버튼 왼쪽)
-local function clashCardRect(i) return 86 + (i - 1) * 118, BattleH - 200, 110, 134 end
-local CLASH_NEXT = { x = 8, y = BattleH - 164, w = 70, h = 92 }
-local CLASH_BAR = { x = 86, y = BattleH - 56, w = 466, h = 26 }
+-- ───────── v0.31 회전 덱 (손에 쥔 부채꼴) ─────────
+-- 다이얼 상태 · 기하는 deck_dial.lua, 카드 앞면은 card_face.lua. 여기서는 연결(터치 · 진동 · 소환)만.
+local DIAL_CS = 0.85                                   -- 카드 크기 배율 (230×321 → 196×273)
+local DIAL_G = { px = 360, py = 1534, r = 339 }        -- 부채의 축(엄지 자리) · 반지름 (아이폰 17 Pro Max 시안 비율)
+local MANA_PANEL = { x = 14, y = 994, w = 230, h = 56 }
+UI.dial = nil          -- DeckDial 상태
+UI.dialDrag = nil      -- 카드를 끌어 전장에 놓는 중 { i, x, y }
+UI.dialPress = nil     -- 누른 자리 { x, y, i, t }
+local function dialGeom()
+    return { px = DIAL_G.px, py = DIAL_G.py, r = DIAL_G.r }
+end
+local function dialCardW() return CardFace.W * DIAL_CS, CardFace.H * DIAL_CS end
+local UNIT_TYPE_LINE = { Knight = "유닛 · 보병", Swordsman = "유닛 · 검사", Berserker = "유닛 · 전사", Lancer = "유닛 · 창병",
+    Horseman = "유닛 · 기사 · 기병", Archer = "유닛 · 궁병", Mage = "유닛 · 마법사", Special1 = "유닛 · 성직자",
+    Special2 = "유닛 · 공성", Griffin = "유닛 · 공중", SkyKnight = "유닛 · 공중 · 기사" }
+-- 카드 한 장의 표시 데이터
+local function dialCardData(id, i, t)
+    local bu = ArmyUI.UNIT_BY_ID[id]
+    local isB = bu and bu.kind == "building"
+    local spec = HeroRoster.HEROES.human.units[id] or {}
+    local p = Account.unitProgress and Account.unitProgress[id]
+    local cost = clashCost(id)
+    local cat = UnitCatalog.get(id)
+    local desc = (bu and bu.desc) or ""
+    local hp, atk = spec.hp or 0, spec.atk or 0
+    return { name = ArmyUI.unitName(id), level = (p and p.level) or 1, grade = CardGrade.of(Account, id), cost = cost,
+        typeLine = isB and "건물 · 5초 동안 병사 3명" or ((cat and ("유닛 · " .. cat.kind)) or UNIT_TYPE_LINE[id] or "유닛"),
+        desc = desc, flavor = cat and cat.flavor, race = cat and cat.race or "human", atk = math.floor(atk), hp = math.floor(hp),
+        dim = t.mana < cost, cd = ClashMode.cdFrac("blue", i) }
+end
+-- 카드 그림: 등급별 카드 그림(art/cards) → 없으면 유닛 그림 · 건물 그림
+local cardArtCache = {}
+local function cardArtImage(id, grade)
+    local key = id .. "_" .. grade
+    if cardArtCache[key] ~= nil then return cardArtCache[key] or nil end
+    local path = TeamArt.cardArtPath and TeamArt.cardArtPath(id, grade)
+    local img = false
+    if path and love.filesystem.getInfo(path) then img = love.graphics.newImage(path) end
+    cardArtCache[key] = img
+    return img or nil
+end
+local function dialCardArt(id, grade, x, y, w, h)
+    local img = cardArtImage(id, grade)
+    love.graphics.setColor(1, 1, 1)
+    if img then
+        love.graphics.draw(img, x, y, 0, w / img:getWidth(), h / img:getHeight())
+        return
+    end
+    local bu = ArmyUI.UNIT_BY_ID[id]
+    local set = TeamArt.get(Account.playerColor or "Blue")
+    if not set then return end
+    if bu and bu.kind == "building" then
+        local b = set.buildings[bu.bld]
+        if b then
+            local k = (h - 8) / b.img:getHeight()
+            love.graphics.draw(b.img, x + w / 2, y + h - 4, 0, k, k, b.img:getWidth() / 2, b.img:getHeight())
+        end
+        return
+    end
+    local kind = TeamArt.unitKind(id)
+    local u = set.units[kind]
+    local anim = u and (u.idle or u.run)
+    if anim then
+        local sc = (h * 0.9) / math.max(1, anim.size * 0.55)
+        love.graphics.draw(anim.img, anim.quads[1], x + w / 2, y + h + 6, 0, sc * 0.55, sc * 0.55, anim.size / 2, anim.footY)
+    end
+end
+local function drawDialCard(id, i, t, cx, cy, ang, sc, sel)
+    local c = dialCardData(id, i, t)
+    c.sel = sel
+    love.graphics.push()
+    love.graphics.translate(cx, cy)
+    love.graphics.rotate(ang)
+    love.graphics.scale(sc, sc)
+    love.graphics.translate(-CardFace.W / 2, -CardFace.H / 2)
+    CardFace.draw(c, function(x, y, w, h) dialCardArt(id, c.grade, x, y, w, h) end)
+    love.graphics.pop()
+end
+-- 어두운 유리 패널 (마나 · 자동 버튼)
+local function glassPanel(x, y, w, h, glow)
+    if glow then
+        love.graphics.setColor(0.75, 0.31, 1, 0.25 + 0.15 * math.sin(love.timer.getTime() * 3))
+        love.graphics.rectangle("fill", x - 6, y - 6, w + 12, h + 12, 22)
+    end
+    love.graphics.setColor(0, 0, 0, 0.35)
+    love.graphics.rectangle("fill", x, y + 4, w, h, 18)
+    love.graphics.setColor(0.07, 0.055, 0.13, 0.82)
+    love.graphics.rectangle("fill", x, y, w, h, 18)
+    love.graphics.setColor(1, 1, 1, 0.06)
+    love.graphics.rectangle("fill", x + 6, y + 3, w - 12, h / 2 - 3, 14)
+    if glow then love.graphics.setColor(0.86, 0.59, 1, 0.75) else love.graphics.setColor(1, 1, 1, 0.2) end
+    love.graphics.setLineWidth(1.5)
+    love.graphics.rectangle("line", x, y, w, h, 18)
+    love.graphics.setLineWidth(1)
+end
+local function drawCrystal(cx, cy, s)
+    love.graphics.setColor(0.93, 0.67, 1); love.graphics.polygon("fill", cx, cy - s, cx - s * 0.62, cy - s * 0.15, cx, cy - s * 0.05)
+    love.graphics.setColor(0.77, 0.42, 0.96); love.graphics.polygon("fill", cx, cy - s, cx, cy - s * 0.05, cx + s * 0.62, cy - s * 0.15)
+    love.graphics.setColor(0.59, 0.24, 0.84); love.graphics.polygon("fill", cx - s * 0.62, cy - s * 0.15, cx, cy + s, cx, cy - s * 0.05)
+    love.graphics.setColor(0.44, 0.16, 0.69); love.graphics.polygon("fill", cx, cy - s * 0.05, cx, cy + s, cx + s * 0.62, cy - s * 0.15)
+end
+local function drawManaPanel(t)
+    local b = MANA_PANEL
+    local m = math.floor(t.mana)
+    local maxed = m >= ClashMode.MANA_MAX
+    glassPanel(b.x, b.y, b.w, b.h, maxed)
+    drawCrystal(b.x + 28, b.y + 24, 17)
+    local fh = love.graphics.getFont():getHeight()
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(tostring(m), b.x + 50, b.y + 22 - fh * 1.3 / 2, 40 / 1.3, "left", 0, 1.3, 1.3)
+    love.graphics.setColor(0.75, 0.69, 0.84)
+    love.graphics.printf("/" .. ClashMode.MANA_MAX, b.x + 50 + 14 * #tostring(m) + 4, b.y + 26 - fh * 0.7 / 2, 40 / 0.7, "left", 0, 0.7, 0.7)
+    if maxed then
+        love.graphics.setColor(0.96, 0.78, 1)
+        love.graphics.printf("MAX", b.x + b.w - 70, b.y + 22 - fh * 0.8 / 2, 60 / 0.8, "right", 0, 0.8, 0.8)
+    elseif ClashMode.isDouble(World.gameTimer) then
+        love.graphics.setColor(1, 0.6, 1)
+        love.graphics.printf("x2", b.x + b.w - 70, b.y + 22 - fh * 0.8 / 2, 60 / 0.8, "right", 0, 0.8, 0.8)
+    end
+    -- 10칸 눈금 (차오르는 칸은 부드럽게)
+    local sx, sw, sy = b.x + 12, (b.w - 24) / ClashMode.MANA_MAX, b.y + b.h - 13
+    for k = 1, ClashMode.MANA_MAX do
+        local f = math.max(0, math.min(1, t.mana - (k - 1)))
+        love.graphics.setColor(0.27, 0.24, 0.37)
+        love.graphics.rectangle("fill", sx + (k - 1) * sw + 1.5, sy, sw - 3, 6, 3)
+        if f > 0 then
+            if maxed then love.graphics.setColor(0.91, 0.59, 1) else love.graphics.setColor(0.84, 0.43, 1) end
+            love.graphics.rectangle("fill", sx + (k - 1) * sw + 1.5, sy, (sw - 3) * f, 6, 3)
+        end
+    end
+end
+local function drawAutoPanel()
+    local ab = UI.autoBattleBtn
+    glassPanel(ab.x, ab.y, ab.w, ab.h, false)
+    local fh = love.graphics.getFont():getHeight()
+    love.graphics.setColor(0.75, 0.69, 0.84)
+    love.graphics.printf("AUTO", ab.x + 10, ab.y + 6, 60 / 0.6, "left", 0, 0.6, 0.6)
+    local on = UI.autoBattle
+    if on then love.graphics.setColor(0.38, 0.78, 0.43) else love.graphics.setColor(0.33, 0.31, 0.42) end
+    love.graphics.rectangle("fill", ab.x + 10, ab.y + 28, 44, 20, 10)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.circle("fill", on and (ab.x + 44) or (ab.x + 20), ab.y + 38, 8)
+    love.graphics.printf(on and "ON" or "OFF", ab.x + 58, ab.y + 38 - fh * 0.75 / 2, 50 / 0.75, "left", 0, 0.75, 0.75)
+end
 clashDrawHand = function(W, H)
     local t = ClashMode.state("blue")
     if not t then return end
-    local hf = love.graphics.getFont()
-    local cfh = hf:getHeight()
-    -- 아래 HUD 바탕 (예전 이름 · 일꾼 줄을 덮음)
+    if not UI.dial or UI.dial.n ~= #t.hand then UI.dial = DeckDial.new(#t.hand) end
+    -- 아래 HUD 바탕: 맵 아래를 어둡게 이어 줌
     local top = H - World.VIEW_BOTTOM
-    love.graphics.setColor(0.10, 0.08, 0.16, 0.98)
+    love.graphics.setColor(0.10, 0.08, 0.13, 1)
     love.graphics.rectangle("fill", 0, top, W, World.VIEW_BOTTOM)
-    love.graphics.setColor(0.99, 0.81, 0.34, 0.6)
-    love.graphics.rectangle("fill", 0, top, W, 3)
-    -- 무너뜨린 탑 (오른쪽 위)
-    local rc, bc = 0, 0
-    for _, sl in ipairs(World.redSlots) do if sl.crownTower and sl.hp > 0 then rc = rc + 1 end end
-    for _, sl in ipairs(World.blueSlots) do if sl.crownTower and sl.hp > 0 then bc = bc + 1 end end
-    LobbyUI.text("무너뜨린 탑 " .. (2 - rc), 562, top + 18, 150, "center", 0.95, { 0.6, 0.85, 1 })
-    LobbyUI.text("잃은 탑 " .. (2 - bc), 562, top + 48, 150, "center", 0.95, { 1, 0.6, 0.55 })
-    -- 고른 카드가 있으면 놓을 수 없는 쪽(강 건너)을 붉게
-    if UI.clashSel then
+    -- 고른/끄는 카드가 있으면 놓을 수 없는 쪽(강 건너)을 붉게
+    if UI.dialDrag then
         local _, sy = World.toScreen(World.mapW / 2 - 50, 0)
         love.graphics.setColor(0.9, 0.15, 0.15, 0.18)
         love.graphics.rectangle("fill", 0, World.VIEW_TOP, W, sy - World.VIEW_TOP)
         love.graphics.setColor(1, 1, 1, 0.5)
         love.graphics.setLineWidth(3); love.graphics.line(0, sy, W, sy); love.graphics.setLineWidth(1)
     end
-    -- 다음 카드
-    LobbyUI.text("다음", CLASH_NEXT.x, CLASH_NEXT.y - 26, CLASH_NEXT.w, "center", 0.9, { 0.9, 0.92, 1 })
-    if t.nextCard and t.nextCard ~= "" then
-        ArmyUI.drawMiniCard(Account, t.nextCard, CLASH_NEXT.x, CLASH_NEXT.y, CLASH_NEXT.w, CLASH_NEXT.h, true, false)
-    end
-    -- 손패 4장
-    for i = 1, ClashMode.HAND do
-        local id = t.hand[i]
-        local x, y, w, h = clashCardRect(i)
-        if UI.clashSel == i then y = y - 12 end
-        if id and id ~= "" then
-            ArmyUI.drawMiniCard(Account, id, x, y, w, h, t.mana < clashCost(id), UI.clashSel == i)
+    -- 부채꼴 카드
+    local cw, ch = dialCardW()
+    local list = DeckDial.layout(UI.dial, dialGeom())
+    local centerI = DeckDial.center(UI.dial)
+    for _, c in ipairs(list) do
+        local id = t.hand[c.i]
+        if id and id ~= "" and not (UI.dialDrag and UI.dialDrag.i == c.i) then
+            local sc = DIAL_CS * (0.94 + 0.06 * c.front)
+            if c.i == centerI then sc = sc * 1.04 end
+            drawDialCard(id, c.i, t, c.x, c.y, c.ang, sc, c.i == centerI and math.abs(c.k) < 0.25)
+            -- 옆 카드일수록 살짝 그늘
+            if math.abs(c.k) > 0.3 then
+                love.graphics.push(); love.graphics.translate(c.x, c.y); love.graphics.rotate(c.ang)
+                love.graphics.setColor(0.04, 0.02, 0.08, math.min(0.35, math.abs(c.k) * 0.09))
+                love.graphics.rectangle("fill", -cw * sc / DIAL_CS / 2, -ch * sc / DIAL_CS / 2, cw * sc / DIAL_CS, ch * sc / DIAL_CS, 10)
+                love.graphics.pop()
+            end
         end
     end
-    -- 마나 막대 (10칸)
-    local b = CLASH_BAR
-    love.graphics.setColor(0.08, 0.05, 0.14, 0.95)
-    love.graphics.rectangle("fill", b.x, b.y, b.w, b.h, 10)
-    local fill = t.mana / ClashMode.MANA_MAX
-    love.graphics.setColor(0.82, 0.30, 0.95)
-    love.graphics.rectangle("fill", b.x + 2, b.y + 2, (b.w - 4) * fill, b.h - 4, 9)
-    love.graphics.setColor(0, 0, 0, 0.35)
-    for k = 1, ClashMode.MANA_MAX - 1 do love.graphics.rectangle("fill", b.x + b.w * k / ClashMode.MANA_MAX - 1, b.y + 2, 2, b.h - 4) end
-    love.graphics.setColor(0.20, 0.06, 0.30)
-    love.graphics.circle("fill", b.x - 34, b.y + b.h / 2, 26)
-    love.graphics.setColor(0.82, 0.30, 0.95)
-    love.graphics.circle("fill", b.x - 34, b.y + b.h / 2 - 2, 23)
-    LobbyUI.text(tostring(math.floor(t.mana)), b.x - 60, b.y + b.h / 2 - 2 - cfh * 1.2 / 2, 52, "center", 1.2, { 1, 1, 1 })
-    if ClashMode.isDouble(World.gameTimer) then
-        LobbyUI.text("마나 2배!", b.x + b.w - 120, b.y - 24, 120, "right", 0.85, { 1, 0.6, 1 })
+    drawManaPanel(t)
+    drawAutoPanel()
+    -- 끌고 있는 카드: 손가락 위에 작게 + 전장에 놓일 자리 표시
+    local dr = UI.dialDrag
+    if dr then
+        local id = t.hand[dr.i]
+        local overMap = dr.y < H - World.VIEW_BOTTOM
+        if overMap then
+            local wx, wy = World.toWorld(dr.x, dr.y)
+            local ok = clashCanPlace("blue", wx, wy) and t.mana >= clashCost(id)
+            if ok then love.graphics.setColor(0.5, 1, 0.6, 0.35) else love.graphics.setColor(1, 0.3, 0.3, 0.35) end
+            love.graphics.ellipse("fill", dr.x, dr.y, 46, 20)
+            if ok then love.graphics.setColor(0.6, 1, 0.7, 0.9) else love.graphics.setColor(1, 0.45, 0.45, 0.9) end
+            love.graphics.setLineWidth(2); love.graphics.ellipse("line", dr.x, dr.y, 46, 20); love.graphics.setLineWidth(1)
+            drawDialCard(id, dr.i, t, dr.x, dr.y - 110, 0, DIAL_CS * 0.42, false)
+        else
+            drawDialCard(id, dr.i, t, dr.x, dr.y - 40, 0, DIAL_CS * 0.9, true)
+        end
     end
 end
+-- 마우스/터치: 카드를 누르면 → 옆으로 밀면 덱이 돌고, 위로 끌면 그 카드를 꺼내 전장에 놓음
 clashMousePressed = function(x, y)
     local t = ClashMode.state("blue")
-    if not t then return end
-    for i = 1, ClashMode.HAND do
-        local cx, cy, cw, ch = clashCardRect(i)
-        if isInsideRect(x, y, cx, cy - 12, cw, ch + 12) then
-            local id = t.hand[i]
-            if id and id ~= "" then
-                if UI.clashSel == i then UI.clashSel = nil else UI.clashSel = i end
-                SFX.play("click")
-            end
-            return
-        end
+    if not t or not UI.dial then return end
+    local cw, ch = dialCardW()
+    local list = DeckDial.layout(UI.dial, dialGeom())
+    local hi = DeckDial.hit(list, x, y, cw, ch)
+    if hi or y >= BattleH - World.VIEW_BOTTOM then
+        UI.dialPress = { x = x, y = y, i = hi, t = love.timer.getTime(), lastT = love.timer.getTime(), mode = nil }
+        DeckDial.press(UI.dial, x)
+        return
     end
-    if UI.clashSel and y > World.VIEW_TOP and y < BattleH - World.VIEW_BOTTOM then
+    -- 전장을 눌렀을 때: 가운데 카드를 그 자리에 (예전처럼 톡 눌러 놓기)
+    if y > World.VIEW_TOP and y < BattleH - World.VIEW_BOTTOM then
+        local i = DeckDial.center(UI.dial)
+        local id = t.hand[i]
+        if not id or id == "" then return end
         local wx, wy = World.toWorld(x, y)
-        local id = t.hand[UI.clashSel]
-        if t.mana < clashCost(id) then
+        if ClashMode.cdFrac("blue", i) > 0 then
+            showBanner("이 카드는 잠시 뒤에 다시 낼 수 있어요", { 1, 0.75, 0.5 }, 1.0)
+        elseif t.mana < clashCost(id) then
             showBanner("마나가 부족해요 (" .. clashCost(id) .. " 필요)", { 1, 0.6, 1 }, 1.0)
         elseif not clashCanPlace("blue", wx, wy) then
             showBanner("우리 진영(강 아래)의 빈 땅에만 놓을 수 있어요", { 1, 0.75, 0.5 }, 1.2)
-        elseif clashDeploy("blue", UI.clashSel, wx, wy) then
-            UI.clashSel = nil
+        elseif clashDeploy("blue", i, wx, wy) then
+            vibrate(30)
         end
+    end
+end
+clashMouseMoved = function(x, y)
+    local pr = UI.dialPress
+    if not pr or not UI.dial then return end
+    local now = love.timer.getTime()
+    local dx, dy = x - pr.x, y - pr.y
+    if not pr.mode then
+        local dist = math.sqrt(dx * dx + dy * dy)
+        if dist < 14 then pr.lastT = now; return end
+        -- 처음 움직인 방향으로 정함: 위쪽(대각선 포함)이면 카드 꺼내기, 옆이면 덱 돌리기
+        if pr.i and -dy > math.abs(dx) * 0.75 then
+            pr.mode = "pull"
+            local t = ClashMode.state("blue")
+            UI.dialDrag = { i = pr.i, x = x, y = y }
+            DeckDial.release(UI.dial)
+            UI.dial.vel = 0
+            vibrate(15)
+        else
+            pr.mode = "spin"
+        end
+    end
+    if pr.mode == "spin" then
+        DeckDial.move(UI.dial, x, now - pr.lastT)
+    elseif pr.mode == "pull" and UI.dialDrag then
+        UI.dialDrag.x, UI.dialDrag.y = x, y
+    end
+    pr.lastT = now
+end
+clashMouseReleased = function(x, y)
+    local pr = UI.dialPress
+    UI.dialPress = nil
+    if not pr or not UI.dial then return end
+    local t = ClashMode.state("blue")
+    if pr.mode == "pull" and UI.dialDrag then
+        local i = UI.dialDrag.i
+        UI.dialDrag = nil
+        if y < BattleH - World.VIEW_BOTTOM and y > World.VIEW_TOP then
+            local id = t.hand[i]
+            local wx, wy = World.toWorld(x, y)
+            if ClashMode.cdFrac("blue", i) > 0 then
+                showBanner("이 카드는 잠시 뒤에 다시 낼 수 있어요", { 1, 0.75, 0.5 }, 1.0)
+            elseif t.mana < clashCost(id) then
+                showBanner("마나가 부족해요 (" .. clashCost(id) .. " 필요)", { 1, 0.6, 1 }, 1.0)
+            elseif not clashCanPlace("blue", wx, wy) then
+                showBanner("우리 진영(강 아래)의 빈 땅에만 놓을 수 있어요", { 1, 0.75, 0.5 }, 1.2)
+            elseif clashDeploy("blue", i, wx, wy) then
+                vibrate(30)
+            end
+        end
+        return
+    end
+    DeckDial.release(UI.dial)
+    if not pr.mode and pr.i then
+        -- 톡 누르기: 그 카드를 가운데로
+        DeckDial.focus(UI.dial, pr.i)
+        SFX.play("click")
+    end
+end
+-- 매 프레임: 다이얼 관성 · 칸을 넘을 때마다 짧은 진동 + 딸깍 소리
+clashDialUpdate = function(dt)
+    if not UI.dial then return end
+    local ticks = DeckDial.update(UI.dial, dt)
+    if ticks > 0 then
+        vibrate(10)
+        SFX.play("click", nil, 0.35)
     end
 end
 
@@ -5723,7 +5948,7 @@ function love.update(rawDt)
                                         spawnPopup(target.x, target.y - 60, "불굴!", { 1, 0.85, 0.3 })
                                     end
                                 end
-                                if u.type == "Mage" then
+                                if BT(u.type) == "Mage" then
                                     -- 속성 이펙트: 불 = 폭발+불꽃 · 물 = 물보라 · 바람 = 먼지 회오리 · 속성 전 = 빛(치유 이펙트)
                                     -- v0.16: 힉스필드 속성 착탄 이펙트 (마법탄이 닿는 순간 터짐) + 속성 색 피해 숫자
                                     local el = st.mageElement
@@ -5758,7 +5983,7 @@ function love.update(rawDt)
                                     spawnSpriteFx("explosion_small", target.x, target.y - 8, 0.5, 0.4, 0.45)
                                 end
                                 if item.kind ~= "building" then
-                                    if u.type == "Mage" and st.mageElement then
+                                    if BT(u.type) == "Mage" and st.mageElement then
                                         if st.mageElement == "fire" then
                                             applyBurn(target, 3.0, 8 + st.fireDotBonus); setElemFx(target, "fire")
                                         elseif st.mageElement == "ice" then
@@ -5797,7 +6022,7 @@ function love.update(rawDt)
                                     local py = u.y - (u.isAir and 70 or 50)
                                     spawnProjectile(u.projKind, u.x + fx * 20, py, first.x, first.y - (first.isAir and 50 or 24), 0.22, u.projTint)
                                 elseif kind == "catapult" then spawnProjectile("stone", u.x, u.y - 20, first.x, first.y - 4, 0.45)
-                                elseif u.type == "Mage" then
+                                elseif BT(u.type) == "Mage" then
                                     -- v0.16 마법탄: 지팡이 끝에서 시전 빛 → 속성 마법탄이 날아감
                                     local mst = getTeamState(u.team)
                                     local el = mst.mageElement
@@ -8101,7 +8326,7 @@ function drawMatchingScreen()
 
     -- 배경: 반복 영상 → 없으면 정지 그림 → 없으면 단색
     if UI.vsVideo == nil then
-        UI.vsVideo = love.graphics.newVideo("video/vs_bg.ogv") or false
+        UI.vsVideo = false   -- v0.31 예전 영상은 쓰지 않음
         UI.vsBgImg = love.graphics.newImage("art/ui/vs_bg.png") or false
         UI.vsEmblem = love.graphics.newImage("art/ui/vs_emblem.png") or false
         UI.vsPlate = love.graphics.newImage("art/ui/vs_plate.png") or false
@@ -9130,14 +9355,16 @@ drawBattleScreen = function()
 
     -- v0.30 카드 대전: 아래 HUD 전체를 손패 4장 + 다음 카드 + 마나 막대로 (자동전투 버튼은 그 위에)
     if ClashMode.on then clashDrawHand(W, H) end
-    -- 아래 오른쪽: 자동전투 (두 줄)
+    -- 아래 오른쪽: 자동전투 (두 줄) — v0.31 카드 대전에서는 유리 패널(clashDrawHand)이 그림
     local canToggleAuto = (World.gamePhase == "prep" or World.gamePhase == "battle") and (not anyModalOpen())
     local ab = UI.autoBattleBtn
+    if not ClashMode.on then
     UI.drawButton(ab.x, ab.y, ab.w, ab.h, "",
         UI.autoBattle and { 0.14, 0.62, 0.44 } or { 0.18, 0.23, 0.34 }, { 1, 1, 1 },
         canToggleAuto and UI.isHovered(ab.x, ab.y, ab.w, ab.h, false), not canToggleAuto, 9)
     LobbyUI.text("자동전투", ab.x, ab.y + ab.h / 2 - cfh * 0.95 - 2, ab.w, "center", 0.95, { 1, 1, 1 })
     LobbyUI.text(UI.autoBattle and "ON" or "OFF", ab.x, ab.y + ab.h / 2 + 2, ab.w, "center", 1.05, UI.autoBattle and { 0.6, 1, 0.7 } or { 0.8, 0.84, 0.9 })
+    end
 
     -- 아래 가운데: 건설 버튼 (망치 · "건설" · 골드/비용)
     local db = UI.drawBtn

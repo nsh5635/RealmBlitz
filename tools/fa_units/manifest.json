@@ -1,0 +1,1872 @@
+{
+ "en_e1": {
+  "dead": {
+   "path": "art/units_fa/en_e1/Dead.png",
+   "size": 346,
+   "frames": 10,
+   "footY": 334,
+   "cx": 173,
+   "bodyH": 137
+  },
+  "idle": {
+   "path": "art/units_fa/en_e1/Idle.png",
+   "size": 346,
+   "frames": 10,
+   "footY": 334,
+   "cx": 173,
+   "bodyH": 137
+  },
+  "attack": {
+   "path": "art/units_fa/en_e1/Attack.png",
+   "size": 346,
+   "frames": 9,
+   "footY": 334,
+   "cx": 173,
+   "bodyH": 137
+  },
+  "run": {
+   "path": "art/units_fa/en_e1/Walk.png",
+   "size": 346,
+   "frames": 8,
+   "footY": 334,
+   "cx": 173,
+   "bodyH": 137
+  }
+ },
+ "en_e10": {
+  "dead": {
+   "path": "art/units_fa/en_e10/Dead.png",
+   "size": 242,
+   "frames": 9,
+   "footY": 230,
+   "cx": 121,
+   "bodyH": 95
+  },
+  "idle": {
+   "path": "art/units_fa/en_e10/Idle.png",
+   "size": 242,
+   "frames": 10,
+   "footY": 230,
+   "cx": 121,
+   "bodyH": 95
+  },
+  "attack": {
+   "path": "art/units_fa/en_e10/Attack.png",
+   "size": 242,
+   "frames": 9,
+   "footY": 230,
+   "cx": 121,
+   "bodyH": 95
+  },
+  "run": {
+   "path": "art/units_fa/en_e10/Walk.png",
+   "size": 242,
+   "frames": 10,
+   "footY": 230,
+   "cx": 121,
+   "bodyH": 95
+  }
+ },
+ "en_e11": {
+  "dead": {
+   "path": "art/units_fa/en_e11/Dead.png",
+   "size": 188,
+   "frames": 9,
+   "footY": 176,
+   "cx": 94,
+   "bodyH": 79
+  },
+  "idle": {
+   "path": "art/units_fa/en_e11/Idle.png",
+   "size": 188,
+   "frames": 10,
+   "footY": 176,
+   "cx": 94,
+   "bodyH": 79
+  },
+  "attack": {
+   "path": "art/units_fa/en_e11/Attack.png",
+   "size": 188,
+   "frames": 9,
+   "footY": 176,
+   "cx": 94,
+   "bodyH": 79
+  },
+  "run": {
+   "path": "art/units_fa/en_e11/Walk.png",
+   "size": 188,
+   "frames": 10,
+   "footY": 176,
+   "cx": 94,
+   "bodyH": 79
+  }
+ },
+ "en_e12": {
+  "dead": {
+   "path": "art/units_fa/en_e12/Dead.png",
+   "size": 199,
+   "frames": 9,
+   "footY": 187,
+   "cx": 99,
+   "bodyH": 103
+  },
+  "idle": {
+   "path": "art/units_fa/en_e12/Idle.png",
+   "size": 199,
+   "frames": 10,
+   "footY": 187,
+   "cx": 99,
+   "bodyH": 103
+  },
+  "attack": {
+   "path": "art/units_fa/en_e12/Attack.png",
+   "size": 199,
+   "frames": 10,
+   "footY": 187,
+   "cx": 99,
+   "bodyH": 103
+  },
+  "run": {
+   "path": "art/units_fa/en_e12/Walk.png",
+   "size": 199,
+   "frames": 10,
+   "footY": 187,
+   "cx": 99,
+   "bodyH": 103
+  }
+ },
+ "en_e13": {
+  "dead": {
+   "path": "art/units_fa/en_e13/Dead.png",
+   "size": 118,
+   "frames": 9,
+   "footY": 106,
+   "cx": 59,
+   "bodyH": 82
+  },
+  "idle": {
+   "path": "art/units_fa/en_e13/Idle.png",
+   "size": 118,
+   "frames": 10,
+   "footY": 106,
+   "cx": 59,
+   "bodyH": 82
+  },
+  "attack": {
+   "path": "art/units_fa/en_e13/Attack.png",
+   "size": 118,
+   "frames": 10,
+   "footY": 106,
+   "cx": 59,
+   "bodyH": 82
+  },
+  "run": {
+   "path": "art/units_fa/en_e13/Walk.png",
+   "size": 118,
+   "frames": 10,
+   "footY": 106,
+   "cx": 59,
+   "bodyH": 82
+  }
+ },
+ "en_e14": {
+  "dead": {
+   "path": "art/units_fa/en_e14/Dead.png",
+   "size": 222,
+   "frames": 9,
+   "footY": 210,
+   "cx": 111,
+   "bodyH": 113
+  },
+  "idle": {
+   "path": "art/units_fa/en_e14/Idle.png",
+   "size": 222,
+   "frames": 10,
+   "footY": 210,
+   "cx": 111,
+   "bodyH": 113
+  },
+  "attack": {
+   "path": "art/units_fa/en_e14/Attack.png",
+   "size": 222,
+   "frames": 9,
+   "footY": 210,
+   "cx": 111,
+   "bodyH": 113
+  },
+  "run": {
+   "path": "art/units_fa/en_e14/Walk.png",
+   "size": 222,
+   "frames": 10,
+   "footY": 210,
+   "cx": 111,
+   "bodyH": 113
+  }
+ },
+ "en_e15": {
+  "dead": {
+   "path": "art/units_fa/en_e15/Dead.png",
+   "size": 192,
+   "frames": 9,
+   "footY": 180,
+   "cx": 96,
+   "bodyH": 89
+  },
+  "idle": {
+   "path": "art/units_fa/en_e15/Idle.png",
+   "size": 192,
+   "frames": 10,
+   "footY": 180,
+   "cx": 96,
+   "bodyH": 89
+  },
+  "attack": {
+   "path": "art/units_fa/en_e15/Attack.png",
+   "size": 192,
+   "frames": 10,
+   "footY": 180,
+   "cx": 96,
+   "bodyH": 89
+  },
+  "run": {
+   "path": "art/units_fa/en_e15/Walk.png",
+   "size": 192,
+   "frames": 10,
+   "footY": 180,
+   "cx": 96,
+   "bodyH": 89
+  }
+ },
+ "en_e2": {
+  "dead": {
+   "path": "art/units_fa/en_e2/Dead.png",
+   "size": 108,
+   "frames": 9,
+   "footY": 96,
+   "cx": 54,
+   "bodyH": 84
+  },
+  "idle": {
+   "path": "art/units_fa/en_e2/Idle.png",
+   "size": 108,
+   "frames": 10,
+   "footY": 96,
+   "cx": 54,
+   "bodyH": 84
+  },
+  "attack": {
+   "path": "art/units_fa/en_e2/Attack.png",
+   "size": 108,
+   "frames": 10,
+   "footY": 96,
+   "cx": 54,
+   "bodyH": 84
+  },
+  "run": {
+   "path": "art/units_fa/en_e2/Walk.png",
+   "size": 108,
+   "frames": 10,
+   "footY": 96,
+   "cx": 54,
+   "bodyH": 84
+  }
+ },
+ "en_e3": {
+  "dead": {
+   "path": "art/units_fa/en_e3/Dead.png",
+   "size": 196,
+   "frames": 9,
+   "footY": 184,
+   "cx": 98,
+   "bodyH": 107
+  },
+  "idle": {
+   "path": "art/units_fa/en_e3/Idle.png",
+   "size": 196,
+   "frames": 10,
+   "footY": 184,
+   "cx": 98,
+   "bodyH": 107
+  },
+  "attack": {
+   "path": "art/units_fa/en_e3/Attack.png",
+   "size": 196,
+   "frames": 10,
+   "footY": 184,
+   "cx": 98,
+   "bodyH": 107
+  },
+  "run": {
+   "path": "art/units_fa/en_e3/Walk.png",
+   "size": 196,
+   "frames": 10,
+   "footY": 184,
+   "cx": 98,
+   "bodyH": 107
+  }
+ },
+ "en_e4": {
+  "dead": {
+   "path": "art/units_fa/en_e4/Dead.png",
+   "size": 188,
+   "frames": 9,
+   "footY": 176,
+   "cx": 94,
+   "bodyH": 81
+  },
+  "idle": {
+   "path": "art/units_fa/en_e4/Idle.png",
+   "size": 188,
+   "frames": 10,
+   "footY": 176,
+   "cx": 94,
+   "bodyH": 81
+  },
+  "attack": {
+   "path": "art/units_fa/en_e4/Attack.png",
+   "size": 188,
+   "frames": 9,
+   "footY": 176,
+   "cx": 94,
+   "bodyH": 81
+  },
+  "run": {
+   "path": "art/units_fa/en_e4/Walk.png",
+   "size": 188,
+   "frames": 10,
+   "footY": 176,
+   "cx": 94,
+   "bodyH": 81
+  }
+ },
+ "en_e5": {
+  "dead": {
+   "path": "art/units_fa/en_e5/Dead.png",
+   "size": 168,
+   "frames": 9,
+   "footY": 156,
+   "cx": 84,
+   "bodyH": 89
+  },
+  "idle": {
+   "path": "art/units_fa/en_e5/Idle.png",
+   "size": 168,
+   "frames": 10,
+   "footY": 156,
+   "cx": 84,
+   "bodyH": 89
+  },
+  "attack": {
+   "path": "art/units_fa/en_e5/Attack.png",
+   "size": 168,
+   "frames": 10,
+   "footY": 156,
+   "cx": 84,
+   "bodyH": 89
+  },
+  "run": {
+   "path": "art/units_fa/en_e5/Walk.png",
+   "size": 168,
+   "frames": 10,
+   "footY": 156,
+   "cx": 84,
+   "bodyH": 89
+  }
+ },
+ "en_e6": {
+  "dead": {
+   "path": "art/units_fa/en_e6/Dead.png",
+   "size": 482,
+   "frames": 10,
+   "footY": 470,
+   "cx": 241,
+   "bodyH": 169
+  },
+  "idle": {
+   "path": "art/units_fa/en_e6/Idle.png",
+   "size": 482,
+   "frames": 10,
+   "footY": 470,
+   "cx": 241,
+   "bodyH": 169
+  },
+  "attack": {
+   "path": "art/units_fa/en_e6/Attack.png",
+   "size": 482,
+   "frames": 10,
+   "footY": 470,
+   "cx": 241,
+   "bodyH": 169
+  },
+  "run": {
+   "path": "art/units_fa/en_e6/Walk.png",
+   "size": 482,
+   "frames": 10,
+   "footY": 470,
+   "cx": 241,
+   "bodyH": 169
+  }
+ },
+ "en_e7": {
+  "dead": {
+   "path": "art/units_fa/en_e7/Dead.png",
+   "size": 186,
+   "frames": 9,
+   "footY": 174,
+   "cx": 93,
+   "bodyH": 80
+  },
+  "idle": {
+   "path": "art/units_fa/en_e7/Idle.png",
+   "size": 186,
+   "frames": 10,
+   "footY": 174,
+   "cx": 93,
+   "bodyH": 80
+  },
+  "attack": {
+   "path": "art/units_fa/en_e7/Attack.png",
+   "size": 186,
+   "frames": 9,
+   "footY": 174,
+   "cx": 93,
+   "bodyH": 80
+  },
+  "run": {
+   "path": "art/units_fa/en_e7/Walk.png",
+   "size": 186,
+   "frames": 10,
+   "footY": 174,
+   "cx": 93,
+   "bodyH": 80
+  }
+ },
+ "en_e8": {
+  "dead": {
+   "path": "art/units_fa/en_e8/Dead.png",
+   "size": 356,
+   "frames": 10,
+   "footY": 344,
+   "cx": 178,
+   "bodyH": 228
+  },
+  "idle": {
+   "path": "art/units_fa/en_e8/Idle.png",
+   "size": 356,
+   "frames": 10,
+   "footY": 344,
+   "cx": 178,
+   "bodyH": 228
+  },
+  "attack": {
+   "path": "art/units_fa/en_e8/Attack.png",
+   "size": 356,
+   "frames": 10,
+   "footY": 344,
+   "cx": 178,
+   "bodyH": 228
+  },
+  "run": {
+   "path": "art/units_fa/en_e8/Walk.png",
+   "size": 356,
+   "frames": 10,
+   "footY": 344,
+   "cx": 178,
+   "bodyH": 228
+  }
+ },
+ "en_e9": {
+  "dead": {
+   "path": "art/units_fa/en_e9/Dead.png",
+   "size": 348,
+   "frames": 10,
+   "footY": 336,
+   "cx": 174,
+   "bodyH": 148
+  },
+  "idle": {
+   "path": "art/units_fa/en_e9/Idle.png",
+   "size": 348,
+   "frames": 10,
+   "footY": 336,
+   "cx": 174,
+   "bodyH": 148
+  },
+  "attack": {
+   "path": "art/units_fa/en_e9/Attack.png",
+   "size": 348,
+   "frames": 9,
+   "footY": 336,
+   "cx": 174,
+   "bodyH": 148
+  },
+  "run": {
+   "path": "art/units_fa/en_e9/Walk.png",
+   "size": 348,
+   "frames": 8,
+   "footY": 336,
+   "cx": 174,
+   "bodyH": 148
+  }
+ },
+ "fa_archer_1": {
+  "dead": {
+   "path": "art/units_fa/fa_archer_1/Dead.png",
+   "size": 106,
+   "frames": 10,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  },
+  "idle": {
+   "path": "art/units_fa/fa_archer_1/Idle.png",
+   "size": 106,
+   "frames": 10,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  },
+  "attack": {
+   "path": "art/units_fa/fa_archer_1/Attack.png",
+   "size": 106,
+   "frames": 9,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  },
+  "run": {
+   "path": "art/units_fa/fa_archer_1/Walk.png",
+   "size": 106,
+   "frames": 10,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  }
+ },
+ "fa_archer_2": {
+  "dead": {
+   "path": "art/units_fa/fa_archer_2/Dead.png",
+   "size": 106,
+   "frames": 10,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  },
+  "idle": {
+   "path": "art/units_fa/fa_archer_2/Idle.png",
+   "size": 106,
+   "frames": 10,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  },
+  "attack": {
+   "path": "art/units_fa/fa_archer_2/Attack.png",
+   "size": 106,
+   "frames": 9,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  },
+  "run": {
+   "path": "art/units_fa/fa_archer_2/Walk.png",
+   "size": 106,
+   "frames": 10,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  }
+ },
+ "fa_archer_3": {
+  "dead": {
+   "path": "art/units_fa/fa_archer_3/Dead.png",
+   "size": 106,
+   "frames": 10,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  },
+  "idle": {
+   "path": "art/units_fa/fa_archer_3/Idle.png",
+   "size": 106,
+   "frames": 10,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  },
+  "attack": {
+   "path": "art/units_fa/fa_archer_3/Attack.png",
+   "size": 106,
+   "frames": 9,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  },
+  "run": {
+   "path": "art/units_fa/fa_archer_3/Walk.png",
+   "size": 106,
+   "frames": 10,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  }
+ },
+ "fa_archer_4": {
+  "dead": {
+   "path": "art/units_fa/fa_archer_4/Dead.png",
+   "size": 106,
+   "frames": 10,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  },
+  "idle": {
+   "path": "art/units_fa/fa_archer_4/Idle.png",
+   "size": 106,
+   "frames": 10,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  },
+  "attack": {
+   "path": "art/units_fa/fa_archer_4/Attack.png",
+   "size": 106,
+   "frames": 9,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  },
+  "run": {
+   "path": "art/units_fa/fa_archer_4/Walk.png",
+   "size": 106,
+   "frames": 10,
+   "footY": 94,
+   "cx": 53,
+   "bodyH": 77
+  }
+ },
+ "fa_assasin_1": {
+  "dead": {
+   "path": "art/units_fa/fa_assasin_1/Dead.png",
+   "size": 326,
+   "frames": 9,
+   "footY": 314,
+   "cx": 163,
+   "bodyH": 85
+  },
+  "idle": {
+   "path": "art/units_fa/fa_assasin_1/Idle.png",
+   "size": 326,
+   "frames": 10,
+   "footY": 314,
+   "cx": 163,
+   "bodyH": 85
+  },
+  "attack": {
+   "path": "art/units_fa/fa_assasin_1/Attack.png",
+   "size": 326,
+   "frames": 10,
+   "footY": 314,
+   "cx": 163,
+   "bodyH": 85
+  },
+  "run": {
+   "path": "art/units_fa/fa_assasin_1/Walk.png",
+   "size": 326,
+   "frames": 10,
+   "footY": 314,
+   "cx": 163,
+   "bodyH": 85
+  }
+ },
+ "fa_assasin_2": {
+  "dead": {
+   "path": "art/units_fa/fa_assasin_2/Dead.png",
+   "size": 326,
+   "frames": 9,
+   "footY": 314,
+   "cx": 163,
+   "bodyH": 85
+  },
+  "idle": {
+   "path": "art/units_fa/fa_assasin_2/Idle.png",
+   "size": 326,
+   "frames": 10,
+   "footY": 314,
+   "cx": 163,
+   "bodyH": 85
+  },
+  "attack": {
+   "path": "art/units_fa/fa_assasin_2/Attack.png",
+   "size": 326,
+   "frames": 10,
+   "footY": 314,
+   "cx": 163,
+   "bodyH": 85
+  },
+  "run": {
+   "path": "art/units_fa/fa_assasin_2/Walk.png",
+   "size": 326,
+   "frames": 10,
+   "footY": 314,
+   "cx": 163,
+   "bodyH": 85
+  }
+ },
+ "fa_assasin_3": {
+  "dead": {
+   "path": "art/units_fa/fa_assasin_3/Dead.png",
+   "size": 324,
+   "frames": 9,
+   "footY": 312,
+   "cx": 162,
+   "bodyH": 85
+  },
+  "idle": {
+   "path": "art/units_fa/fa_assasin_3/Idle.png",
+   "size": 324,
+   "frames": 10,
+   "footY": 312,
+   "cx": 162,
+   "bodyH": 85
+  },
+  "attack": {
+   "path": "art/units_fa/fa_assasin_3/Attack.png",
+   "size": 324,
+   "frames": 10,
+   "footY": 312,
+   "cx": 162,
+   "bodyH": 85
+  },
+  "run": {
+   "path": "art/units_fa/fa_assasin_3/Walk.png",
+   "size": 324,
+   "frames": 10,
+   "footY": 312,
+   "cx": 162,
+   "bodyH": 85
+  }
+ },
+ "fa_assasin_4": {
+  "dead": {
+   "path": "art/units_fa/fa_assasin_4/Dead.png",
+   "size": 324,
+   "frames": 9,
+   "footY": 312,
+   "cx": 162,
+   "bodyH": 85
+  },
+  "idle": {
+   "path": "art/units_fa/fa_assasin_4/Idle.png",
+   "size": 324,
+   "frames": 10,
+   "footY": 312,
+   "cx": 162,
+   "bodyH": 85
+  },
+  "attack": {
+   "path": "art/units_fa/fa_assasin_4/Attack.png",
+   "size": 324,
+   "frames": 10,
+   "footY": 312,
+   "cx": 162,
+   "bodyH": 85
+  },
+  "run": {
+   "path": "art/units_fa/fa_assasin_4/Walk.png",
+   "size": 324,
+   "frames": 10,
+   "footY": 312,
+   "cx": 162,
+   "bodyH": 85
+  }
+ },
+ "fa_gladiator_1": {
+  "dead": {
+   "path": "art/units_fa/fa_gladiator_1/Dead.png",
+   "size": 214,
+   "frames": 10,
+   "footY": 202,
+   "cx": 107,
+   "bodyH": 86
+  },
+  "idle": {
+   "path": "art/units_fa/fa_gladiator_1/Idle.png",
+   "size": 214,
+   "frames": 10,
+   "footY": 202,
+   "cx": 107,
+   "bodyH": 86
+  },
+  "attack": {
+   "path": "art/units_fa/fa_gladiator_1/Attack.png",
+   "size": 214,
+   "frames": 9,
+   "footY": 202,
+   "cx": 107,
+   "bodyH": 86
+  },
+  "run": {
+   "path": "art/units_fa/fa_gladiator_1/Walk.png",
+   "size": 214,
+   "frames": 10,
+   "footY": 202,
+   "cx": 107,
+   "bodyH": 86
+  }
+ },
+ "fa_gladiator_2": {
+  "dead": {
+   "path": "art/units_fa/fa_gladiator_2/Dead.png",
+   "size": 214,
+   "frames": 10,
+   "footY": 202,
+   "cx": 107,
+   "bodyH": 86
+  },
+  "idle": {
+   "path": "art/units_fa/fa_gladiator_2/Idle.png",
+   "size": 214,
+   "frames": 10,
+   "footY": 202,
+   "cx": 107,
+   "bodyH": 86
+  },
+  "attack": {
+   "path": "art/units_fa/fa_gladiator_2/Attack.png",
+   "size": 214,
+   "frames": 9,
+   "footY": 202,
+   "cx": 107,
+   "bodyH": 86
+  },
+  "run": {
+   "path": "art/units_fa/fa_gladiator_2/Walk.png",
+   "size": 214,
+   "frames": 10,
+   "footY": 202,
+   "cx": 107,
+   "bodyH": 86
+  }
+ },
+ "fa_gladiator_3": {
+  "dead": {
+   "path": "art/units_fa/fa_gladiator_3/Dead.png",
+   "size": 214,
+   "frames": 10,
+   "footY": 202,
+   "cx": 107,
+   "bodyH": 86
+  },
+  "idle": {
+   "path": "art/units_fa/fa_gladiator_3/Idle.png",
+   "size": 214,
+   "frames": 10,
+   "footY": 202,
+   "cx": 107,
+   "bodyH": 86
+  },
+  "attack": {
+   "path": "art/units_fa/fa_gladiator_3/Attack.png",
+   "size": 214,
+   "frames": 9,
+   "footY": 202,
+   "cx": 107,
+   "bodyH": 86
+  },
+  "run": {
+   "path": "art/units_fa/fa_gladiator_3/Walk.png",
+   "size": 214,
+   "frames": 10,
+   "footY": 202,
+   "cx": 107,
+   "bodyH": 86
+  }
+ },
+ "fa_gladiator_4": {
+  "dead": {
+   "path": "art/units_fa/fa_gladiator_4/Dead.png",
+   "size": 224,
+   "frames": 10,
+   "footY": 212,
+   "cx": 112,
+   "bodyH": 87
+  },
+  "idle": {
+   "path": "art/units_fa/fa_gladiator_4/Idle.png",
+   "size": 224,
+   "frames": 10,
+   "footY": 212,
+   "cx": 112,
+   "bodyH": 87
+  },
+  "attack": {
+   "path": "art/units_fa/fa_gladiator_4/Attack.png",
+   "size": 224,
+   "frames": 9,
+   "footY": 212,
+   "cx": 112,
+   "bodyH": 87
+  },
+  "run": {
+   "path": "art/units_fa/fa_gladiator_4/Walk.png",
+   "size": 224,
+   "frames": 10,
+   "footY": 212,
+   "cx": 112,
+   "bodyH": 87
+  }
+ },
+ "fa_guard_1": {
+  "dead": {
+   "path": "art/units_fa/fa_guard_1/Dead.png",
+   "size": 272,
+   "frames": 9,
+   "footY": 260,
+   "cx": 136,
+   "bodyH": 81
+  },
+  "idle": {
+   "path": "art/units_fa/fa_guard_1/Idle.png",
+   "size": 272,
+   "frames": 10,
+   "footY": 260,
+   "cx": 136,
+   "bodyH": 81
+  },
+  "attack": {
+   "path": "art/units_fa/fa_guard_1/Attack.png",
+   "size": 272,
+   "frames": 10,
+   "footY": 260,
+   "cx": 136,
+   "bodyH": 81
+  },
+  "run": {
+   "path": "art/units_fa/fa_guard_1/Walk.png",
+   "size": 272,
+   "frames": 10,
+   "footY": 260,
+   "cx": 136,
+   "bodyH": 81
+  }
+ },
+ "fa_guard_2": {
+  "dead": {
+   "path": "art/units_fa/fa_guard_2/Dead.png",
+   "size": 272,
+   "frames": 9,
+   "footY": 260,
+   "cx": 136,
+   "bodyH": 81
+  },
+  "idle": {
+   "path": "art/units_fa/fa_guard_2/Idle.png",
+   "size": 272,
+   "frames": 10,
+   "footY": 260,
+   "cx": 136,
+   "bodyH": 81
+  },
+  "attack": {
+   "path": "art/units_fa/fa_guard_2/Attack.png",
+   "size": 272,
+   "frames": 10,
+   "footY": 260,
+   "cx": 136,
+   "bodyH": 81
+  },
+  "run": {
+   "path": "art/units_fa/fa_guard_2/Walk.png",
+   "size": 272,
+   "frames": 10,
+   "footY": 260,
+   "cx": 136,
+   "bodyH": 81
+  }
+ },
+ "fa_guard_3": {
+  "dead": {
+   "path": "art/units_fa/fa_guard_3/Dead.png",
+   "size": 272,
+   "frames": 9,
+   "footY": 260,
+   "cx": 136,
+   "bodyH": 84
+  },
+  "idle": {
+   "path": "art/units_fa/fa_guard_3/Idle.png",
+   "size": 272,
+   "frames": 9,
+   "footY": 260,
+   "cx": 136,
+   "bodyH": 84
+  },
+  "attack": {
+   "path": "art/units_fa/fa_guard_3/Attack.png",
+   "size": 272,
+   "frames": 10,
+   "footY": 260,
+   "cx": 136,
+   "bodyH": 84
+  },
+  "run": {
+   "path": "art/units_fa/fa_guard_3/Walk.png",
+   "size": 272,
+   "frames": 8,
+   "footY": 260,
+   "cx": 136,
+   "bodyH": 84
+  }
+ },
+ "fa_guard_4": {
+  "dead": {
+   "path": "art/units_fa/fa_guard_4/Dead.png",
+   "size": 256,
+   "frames": 9,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 87
+  },
+  "idle": {
+   "path": "art/units_fa/fa_guard_4/Idle.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 87
+  },
+  "attack": {
+   "path": "art/units_fa/fa_guard_4/Attack.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 87
+  },
+  "run": {
+   "path": "art/units_fa/fa_guard_4/Walk.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 87
+  }
+ },
+ "fa_mage_1": {
+  "dead": {
+   "path": "art/units_fa/fa_mage_1/Dead.png",
+   "size": 250,
+   "frames": 10,
+   "footY": 238,
+   "cx": 125,
+   "bodyH": 100
+  },
+  "idle": {
+   "path": "art/units_fa/fa_mage_1/Idle.png",
+   "size": 250,
+   "frames": 10,
+   "footY": 238,
+   "cx": 125,
+   "bodyH": 100
+  },
+  "attack": {
+   "path": "art/units_fa/fa_mage_1/Attack.png",
+   "size": 250,
+   "frames": 10,
+   "footY": 238,
+   "cx": 125,
+   "bodyH": 100
+  },
+  "run": {
+   "path": "art/units_fa/fa_mage_1/Walk.png",
+   "size": 250,
+   "frames": 10,
+   "footY": 238,
+   "cx": 125,
+   "bodyH": 100
+  }
+ },
+ "fa_mage_2": {
+  "dead": {
+   "path": "art/units_fa/fa_mage_2/Dead.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 102
+  },
+  "idle": {
+   "path": "art/units_fa/fa_mage_2/Idle.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 102
+  },
+  "attack": {
+   "path": "art/units_fa/fa_mage_2/Attack.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 102
+  },
+  "run": {
+   "path": "art/units_fa/fa_mage_2/Walk.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 102
+  }
+ },
+ "fa_mage_3": {
+  "dead": {
+   "path": "art/units_fa/fa_mage_3/Dead.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 113
+  },
+  "idle": {
+   "path": "art/units_fa/fa_mage_3/Idle.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 113
+  },
+  "attack": {
+   "path": "art/units_fa/fa_mage_3/Attack.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 113
+  },
+  "run": {
+   "path": "art/units_fa/fa_mage_3/Walk.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 113
+  }
+ },
+ "fa_mage_4": {
+  "dead": {
+   "path": "art/units_fa/fa_mage_4/Dead.png",
+   "size": 246,
+   "frames": 10,
+   "footY": 234,
+   "cx": 123,
+   "bodyH": 116
+  },
+  "idle": {
+   "path": "art/units_fa/fa_mage_4/Idle.png",
+   "size": 246,
+   "frames": 10,
+   "footY": 234,
+   "cx": 123,
+   "bodyH": 116
+  },
+  "attack": {
+   "path": "art/units_fa/fa_mage_4/Attack.png",
+   "size": 246,
+   "frames": 10,
+   "footY": 234,
+   "cx": 123,
+   "bodyH": 116
+  },
+  "run": {
+   "path": "art/units_fa/fa_mage_4/Walk.png",
+   "size": 246,
+   "frames": 10,
+   "footY": 234,
+   "cx": 123,
+   "bodyH": 116
+  }
+ },
+ "fa_paladin_1": {
+  "dead": {
+   "path": "art/units_fa/fa_paladin_1/Dead.png",
+   "size": 218,
+   "frames": 10,
+   "footY": 206,
+   "cx": 109,
+   "bodyH": 110
+  },
+  "idle": {
+   "path": "art/units_fa/fa_paladin_1/Idle.png",
+   "size": 218,
+   "frames": 10,
+   "footY": 206,
+   "cx": 109,
+   "bodyH": 110
+  },
+  "attack": {
+   "path": "art/units_fa/fa_paladin_1/Attack.png",
+   "size": 218,
+   "frames": 9,
+   "footY": 206,
+   "cx": 109,
+   "bodyH": 110
+  },
+  "run": {
+   "path": "art/units_fa/fa_paladin_1/Walk.png",
+   "size": 218,
+   "frames": 10,
+   "footY": 206,
+   "cx": 109,
+   "bodyH": 110
+  }
+ },
+ "fa_paladin_2": {
+  "dead": {
+   "path": "art/units_fa/fa_paladin_2/Dead.png",
+   "size": 218,
+   "frames": 10,
+   "footY": 206,
+   "cx": 109,
+   "bodyH": 109
+  },
+  "idle": {
+   "path": "art/units_fa/fa_paladin_2/Idle.png",
+   "size": 218,
+   "frames": 10,
+   "footY": 206,
+   "cx": 109,
+   "bodyH": 109
+  },
+  "attack": {
+   "path": "art/units_fa/fa_paladin_2/Attack.png",
+   "size": 218,
+   "frames": 9,
+   "footY": 206,
+   "cx": 109,
+   "bodyH": 109
+  },
+  "run": {
+   "path": "art/units_fa/fa_paladin_2/Walk.png",
+   "size": 218,
+   "frames": 10,
+   "footY": 206,
+   "cx": 109,
+   "bodyH": 109
+  }
+ },
+ "fa_paladin_3": {
+  "dead": {
+   "path": "art/units_fa/fa_paladin_3/Dead.png",
+   "size": 222,
+   "frames": 10,
+   "footY": 210,
+   "cx": 111,
+   "bodyH": 116
+  },
+  "idle": {
+   "path": "art/units_fa/fa_paladin_3/Idle.png",
+   "size": 222,
+   "frames": 10,
+   "footY": 210,
+   "cx": 111,
+   "bodyH": 116
+  },
+  "attack": {
+   "path": "art/units_fa/fa_paladin_3/Attack.png",
+   "size": 222,
+   "frames": 9,
+   "footY": 210,
+   "cx": 111,
+   "bodyH": 116
+  },
+  "run": {
+   "path": "art/units_fa/fa_paladin_3/Walk.png",
+   "size": 222,
+   "frames": 10,
+   "footY": 210,
+   "cx": 111,
+   "bodyH": 116
+  }
+ },
+ "fa_paladin_4": {
+  "dead": {
+   "path": "art/units_fa/fa_paladin_4/Dead.png",
+   "size": 240,
+   "frames": 10,
+   "footY": 228,
+   "cx": 120,
+   "bodyH": 118
+  },
+  "idle": {
+   "path": "art/units_fa/fa_paladin_4/Idle.png",
+   "size": 240,
+   "frames": 10,
+   "footY": 228,
+   "cx": 120,
+   "bodyH": 118
+  },
+  "attack": {
+   "path": "art/units_fa/fa_paladin_4/Attack.png",
+   "size": 240,
+   "frames": 9,
+   "footY": 228,
+   "cx": 120,
+   "bodyH": 118
+  },
+  "run": {
+   "path": "art/units_fa/fa_paladin_4/Walk.png",
+   "size": 240,
+   "frames": 10,
+   "footY": 228,
+   "cx": 120,
+   "bodyH": 118
+  }
+ },
+ "fa_pikeman_1": {
+  "dead": {
+   "path": "art/units_fa/fa_pikeman_1/Dead.png",
+   "size": 306,
+   "frames": 10,
+   "footY": 294,
+   "cx": 153,
+   "bodyH": 124
+  },
+  "idle": {
+   "path": "art/units_fa/fa_pikeman_1/Idle.png",
+   "size": 306,
+   "frames": 10,
+   "footY": 294,
+   "cx": 153,
+   "bodyH": 124
+  },
+  "attack": {
+   "path": "art/units_fa/fa_pikeman_1/Attack.png",
+   "size": 306,
+   "frames": 10,
+   "footY": 294,
+   "cx": 153,
+   "bodyH": 124
+  },
+  "run": {
+   "path": "art/units_fa/fa_pikeman_1/Walk.png",
+   "size": 306,
+   "frames": 10,
+   "footY": 294,
+   "cx": 153,
+   "bodyH": 124
+  }
+ },
+ "fa_pikeman_2": {
+  "dead": {
+   "path": "art/units_fa/fa_pikeman_2/Dead.png",
+   "size": 308,
+   "frames": 10,
+   "footY": 296,
+   "cx": 154,
+   "bodyH": 124
+  },
+  "idle": {
+   "path": "art/units_fa/fa_pikeman_2/Idle.png",
+   "size": 308,
+   "frames": 10,
+   "footY": 296,
+   "cx": 154,
+   "bodyH": 124
+  },
+  "attack": {
+   "path": "art/units_fa/fa_pikeman_2/Attack.png",
+   "size": 308,
+   "frames": 10,
+   "footY": 296,
+   "cx": 154,
+   "bodyH": 124
+  },
+  "run": {
+   "path": "art/units_fa/fa_pikeman_2/Walk.png",
+   "size": 308,
+   "frames": 10,
+   "footY": 296,
+   "cx": 154,
+   "bodyH": 124
+  }
+ },
+ "fa_pikeman_3": {
+  "dead": {
+   "path": "art/units_fa/fa_pikeman_3/Dead.png",
+   "size": 314,
+   "frames": 10,
+   "footY": 302,
+   "cx": 157,
+   "bodyH": 124
+  },
+  "idle": {
+   "path": "art/units_fa/fa_pikeman_3/Idle.png",
+   "size": 314,
+   "frames": 10,
+   "footY": 302,
+   "cx": 157,
+   "bodyH": 124
+  },
+  "attack": {
+   "path": "art/units_fa/fa_pikeman_3/Attack.png",
+   "size": 314,
+   "frames": 10,
+   "footY": 302,
+   "cx": 157,
+   "bodyH": 124
+  },
+  "run": {
+   "path": "art/units_fa/fa_pikeman_3/Walk.png",
+   "size": 314,
+   "frames": 10,
+   "footY": 302,
+   "cx": 157,
+   "bodyH": 124
+  }
+ },
+ "fa_pikeman_4": {
+  "dead": {
+   "path": "art/units_fa/fa_pikeman_4/Dead.png",
+   "size": 318,
+   "frames": 10,
+   "footY": 306,
+   "cx": 159,
+   "bodyH": 125
+  },
+  "idle": {
+   "path": "art/units_fa/fa_pikeman_4/Idle.png",
+   "size": 318,
+   "frames": 10,
+   "footY": 306,
+   "cx": 159,
+   "bodyH": 125
+  },
+  "attack": {
+   "path": "art/units_fa/fa_pikeman_4/Attack.png",
+   "size": 318,
+   "frames": 10,
+   "footY": 306,
+   "cx": 159,
+   "bodyH": 125
+  },
+  "run": {
+   "path": "art/units_fa/fa_pikeman_4/Walk.png",
+   "size": 318,
+   "frames": 10,
+   "footY": 306,
+   "cx": 159,
+   "bodyH": 125
+  }
+ },
+ "fa_skirmisher_1": {
+  "dead": {
+   "path": "art/units_fa/fa_skirmisher_1/Dead.png",
+   "size": 190,
+   "frames": 9,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 85
+  },
+  "idle": {
+   "path": "art/units_fa/fa_skirmisher_1/Idle.png",
+   "size": 190,
+   "frames": 10,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 85
+  },
+  "attack": {
+   "path": "art/units_fa/fa_skirmisher_1/Attack.png",
+   "size": 190,
+   "frames": 9,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 85
+  },
+  "run": {
+   "path": "art/units_fa/fa_skirmisher_1/Walk.png",
+   "size": 190,
+   "frames": 10,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 85
+  }
+ },
+ "fa_skirmisher_2": {
+  "dead": {
+   "path": "art/units_fa/fa_skirmisher_2/Dead.png",
+   "size": 190,
+   "frames": 9,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 85
+  },
+  "idle": {
+   "path": "art/units_fa/fa_skirmisher_2/Idle.png",
+   "size": 190,
+   "frames": 10,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 85
+  },
+  "attack": {
+   "path": "art/units_fa/fa_skirmisher_2/Attack.png",
+   "size": 190,
+   "frames": 9,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 85
+  },
+  "run": {
+   "path": "art/units_fa/fa_skirmisher_2/Walk.png",
+   "size": 190,
+   "frames": 10,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 85
+  }
+ },
+ "fa_skirmisher_3": {
+  "dead": {
+   "path": "art/units_fa/fa_skirmisher_3/Dead.png",
+   "size": 190,
+   "frames": 9,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 84
+  },
+  "idle": {
+   "path": "art/units_fa/fa_skirmisher_3/Idle.png",
+   "size": 190,
+   "frames": 10,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 84
+  },
+  "attack": {
+   "path": "art/units_fa/fa_skirmisher_3/Attack.png",
+   "size": 190,
+   "frames": 9,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 84
+  },
+  "run": {
+   "path": "art/units_fa/fa_skirmisher_3/Walk.png",
+   "size": 190,
+   "frames": 10,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 84
+  }
+ },
+ "fa_skirmisher_4": {
+  "dead": {
+   "path": "art/units_fa/fa_skirmisher_4/Dead.png",
+   "size": 190,
+   "frames": 9,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 87
+  },
+  "idle": {
+   "path": "art/units_fa/fa_skirmisher_4/Idle.png",
+   "size": 190,
+   "frames": 10,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 87
+  },
+  "attack": {
+   "path": "art/units_fa/fa_skirmisher_4/Attack.png",
+   "size": 190,
+   "frames": 9,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 87
+  },
+  "run": {
+   "path": "art/units_fa/fa_skirmisher_4/Walk.png",
+   "size": 190,
+   "frames": 10,
+   "footY": 178,
+   "cx": 95,
+   "bodyH": 87
+  }
+ },
+ "fa_swordman_1": {
+  "dead": {
+   "path": "art/units_fa/fa_swordman_1/Dead.png",
+   "size": 256,
+   "frames": 9,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 82
+  },
+  "idle": {
+   "path": "art/units_fa/fa_swordman_1/Idle.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 82
+  },
+  "attack": {
+   "path": "art/units_fa/fa_swordman_1/Attack.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 82
+  },
+  "run": {
+   "path": "art/units_fa/fa_swordman_1/Walk.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 82
+  }
+ },
+ "fa_swordman_2": {
+  "dead": {
+   "path": "art/units_fa/fa_swordman_2/Dead.png",
+   "size": 256,
+   "frames": 9,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 82
+  },
+  "idle": {
+   "path": "art/units_fa/fa_swordman_2/Idle.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 82
+  },
+  "attack": {
+   "path": "art/units_fa/fa_swordman_2/Attack.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 82
+  },
+  "run": {
+   "path": "art/units_fa/fa_swordman_2/Walk.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 82
+  }
+ },
+ "fa_swordman_3": {
+  "dead": {
+   "path": "art/units_fa/fa_swordman_3/Dead.png",
+   "size": 256,
+   "frames": 9,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 89
+  },
+  "idle": {
+   "path": "art/units_fa/fa_swordman_3/Idle.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 89
+  },
+  "attack": {
+   "path": "art/units_fa/fa_swordman_3/Attack.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 89
+  },
+  "run": {
+   "path": "art/units_fa/fa_swordman_3/Walk.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 89
+  }
+ },
+ "fa_swordman_4": {
+  "dead": {
+   "path": "art/units_fa/fa_swordman_4/Dead.png",
+   "size": 256,
+   "frames": 9,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 100
+  },
+  "idle": {
+   "path": "art/units_fa/fa_swordman_4/Idle.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 100
+  },
+  "attack": {
+   "path": "art/units_fa/fa_swordman_4/Attack.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 100
+  },
+  "run": {
+   "path": "art/units_fa/fa_swordman_4/Walk.png",
+   "size": 256,
+   "frames": 10,
+   "footY": 244,
+   "cx": 128,
+   "bodyH": 100
+  }
+ },
+ "fa_warrior_1": {
+  "dead": {
+   "path": "art/units_fa/fa_warrior_1/Dead.png",
+   "size": 312,
+   "frames": 9,
+   "footY": 300,
+   "cx": 156,
+   "bodyH": 87
+  },
+  "idle": {
+   "path": "art/units_fa/fa_warrior_1/Idle.png",
+   "size": 312,
+   "frames": 10,
+   "footY": 300,
+   "cx": 156,
+   "bodyH": 87
+  },
+  "attack": {
+   "path": "art/units_fa/fa_warrior_1/Attack.png",
+   "size": 312,
+   "frames": 10,
+   "footY": 300,
+   "cx": 156,
+   "bodyH": 87
+  },
+  "run": {
+   "path": "art/units_fa/fa_warrior_1/Walk.png",
+   "size": 312,
+   "frames": 10,
+   "footY": 300,
+   "cx": 156,
+   "bodyH": 87
+  }
+ },
+ "fa_warrior_2": {
+  "dead": {
+   "path": "art/units_fa/fa_warrior_2/Dead.png",
+   "size": 314,
+   "frames": 9,
+   "footY": 302,
+   "cx": 157,
+   "bodyH": 87
+  },
+  "idle": {
+   "path": "art/units_fa/fa_warrior_2/Idle.png",
+   "size": 314,
+   "frames": 10,
+   "footY": 302,
+   "cx": 157,
+   "bodyH": 87
+  },
+  "attack": {
+   "path": "art/units_fa/fa_warrior_2/Attack.png",
+   "size": 314,
+   "frames": 10,
+   "footY": 302,
+   "cx": 157,
+   "bodyH": 87
+  },
+  "run": {
+   "path": "art/units_fa/fa_warrior_2/Walk.png",
+   "size": 314,
+   "frames": 10,
+   "footY": 302,
+   "cx": 157,
+   "bodyH": 87
+  }
+ },
+ "fa_warrior_3": {
+  "dead": {
+   "path": "art/units_fa/fa_warrior_3/Dead.png",
+   "size": 314,
+   "frames": 9,
+   "footY": 302,
+   "cx": 157,
+   "bodyH": 93
+  },
+  "idle": {
+   "path": "art/units_fa/fa_warrior_3/Idle.png",
+   "size": 314,
+   "frames": 10,
+   "footY": 302,
+   "cx": 157,
+   "bodyH": 93
+  },
+  "attack": {
+   "path": "art/units_fa/fa_warrior_3/Attack.png",
+   "size": 314,
+   "frames": 10,
+   "footY": 302,
+   "cx": 157,
+   "bodyH": 93
+  },
+  "run": {
+   "path": "art/units_fa/fa_warrior_3/Walk.png",
+   "size": 314,
+   "frames": 10,
+   "footY": 302,
+   "cx": 157,
+   "bodyH": 93
+  }
+ },
+ "fa_warrior_4": {
+  "dead": {
+   "path": "art/units_fa/fa_warrior_4/Dead.png",
+   "size": 312,
+   "frames": 9,
+   "footY": 300,
+   "cx": 156,
+   "bodyH": 103
+  },
+  "idle": {
+   "path": "art/units_fa/fa_warrior_4/Idle.png",
+   "size": 312,
+   "frames": 10,
+   "footY": 300,
+   "cx": 156,
+   "bodyH": 103
+  },
+  "attack": {
+   "path": "art/units_fa/fa_warrior_4/Attack.png",
+   "size": 312,
+   "frames": 10,
+   "footY": 300,
+   "cx": 156,
+   "bodyH": 103
+  },
+  "run": {
+   "path": "art/units_fa/fa_warrior_4/Walk.png",
+   "size": 312,
+   "frames": 10,
+   "footY": 300,
+   "cx": 156,
+   "bodyH": 103
+  }
+ }
+}

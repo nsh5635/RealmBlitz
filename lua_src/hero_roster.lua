@@ -130,6 +130,19 @@ for _, e in ipairs(HeroRoster.EXCLUSIVE) do
         area = e.area, atkSpeed = e.atkSpeed, speed = e.speed, color = e.color, trait = e.trait, traitDesc = e.traitDesc,
         isAir = e.isAir, canHitAir = e.canHitAir, hero = e.hero }
 end
+-- v0.31 카드 목록(unit_catalog)의 새 유닛 등록: 능력치가 적힌 유닛만, 공격 방식은 base 유닛을 따름
+local UnitCatalog = require("unit_catalog")
+for _, c in ipairs(UnitCatalog.LIST) do
+    if c.hp and not HeroRoster.HEROES.human.units[c.id] then
+        local b = HeroRoster.HEROES.human.units[c.base] or HeroRoster.HEROES.human.units.Knight
+        local rc = UnitCatalog.raceInfo(c.race).color
+        HeroRoster.HEROES.human.units[c.id] = { name = c.name, mark = string.sub(c.name, 1, 3), hp = c.hp, atk = c.atk, def = c.def,
+            range = c.range, area = c.area, atkSpeed = c.atkSpeed, speed = c.speed, color = rc, trait = b.trait,
+            traitDesc = c.desc, isAir = false, canHitAir = b.canHitAir }
+        HeroRoster.BASE_TYPE[c.id] = c.base
+        if HeroRoster.CLASS_LINE[c.base] then HeroRoster.CLASS_LINE[c.id] = HeroRoster.CLASS_LINE[c.base] end
+    end
+end
 -- 영웅 전용 유닛 이름 ("사자 방패기사 · 사자 미늘창병") · 해금 안내 문구에 사용
 function HeroRoster.exclusiveNames(heroId)
     local names = {}

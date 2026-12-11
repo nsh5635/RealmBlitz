@@ -90,11 +90,29 @@ ArmyUI.BLD_CARDS = {
     { id = "GriffinCard", kind = "building", bld = "griffin_nest", name = "그리폰 둥지", tags = { "건물", "공중" },
       desc = "놓으면 5초 동안 서 있으며 그리폰을 3마리까지 천천히 내보냅니다." },
 }
-ArmyUI.ALL_CARDS = {}
-for _, u in ipairs(ArmyUI.UNITS) do table.insert(ArmyUI.ALL_CARDS, u) end
-for _, u in ipairs(ArmyUI.BLD_CARDS) do table.insert(ArmyUI.ALL_CARDS, u) end
+-- v0.31 카드 목록(unit_catalog)의 새 유닛 (암살자 · 검투사 · 척후병 · 고블린 · 해골)
+local UnitCatalog = require("unit_catalog")
+local BASE_BLD = { Archer = "archery", Mage = "mage_tower" }
+local BASE_LINE = { Knight = "warrior", Swordsman = "warrior", Berserker = "warrior", Lancer = "lancer", Horseman = "lancer",
+                    Archer = "archer", Mage = "mage", Special1 = "special1" }
+local BASE_TAGS = { Knight = { "근접" }, Swordsman = { "근접", "방어형" }, Berserker = { "근접", "공격형" }, Lancer = { "근접", "중거리" },
+                    Horseman = { "근접", "기병" }, Archer = { "원거리", "대공" }, Mage = { "원거리", "광역", "대공" }, Special1 = { "원거리", "치유" } }
+local inUnits = {}
+for _, u in ipairs(ArmyUI.UNITS) do inUnits[u.id] = true end
+for _, c in ipairs(UnitCatalog.LIST) do
+    if not inUnits[c.id] then
+        table.insert(ArmyUI.UNITS, { id = c.id, bld = BASE_BLD[c.base] or "barracks", line = BASE_LINE[c.base] or "warrior", basic = true,
+            race = c.race, tags = BASE_TAGS[c.base] or { "근접" }, desc = c.desc })
+    end
+end
 ArmyUI.UNIT_BY_ID = {}
-for _, u in ipairs(ArmyUI.ALL_CARDS) do ArmyUI.UNIT_BY_ID[u.id] = u end
+for _, u in ipairs(ArmyUI.UNITS) do ArmyUI.UNIT_BY_ID[u.id] = u end
+for _, u in ipairs(ArmyUI.BLD_CARDS) do ArmyUI.UNIT_BY_ID[u.id] = u end
+-- 컬렉션 · 덱에 보이는 카드 = 카드 목록 유닛만 (예전 그림을 쓰는 유닛 · 건물 카드는 v0.31부터 빼 둠)
+ArmyUI.ALL_CARDS = {}
+for _, c in ipairs(UnitCatalog.LIST) do
+    if ArmyUI.UNIT_BY_ID[c.id] then table.insert(ArmyUI.ALL_CARDS, ArmyUI.UNIT_BY_ID[c.id]) end
+end
 
 -- 전직 조건: 전직 전 유닛 레벨 + 골드
 ArmyUI.PROMO = {

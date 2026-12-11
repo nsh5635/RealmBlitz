@@ -24,8 +24,12 @@ var BOTTOM
 var BUILDINGS
 var UNITS
 var BLD_CARDS
-var ALL_CARDS
+var BASE_BLD
+var BASE_LINE
+var BASE_TAGS
+var inUnits
 var UNIT_BY_ID
+var ALL_CARDS
 var PROMO
 var FIXED_LINE
 var MAX_LINES
@@ -82,17 +86,31 @@ func _lua_init() -> void:
 		var e = __it1[_u]
 		L.tinsert(UNITS, {"id": e.get("id"), "bld": e.get("bld"), "line": e.get("line"), "hero": e.get("hero"), "tags": e.get("tags"), "desc": e.get("desc")})
 	BLD_CARDS = {1: {"id": "BarracksCard", "kind": "building", "bld": "barracks", "name": "병영", "tags": {1: "건물", 2: "근접"}, "desc": "놓으면 5초 동안 서 있으며 전사 라인 유닛을 3마리까지 천천히 내보냅니다."}, 2: {"id": "ArcheryCard", "kind": "building", "bld": "archery", "name": "궁술장", "tags": {1: "건물", 2: "원거리"}, "desc": "놓으면 5초 동안 서 있으며 궁수 라인 유닛을 3마리까지 천천히 내보냅니다."}, 3: {"id": "MageCard", "kind": "building", "bld": "mage_tower", "name": "마법사 건물", "tags": {1: "건물", 2: "광역"}, "desc": "놓으면 5초 동안 서 있으며 마법사를 3마리까지 천천히 내보냅니다."}, 4: {"id": "GriffinCard", "kind": "building", "bld": "griffin_nest", "name": "그리폰 둥지", "tags": {1: "건물", 2: "공중"}, "desc": "놓으면 5초 동안 서 있으며 그리폰을 3마리까지 천천히 내보냅니다."}}
-	ALL_CARDS = {}
+	BASE_BLD = {"Archer": "archery", "Mage": "mage_tower"}
+	BASE_LINE = {"Knight": "warrior", "Swordsman": "warrior", "Berserker": "warrior", "Lancer": "lancer", "Horseman": "lancer", "Archer": "archer", "Mage": "mage", "Special1": "special1"}
+	BASE_TAGS = {"Knight": {1: "근접"}, "Swordsman": {1: "근접", 2: "방어형"}, "Berserker": {1: "근접", 2: "공격형"}, "Lancer": {1: "근접", 2: "중거리"}, "Horseman": {1: "근접", 2: "기병"}, "Archer": {1: "원거리", 2: "대공"}, "Mage": {1: "원거리", 2: "광역", 3: "대공"}, "Special1": {1: "원거리", 2: "치유"}}
+	inUnits = {}
 	for _u_2 in L.ipairs(UNITS):
 		var u = UNITS[_u_2]
-		L.tinsert(ALL_CARDS, u)
-	for _u_3 in L.ipairs(BLD_CARDS):
-		var u_2 = BLD_CARDS[_u_3]
-		L.tinsert(ALL_CARDS, u_2)
+		inUnits[L.k(u.get("id"))] = true
+	var __it2 = UnitCatalog.LIST
+	for _u_3 in L.ipairs(__it2):
+		var c = __it2[_u_3]
+		if (not L.t(inUnits.get(L.k(c.get("id"))))):
+			L.tinsert(UNITS, {"id": c.get("id"), "bld": (BASE_BLD.get(L.k(c.get("base"))) if L.t(BASE_BLD.get(L.k(c.get("base")))) else "barracks"), "line": (BASE_LINE.get(L.k(c.get("base"))) if L.t(BASE_LINE.get(L.k(c.get("base")))) else "warrior"), "basic": true, "race": c.get("race"), "tags": (BASE_TAGS.get(L.k(c.get("base"))) if L.t(BASE_TAGS.get(L.k(c.get("base")))) else {1: "근접"}), "desc": c.get("desc")})
 	UNIT_BY_ID = {}
-	for _u_4 in L.ipairs(ALL_CARDS):
-		var u_3 = ALL_CARDS[_u_4]
+	for _u_4 in L.ipairs(UNITS):
+		var u_2 = UNITS[_u_4]
+		UNIT_BY_ID[L.k(u_2.get("id"))] = u_2
+	for _u_5 in L.ipairs(BLD_CARDS):
+		var u_3 = BLD_CARDS[_u_5]
 		UNIT_BY_ID[L.k(u_3.get("id"))] = u_3
+	ALL_CARDS = {}
+	var __it3 = UnitCatalog.LIST
+	for _u_6 in L.ipairs(__it3):
+		var c_2 = __it3[_u_6]
+		if L.t(UNIT_BY_ID.get(L.k(c_2.get("id")))):
+			L.tinsert(ALL_CARDS, UNIT_BY_ID.get(L.k(c_2.get("id"))))
 	PROMO = {"Swordsman": {"lv": 5, "gold": 1500}, "Berserker": {"lv": 5, "gold": 1500}, "Horseman": {"lv": 5, "gold": 1800}, "SkyKnight": {"lv": 5, "gold": 2000}}
 	FIXED_LINE = {"warrior": true, "archer": true, "king": true}
 	MAX_LINES = 8
@@ -114,9 +132,9 @@ func _lua_init() -> void:
 	HERO_H = 290
 	DP = {"x": 36, "y": 396, "w": 648, "h": 846}
 	PROD_IV = {"Knight": 3.0, "Swordsman": 3.0, "Berserker": 3.0, "Lancer": 3.2, "Horseman": 4.0, "Archer": 3.0, "Mage": 3.0, "Special1": 4.2, "Special2": 4.8, "Griffin": 3.6, "SkyKnight": 4.4}
-	var __it12 = HeroRoster.EXCLUSIVE
-	for _u_5 in L.ipairs(__it12):
-		var e_2 = __it12[_u_5]
+	var __it14 = HeroRoster.EXCLUSIVE
+	for _u_7 in L.ipairs(__it14):
+		var e_2 = __it14[_u_7]
 		PROD_IV[L.k(e_2.get("id"))] = e_2.get("iv")
 
 func deckHas(deck = null, id = null, _x1 = null, _x2 = null, _x3 = null):
@@ -187,9 +205,9 @@ func load_(_x1 = null, _x2 = null, _x3 = null):
 		icons[L.k(s.get("id"))] = img(("art/ui/" + L.tostring(s.get("icon")) + ".png"))
 	art = {"panel": img("art/ui/army_panel.png"), "card": img("art/ui/army_card.png"), "atk": img("art/ui/st_atk.png"), "hp": img("art/ui/st_hp.png"), "def": img("art/ui/st_def.png"), "time": img("art/ui/st_time.png"), "thumbs": {}, "illus": {}}
 	art["heroPort"] = {}
-	var __it2 = HeroRoster.ORDER
-	for _u_2 in L.ipairs(__it2):
-		var hid = __it2[_u_2]
+	var __it4 = HeroRoster.ORDER
+	for _u_2 in L.ipairs(__it4):
+		var hid = __it4[_u_2]
 		art.get("heroPort")[L.k(hid)] = img(("art/hero_" + L.tostring(hid) + "/hero_" + L.tostring(hid) + "_portrait.png"))
 	for _u_3 in L.ipairs(UNITS):
 		var u = UNITS[_u_3]
@@ -222,9 +240,9 @@ func isDeployed(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
 
 func deployedCount(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var n = 0
-	var __it3 = (Account.get("armyDeck") if L.t(Account.get("armyDeck")) else {})
-	for _u in L.pairs(__it3):
-		var id = __it3[_u]
+	var __it5 = (Account.get("armyDeck") if L.t(Account.get("armyDeck")) else {})
+	for _u in L.pairs(__it5):
+		var id = __it5[_u]
 		if ((L.type_(id) == "string") and (id != "")):
 			n = (n + 1)
 	return n
@@ -263,9 +281,9 @@ func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		var id = DEFAULT_DECK[line]
 		if (Account.get("armyDeck").get(L.k(line)) == null):
 			Account.get("armyDeck")[L.k(line)] = id
-	var __it4 = Account.get("armyDeck")
-	for line_2 in L.pairs(__it4):
-		var id_2 = __it4[line_2]
+	var __it6 = Account.get("armyDeck")
+	for line_2 in L.pairs(__it6):
+		var id_2 = __it6[line_2]
 		if (L.type_(id_2) != "string"):
 			Account.get("armyDeck")[L.k(line_2)] = ""
 			id_2 = ""
@@ -286,9 +304,9 @@ func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	for _u_3 in L.ipairs(ALL_CARDS):
 		var u = ALL_CARDS[_u_3]
 		L.tinsert(allIds, u.get("id"))
-	var __lf5 = func(id_3 = null, _x1 = null, _x2 = null, _x3 = null):
+	var __lf7 = func(id_3 = null, _x1 = null, _x2 = null, _x3 = null):
 		return isOwned(Account, id_3)
-	CardDeck.ensure(Account, __lf5, allIds)
+	CardDeck.ensure(Account, __lf7, allIds)
 	CardDeck.syncLines(Account, UNIT_BY_ID)
 	var owned = {}
 	for _u_4 in L.ipairs(UNITS):
@@ -930,9 +948,9 @@ func skillLists(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	for _u in L.ipairs(SKILLS):
 		var s = SKILLS[_u]
 		var inDeck = false
-		var __it6 = Account.get("skillDeck")
-		for _u_2 in L.ipairs(__it6):
-			var d = __it6[_u_2]
+		var __it8 = Account.get("skillDeck")
+		for _u_2 in L.ipairs(__it8):
+			var d = __it8[_u_2]
 			if (d == s.get("id")):
 				inDeck = true
 		if (not L.t(inDeck)):
@@ -1028,9 +1046,9 @@ func divider(txt = null, y = null, _x1 = null, _x2 = null, _x3 = null):
 func deckCollectionLayout(Account = null, top = null, _x1 = null, _x2 = null, _x3 = null):
 	var found = {}
 	var missing = {}
-	var __it7 = CardDeck.collectionOrder(ALL_CARDS)
-	for _u in L.ipairs(__it7):
-		var id = __it7[_u]
+	var __it9 = CardDeck.collectionOrder(ALL_CARDS)
+	for _u in L.ipairs(__it9):
+		var id = __it9[_u]
 		if L.t(isOwned(Account, id)):
 			if (not L.t(CardDeck.slotOf(Account, id))):
 				L.tinsert(found, id)
@@ -1154,9 +1172,9 @@ func menuClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 =
 
 func pickerList(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var list = {}
-	var __it8 = CardDeck.collectionOrder(ALL_CARDS)
-	for _u in L.ipairs(__it8):
-		var id = __it8[_u]
+	var __it10 = CardDeck.collectionOrder(ALL_CARDS)
+	for _u in L.ipairs(__it10):
+		var id = __it10[_u]
 		if (L.t(isOwned(Account, id)) and (not L.t(CardDeck.slotOf(Account, id)))):
 			L.tinsert(list, id)
 	return list
@@ -1198,9 +1216,9 @@ func pickerClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3
 		picker = false
 		SFX.play("click")
 		return
-	var __it9 = pickerList(Account)
-	for k in L.ipairs(__it9):
-		var id = __it9[k]
+	var __it11 = pickerList(Account)
+	for k in L.ipairs(__it11):
+		var id = __it11[k]
 		if (k > 16):
 			break
 		var __m = pickerRect(k)
@@ -1227,9 +1245,9 @@ func collectionLayout(_x1 = null, _x2 = null, _x3 = null):
 		var r = L.floor_(L.div((k - 1), 4))
 		L.tinsert(items, {"kind": "unit", "id": id, "x": (20 + (c * 172)), "y": (top + (r * 246)), "w": CARD_W, "h": CARD_H})
 	var hy = ((top + (L.ceil_(L.div(L.length(order), 4)) * 246)) + 80)
-	var __it10 = HeroRoster.ORDER
-	for k_2 in L.ipairs(__it10):
-		var hid = __it10[k_2]
+	var __it12 = HeroRoster.ORDER
+	for k_2 in L.ipairs(__it12):
+		var hid = __it12[k_2]
 		var c_2 = L.mod((k_2 - 1), 3)
 		var r_2 = L.floor_(L.div((k_2 - 1), 3))
 		L.tinsert(items, {"kind": "hero", "hid": hid, "x": (24 + (c_2 * 226)), "y": (hy + (r_2 * (HERO_H + 20))), "w": HERO_W, "h": HERO_H})
@@ -1289,9 +1307,9 @@ func drawCollectionTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = 
 			own = (own + 1)
 	sectionTitle("유닛", (oy + 8), ("보유 " + L.tostring(own) + " / " + L.tostring(all) + " · 근접 · 활 · 마법"))
 	var hown = 0
-	var __it11 = HeroRoster.ORDER
-	for _u_2 in L.ipairs(__it11):
-		var hid = __it11[_u_2]
+	var __it13 = HeroRoster.ORDER
+	for _u_2 in L.ipairs(__it13):
+		var hid = __it13[_u_2]
 		if (L.t(Account.get("ownedHeroes")) and L.t(Account.get("ownedHeroes").get(L.k(hid)))):
 			hown = (hown + 1)
 	sectionTitle("영웅", ((oy + hy) - 64), ("보유 " + L.tostring(hown) + " / " + L.tostring(L.length(HeroRoster.ORDER)) + " · 누르면 출전 영웅으로"))
@@ -1493,9 +1511,9 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		shadowText(stxt, (nx + 14), (ny + 168), (nw - 28), "left", 0.85, ({1: 0.45, 2: 1, 3: 0.5} if L.t(syn) else {1: 1, 2: 0.82, 3: 0.4}))
 	var tx = (nx + 14)
 	var TAGC = {"공중": {1: 0.62, 2: 0.4, 3: 0.95}, "지상": {1: 0.25, 2: 0.68, 3: 0.3}, "근접": {1: 0.85, 2: 0.45, 3: 0.25}, "원거리": {1: 0.25, 2: 0.62, 3: 0.9}, "광역": {1: 0.9, 2: 0.55, 3: 0.15}, "치유": {1: 0.3, 2: 0.78, 3: 0.55}, "공성": {1: 0.65, 2: 0.48, 3: 0.3}, "대공": {1: 0.35, 2: 0.55, 3: 0.95}}
-	var __it13 = (u.get("tags") if L.t(u.get("tags")) else {})
-	for _u in L.ipairs(__it13):
-		var tg = __it13[_u]
+	var __it15 = (u.get("tags") if L.t(u.get("tags")) else {})
+	for _u in L.ipairs(__it15):
+		var tg = __it15[_u]
 		var tw = (30 + LG.getFont().getWidth(tg))
 		chip(tx, (ny + 200), tw, 34, tg, (TAGC.get(L.k(tg)) if L.t(TAGC.get(L.k(tg))) else {1: 0.5, 2: 0.5, 3: 0.6}))
 		tx = ((tx + tw) + 10)
@@ -1604,9 +1622,9 @@ func detailClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3
 		SFX.play("click")
 		return
 	var owned = isOwned(Account, id)
-	var __it14 = (perkRects if L.t(perkRects) else {})
-	for _u in L.ipairs(__it14):
-		var pr = __it14[_u]
+	var __it16 = (perkRects if L.t(perkRects) else {})
+	for _u in L.ipairs(__it16):
+		var pr = __it16[_u]
 		if L.t(inside(x, y, pr.get("x"), pr.get("y"), pr.get("w"), pr.get("h"))):
 			LobbyUI.toast(("Lv." + L.tostring(pr.get("pk").get("lv")) + " " + L.tostring(pr.get("pk").get("name")) + ": " + L.tostring(pr.get("pk").get("desc"))))
 			SFX.play("click")
@@ -1628,9 +1646,9 @@ func detailClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3
 				SaveSystem.save(Account)
 		elif ((L.length(r.get("promos")) > 0) and L.t(inside(x, y, r.get("b3").get("x"), r.get("b3").get("y"), r.get("b3").get("w"), r.get("b3").get("h")))):
 			var nextId = r.get("promos").get(1)
-			var __it15 = r.get("promos")
-			for _u_2 in L.ipairs(__it15):
-				var pid = __it15[_u_2]
+			var __it17 = r.get("promos")
+			for _u_2 in L.ipairs(__it17):
+				var pid = __it17[_u_2]
 				if (not L.t(isOwned(Account, pid))):
 					nextId = pid
 					break
@@ -1722,9 +1740,9 @@ func mousepressed(x = null, y = null, Account = null, _x1 = null, _x2 = null, _x
 		if (nav == "army"):
 			open = false
 		return null
-	var __it16 = {1: "deck", 2: "collection"}
-	for i in L.ipairs(__it16):
-		var id = __it16[i]
+	var __it18 = {1: "deck", 2: "collection"}
+	for i in L.ipairs(__it18):
+		var id = __it18[i]
 		if L.t(inside(x, y, (80 + ((i - 1) * 290)), 104, 270, 62)):
 			useId = null
 			tab = id
@@ -1732,14 +1750,14 @@ func mousepressed(x = null, y = null, Account = null, _x1 = null, _x2 = null, _x
 			SFX.play("click")
 			return null
 	if ((y >= TOP) and (y <= BOTTOM)):
-		var __a17 = x
-		var __a18 = y
-		var __a19 = scroll
-		var __a20 = false
-		pressX = __a17
-		pressY = __a18
-		pressScroll = __a19
-		dragged = __a20
+		var __a19 = x
+		var __a20 = y
+		var __a21 = scroll
+		var __a22 = false
+		pressX = __a19
+		pressY = __a20
+		pressScroll = __a21
+		dragged = __a22
 	return null
 
 func tapUnits(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):

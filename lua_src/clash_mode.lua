@@ -11,6 +11,9 @@ ClashMode.MANA_START = 5
 ClashMode.MANA_SEC = 2.8        -- 마나 1 차는 시간 (마지막 60초는 2배 빠르게)
 ClashMode.DOUBLE_LAST = 60
 ClashMode.HAND = 4
+-- v0.31 회전 덱: 덱 8장이 모두 손에 있고 아무 카드나 낼 수 있음. 낸 카드는 순서가 바뀌지 않고 잠시 재사용 대기
+ClashMode.DIAL = true
+ClashMode.CD_PER_COST = 1.2     -- 재사용 대기 = 비용 × 1.2초
 -- 카드 한 장에 나오는 유닛 수 (없으면 1)
 ClashMode.COUNT = { Archer = 2, Lancer = 2 }
 -- 건물 카드 (방어 타워 빼고 모든 생산 건물): 놓으면 5초 동안만 서 있고, 그동안 그 건물 유닛이 3마리까지 천천히 나옴
@@ -39,7 +42,12 @@ function ClashMode.start(team, deck)
         local id = deck and deck[i]
         if type(id) == "string" and id ~= "" then table.insert(q, id) end
     end
-    local t = { mana = ClashMode.MANA_START, hand = {}, nextCard = nil, queue = {}, aiWait = 2.0 + math.random() * 2 }
+    local t = { mana = ClashMode.MANA_START, hand = {}, nextCard = nil, queue = {}, cd = {}, cdMax = {}, aiWait = 2.0 + math.random() * 2 }
+    if ClashMode.DIAL then
+        for i = 1, #q do t.hand[i] = q[i]; t.cd[i] = 0; t.cdMax[i] = 1 end
+        ClashMode.teams[team] = t
+        return t
+    end
     for i = 1, ClashMode.HAND do t.hand[i] = q[i] or "" end
     t.nextCard = q[ClashMode.HAND + 1]
     for i = ClashMode.HAND + 2, #q do table.insert(t.queue, q[i]) end
@@ -54,6 +62,9 @@ function ClashMode.tick(dt, timeLeft)
     local mult = (timeLeft and timeLeft <= ClashMode.DOUBLE_LAST) and 2 or 1
     for _, t in pairs(ClashMode.teams) do
         t.mana = math.min(ClashMode.MANA_MAX, t.mana + dt * mult / ClashMode.MANA_SEC)
+        for i, c in pairs(t.cd) do
+            if c > 0 then t.cd[i] = math.max(0, c - dt) end
+        end
     end
 end
 
@@ -63,7 +74,15 @@ function ClashMode.canPlay(team, i, cost)
     local t = ClashMode.teams[team]
     if not t then return false end
     local id = t.hand[i]
+    if ClashMode.DIAL and t.cd[i] and t.cd[i] > 0 then return false end
     return id ~= nil and id ~= "" and t.mana >= cost
+end
+
+-- 재사용 대기 남은 비율 (0 = 바로 낼 수 있음)
+function ClashMode.cdFrac(team, i)
+    local t = ClashMode.teams[team]
+    if not t or not t.cd[i] or t.cd[i] <= 0 then return 0 end
+    return t.cd[i] / math.max(0.01, t.cdMax[i] or 1)
 end
 
 -- 손패 i번 카드를 냄: 마나를 쓰고, 낸 카드는 덱 맨 뒤로, 다음 카드가 그 자리에 들어옴. 낸 카드 id를 돌려줌
@@ -72,6 +91,11 @@ function ClashMode.play(team, i, cost)
     if not ClashMode.canPlay(team, i, cost) then return nil end
     local id = t.hand[i]
     t.mana = t.mana - cost
+    if ClashMode.DIAL then
+        t.cd[i] = cost * ClashMode.CD_PER_COST
+        t.cdMax[i] = t.cd[i]
+        return id
+    end
     table.insert(t.queue, id)
     t.hand[i] = t.nextCard or ""
     t.nextCard = table.remove(t.queue, 1)
@@ -86,7 +110,7 @@ function ClashMode.aiPick(team, dt, costFn, urgent)
     if t.aiWait > 0 and not urgent then return nil end
     local options = {}
     for i, id in ipairs(t.hand) do
-        if id ~= "" and t.mana >= costFn(id) then table.insert(options, i) end
+        if id ~= "" and t.mana >= costFn(id) and not (t.cd[i] and t.cd[i] > 0) then table.insert(options, i) end
     end
     if #options == 0 then return nil end
     -- 마나가 많이 남았거나 급하면 바로, 아니면 조금 모아서

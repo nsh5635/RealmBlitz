@@ -2,6 +2,10 @@
  "out": "/home/claude/rb/RealmBlitz/godot/gen",
  "modules": [
   {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/unit_catalog.lua",
+   "autoload": "UnitCatalog"
+  },
+  {
    "src": "/home/claude/rb/RealmBlitz/lua_src/match_names.lua",
    "autoload": "MatchNames"
   },
@@ -52,6 +56,18 @@
   {
    "src": "/home/claude/rb/RealmBlitz/lua_src/card_deck.lua",
    "autoload": "CardDeck"
+  },
+  {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/card_grade.lua",
+   "autoload": "CardGrade"
+  },
+  {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/deck_dial.lua",
+   "autoload": "DeckDial"
+  },
+  {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/card_face.lua",
+   "autoload": "CardFace"
   },
   {
    "src": "/home/claude/rb/RealmBlitz/lua_src/clash_mode.lua",

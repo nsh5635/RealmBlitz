@@ -12,7 +12,10 @@ CardDeck.COST = { Knight = 3, Swordsman = 4, Berserker = 4, Lancer = 3, Horseman
                   -- v0.30 건물 카드 (5초 동안 유닛 3마리)
                   BarracksCard = 4, ArcheryCard = 4, MageCard = 5, GriffinCard = 5 }
 -- u = 유닛 정의 (영웅 전용 유닛은 따르는 기본 유닛 비용 + 1)
+local UnitCatalog = require("unit_catalog")
 function CardDeck.costOf(id, u, baseOf)
+    local c = UnitCatalog.get(id)
+    if c and c.cost then return c.cost end
     if CardDeck.COST[id] then return CardDeck.COST[id] end
     local b = baseOf and baseOf(id)
     if b and CardDeck.COST[b] then return CardDeck.COST[b] + 1 end
@@ -30,7 +33,7 @@ function CardDeck.removeAt(Account, i)
     if Account.cardDeck and Account.cardDeck[i] then Account.cardDeck[i] = "" end
 end
 -- 새 계정 기본 덱 (보유한 것만 들어감, 모자라면 보유 유닛으로 채움)
-CardDeck.DEFAULT = { "Knight", "Archer", "BarracksCard", "Mage", "Lancer", "ArcheryCard", "Special1", "Griffin" }
+CardDeck.DEFAULT = { "Knight", "Archer", "Horseman", "Mage", "Lancer", "Swordsman", "Assassin", "Skirmisher" }   -- v0.31 카드 목록 유닛만
 
 -- 유닛 역할: 근접 · 활(원거리 물리) · 마법
 function CardDeck.roleOf(u)
