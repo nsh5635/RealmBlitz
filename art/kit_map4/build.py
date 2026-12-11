@@ -405,15 +405,26 @@ def crystal(cx,cy,s_):
     d.polygon([l,bot,mid],fill=(150,62,214)); d.polygon([mid,bot,r_],fill=(112,40,176))
     d.line([top,r_,bot,l,top],fill=(255,230,255),width=2)
 PX0,PY0,PX1,PY1=34,2236,500,2346
+import os
+MV=int(os.environ.get("MANA",mana)); MAXED=MV>=10
+if MAXED:  # 가득 차면 패널 둘레에 은은한 보랏빛 후광
+    hl=Image.new("RGBA",(W,H),(0,0,0,0)); ImageDraw.Draw(hl).rounded_rectangle((PX0-10,PY0-10,PX1+10,PY1+10),34,fill=(190,80,255,150)); g.alpha_composite(hl.filter(ImageFilter.GaussianBlur(22)))
 glass(PX0,PY0,PX1,PY1,26)
+if MAXED:
+    ed=Image.new("RGBA",(W,H),(0,0,0,0)); ImageDraw.Draw(ed).rounded_rectangle((PX0+1,PY0+1,PX1-1,PY1-1),26,outline=(220,150,255,170),width=3); g.alpha_composite(ed)
 gl=Image.new("RGBA",(W,H),(0,0,0,0)); ImageDraw.Draw(gl).ellipse((PX0+22,PY0+12,PX0+104,PY0+92),fill=(200,90,255,120)); g.alpha_composite(gl.filter(ImageFilter.GaussianBlur(14)))
 crystal(PX0+62,PY0+50,36)
-d.text((PX0+112,PY0+8),str(mana),font=F(64),fill=(255,255,255))
-d.text((PX0+112+d.textlength(str(mana),font=F(64))+6,PY0+34),"/10",font=F(28),fill=(190,175,215))
+d.text((PX0+112,PY0+8),str(MV),font=F(64),fill=(255,255,255))
+d.text((PX0+112+d.textlength(str(MV),font=F(64))+6,PY0+34),"/10",font=F(28),fill=(190,175,215))
 sx0=PX0+22; sw=(PX1-PX0-44)/10; sy=PY1-22
 for k in range(10):
     x0=sx0+k*sw+2; x1=sx0+(k+1)*sw-2
-    d.rounded_rectangle((x0,sy,x1,sy+9),4,fill=(214,110,255) if k<mana else (70,60,95))
+    d.rounded_rectangle((x0,sy,x1,sy+9),4,fill=(214,110,255) if k<MV else (70,60,95))
+if MAXED:  # 눈금 전체에 번지는 빛 + 하이라이트
+    bl=Image.new("RGBA",(W,H),(0,0,0,0)); ImageDraw.Draw(bl).rounded_rectangle((sx0,sy-6,sx0+sw*10,sy+15),10,fill=(235,150,255,170)); g.alpha_composite(bl.filter(ImageFilter.GaussianBlur(9)))
+    for k in range(10):
+        x0=sx0+k*sw+2; x1=sx0+(k+1)*sw-2; d.rounded_rectangle((x0,sy,x1,sy+9),4,fill=(232,150,255)); d.line((x0+4,sy+2,x1-4,sy+2),fill=(255,230,255),width=2)
+    d.text((PX1-118,PY0+20),"MAX",font=F(34),fill=(245,200,255),stroke_width=3,stroke_fill=(110,30,150))
 # 자동 버튼도 같은 유리 패널로
 glass(W-214,2236,W-34,2346,26)
 d.text((W-190,2252),"AUTO",font=F(30),fill=(190,175,215))
