@@ -8,7 +8,7 @@ CG="/mnt/user-data/uploads/게임용 아트/castle_guards/Png/Hud and Gameplay A
 W,H=1320,2868; BAR=int(H*0.82)
 P=lambda r: int(H*r)
 L=[int(W*0.21),int(W*0.79)]; CX=W//2
-EK,ET,RV,OT,OK=P(.125),P(.25),P(.46),P(.62),P(.705)   # 적 성, 적 탑, 강, 우리 탑, 우리 성 (건물 중심)
+EK,ET,RV,OT,OK=P(.125),P(.25),P(.46),P(.62),P(.722)   # 적 성, 적 탑, 강, 우리 탑, 우리 성 (건물 중심)
 FX0,FX1,FY0,FY1=130,W-130,P(.115),P(.775)               # 전장 사각형
 rnd=random.Random(3)
 g=Image.new("RGBA",(W,H),(74,120,52,255)); d=ImageDraw.Draw(g)
@@ -91,6 +91,7 @@ for team,x,y,h in blds:
     hp=1512 if (x!=CX) else 2400
     yy=y-h//2-46 if team=="r" else y+h//2+8
     if team=="r" and x==CX: yy=y+h//2+6
+    if team=="b" and x==CX: yy=y-h//2-40
     bhp(x,yy,hp if x!=CX else 2400,col)
 # 유닛
 def T(n,l): i=Image.open(glob.glob(BS+f"Troops/{n}/{n} Lv{l}/Idle/*.png")[0]).convert("RGBA"); return i.crop(i.getbbox())
@@ -100,7 +101,7 @@ def put(img,x,y,team,hp=1.0,sc=S): U.append((y,x,team,hp,img.resize((round(img.w
 put(E(6),L[1]+20,RV-150,"r",0.8,1.0); put(E(1),L[0]+40,RV-170,"r",0.7); put(E(4),L[0]+190,RV-330,"r")
 put(E(7),L[0]+10,RV+230,"r",0.5); put(E(2),L[0]+150,RV+280,"r"); put(E(3),L[1]-40,RV+250,"r",0.4)
 put(T("Guard",1),L[0]+40,RV+420,"b",0.9); put(T("Swordman",0),L[0]+220,RV+470,"b"); put(T("Paladin",2),L[1]-60,RV+380,"b",0.7)
-put(T("Pikeman",1),CX+40,RV+560,"b"); put(T("Archer",0),L[1]+90,OT-120,"b"); put(T("Mage",2),L[0]-90,OT-110,"b",0.6)
+put(T("Pikeman",1),CX+60,RV+380,"b"); put(T("Archer",0),L[1]+90,OT-120,"b"); put(T("Mage",2),L[0]-90,OT-110,"b",0.6)
 for y,x,team,hp,im in sorted(U,key=lambda u:u[0]):
     col=(70,160,240) if team=="b" else (236,70,90)
     rw=int(min(max(im.width*0.6,60),220))
