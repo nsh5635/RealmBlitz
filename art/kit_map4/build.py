@@ -346,7 +346,7 @@ def quad(img,dst,size):
     for (X,Y),(x,y) in zip(dst,src):
         A.append([X,Y,1,0,0,0,-x*X,-x*Y]); B.append(x); A.append([0,0,0,X,Y,1,-y*X,-y*Y]); B.append(y)
     co=np.linalg.solve(np.array(A,float),np.array(B,float)); return img.transform(size,Image.PERSPECTIVE,tuple(co),Image.BICUBIC)
-DR=500; STEP=30; CYc=2690; LIFT=-200
+DR=470; STEP=30; CYc=2690; LIFT=-130
 items=[]
 for k,c in enumerate(deck):
     th=(k-3)*STEP
@@ -357,7 +357,7 @@ for th,c in sorted(items,key=lambda t:-abs(t[0])):
     if sel:
         gl=Image.new("RGBA",card.size,(0,0,0,0)); ImageDraw.Draw(gl).rounded_rectangle((20,20,card.width-20,card.height-20),30,fill=(255,240,150,200)); card=Image.alpha_composite(gl.filter(ImageFilter.GaussianBlur(16)),card)
     r=math.radians(th); co_=math.cos(r); sn=math.sin(r)
-    sc=(1.06 if sel else 1.0)*(0.72+0.28*co_)
+    sc=(1.06 if sel else 1.0)*(0.84+0.16*co_)
     w=card.width*sc; h=card.height*sc; vw=max(8,w*co_)
     outer=h*(1-0.16*abs(sn))
     cx=CX+DR*sn; cy=CYc-LIFT*(1-co_)
@@ -369,7 +369,8 @@ for th,c in sorted(items,key=lambda t:-abs(t[0])):
     shade=int(150*(1-co_))
     if shade>0:
         sh=Image.new("RGBA",im.size,(20,10,30,0)); a=np.minimum(np.array(im)[...,3],shade).astype(np.uint8); sh.putalpha(Image.fromarray(a)); im.alpha_composite(sh)
-    g.alpha_composite(im,(int(cx-W2/2),int(cy-H2/2)))
+    im=im.rotate(-th*0.6,resample=Image.BICUBIC,expand=True)  # 손에 쥔 부채꼴
+    g.alpha_composite(im,(int(cx-im.width/2),int(cy-im.height/2)))
 # 선택 표시 화살표
 
 # 마나: 표시선(화면 85%) 아래 왼쪽 보석 + 둘레 10칸 링 / 자동: 오른쪽
