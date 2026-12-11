@@ -77,11 +77,14 @@ for x,y,n,w in [(FX0+50,FY0+60,"Bushes Small",80),(FX1-50,FY0+70,"Rock 02",60),(
 # 건물: 크게, 단순하게
 TW="/mnt/user-data/uploads/게임용 아트/towers_guard_magic/PNG/Watchtower and Magic Tower_"
 TWR=lambda n,l: Image.open(TW+f"{n} - Level {l}.png").convert("RGBA")
-def place(img,cx,cy,w):
-    t=img.resize((w,round(img.height*w/img.width)),Image.LANCZOS); g.alpha_composite(t,(cx-t.width//2,cy-t.height//2)); return t.height
+def PERSP(y): # 원근: 위(멀리) 0.82 → 아래(가까이) 1.06
+    t=min(1,max(0,(y-P(.05))/(P(.80)-P(.05)))); return 0.82+0.24*t
+def place(img,cx,cy,w,wx=1.0):
+    k=PERSP(cy); w=round(w*k); hh=round(img.height*w/img.width); w=round(w*wx)
+    t=img.resize((w,hh),Image.LANCZOS); g.alpha_composite(t,(cx-t.width//2,cy-t.height//2)); return t.height
 blds=[]
-blds.append(("r",CX,EK,place(TWR("Wooden Watchtower",4),CX,EK,250))); blds+= [("r",x,ET,place(TWR("Wooden Watchtower",3),x,ET,190)) for x in L]
-blds+= [("b",x,OT,place(TWR("Brick Watchtower",3),x,OT,190)) for x in L]; blds.append(("b",CX,OK,place(TWR("Brick Watchtower",4),CX,OK,280)))
+blds.append(("r",CX,EK,place(TWR("Wooden Watchtower",4),CX,EK,270,1.28))); blds+= [("r",x,ET,place(TWR("Wooden Watchtower",3),x,ET,200,1.15)) for x in L]
+blds+= [("b",x,OT,place(TWR("Brick Watchtower",3),x,OT,200,1.15)) for x in L]; blds.append(("b",CX,OK,place(TWR("Brick Watchtower",4),CX,OK,270,1.28)))
 def badge(x,y):
     d.polygon([(x,y+8),(x+10,y),(x+20,y+8),(x+30,y),(x+40,y+8),(x+40,y+44),(x,y+44)],fill=(250,200,40),outline=(90,60,20)); d.text((x+11,y+6),"2",font=F(32),fill=(90,60,20))
 def bhp(x,y,hp,col):
@@ -98,8 +101,9 @@ for team,x,y,h in blds:
 def T(n,l): i=Image.open(glob.glob(BS+f"Troops/{n}/{n} Lv{l}/Idle/*.png")[0]).convert("RGBA"); return i.crop(i.getbbox())
 def E(n): i=Image.open(glob.glob(BS+f"Enemies/E{n}/Idle/*.png")[0]).convert("RGBA"); return i.crop(i.getbbox())
 S=0.8; U=[]
-def put(img,x,y,team,hp=1.0,sc=S): U.append((y,x,team,hp,img.resize((round(img.width*sc),round(img.height*sc)),Image.LANCZOS)))
-put(E(6),L[1]+20,RV-150,"r",0.8,1.0); put(E(1),L[0]+40,RV-170,"r",0.7); put(E(4),L[0]+190,RV-330,"r")
+def put(img,x,y,team,hp=1.0,sc=S):
+    sc=sc*PERSP(y); U.append((y,x,team,hp,img.resize((round(img.width*sc),round(img.height*sc)),Image.LANCZOS)))
+put(E(6),L[1]+20,RV-150,"r",0.8,0.92); put(E(1),L[0]+40,RV-170,"r",0.7); put(E(4),L[0]+190,RV-330,"r")
 put(E(7),L[0]+10,RV+230,"r",0.5); put(E(2),L[0]+150,RV+280,"r"); put(E(3),L[1]-40,RV+250,"r",0.4)
 put(T("Guard",1),L[0]+40,RV+420,"b",0.9); put(T("Swordman",0),L[0]+220,RV+470,"b"); put(T("Paladin",2),L[1]-60,RV+380,"b",0.7)
 put(T("Pikeman",1),CX+60,RV+380,"b"); put(T("Archer",0),L[1]+90,OT-120,"b"); put(T("Mage",2),L[0]-90,OT-110,"b",0.6)
