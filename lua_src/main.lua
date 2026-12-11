@@ -4253,6 +4253,7 @@ clashSetup = function()
     -- v0.31 적 덱: 판마다 고블린 / 해골 군대를 번갈아 (그 종족 카드 전부)
     Account.raceTurn = ((Account.raceTurn or 0) % 2) + 1
     World.redFaction = (Account.raceTurn == 1) and "goblin" or "skeleton"
+    if World.mapInfo and World.mapInfo.enemyRace then World.redFaction = World.mapInfo.enemyRace end   -- v0.32 맵마다 상대 종족
     local pool = UnitCatalog.ofRace(World.redFaction)
     for i = #pool, 2, -1 do local j = math.random(1, i); pool[i], pool[j] = pool[j], pool[i] end
     local rdeck = {}
@@ -6927,11 +6928,17 @@ local function drawBuildingLabels(slot, team, st)
     end
 end
 
+-- v0.32 카드 대전: 성 · 방어 타워는 진영별 그림 (우리 = 벽돌, 상대 = 맵의 enemyCastle)
+local function styleOf(team)
+    if team == "blue" then return "human" end
+    return (World.mapInfo and World.mapInfo.enemyCastle) or "wooden"
+end
 local function drawBuilding(slot, team)
     local isBlue = (team == "blue")
     local st = getTeamState(team)
     local set = teamSet(team)
     local b = set and set.buildings[slot.building]
+    if ClashMode.on and slot.crownTower then b = TeamArt.styleBuilding(styleOf(team), "defense_tower") or b end
     if b then
         -- 팀 색상 건물 이미지 (밑면을 슬롯 아래쪽에 맞춤)
         local iw, ih = b.img:getDimensions()
@@ -7415,7 +7422,7 @@ local function baseWorkerInfo(team)
 end
 local function drawBaseWorkerBadge(team, cx, cy)
     -- v0.24.0 상대 일꾼 정보 숨김: 적 성(빨강) 위 일꾼 표시는 그리지 않음 (내 성만)
-    if team ~= "blue" then return end
+    if team ~= "blue" or ClashMode.on then return end   -- v0.32 카드 대전엔 일꾼 없음
     local alive, cap, ratio, producing = baseWorkerInfo(team)
     local R = 17   -- 건물 표시(drawProdBadges)와 같은 크기
     local full = (alive >= cap) and not producing
@@ -7476,6 +7483,7 @@ local function drawBase(team)
     local hp = (team == "blue") and World.blueBaseHp or World.redBaseHp
     local set = teamSet(team)
     local b = set and set.buildings.base
+    if ClashMode.on then b = TeamArt.styleBuilding(styleOf(team), "base") or b end
     love.graphics.setColor(1, 1, 1)
     if b then
         local iw, ih = b.img:getDimensions()
@@ -9053,8 +9061,10 @@ drawBattleScreen = function()
     depthStaticPrepare()
     for _, s in ipairs(World.sheep or {}) do depthPush(s.y + 4, drawSheep, s, nil, s.x, s.y) end
     local bm, rm = World.blueMinePos, World.redMinePos
-    depthPush(bm.y + 20, drawMine, bm, nil, bm.x, bm.y)
-    depthPush(rm.y + 20, drawMine, rm, nil, rm.x, rm.y)
+    if not ClashMode.on then   -- v0.32 카드 대전에는 금광이 없음 (예전 그림)
+        depthPush(bm.y + 20, drawMine, bm, nil, bm.x, bm.y)
+        depthPush(rm.y + 20, drawMine, rm, nil, rm.x, rm.y)
+    end
     local bbp, rbp = World.blueBasePos, World.redBasePos
     depthPush(bbp.y + 40, drawBase, "blue", nil, bbp.x, bbp.y)
     depthPush(rbp.y + 40, drawBase, "red", nil, rbp.x, rbp.y)

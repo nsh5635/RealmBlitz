@@ -88,31 +88,35 @@ THEMES = [
 #  river: "none"이면 강 없음 · slope: 강 기울기(엇갈린 다리)
 #  crossings: (x, 다리 폭, 위아래 위치 보정(강 중심 기준), 길이 배율)
 #  lanes: (점 목록, 폭, 진하기)  · island: 강 가운데 섬 (가로 반지름) · pond: 가운데 연못 (가로, 세로 반지름)
-LCX, LL, LR = CX, L[0], L[1]
-LAYOUTS = {
-    "summer":    dict(label="두 갈래 다리", crossings=[(LL, 170, 0, 1), (LR, 170, 0, 1)],
-                      lanes=[([(LL, ET), (LL, OT)], 100, 30), ([(LR, ET), (LR, OT)], 100, 30)]),
-    "snow":      dict(label="가운데 큰 다리 하나", crossings=[(LCX, 420, 0, 1)],
-                      lanes=[([(LL, ET), (LCX - 120, RV - 160), (LCX - 120, RV + 160), (LL, OT)], 110, 34),
-                             ([(LR, ET), (LCX + 120, RV - 160), (LCX + 120, RV + 160), (LR, OT)], 110, 34)]),
-    "lava":      dict(label="좁은 돌다리 하나 · 양옆 용암 웅덩이", crossings=[(LCX, 140, 0, 1)],
-                      lanes=[([(LL, ET), (LCX, RV - 200), (LCX, RV + 200), (LL, OT)], 90, 34),
-                             ([(LR, ET), (LCX, RV - 200), (LCX, RV + 200), (LR, OT)], 90, 34)]),
-    "graveyard": dict(label="좁은 다리 셋", crossings=[(LL - 20, 120, 0, 1), (LCX, 120, 0, 1), (LR + 20, 120, 0, 1)],
-                      lanes=[([(LL, ET), (LL - 20, OT)], 80, 30), ([(LR, ET), (LR + 20, OT)], 80, 30), ([(LCX, ET - 40), (LCX, OT + 40)], 70, 24)]),
-    "desert":    dict(label="강 없음 · 가운데 오아시스 연못", river="none", pond=(260, 150),
-                      lanes=[([(LL, ET), (LL - 30, RV), (LL, OT)], 110, 30), ([(LR, ET), (LR + 30, RV), (LR, OT)], 110, 30)]),
-    "autumn":    dict(label="큰 길 하나로 통일", crossings=[(LCX, 540, 0, 1)], road=True,
-                      lanes=[([(LCX, EK), (LCX, OK)], 470, 70), ([(LL, ET), (LCX - 200, ET + 120)], 120, 60), ([(LR, ET), (LCX + 200, ET + 120)], 120, 60),
-                             ([(LL, OT), (LCX - 200, OT - 120)], 120, 60), ([(LR, OT), (LCX + 200, OT - 120)], 120, 60)]),
-    "swamp":     dict(label="엇갈린 다리 · 비스듬한 강", slope=0.22, crossings=[(LL, 160, 0, 1), (LR, 160, 0, 1)],
-                      lanes=[([(LL, ET), (LL, OT)], 100, 30), ([(LR, ET), (LR, OT)], 100, 30)]),
-    "crystal":   dict(label="가운데 섬 교차로", island=260,
-                      crossings=[(LCX - 150, 110, -60, 0.6), (LCX + 150, 110, -60, 0.6), (LCX - 150, 110, 60, 0.6), (LCX + 150, 110, 60, 0.6)],
-                      lanes=[([(LL, ET), (LCX - 150, RV - 140)], 90, 30), ([(LR, ET), (LCX + 150, RV - 140)], 90, 30),
-                             ([(LL, OT), (LCX - 150, RV + 140)], 90, 30), ([(LR, OT), (LCX + 150, RV + 140)], 90, 30)]),
-    "coast": dict(label="", crossings=[]), "sea": dict(label="", crossings=[]),
-}
+def make_layouts():
+    LCX, LL, LR = CX, L[0], L[1]
+    return {
+        "summer":    dict(label="두 갈래 다리", crossings=[(LL, 170, 0, 1), (LR, 170, 0, 1)],
+                          lanes=[([(LL, ET), (LL, OT)], 100, 30), ([(LR, ET), (LR, OT)], 100, 30)]),
+        "snow":      dict(label="가운데 큰 다리 하나", crossings=[(LCX, 420, 0, 1)],
+                          lanes=[([(LL, ET), (LCX - 120, RV - 160), (LCX - 120, RV + 160), (LL, OT)], 110, 34),
+                                 ([(LR, ET), (LCX + 120, RV - 160), (LCX + 120, RV + 160), (LR, OT)], 110, 34)]),
+        "lava":      dict(label="좁은 돌다리 하나 · 양옆 용암 웅덩이", crossings=[(LCX, 140, 0, 1)],
+                          lanes=[([(LL, ET), (LCX, RV - 200), (LCX, RV + 200), (LL, OT)], 90, 34),
+                                 ([(LR, ET), (LCX, RV - 200), (LCX, RV + 200), (LR, OT)], 90, 34)]),
+        "graveyard": dict(label="좁은 다리 셋", crossings=[(LL - 20, 120, 0, 1), (LCX, 120, 0, 1), (LR + 20, 120, 0, 1)],
+                          lanes=[([(LL, ET), (LL - 20, OT)], 80, 30), ([(LR, ET), (LR + 20, OT)], 80, 30), ([(LCX, ET - 40), (LCX, OT + 40)], 70, 24)]),
+        "desert":    dict(label="강 없음 · 가운데 오아시스 연못", river="none", pond=(260, 150),
+                          lanes=[([(LL, ET), (LL - 30, RV), (LL, OT)], 110, 30), ([(LR, ET), (LR + 30, RV), (LR, OT)], 110, 30)]),
+        "autumn":    dict(label="큰 길 하나로 통일", crossings=[(LCX, 540, 0, 1)], road=True,
+                          lanes=[([(LCX, EK), (LCX, OK)], 470, 70), ([(LL, ET), (LCX - 200, ET + 120)], 120, 60), ([(LR, ET), (LCX + 200, ET + 120)], 120, 60),
+                                 ([(LL, OT), (LCX - 200, OT - 120)], 120, 60), ([(LR, OT), (LCX + 200, OT - 120)], 120, 60)]),
+        "swamp":     dict(label="엇갈린 다리 · 비스듬한 강", slope=0.22, crossings=[(LL, 160, 0, 1), (LR, 160, 0, 1)],
+                          lanes=[([(LL, ET), (LL, OT)], 100, 30), ([(LR, ET), (LR, OT)], 100, 30)]),
+        "crystal":   dict(label="가운데 섬 교차로", island=260,
+                          crossings=[(LCX - 150, 110, -60, 0.6), (LCX + 150, 110, -60, 0.6), (LCX - 150, 110, 60, 0.6), (LCX + 150, 110, 60, 0.6)],
+                          lanes=[([(LL, ET), (LCX - 150, RV - 140)], 90, 30), ([(LR, ET), (LCX + 150, RV - 140)], 90, 30),
+                                 ([(LL, OT), (LCX - 150, RV + 140)], 90, 30), ([(LR, OT), (LCX + 150, RV + 140)], 90, 30)]),
+        "coast": dict(label="", crossings=[]), "sea": dict(label="", crossings=[]),
+    }
+
+LAYOUTS = make_layouts()
+OBST = []   # 게임용: 통과 불가 웅덩이 (x, y, 가로 반지름, 세로 반지름) — 그림 좌표
 def LY(th): return LAYOUTS.get(th["id"], LAYOUTS["summer"])
 def river_y(th, x):
     return RV + LY(th).get("slope", 0) * (x - CX)
@@ -374,7 +378,7 @@ def props(c, th, rnd):
         for x, y in ((FX0 + 150, RV - 330), (FX1 - 150, RV + 400)):   # 용암 웅덩이
             pool = Image.new("RGBA", (300, 150), (0, 0, 0, 0)); pd = ImageDraw.Draw(pool)
             pd.ellipse((0, 0, 299, 149), fill=(70, 30, 30)); pd.ellipse((14, 12, 285, 137), fill=(240, 100, 30)); pd.ellipse((60, 40, 200, 100), fill=(255, 190, 70))
-            c.put(pool, x, y + 75, 260)
+            c.put(pool, x, y + 75, 260); OBST.append((x, y, 120, 58))
         c.put(mul(img(TD % 3 + "decor_3.png"), (255, 120, 80)), CX + 300, RV - 300, 70)
         for x, y in ((CX - 330, FY0 - 10), (CX + 330, FY0 - 20)): c.put(img(LV + "tiles/spikes.png"), x, y, 160)
     elif k == "graveyard":
@@ -417,7 +421,7 @@ def props(c, th, rnd):
         for x, y in ((FX0 + 160, RV - 320), (FX1 - 160, RV + 380)):   # 늪 웅덩이
             pool = Image.new("RGBA", (300, 150), (0, 0, 0, 0)); pd = ImageDraw.Draw(pool)
             pd.ellipse((0, 0, 299, 149), fill=(60, 80, 40)); pd.ellipse((14, 12, 285, 137), fill=(80, 120, 80)); pd.ellipse((70, 50, 120, 70), fill=(140, 190, 120))
-            c.put(pool, x, y + 75, 240)
+            c.put(pool, x, y + 75, 240); OBST.append((x, y, 110, 54))
     elif k == "crystal":
         Cr = lambda n: img(TD % 2 + n + ".png")
         for x, y, n, w in [(FX0 + 70, FY0 + 90, "decor_2", 50), (FX1 - 70, FY0 + 80, "decor_3", 50), (FX0 + 60, FY1 - 40, "decor_4", 50), (FX1 - 60, FY1 - 50, "decor_5", 50),

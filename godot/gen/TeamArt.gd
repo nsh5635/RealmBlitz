@@ -23,6 +23,8 @@ var cache
 var m_shared
 var imageCache
 var KING_OLD_SCALE
+var STYLE_BUILDINGS
+var styleCache
 var cleanTiles
 
 
@@ -58,6 +60,8 @@ func _lua_init() -> void:
 	m_shared = null
 	imageCache = {}
 	KING_OLD_SCALE = 0.74
+	STYLE_BUILDINGS = {"human": {"base": {"path": "art/buildings_fa/human_castle.png", "width": 150}, "defense_tower": {"path": "art/buildings_fa/human_tower.png", "width": 108}}, "wooden": {"base": {"path": "art/buildings_fa/wooden_castle.png", "width": 150}, "defense_tower": {"path": "art/buildings_fa/wooden_tower.png", "width": 100}}, "dark": {"base": {"path": "art/buildings_fa/dark_castle.png", "width": 160}, "defense_tower": {"path": "art/buildings_fa/dark_tower.png", "width": 86}}, "ice": {"base": {"path": "art/buildings_fa/ice_castle.png", "width": 200}, "defense_tower": {"path": "art/buildings_fa/ice_tower.png", "width": 92}}}
+	styleCache = {}
 	cleanTiles = {}
 
 func unitKind(unitType = null, trait_ = null, _x1 = null, _x2 = null, _x3 = null):
@@ -313,6 +317,21 @@ func heroDecoScale(kind = null, _x1 = null, _x2 = null, _x3 = null):
 	if (kind == "king"):
 		return L.div(KIND_SCALE.get("king"), KING_OLD_SCALE)
 	return 1
+
+func styleBuilding(style = null, key = null, _x1 = null, _x2 = null, _x3 = null):
+	var st = STYLE_BUILDINGS.get(L.k((style if L.t(style) else "human")))
+	var def = (st.get(L.k(key)) if L.t(st) else st)
+	if (not L.t(def)):
+		return null
+	var ck = (L.tostring(style) + "/" + L.tostring(key))
+	if (styleCache.get(L.k(ck)) != null):
+		return (styleCache.get(L.k(ck)) if L.t(styleCache.get(L.k(ck))) else null)
+	var img = loadImage(def.get("path"))
+	var b = false
+	if L.t(img):
+		b = {"img": img, "scale": L.div(def.get("width"), img.getWidth())}
+	styleCache[L.k(ck)] = b
+	return (b if L.t(b) else null)
 
 func cardArtPath(id = null, grade = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(UnitCatalog.gradeArt(id))):

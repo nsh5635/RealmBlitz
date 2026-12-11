@@ -20,12 +20,12 @@ func _ready() -> void:
 	_lua_init()
 
 func _lua_init() -> void:
-	COUNT = 32
+	COUNT = 40
 	TEST_ONLY = true
-	TEST_MAPS = {1: 23, 2: 24, 3: 25, 4: 26, 5: 27, 6: 28}
-	HARD_MAPS = {1: 29, 2: 30, 3: 31, 4: 32}
+	TEST_MAPS = {1: 33, 2: 34, 3: 37, 4: 38}
+	HARD_MAPS = {1: 35, 2: 36, 3: 39, 4: 40}
 	PATH = "maps/stage_%02d.lua"
-	WEATHER = {1: "clear", 2: "clear", 3: "rain", 4: "leaves", 5: "lightning", 6: "snow", 7: "rain", 8: "thunderrain", 9: "blizzard", 10: "thunderrain", 11: "clear", 12: "snow", 13: "leaves", 14: "clear", 15: "rain", 16: "clear", 17: "blizzard", 18: "clear", 19: "clear", 20: "lightning", 21: "thunderrain", 22: "thunderrain", 23: "clear", 24: "leaves", 25: "snow", 26: "clear", 27: "leaves", 28: "clear", 29: "lightning", 30: "thunderrain", 31: "blizzard", 32: "rain"}
+	WEATHER = {1: "clear", 2: "clear", 3: "rain", 4: "leaves", 5: "lightning", 6: "snow", 7: "rain", 8: "thunderrain", 9: "blizzard", 10: "thunderrain", 11: "clear", 12: "snow", 13: "leaves", 14: "clear", 15: "rain", 16: "clear", 17: "blizzard", 18: "clear", 19: "clear", 20: "lightning", 21: "thunderrain", 22: "thunderrain", 23: "clear", 24: "leaves", 25: "snow", 26: "clear", 27: "leaves", 28: "clear", 29: "lightning", 30: "thunderrain", 31: "blizzard", 32: "rain", 33: "clear", 34: "snow", 35: "clear", 36: "rain", 37: "clear", 38: "leaves", 39: "rain", 40: "clear"}
 	WEATHER_LABEL = {"clear": "맑음", "leaves": "낙엽 바람", "rain": "비", "lightning": "번개", "snow": "눈", "blizzard": "눈보라", "thunderrain": "비 + 번개"}
 	DIFF_LABEL = {"easy": "쉬움", "normal": "보통", "hard": "어려움"}
 	DIFF_COLOR = {"easy": {1: 0.45, 2: 1.0, 3: 0.55}, "normal": {1: 1.0, 2: 0.85, 3: 0.35}, "hard": {1: 1.0, 2: 0.42, 3: 0.4}}

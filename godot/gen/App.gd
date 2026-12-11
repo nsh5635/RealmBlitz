@@ -3788,6 +3788,8 @@ func clashSetup(_x1 = null, _x2 = null, _x3 = null):
 	ClashMode.start("blue", bdeck)
 	Account["raceTurn"] = (L.mod((Account.get("raceTurn") if L.t(Account.get("raceTurn")) else 0), 2) + 1)
 	World["redFaction"] = ("goblin" if (Account.get("raceTurn") == 1) else "skeleton")
+	if (L.t(World.get("mapInfo")) and L.t(World.get("mapInfo").get("enemyRace"))):
+		World["redFaction"] = World.get("mapInfo").get("enemyRace")
 	var pool = UnitCatalog.ofRace(World.get("redFaction"))
 	for i_2 in L.irange(L.length(pool), 2, (-1)):
 		var j = L.random(1, i_2)
@@ -6567,11 +6569,18 @@ func drawBuildingLabels(slot = null, team = null, st = null, _x1 = null, _x2 = n
 		LG.setColor(1.0, 0.84, 0.36)
 		LG.printf(("정예 " + L.tostring(gmAlive) + "/" + L.tostring(st.get("grandMasterCap"))), (slot.get("x") - 32), (slot.get("y") + 35), 64, "center")
 
+func styleOf(team = null, _x1 = null, _x2 = null, _x3 = null):
+	if (team == "blue"):
+		return "human"
+	return (World.get("mapInfo").get("enemyCastle") if L.t(World.get("mapInfo")) else "wooden")
+
 func drawBuilding(slot = null, team = null, _x1 = null, _x2 = null, _x3 = null):
 	var isBlue = (team == "blue")
 	var st = getTeamState(team)
 	var set = teamSet(team)
 	var b = (set.get("buildings").get(L.k(slot.get("building"))) if L.t(set) else set)
+	if (L.t(ClashMode.on) and L.t(slot.get("crownTower"))):
+		b = (TeamArt.styleBuilding(styleOf(team), "defense_tower") if L.t(TeamArt.styleBuilding(styleOf(team), "defense_tower")) else b)
 	if L.t(b):
 		var __m = b.get("img").getDimensions()
 		var iw = __m[0] if __m.size() > 0 else null
@@ -7044,7 +7053,7 @@ func baseWorkerInfo(team = null, _x1 = null, _x2 = null, _x3 = null):
 	return [alive, cap, L.lmax(0, L.lmin(1, ratio)), producing]
 
 func drawBaseWorkerBadge(team = null, cx = null, cy = null, _x1 = null, _x2 = null, _x3 = null):
-	if (team != "blue"):
+	if ((team != "blue") or L.t(ClashMode.on)):
 		return
 	var __m = baseWorkerInfo(team)
 	var alive = __m[0] if __m.size() > 0 else null
@@ -7108,6 +7117,8 @@ func drawBase(team = null, _x1 = null, _x2 = null, _x3 = null):
 	var hp = (World.get("blueBaseHp") if (team == "blue") else World.get("redBaseHp"))
 	var set = teamSet(team)
 	var b = (set.get("buildings").get("base") if L.t(set) else set)
+	if L.t(ClashMode.on):
+		b = (TeamArt.styleBuilding(styleOf(team), "base") if L.t(TeamArt.styleBuilding(styleOf(team), "base")) else b)
 	LG.setColor(1, 1, 1)
 	if L.t(b):
 		var __m = b.get("img").getDimensions()
@@ -8649,8 +8660,9 @@ func drawBattleScreen(_x1 = null, _x2 = null, _x3 = null):
 		depthPush((s.get("y") + 4), drawSheep, s, null, s.get("x"), s.get("y"))
 	var bm = World.get("blueMinePos")
 	var rm = World.get("redMinePos")
-	depthPush((bm.get("y") + 20), drawMine, bm, null, bm.get("x"), bm.get("y"))
-	depthPush((rm.get("y") + 20), drawMine, rm, null, rm.get("x"), rm.get("y"))
+	if (not L.t(ClashMode.on)):
+		depthPush((bm.get("y") + 20), drawMine, bm, null, bm.get("x"), bm.get("y"))
+		depthPush((rm.get("y") + 20), drawMine, rm, null, rm.get("x"), rm.get("y"))
 	var bbp = World.get("blueBasePos")
 	var rbp = World.get("redBasePos")
 	depthPush((bbp.get("y") + 40), drawBase, "blue", null, bbp.get("x"), bbp.get("y"))
