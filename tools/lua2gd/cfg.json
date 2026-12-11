@@ -50,6 +50,10 @@
    "autoload": "VillageScene"
   },
   {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/badge_art.lua",
+   "autoload": "BadgeArt"
+  },
+  {
    "src": "/home/claude/rb/RealmBlitz/lua_src/lobby_hud.lua",
    "autoload": "LobbyHud"
   },
@@ -92,6 +96,10 @@
   {
    "src": "/home/claude/rb/RealmBlitz/lua_src/logo_splash.lua",
    "autoload": "LogoSplash"
+  },
+  {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/deck_view.lua",
+   "autoload": "DeckView"
   },
   {
    "src": "/home/claude/rb/RealmBlitz/lua_src/main.lua",

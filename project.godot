@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="RealmBlitz"
-config/version="0.36.0"
+config/version="0.36.1"
 config/quit_on_go_back=false
 run/main_scene="res://godot/main.tscn"
 config/icon="res://icon.png"
@@ -28,6 +28,7 @@ Nav="*res://godot/gen/Nav.gd"
 SFX="*res://godot/gen/SFX.gd"
 UISkin="*res://godot/gen/UISkin.gd"
 VillageScene="*res://godot/gen/VillageScene.gd"
+BadgeArt="*res://godot/gen/BadgeArt.gd"
 LobbyHud="*res://godot/gen/LobbyHud.gd"
 ProfileView="*res://godot/gen/ProfileView.gd"
 LobbyUI="*res://godot/gen/LobbyUI.gd"
@@ -39,6 +40,7 @@ ClashMode="*res://godot/gen/ClashMode.gd"
 ArmyUI="*res://godot/gen/ArmyUI.gd"
 StudioSplash="*res://godot/gen/StudioSplash.gd"
 LogoSplash="*res://godot/gen/LogoSplash.gd"
+DeckView="*res://godot/gen/DeckView.gd"
 App="*res://godot/gen/App.gd"
 
 [debug]

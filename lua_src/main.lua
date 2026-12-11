@@ -13,6 +13,8 @@ local Skin = require("ui_skin")          -- v0.10 Tiny Swords UI 스킨
 local VillageScene = require("village_scene") -- v0.34 로비: 덱 마을
 local LobbyHud = require("lobby_hud")         -- v0.35 새 로비 UI
 local ProfileView = require("profile_view")   -- v0.35 프로필 창
+local BadgeArt = require("badge_art")         -- v0.36.1 배지 깃발 10종
+local DeckView = require("deck_view")         -- v0.36.1 내 전투 덱 창
 local lobbyHudCtx, profileViewCtx            -- 아래에서 정의
 local VILLAGE_DY = 24                        -- 마을을 이만큼 아래로 (위쪽 배지 띠에 성이 가리지 않게)
 local LobbyUI = require("lobby_ui")       -- v0.13 프로필 · 보상 게이지 · 결과 화면
@@ -2460,7 +2462,7 @@ end
 
 
 function love.load()
-    love.window.setTitle("Realm Blitz 모바일 - 인트로(세로) & 가로형 맵에디터/전장")
+    love.window.setTitle("Deckhold: Eldoria Defense")
     love.graphics.setDefaultFilter("nearest", "nearest")
     loadKoreanFont()
     Skin.load()
@@ -3095,7 +3097,7 @@ local function handleTitleClick(x, y, button)
         elseif act == "gold" or act == "gem" then MetaSys.open("shop", Account)
         elseif act == "menu" then LobbyUI.openProfile("settings")
         elseif act == "help" then Tut.restart()
-        elseif act == "deck" then ArmyUI.openScreen("units", Account)
+        elseif act == "deck" then DeckView.open(love.timer.getTime())   -- v0.36.1 내 전투 덱 창
         elseif act == "battle" then startMatching()
         elseif act == "chest" then
             if (Account.pendingChests or 0) > 0 then
@@ -3161,6 +3163,10 @@ function love.mousepressed(x, y, button)
         -- v0.35 프로필 창이 열려 있으면 창이 먼저 받음 (끌면 스크롤)
         if ProfileView.isOpen() then
             if button == 1 then ProfileView.mousepressed(x / sx, y / sy) end
+            return
+        end
+        if DeckView.isOpen() then
+            if button == 1 then DeckView.mousepressed(x / sx, y / sy) end
             return
         end
         -- v0.21.3 상자 · 소환 여는 연출 중에는 화면을 누르면 다음 단계 / 닫기
@@ -3401,9 +3407,19 @@ function love.mousereleased(x, y, button)
         local vx, vy = Screen.toVirtual(x, y)
         clashMouseReleased(vx, vy)
     end
+    if World.gamePhase == "title" and DeckView.isOpen() and button == 1 then
+        local r = DeckView.mousereleased(x * PortraitW / love.graphics.getWidth(), y * PortraitH / love.graphics.getHeight())
+        if r == "edit" then ArmyUI.openScreen("units", Account) end
+        if r then SFX.play("click") end
+        return
+    end
     if World.gamePhase == "title" and ProfileView.isOpen() and button == 1 then
         local r = ProfileView.mousereleased(x * PortraitW / love.graphics.getWidth(), y * PortraitH / love.graphics.getHeight())
-        if r == "badge" then LobbyUI.toast("배지 꾸미기는 곧 열려요") end
+        if r == "pick" and ProfileView.pickedId then   -- v0.36.1 배지 고르기
+            Account.badgeId = ProfileView.pickedId
+            SaveSystem.save(Account)
+            LobbyUI.toast("배지를 '" .. BadgeArt.nameOf(Account.badgeId) .. "'(으)로 바꿨어요")
+        end
         if r then SFX.play("click") end
         return
     end
@@ -4303,7 +4319,7 @@ function Tut.cur()
         if not st then Account.tutDone = true; return nil end
     end
     if st.scene == "battle" and not inBattle then return nil end
-    if st.scene == "lobby" and (World.gamePhase ~= "title" or UI.matching or StudioSplash.active() or LobbyUI.splashActive() or MetaSys.isOpen() or HeroInv.isOpen() or ArmyUI.isOpen()) then return nil end
+    if st.scene == "lobby" and (World.gamePhase ~= "title" or UI.matching or StudioSplash.active() or LobbyUI.splashActive() or MetaSys.isOpen() or HeroInv.isOpen() or ArmyUI.isOpen() or DeckView.isOpen()) then return nil end
     return st, i
 end
 function Tut.next()
@@ -6810,7 +6826,7 @@ lobbyHudCtx = function(t)
     local arena = "아레나 " .. tostring(mapIndex)
     if mi and mi.name then arena = arena .. " · " .. mi.name end
     return { t = t, level = Account.level, exp = Account.exp, maxExp = Account.maxExp, gold = Account.gold, gems = Account.gems,
-        vp = Account.vp, name = Account.nickname, pendingChests = Account.pendingChests, chestNeed = need,
+        vp = Account.vp, name = Account.nickname, badgeId = BadgeArt.current(Account), pendingChests = Account.pendingChests, chestNeed = need,
         eventArt = "art/cards/gob_shaman_g1.png", eventTime = "3일 4시간", deckArt = deckArt, arenaName = arena }
 end
 profileViewCtx = function()
@@ -6822,7 +6838,7 @@ profileViewCtx = function()
             local pr = Account.unitProgress and Account.unitProgress[id]
             local lv = 1
             if pr and pr.level then lv = pr.level end
-            table.insert(deck, { name = cardNameOf(id), art = TeamArt.cardArtPath(id, g), lv = lv, grade = g })
+            table.insert(deck, { id = id, name = cardNameOf(id), art = TeamArt.cardArtPath(id, g), lv = lv, grade = g })
         end
     end
     local found, total = 0, 0
@@ -6841,7 +6857,7 @@ profileViewCtx = function()
     return { name = Account.nickname, idText = "#" .. string.upper(string.sub(Account.uuid or "", 1, 8)), level = Account.level,
         wins = ms.wins or 0, streak = Account.winStreak or 0, vp = Account.vp or 0, maxVp = math.max(Account.vpBest or 0, Account.vp or 0),
         arena = arena, deck = deck, avgMana = deckAvgMana(), found = found, total = total, fav = fav,
-        perfect = Account.perfectWins or 0, chests = Account.chestsOpened or 0,
+        perfect = Account.perfectWins or 0, chests = Account.chestsOpened or 0, badgeId = BadgeArt.current(Account),
         drawAvatar = function(x, y, s) LobbyUI.drawAvatar(Account.skinId, Account.playerColor, x, y, s) end }
 end
 
@@ -6872,6 +6888,11 @@ local function drawMobileIntroScreen()
         LobbyUI.drawProfilePopup(Account)
     end
     ProfileView.draw(profileViewCtx(), tNow)   -- v0.35 배지를 누르면 열리는 프로필 창
+    if DeckView.isOpen() then
+        local pc = profileViewCtx()
+        for _, c in ipairs(pc.deck) do c.cost = ArmyUI.costOf(c.id) end
+        DeckView.draw(pc, tNow)
+    end
     if UI.matching then drawMatchingScreen() end
     -- v0.15: 보물 상자 여는 연출 (흔들림 0.7초 → 번쩍 + 열림 + 빛·동전 → 1.7초에 상자 화면)
     if UI.chestAnim then

@@ -97,53 +97,8 @@ func shortNum(n = null, _x1 = null, _x2 = null, _x3 = null):
 		s = L.format("%d,%03d", [L.floor_(L.div(n, 1000)), L.mod(n, 1000)])
 	return s
 
-func drawEmblem(cx = null, cy = null, r = null, _x1 = null, _x2 = null, _x3 = null):
-	col({1: 0, 2: 0, 3: 0}, 0.25)
-	LG.circle("fill", cx, (cy + 6), r)
-	col({1: 0.62, 2: 0.38, 3: 0.18})
-	LG.circle("fill", cx, cy, r)
-	col({1: 0.79, 2: 0.58, 3: 0.31})
-	LG.circle("fill", (cx - (r * 0.12)), (cy - (r * 0.12)), (r * 0.78))
-	LG.setLineWidth(5)
-	col(INK)
-	LG.circle("line", cx, cy, r)
-	LG.setLineWidth(1)
-	col({1: 0.88, 2: 0.33, 3: 0.24})
-	LG.circle("fill", cx, (cy + (r * 0.12)), (r * 0.45))
-	LG.setLineWidth(4)
-	col(INK)
-	LG.circle("line", cx, (cy + (r * 0.12)), (r * 0.45))
-	LG.setLineWidth(1)
-	col({1: 0.42, 2: 0.75, 3: 0.23})
-	LG.ellipse("fill", (cx + (r * 0.15)), (cy - (r * 0.42)), (r * 0.18), (r * 0.1))
-	LG.setLineWidth(5)
-	col({1: 0.54, 2: 0.35, 3: 0.17})
-	LG.line((cx - (r * 0.85)), (cy + (r * 0.5)), (cx + (r * 0.85)), (cy - (r * 0.25)))
-	LG.setLineWidth(1)
-	col({1: 0.91, 2: 0.88, 3: 0.82})
-	LG.polygon("fill", (cx - (r * 0.85)), (cy + (r * 0.5)), (cx - (r * 0.6)), (cy + (r * 0.28)), (cx - (r * 0.62)), (cy + (r * 0.52)))
-
-func drawBanner(x = null, y = null, w = null, h = null, _x1 = null, _x2 = null, _x3 = null):
-	var cut = (w * 0.11)
-	col(INK)
-	LG.polygon("fill", x, y, (x + w), y, ((x + w) - cut), (y + L.div(h, 2)), (x + w), (y + h), x, (y + h))
-	var i = 6
-	col({1: 0.24, 2: 0.44, 3: 0.71})
-	LG.polygon("fill", x, (y + i), ((x + w) - 12), (y + i), (((x + w) - cut) - 6), (y + L.div(h, 2)), ((x + w) - 12), ((y + h) - i), x, ((y + h) - i))
-	col({1: 0.29, 2: 0.49, 3: 0.77})
-	for k in range(0, int(L.floor_(L.div(w, 36))) + 1):
-		var sx = (x + (k * 36))
-		LG.polygon("fill", sx, (y + i), (sx + 18), (y + i), ((sx + 18) - ((h - (2 * i)) * 0.5)), ((y + h) - i), (sx - ((h - (2 * i)) * 0.5)), ((y + h) - i))
-	col(ORANGE, 0.9)
-	LG.rectangle("fill", x, (y + 16), ((w - cut) - 14), 8)
-	LG.rectangle("fill", x, ((y + h) - 24), ((w - cut) - 14), 8)
-
-func draw_(ctx = null, _x1 = null, _x2 = null, _x3 = null):
+func drawResourceBar(level = null, exp_ = null, maxExp = null, gold = null, gems = null, _x1 = null, _x2 = null, _x3 = null):
 	var R_2 = R
-	var t = (ctx.get("t") if L.t(ctx.get("t")) else 0)
-	for k in range(0, int(9) + 1):
-		LG.setColor(0.08, 0.04, 0.02, (0.5 * (1 - L.div(k, 10))))
-		LG.rectangle("fill", 0, (k * 32), 720, 32)
 	var lv = R_2.get("level")
 	box(lv.get("x"), lv.get("y"), lv.get("w"), lv.get("h"), 25, DARK, INK, 4)
 	LG.push()
@@ -151,31 +106,49 @@ func draw_(ctx = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.rotate(L.div(PI, 4))
 	box((-24), (-24), 48, 48, 10, {1: 0.49, 2: 0.31, 3: 0.84}, INK, 4)
 	LG.pop()
-	m_text.call(L.tostring((ctx.get("level") if L.t(ctx.get("level")) else 1)), lv.get("x"), (lv.get("y") + 9), 48, "center", 1.15)
-	var ratio = L.lmax(0, L.lmin(1, L.div((ctx.get("exp") if L.t(ctx.get("exp")) else 0), L.lmax(1, (ctx.get("maxExp") if L.t(ctx.get("maxExp")) else 1)))))
+	m_text.call(L.tostring((level if L.t(level) else 1)), lv.get("x"), (lv.get("y") + 9), 48, "center", 1.15)
+	var ratio = L.lmax(0, L.lmin(1, L.div((exp_ if L.t(exp_) else 0), L.lmax(1, (maxExp if L.t(maxExp) else 1)))))
 	col({1: 0.1, 2: 0.05, 3: 0.03})
 	LG.rectangle("fill", (lv.get("x") + 60), (lv.get("y") + 16), (lv.get("w") - 76), 18, 9, 9)
 	col({1: 0.61, 2: 0.42, 3: 0.94})
 	LG.rectangle("fill", (lv.get("x") + 60), (lv.get("y") + 16), ((lv.get("w") - 76) * ratio), 18, 9, 9)
 	var __it2 = {1: "gold", 2: "gem"}
 	for _u in L.ipairs(__it2):
-		var k_2 = __it2[_u]
-		var r = R_2.get(L.k(k_2))
+		var k = __it2[_u]
+		var r = R_2.get(L.k(k))
 		box(r.get("x"), r.get("y"), r.get("w"), r.get("h"), 25, DARK, INK, 4)
 		var ic = "gem"
-		var v = ctx.get("gems")
+		var v = gems
 		var vc = {1: 0.71, 2: 0.95, 3: 0.48}
-		if (k_2 == "gold"):
+		if (k == "gold"):
 			ic = "coin"
-			v = ctx.get("gold")
+			v = gold
 			vc = {1: 1, 2: 0.88, 3: 0.4}
 		icon(ic, (r.get("x") + 18), (r.get("y") + 25), 52)
 		m_text.call(shortNum(v), (r.get("x") + 44), (r.get("y") + 10), (r.get("w") - 92), "right", 1.25, vc)
 		plusBtn(((r.get("x") + r.get("w")) - 42), (r.get("y") + 8))
+
+func drawTopBand(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	col(DARK, 0.96)
+	LG.rectangle("fill", 0, 0, 720, 100)
+	col(GOLD, 0.45)
+	LG.rectangle("fill", 0, 98, 720, 3)
+	drawResourceBar(Account.get("level"), Account.get("exp"), Account.get("maxExp"), Account.get("gold"), Account.get("gems"))
+
+func draw_(ctx = null, _x1 = null, _x2 = null, _x3 = null):
+	var R_2 = R
+	var t = (ctx.get("t") if L.t(ctx.get("t")) else 0)
+	for k in range(0, int(9) + 1):
+		LG.setColor(0.08, 0.04, 0.02, (0.5 * (1 - L.div(k, 10))))
+		LG.rectangle("fill", 0, (k * 32), 720, 32)
+	drawResourceBar(ctx.get("level"), ctx.get("exp"), ctx.get("maxExp"), ctx.get("gold"), ctx.get("gems"))
 	var p = R_2.get("profile")
-	drawBanner(0, (p.get("y") + 4), 452, 132)
-	drawEmblem(196, (p.get("y") + 70), 70)
-	box((-20), (p.get("y") + 142), 480, 58, 29, {1: 0.17, 2: 0.09, 3: 0.05, 4: 0.9}, INK, 4)
+	BadgeArt.draw_(ctx.get("badgeId"), 0, (p.get("y") + 4), 452)
+	box((-20), (p.get("y") + 142), 480, 58, 29, {1: 0.17, 2: 0.09, 3: 0.05, 4: 0.92}, INK, 4)
+	LG.setLineWidth(2)
+	col(GOLD, 0.55)
+	LG.rectangle("line", (-14), (p.get("y") + 148), 468, 46, 23, 23)
+	LG.setLineWidth(1)
 	m_text.call((ctx.get("name") if L.t(ctx.get("name")) else ""), 18, (p.get("y") + 147), 220, "left", 1.25)
 	var guild = ctx.get("guild")
 	if (not L.t(guild)):
@@ -184,36 +157,36 @@ func draw_(ctx = null, _x1 = null, _x2 = null, _x3 = null):
 	icon("nav_social", 300, (p.get("y") + 168), 46)
 	m_text.call(shortNum(ctx.get("vp")), 326, (p.get("y") + 152), 120, "left", 1.35, GOLD)
 	var __it3 = {1: "friends", 2: "help", 3: "menu"}
-	for _u_2 in L.ipairs(__it3):
-		var k_3 = __it3[_u_2]
-		var r_2 = R_2.get(L.k(k_3))
-		box(r_2.get("x"), (r_2.get("y") + 4), r_2.get("w"), r_2.get("h"), 16, {1: 0.79, 2: 0.49, 3: 0.09}, INK, 4)
-		box(r_2.get("x"), r_2.get("y"), r_2.get("w"), (r_2.get("h") - 6), 16, ORANGE, INK, 4)
-		var cx = (r_2.get("x") + L.div(r_2.get("w"), 2))
-		var cy = ((r_2.get("y") + L.div(r_2.get("h"), 2)) - 3)
+	for _u in L.ipairs(__it3):
+		var k_2 = __it3[_u]
+		var r = R_2.get(L.k(k_2))
+		box(r.get("x"), (r.get("y") + 4), r.get("w"), r.get("h"), 16, {1: 0.79, 2: 0.49, 3: 0.09}, INK, 4)
+		box(r.get("x"), r.get("y"), r.get("w"), (r.get("h") - 6), 16, ORANGE, INK, 4)
+		var cx = (r.get("x") + L.div(r.get("w"), 2))
+		var cy = ((r.get("y") + L.div(r.get("h"), 2)) - 3)
 		col(PAPER)
-		if (k_3 == "friends"):
+		if (k_2 == "friends"):
 			LG.circle("fill", (cx - 7), (cy - 8), 8)
 			LG.circle("fill", (cx + 9), (cy - 5), 6)
 			LG.arc("fill", (cx - 7), (cy + 14), 15, PI, (PI * 2))
 			LG.arc("fill", (cx + 10), (cy + 14), 11, PI, (PI * 2))
-		elif (k_3 == "help"):
-			m_text.call("?", r_2.get("x"), (r_2.get("y") + 8), r_2.get("w"), "center", 1.6, PAPER)
+		elif (k_2 == "help"):
+			m_text.call("?", r.get("x"), (r.get("y") + 8), r.get("w"), "center", 1.6, PAPER)
 		else:
 			for j in L.irange((-1), 1, 1):
 				LG.rectangle("fill", (cx - 15), ((cy - 3) + (j * 11)), 30, 6, 3, 3)
 	var ps = R_2.get("pass")
-	box(ps.get("x"), ps.get("y"), 124, 34, 12, {1: 0.79, 2: 0.49, 3: 0.09}, INK, 4)
-	m_text.call("별빛 패스", ps.get("x"), (ps.get("y") + 5), 124, "center", 0.8, PAPER, false)
 	box(ps.get("x"), (ps.get("y") + 28), ps.get("w"), (ps.get("h") - 28), 16, GOLD, INK, 4)
+	box((ps.get("x") + 10), ps.get("y"), 150, 38, 12, {1: 0.79, 2: 0.49, 3: 0.09}, INK, 4)
+	m_text.call("별빛 패스", (ps.get("x") + 10), (ps.get("y") + 6), 150, "center", 0.95, PAPER)
 	icon("lock", (ps.get("x") + 56), (ps.get("y") + 70), 46)
 	var sx = (ps.get("x") + 150)
 	var sy = (ps.get("y") + 70)
 	var pts = {}
-	for k_4 in range(0, int(9) + 1):
-		var a = (L.div((-PI), 2) + L.div((k_4 * PI), 5))
+	for k_3 in range(0, int(9) + 1):
+		var a = (L.div((-PI), 2) + L.div((k_3 * PI), 5))
 		var rr = 28
-		if (L.mod(k_4, 2) == 1):
+		if (L.mod(k_3, 2) == 1):
 			rr = 12
 		L.tinsert(pts, (sx + (cos(a) * rr)))
 		L.tinsert(pts, (sy + (sin(a) * rr)))

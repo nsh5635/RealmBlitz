@@ -1220,30 +1220,7 @@ func tapCollection(Account = null, x = null, y = null, _x1 = null, _x2 = null, _
 			return
 
 func drawTopBar(Account = null, _x1 = null, _x2 = null, _x3 = null):
-	var U = (LobbyUI.ui if L.t(LobbyUI.ui) else {})
-	LG.setColor(1, 1, 1)
-	if L.t(U.get("barTop")):
-		LG.draw(U.get("barTop"), 0, (-4), 0, L.div(720, U.get("barTop").getWidth()), L.div(104, U.get("barTop").getHeight()))
-	elif L.t(UISkin.ready_):
-		UISkin.nine(UISkin.sheets.get("wood"), 0, 0, 720, 100, 0.5)
-	var fh = LG.getFont().getHeight()
-	if L.t(U.get("level")):
-		LG.setColor(1, 1, 1)
-		LG.draw(U.get("level"), 12, 14, 0, L.div(66, U.get("level").getWidth()), L.div(66, U.get("level").getHeight()))
-	shadowText(L.tostring((Account.get("level") if L.t(Account.get("level")) else 1)), 12, ((14 + 33) - L.div((fh * 1.2), 2)), 66, "center", 1.2)
-	var pill = func(px = null, icon = null, txt = null, col = null, _x1 = null, _x2 = null, _x3 = null):
-		var w = 228
-		var h = 62
-		LG.setColor(1, 1, 1)
-		if L.t(U.get("pill")):
-			LG.draw(U.get("pill"), px, 16, 0, L.div(w, U.get("pill").getWidth()), L.div(h, U.get("pill").getHeight()))
-		else:
-			App.UI_drawPanel(px, 16, w, h, 20, {1: 0.12, 2: 0.09, 3: 0.08, 4: 0.95}, {1: 0.95, 2: 0.78, 3: 0.3, 4: 1}, 2)
-		if L.t(icon):
-			LG.draw(icon, (px - 2), 12, 0, L.div(70, icon.getWidth()), L.div(70, icon.getHeight()))
-		shadowText(txt, (px + (w * 0.22)), ((16 + L.div(h, 2)) - L.div((fh * 1.15), 2)), (w * 0.58), "center", 1.15, col)
-	pill.call(150, U.get("gold"), shortNum((Account.get("gold") if L.t(Account.get("gold")) else 0)), {1: 1.0, 2: 0.88, 3: 0.39})
-	pill.call(440, U.get("gem"), L.tostring((Account.get("gems") if L.t(Account.get("gems")) else 0)), {1: 0.92, 2: 0.78, 3: 1.0})
+	LobbyHud.drawTopBand(Account)
 
 func detailRects(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
 	var u = UNIT_BY_ID.get(L.k(id))

@@ -24,9 +24,11 @@ func _ready() -> void:
 		func(): shot("splash_c"); return 2,
 		func(): StudioSplash.finish(); LobbyUI.skipSplash(); return 30,
 		func(): shot("lobby"); vclick(200, 250); return 20,
-		func(): shot("profile"); print("[AT] open=", ProfileView.isOpen()); drag(360, 900, 300); return 10,
-		func(): shot("profile2"); drag(360, 900, 200); return 10,
-		func(): shot("profile3"); return 3,
+		func(): shot("profile"); print("[AT] open=", ProfileView.isOpen()); vclick(640, 280); return 10,
+		func(): shot("picker"); print("[AT] picking=", ProfileView.picking); vclick(200, 480); return 10,
+		func(): shot("profile_b03"); print("[AT] badge=", app.Account.get("badgeId")); vclick(648, 145); return 15,
+		func(): shot("lobby_b03"); app.Account["badgeId"] = "b10"; return 10,
+		func(): shot("lobby_b10"); app.Account["badgeId"] = "b01"; return 3,
 		func(): get_tree().quit(); return 100,
 	]
 func _process(_dt: float) -> void:

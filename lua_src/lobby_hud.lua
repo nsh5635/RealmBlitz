@@ -3,6 +3,8 @@
 -- 아래: 상자 칸 4개 + 전투 띠(덱 · 전투 · 모드). 가운데는 덱 마을(village_scene)이 그린다.
 -- 이 모듈은 그리기와 "어디를 눌렀나(행동 이름)"만 맡고, 행동은 main이 처리한다.
 
+local BadgeArt = require("badge_art")
+
 local LobbyHud = {}
 
 -- 공통 색
@@ -90,41 +92,38 @@ local function shortNum(n)
 end
 LobbyHud.shortNum = shortNum
 
--- 사과 명사수 배지 문장 (원 · 사과 · 화살)
-function LobbyHud.drawEmblem(cx, cy, r)
-    col({ 0, 0, 0 }, 0.25); love.graphics.circle("fill", cx, cy + 6, r)
-    col({ 0.62, 0.38, 0.18 }); love.graphics.circle("fill", cx, cy, r)
-    col({ 0.79, 0.58, 0.31 }); love.graphics.circle("fill", cx - r * 0.12, cy - r * 0.12, r * 0.78)
-    love.graphics.setLineWidth(5); col(INK); love.graphics.circle("line", cx, cy, r); love.graphics.setLineWidth(1)
-    col({ 0.88, 0.33, 0.24 }); love.graphics.circle("fill", cx, cy + r * 0.12, r * 0.45)
-    love.graphics.setLineWidth(4); col(INK); love.graphics.circle("line", cx, cy + r * 0.12, r * 0.45); love.graphics.setLineWidth(1)
-    col({ 0.42, 0.75, 0.23 }); love.graphics.ellipse("fill", cx + r * 0.15, cy - r * 0.42, r * 0.18, r * 0.1)
-    love.graphics.setLineWidth(5); col({ 0.54, 0.35, 0.17 })
-    love.graphics.line(cx - r * 0.85, cy + r * 0.5, cx + r * 0.85, cy - r * 0.25)
-    love.graphics.setLineWidth(1)
-    col({ 0.91, 0.88, 0.82 })
-    love.graphics.polygon("fill", cx - r * 0.85, cy + r * 0.5, cx - r * 0.6, cy + r * 0.28, cx - r * 0.62, cy + r * 0.52)
-end
-
--- 깃발 배너 (오른쪽이 제비꼬리)
-function LobbyHud.drawBanner(x, y, w, h)
-    local cut = w * 0.11
-    col(INK)
-    love.graphics.polygon("fill", x, y, x + w, y, x + w - cut, y + h / 2, x + w, y + h, x, y + h)
-    local i = 6
-    col({ 0.24, 0.44, 0.71 })
-    love.graphics.polygon("fill", x, y + i, x + w - 12, y + i, x + w - cut - 6, y + h / 2, x + w - 12, y + h - i, x, y + h - i)
-    col({ 0.29, 0.49, 0.77 })
-    for k = 0, math.floor(w / 36) do
-        local sx = x + k * 36
-        love.graphics.polygon("fill", sx, y + i, sx + 18, y + i, sx + 18 - (h - 2 * i) * 0.5, y + h - i, sx - (h - 2 * i) * 0.5, y + h - i)
+-- v0.36.1 자원 바 (레벨 · 골드 · 보석) — 로비와 모든 탭 화면이 같이 씀
+function LobbyHud.drawResourceBar(level, exp, maxExp, gold, gems)
+    local R = LobbyHud.R
+    local lv = R.level
+    LobbyHud.box(lv.x, lv.y, lv.w, lv.h, 25, DARK, INK, 4)
+    love.graphics.push(); love.graphics.translate(lv.x + 24, lv.y + 25); love.graphics.rotate(math.pi / 4)
+    LobbyHud.box(-24, -24, 48, 48, 10, { 0.49, 0.31, 0.84 }, INK, 4)
+    love.graphics.pop()
+    text(tostring(level or 1), lv.x, lv.y + 9, 48, "center", 1.15)
+    local ratio = math.max(0, math.min(1, (exp or 0) / math.max(1, maxExp or 1)))
+    col({ 0.1, 0.05, 0.03 }); love.graphics.rectangle("fill", lv.x + 60, lv.y + 16, lv.w - 76, 18, 9, 9)
+    col({ 0.61, 0.42, 0.94 }); love.graphics.rectangle("fill", lv.x + 60, lv.y + 16, (lv.w - 76) * ratio, 18, 9, 9)
+    for _, k in ipairs({ "gold", "gem" }) do
+        local r = R[k]
+        LobbyHud.box(r.x, r.y, r.w, r.h, 25, DARK, INK, 4)
+        local ic, v, vc = "gem", gems, { 0.71, 0.95, 0.48 }
+        if k == "gold" then ic = "coin"; v = gold; vc = { 1, 0.88, 0.4 } end
+        icon(ic, r.x + 18, r.y + 25, 52)
+        text(shortNum(v), r.x + 44, r.y + 10, r.w - 92, "right", 1.25, vc)
+        plusBtn(r.x + r.w - 42, r.y + 8)
     end
-    col(ORANGE, 0.9)
-    love.graphics.rectangle("fill", x, y + 16, w - cut - 14, 8)
-    love.graphics.rectangle("fill", x, y + h - 24, w - cut - 14, 8)
+
 end
 
--- ctx: { t, vp, level, exp, maxExp, gold, gems, name, guild, pendingChests, chestWins, chestNeed, eventArt }
+-- v0.36.1 탭 화면(상점 · 컬렉션 · 퀘스트 · 소셜 · 영웅) 위쪽: 어두운 띠 + 로비와 같은 자원 바
+function LobbyHud.drawTopBand(Account)
+    col(DARK, 0.96); love.graphics.rectangle("fill", 0, 0, 720, 100)
+    col(GOLD, 0.45); love.graphics.rectangle("fill", 0, 98, 720, 3)
+    LobbyHud.drawResourceBar(Account.level, Account.exp, Account.maxExp, Account.gold, Account.gems)
+end
+
+-- ctx: { t, vp, level, exp, maxExp, gold, gems, name, guild, badgeId, pendingChests, chestWins, chestNeed, eventArt }
 function LobbyHud.draw(ctx)
     local R = LobbyHud.R
     local t = ctx.t or 0
@@ -135,30 +134,14 @@ function LobbyHud.draw(ctx)
     end
 
     -- 자원 바
-    local lv = R.level
-    LobbyHud.box(lv.x, lv.y, lv.w, lv.h, 25, DARK, INK, 4)
-    love.graphics.push(); love.graphics.translate(lv.x + 24, lv.y + 25); love.graphics.rotate(math.pi / 4)
-    LobbyHud.box(-24, -24, 48, 48, 10, { 0.49, 0.31, 0.84 }, INK, 4)
-    love.graphics.pop()
-    text(tostring(ctx.level or 1), lv.x, lv.y + 9, 48, "center", 1.15)
-    local ratio = math.max(0, math.min(1, (ctx.exp or 0) / math.max(1, ctx.maxExp or 1)))
-    col({ 0.1, 0.05, 0.03 }); love.graphics.rectangle("fill", lv.x + 60, lv.y + 16, lv.w - 76, 18, 9, 9)
-    col({ 0.61, 0.42, 0.94 }); love.graphics.rectangle("fill", lv.x + 60, lv.y + 16, (lv.w - 76) * ratio, 18, 9, 9)
-    for _, k in ipairs({ "gold", "gem" }) do
-        local r = R[k]
-        LobbyHud.box(r.x, r.y, r.w, r.h, 25, DARK, INK, 4)
-        local ic, v, vc = "gem", ctx.gems, { 0.71, 0.95, 0.48 }
-        if k == "gold" then ic = "coin"; v = ctx.gold; vc = { 1, 0.88, 0.4 } end
-        icon(ic, r.x + 18, r.y + 25, 52)
-        text(shortNum(v), r.x + 44, r.y + 10, r.w - 92, "right", 1.25, vc)
-        plusBtn(r.x + r.w - 42, r.y + 8)
-    end
+    LobbyHud.drawResourceBar(ctx.level, ctx.exp, ctx.maxExp, ctx.gold, ctx.gems)
 
     -- 배지 깃발 + 이름 띠
     local p = R.profile
-    LobbyHud.drawBanner(0, p.y + 4, 452, 132)
-    LobbyHud.drawEmblem(196, p.y + 70, 70)
-    LobbyHud.box(-20, p.y + 142, 480, 58, 29, { 0.17, 0.09, 0.05, 0.9 }, INK, 4)
+    BadgeArt.draw(ctx.badgeId, 0, p.y + 4, 452)   -- v0.36.1 배지 깃발 10종 (사과 문장 → 킷 병사 초상)
+    LobbyHud.box(-20, p.y + 142, 480, 58, 29, { 0.17, 0.09, 0.05, 0.92 }, INK, 4)
+    love.graphics.setLineWidth(2); col(GOLD, 0.55)
+    love.graphics.rectangle("line", -14, p.y + 148, 468, 46, 23, 23); love.graphics.setLineWidth(1)
     text(ctx.name or "", 18, p.y + 147, 220, "left", 1.25)
     local guild = ctx.guild
     if not guild then guild = "길드 없음" end
@@ -184,9 +167,9 @@ function LobbyHud.draw(ctx)
     end
     -- 별빛 패스
     local ps = R.pass
-    LobbyHud.box(ps.x, ps.y, 124, 34, 12, { 0.79, 0.49, 0.09 }, INK, 4)
-    text("별빛 패스", ps.x, ps.y + 5, 124, "center", 0.8, PAPER, false)
     LobbyHud.box(ps.x, ps.y + 28, ps.w, ps.h - 28, 16, GOLD, INK, 4)
+    LobbyHud.box(ps.x + 10, ps.y, 150, 38, 12, { 0.79, 0.49, 0.09 }, INK, 4)
+    text("별빛 패스", ps.x + 10, ps.y + 6, 150, "center", 0.95, PAPER)
     icon("lock", ps.x + 56, ps.y + 70, 46)
     local sx, sy = ps.x + 150, ps.y + 70
     local pts = {}

@@ -13,6 +13,7 @@ local SaveSystem = require("save_system")
 local SFX = require("sfx")
 local UISkin = require("ui_skin")
 local LobbyUI = require("lobby_ui")
+local LobbyHud = require("lobby_hud")
 local CardDeck = require("card_deck")
 local ArmyUI = {}
 
@@ -1195,30 +1196,7 @@ end
 
 -- ───────── 위쪽 바 (인트로와 같은 나무 바 + 자원 캡슐) ─────────
 local function drawTopBar(Account)
-    local U = LobbyUI.ui or {}
-    love.graphics.setColor(1, 1, 1)
-    if U.barTop then
-        love.graphics.draw(U.barTop, 0, -4, 0, 720 / U.barTop:getWidth(), 104 / U.barTop:getHeight())
-    elseif UISkin.ready then
-        UISkin.nine(UISkin.sheets.wood, 0, 0, 720, 100, 0.5)
-    end
-    local fh = love.graphics.getFont():getHeight()
-    -- 레벨 배지
-    if U.level then
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.draw(U.level, 12, 14, 0, 66 / U.level:getWidth(), 66 / U.level:getHeight())
-    end
-    shadowText(tostring(Account.level or 1), 12, 14 + 33 - fh * 1.2 / 2, 66, "center", 1.2)
-    local function pill(px, icon, txt, col)
-        local w, h = 228, 62
-        love.graphics.setColor(1, 1, 1)
-        if U.pill then love.graphics.draw(U.pill, px, 16, 0, w / U.pill:getWidth(), h / U.pill:getHeight())
-        else UI.drawPanel(px, 16, w, h, 20, { 0.12, 0.09, 0.08, 0.95 }, { 0.95, 0.78, 0.3, 1 }, 2) end
-        if icon then love.graphics.draw(icon, px - 2, 12, 0, 70 / icon:getWidth(), 70 / icon:getHeight()) end
-        shadowText(txt, px + w * 0.22, 16 + h / 2 - fh * 1.15 / 2, w * 0.58, "center", 1.15, col)
-    end
-    pill(150, U.gold, shortNum(Account.gold or 0), { 1.00, 0.88, 0.39 })
-    pill(440, U.gem, tostring(Account.gems or 0), { 0.92, 0.78, 1.0 })
+    LobbyHud.drawTopBand(Account)   -- v0.36.1 로비와 같은 자원 바로 통일
 end
 
 -- ───────── 유닛 상세 창 ─────────

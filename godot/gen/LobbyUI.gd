@@ -1525,30 +1525,11 @@ func shortNum(n = null, _x1 = null, _x2 = null, _x3 = null):
 	return L.tostring(L.floor_(n))
 
 func drawTopBar(Account = null, _x1 = null, _x2 = null, _x3 = null):
-	var U = (ui if L.t(ui) else {})
 	LG.setColor(0.11, 0.11, 0.19, 0.96)
 	LG.rectangle("fill", 0, 96, 720, (SCREEN_TOP - 96))
 	LG.setColor(0.99, 0.81, 0.34, 0.5)
 	LG.rectangle("fill", 0, (SCREEN_TOP - 4), 720, 4)
-	LG.setColor(1, 1, 1)
-	if L.t(U.get("barTop")):
-		LG.draw(U.get("barTop"), 0, (-4), 0, L.div(720, U.get("barTop").getWidth()), L.div(104, U.get("barTop").getHeight()))
-	var fh = LG.getFont().getHeight()
-	if L.t(U.get("level")):
-		LG.setColor(1, 1, 1)
-		LG.draw(U.get("level"), 12, 14, 0, L.div(66, U.get("level").getWidth()), L.div(66, U.get("level").getHeight()))
-	text(L.tostring((Account.get("level") if L.t(Account.get("level")) else 1)), 12, ((14 + 33) - L.div((fh * 1.2), 2)), 66, "center", 1.2)
-	var pill = func(px = null, icon_2 = null, txt = null, col = null, _x1 = null, _x2 = null, _x3 = null):
-		var w = 228
-		var h = 62
-		LG.setColor(1, 1, 1)
-		if L.t(U.get("pill")):
-			LG.draw(U.get("pill"), px, 16, 0, L.div(w, U.get("pill").getWidth()), L.div(h, U.get("pill").getHeight()))
-		if L.t(icon_2):
-			LG.draw(icon_2, (px - 2), 12, 0, L.div(70, icon_2.getWidth()), L.div(70, icon_2.getHeight()))
-		text(txt, (px + (w * 0.22)), ((16 + L.div(h, 2)) - L.div((fh * 1.15), 2)), (w * 0.58), "center", 1.15, col)
-	pill.call(150, U.get("gold"), shortNum((Account.get("gold") if L.t(Account.get("gold")) else 0)), {1: 1.0, 2: 0.88, 3: 0.39})
-	pill.call(440, U.get("gem"), shortNum((Account.get("gems") if L.t(Account.get("gems")) else 0)), {1: 0.92, 2: 0.78, 3: 1.0})
+	LobbyHud.drawTopBand(Account)
 
 func tabRect(n = null, i = null, _x1 = null, _x2 = null, _x3 = null):
 	var gap = 12

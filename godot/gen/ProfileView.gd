@@ -16,6 +16,10 @@ var open_
 var scroll
 var press
 var openT
+var picking
+var pickedId
+var curBadge
+var PK
 var box
 var text
 
@@ -39,8 +43,17 @@ func _lua_init() -> void:
 	scroll = 0
 	press = null
 	openT = 0
+	picking = false
+	pickedId = null
+	curBadge = null
+	PK = {"x": 36, "y": 150, "w": 648, "h": 1000}
 	box = LobbyHud.box
 	text = LobbyHud.text
+
+func pickCell(i = null, _x1 = null, _x2 = null, _x3 = null):
+	var c = L.mod((i - 1), 2)
+	var r = L.floor_(L.div((i - 1), 2))
+	return [((PK.get("x") + 24) + (c * 306)), ((PK.get("y") + 96) + (r * 178)), 294, 166]
 
 func isOpen(_x1 = null, _x2 = null, _x3 = null):
 	return open_
@@ -53,6 +66,7 @@ func open(t = null, _x1 = null, _x2 = null, _x3 = null):
 func close(_x1 = null, _x2 = null, _x3 = null):
 	open_ = false
 	press = null
+	picking = false
 
 func col(c = null, a = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.setColor(c.get(1), c.get(2), c.get(3), (a if L.t(a) else 1))
@@ -73,14 +87,13 @@ func statTile(x = null, y = null, w = null, label = null, value = null, vc = nul
 func drawContent(ctx = null, oy = null, _x1 = null, _x2 = null, _x3 = null):
 	var x0 = (P.get("x") + 34)
 	var cw = (P.get("w") - 68)
-	LobbyHud.drawBanner(x0, (oy + 16), (cw - 92), 132)
-	LobbyHud.drawEmblem(((x0 + L.div((cw - 92), 2)) - 20), (oy + 82), 70)
+	BadgeArt.draw_(ctx.get("badgeId"), (x0 + L.div(((cw - 92) - 452), 2)), (oy + 12), 452)
 	box.call(((x0 + cw) - 72), (oy + 46), 72, 72, 18, {1: 0.97, 2: 0.65, 3: 0.19}, INK, 4)
 	col({1: 0.79, 2: 0.58, 3: 0.31})
 	LG.polygon("fill", ((x0 + cw) - 22), (oy + 58), ((x0 + cw) - 12), (oy + 68), ((x0 + cw) - 40), (oy + 96), ((x0 + cw) - 50), (oy + 86))
 	col({1: 0.42, 2: 0.75, 3: 0.23})
 	LG.circle("fill", ((x0 + cw) - 52), (oy + 98), 10)
-	text.call("배지: 사과 명사수", x0, (oy + 160), cw, "center", 0.8, {1: 0.54, 2: 0.35, 3: 0.17}, false)
+	text.call(("배지: " + L.tostring(BadgeArt.nameOf(ctx.get("badgeId"))) + "  (연필을 눌러 바꾸기)"), x0, (oy + 176), cw, "center", 0.8, {1: 0.54, 2: 0.35, 3: 0.17}, false)
 	var ay = (oy + 206)
 	col({1: 0.24, 2: 0.44, 3: 0.71})
 	LG.circle("fill", (x0 + 56), (ay + 56), 56)
@@ -207,7 +220,41 @@ func draw_(ctx = null, t = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.setColor(0.42, 0.25, 0.14, 0.5)
 	LG.rectangle("fill", ((P.get("x") + P.get("w")) - 14), by, 6, bh, 3, 3)
 	LG.pop()
+	curBadge = ctx.get("badgeId")
+	if L.t(picking):
+		drawPicker(ctx.get("badgeId"))
 	LG.setColor(1, 1, 1)
+
+func drawPicker(cur = null, _x1 = null, _x2 = null, _x3 = null):
+	LG.setColor(0.05, 0.03, 0.01, 0.6)
+	LG.rectangle("fill", 0, 0, 720, 1280)
+	box.call(PK.get("x"), PK.get("y"), PK.get("w"), PK.get("h"), 30, PAPER, INK, 6)
+	box.call(PK.get("x"), PK.get("y"), PK.get("w"), 78, 30, WOOD, INK, 6)
+	text.call("배지 고르기", (PK.get("x") + 30), (PK.get("y") + 20), 300, "left", 1.35, PAPER, false)
+	box.call(((PK.get("x") + PK.get("w")) - 74), (PK.get("y") + 12), 58, 56, 14, {1: 0.88, 2: 0.33, 3: 0.24}, INK, 4)
+	LG.setLineWidth(7)
+	col({1: 1, 2: 1, 3: 1})
+	LG.line(((PK.get("x") + PK.get("w")) - 56), (PK.get("y") + 28), ((PK.get("x") + PK.get("w")) - 34), (PK.get("y") + 50))
+	LG.line(((PK.get("x") + PK.get("w")) - 34), (PK.get("y") + 28), ((PK.get("x") + PK.get("w")) - 56), (PK.get("y") + 50))
+	LG.setLineWidth(1)
+	var __it4 = BadgeArt.LIST
+	for i in L.ipairs(__it4):
+		var b = __it4[i]
+		var __m = pickCell(i)
+		var x = __m[0] if __m.size() > 0 else null
+		var y = __m[1] if __m.size() > 1 else null
+		var w = __m[2] if __m.size() > 2 else null
+		var h = __m[3] if __m.size() > 3 else null
+		var on = (b.get("id") == cur)
+		if L.t(on):
+			box.call((x - 4), (y - 4), (w + 8), (h + 8), 18, GOLD, INK, 4)
+		else:
+			box.call(x, y, w, h, 16, {1: 0.93, 2: 0.82, 3: 0.62}, {1: 0.6, 2: 0.42, 3: 0.24}, 3)
+		BadgeArt.draw_(b.get("id"), (x + 8), (y + 14), L.div(((w - 16) * BadgeArt.BANNER_W), BadgeArt.SRC_W))
+		var label = b.get("name")
+		if L.t(on):
+			label = (L.tostring(label) + " · 사용 중")
+		text.call(label, x, ((y + h) - 38), w, "center", 0.9, {1: 0.23, 2: 0.14, 3: 0.09}, false)
 
 func clampScroll(_x1 = null, _x2 = null, _x3 = null):
 	var maxS = (CONTENT_H - VIEW_H)
@@ -217,12 +264,15 @@ func clampScroll(_x1 = null, _x2 = null, _x3 = null):
 		scroll = maxS
 
 func mousepressed(x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(picking):
+		press = {"x": x, "y": y, "s": scroll, "moved": 0, "pick": true}
+		return true
 	press = {"x": x, "y": y, "s": scroll, "moved": 0}
 	return true
 
 func mousemoved(x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
 	var p = press
-	if (not L.t(p)):
+	if ((not L.t(p)) or L.t(p.get("pick"))):
 		return
 	p["moved"] = L.lmax(p.get("moved"), abs((y - p.get("y"))))
 	scroll = (p.get("s") - (y - p.get("y")))
@@ -233,18 +283,43 @@ func mousereleased(x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
 	press = null
 	if ((not L.t(p)) or (p.get("moved") > 12)):
 		return null
+	if L.t(picking):
+		var __it5 = BadgeArt.LIST
+		for i in L.ipairs(__it5):
+			var b = __it5[i]
+			var __m = pickCell(i)
+			var cx = __m[0] if __m.size() > 0 else null
+			var cy = __m[1] if __m.size() > 1 else null
+			var w = __m[2] if __m.size() > 2 else null
+			var h = __m[3] if __m.size() > 3 else null
+			if ((((x >= cx) and (x <= (cx + w))) and (y >= cy)) and (y <= (cy + h))):
+				picking = false
+				pickedId = b.get("id")
+				return "pick"
+		var onClose = ((((x >= ((PK.get("x") + PK.get("w")) - 74)) and (x <= ((PK.get("x") + PK.get("w")) - 16))) and (y >= (PK.get("y") + 12))) and (y <= (PK.get("y") + 68)))
+		var outside = ((((x < PK.get("x")) or (x > (PK.get("x") + PK.get("w")))) or (y < PK.get("y"))) or (y > (PK.get("y") + PK.get("h"))))
+		if (L.t(onClose) or L.t(outside)):
+			picking = false
+			return "pick_close"
+		return null
 	if ((((x >= CLOSE.get("x")) and (x <= (CLOSE.get("x") + CLOSE.get("w")))) and (y >= CLOSE.get("y"))) and (y <= (CLOSE.get("y") + CLOSE.get("h")))):
 		close()
 		return "close"
 	if ((((x < P.get("x")) or (x > (P.get("x") + P.get("w")))) or (y < P.get("y"))) or (y > (P.get("y") + P.get("h")))):
 		close()
 		return "close"
-	var cy = ((y - VIEW_Y) + scroll)
-	if ((((y > VIEW_Y) and (cy > 46)) and (cy < 118)) and (x > ((P.get("x") + P.get("w")) - 110))):
+	var cy_2 = ((y - VIEW_Y) + scroll)
+	if ((((y > VIEW_Y) and (cy_2 > 46)) and (cy_2 < 118)) and (x > ((P.get("x") + P.get("w")) - 110))):
+		picking = true
+		return "badge"
+	if ((((y > VIEW_Y) and (cy_2 > 10)) and (cy_2 < 160)) and (x < ((P.get("x") + P.get("w")) - 110))):
+		picking = true
 		return "badge"
 	return null
 
 func wheel(dy = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(picking):
+		return
 	scroll = (scroll - (dy * 60))
 	clampScroll()
 

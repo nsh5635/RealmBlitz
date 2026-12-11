@@ -9,6 +9,7 @@ local SFX = require("sfx")
 local HeroInv = require("hero_inventory")
 local UISkin = require("ui_skin")
 local LogoSplash = require("logo_splash")
+local LobbyHud = require("lobby_hud")
 local LobbyUI = {}
 
 LobbyUI.loaded = false
@@ -1648,30 +1649,11 @@ end
 
 -- 위: 나무 바 + 레벨 배지 + 골드·보석 캡슐, 그 아래 탭/제목 띠
 function LobbyUI.drawTopBar(Account)
-    local U = LobbyUI.ui or {}
     love.graphics.setColor(0.11, 0.11, 0.19, 0.96)
     love.graphics.rectangle("fill", 0, 96, 720, LobbyUI.SCREEN_TOP - 96)
     love.graphics.setColor(0.99, 0.81, 0.34, 0.5)
     love.graphics.rectangle("fill", 0, LobbyUI.SCREEN_TOP - 4, 720, 4)
-    love.graphics.setColor(1, 1, 1)
-    if U.barTop then
-        love.graphics.draw(U.barTop, 0, -4, 0, 720 / U.barTop:getWidth(), 104 / U.barTop:getHeight())
-    end
-    local fh = love.graphics.getFont():getHeight()
-    if U.level then
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.draw(U.level, 12, 14, 0, 66 / U.level:getWidth(), 66 / U.level:getHeight())
-    end
-    LobbyUI.text(tostring(Account.level or 1), 12, 14 + 33 - fh * 1.2 / 2, 66, "center", 1.2)
-    local function pill(px, icon, txt, col)
-        local w, h = 228, 62
-        love.graphics.setColor(1, 1, 1)
-        if U.pill then love.graphics.draw(U.pill, px, 16, 0, w / U.pill:getWidth(), h / U.pill:getHeight()) end
-        if icon then love.graphics.draw(icon, px - 2, 12, 0, 70 / icon:getWidth(), 70 / icon:getHeight()) end
-        LobbyUI.text(txt, px + w * 0.22, 16 + h / 2 - fh * 1.15 / 2, w * 0.58, "center", 1.15, col)
-    end
-    pill(150, U.gold, shortNum(Account.gold or 0), { 1.00, 0.88, 0.39 })
-    pill(440, U.gem, shortNum(Account.gems or 0), { 0.92, 0.78, 1.0 })
+    LobbyHud.drawTopBand(Account)   -- v0.36.1 예전 나무 바 대신 로비와 같은 자원 바
 end
 
 -- 탭 줄 (y 104~166). tabs = { {id, label}, ... } → 눌린 탭 id
