@@ -143,20 +143,47 @@ def portrait(img):
     s=int(h*0.7); x0=max(0,cx-s//2)
     return img.crop((x0,0,x0+s,s))
 cw,ch=236,286; x0=270
-cards=[("Guard",1,3,(120,170,230)),("Archer",0,3,(150,200,120)),("Pikeman",1,3,(230,180,110)),("Paladin",2,5,(200,140,220))]
-for i,(n,l,cost,bg) in enumerate(cards):
-    x=x0+i*(cw+22); y=BAR+40
-    d.rounded_rectangle((x,y,x+cw,y+ch),22,fill=(40,40,48))
-    card=Image.new("RGBA",(cw-16,ch-16),bg+(255,)); cd=ImageDraw.Draw(card)
-    for k in range(0,ch,24): cd.line((0,k,cw,k-60),fill=tuple(min(255,c+18) for c in bg),width=10)
+# 카드 배경: 등급별 색 + 하늘·언덕 그라데이션 + 뒤 후광 + 테두리 비네트
+RAR={"common":((96,150,220),(200,225,255),(120,190,90)),"rare":((240,150,40),(255,225,170),(130,190,80)),"epic":((170,70,230),(235,200,255),(110,170,90))}
+def card_bg(w,h,rar):
+    frame,sky,hill=RAR[rar]
+    a=np.zeros((h,w,4),np.uint8)
+    for y in range(h):
+        t=y/h; top=np.array(sky); bot=np.array(frame)*0.55+np.array(sky)*0.45
+        a[y,:,:3]=(top*(1-t)+bot*t).astype(np.uint8); a[y,:,3]=255
+    bg=Image.fromarray(a,"RGBA"); bd=ImageDraw.Draw(bg)
+    # 햇살 줄기
+    ray=Image.new("RGBA",(w,h),(0,0,0,0)); rd=ImageDraw.Draw(ray)
+    import math
+    for k in range(10):
+        a0=k*36; cx,cy=w/2,h*0.42
+        p1=(cx+math.cos(math.radians(a0))*w*1.2,cy+math.sin(math.radians(a0))*w*1.2); p2=(cx+math.cos(math.radians(a0+14))*w*1.2,cy+math.sin(math.radians(a0+14))*w*1.2)
+        rd.polygon([(cx,cy),p1,p2],fill=(255,255,255,38))
+    bg.alpha_composite(ray)
+    # 후광
+    glow=Image.new("RGBA",(w,h),(0,0,0,0)); ImageDraw.Draw(glow).ellipse((w*0.08,h*0.08,w*0.92,h*0.75),fill=(255,255,235,120)); bg.alpha_composite(glow.filter(ImageFilter.GaussianBlur(22)))
+    # 언덕
+    bd.ellipse((-w*0.3,h*0.70,w*0.7,h*1.3),fill=hill+(255,)); bd.ellipse((w*0.35,h*0.74,w*1.3,h*1.35),fill=tuple(max(0,c-18) for c in hill)+(255,))
+    # 비네트
+    v=Image.new("L",(w,h),0); ImageDraw.Draw(v).rectangle((0,0,w,h),outline=255,width=26); v=v.filter(ImageFilter.GaussianBlur(16))
+    dark=Image.new("RGBA",(w,h),(20,10,40,150)); bg.paste(dark,(0,0),v)
+    return bg
+cards=[("Guard",1,3,"common"),("Archer",0,3,"common"),("Pikeman",1,3,"rare"),("Paladin",2,5,"epic")]
+for i,(n,l,cost,rar) in enumerate(cards):
+    x=x0+i*(cw+22); y=BAR+40; frame=RAR[rar][0]
+    d.rounded_rectangle((x-3,y-3,x+cw+3,y+ch+3),24,fill=(30,20,40))
+    d.rounded_rectangle((x,y,x+cw,y+ch),22,fill=frame)
+    d.rounded_rectangle((x+4,y+4,x+cw-4,y+20),10,fill=tuple(min(255,c+60) for c in frame))
+    card=card_bg(cw-16,ch-16,rar)
     p=portrait(T(n,l)); sc=(cw-16)/p.width; p=p.resize((round(p.width*sc),round(p.height*sc)),Image.LANCZOS)
+    sh=Image.new("RGBA",card.size,(0,0,0,0)); ImageDraw.Draw(sh).ellipse((card.width*0.15,card.height*0.80,card.width*0.85,card.height*0.95),fill=(0,0,0,70)); card.alpha_composite(sh.filter(ImageFilter.GaussianBlur(6)))
     card.alpha_composite(p,(0,6))
     mask=Image.new("L",card.size,0); ImageDraw.Draw(mask).rounded_rectangle((0,0,card.width,card.height),16,fill=255)
     g.paste(card,(x+8,y+8),mask)
     cx_,cy_=x+cw//2,y+ch-6
     d.ellipse((cx_-44,cy_-44,cx_+44,cy_+44),fill=(200,60,220),outline=(255,255,255),width=5); d.text((cx_-17,cy_-40),str(cost),font=F(66),fill=(255,255,255),stroke_width=4,stroke_fill=(90,20,110))
 d.text((50,BAR+60),"다음:",font=F(44),fill=(255,255,255))
-p=portrait(T("Mage",2)); p.thumbnail((136,170)); d.rounded_rectangle((40,BAR+130,190,BAR+320),16,fill=(150,120,200),outline=(255,255,255),width=4); g.alpha_composite(p,(115-p.width//2,BAR+142))
+d.rounded_rectangle((38,BAR+128,192,BAR+322),18,fill=RAR["rare"][0]); nb=card_bg(142,182,"rare"); p=portrait(T("Mage",2)); p=p.resize((142,round(p.height*142/p.width)),Image.LANCZOS); nb.alpha_composite(p,(0,4)); m2=Image.new("L",nb.size,0); ImageDraw.Draw(m2).rounded_rectangle((0,0,142,182),14,fill=255); g.paste(nb,(44,BAR+134),m2)
 d.rounded_rectangle((40,BAR+340,190,BAR+400),20,fill=(120,200,80),outline=(255,255,255),width=4); d.text((58,BAR+346),"자동ON",font=F(36),fill=(255,255,255))
 # 마나 바
 by=BAR+392
