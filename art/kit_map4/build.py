@@ -41,6 +41,19 @@ for lx in L:
     d.rectangle((min(lx,CX)-0,ET-48,max(lx,CX),ET+48),fill=LANE) if False else None
 # 강
 RH=70; d.rectangle((0,RV-RH//2-10,W,RV+RH//2+10),fill=(250,214,160)); d.rectangle((0,RV-RH//2-4,W,RV+RH//2+4),fill=(118,214,240)); d.rectangle((0,RV-RH//2+6,W,RV+RH//2-6),fill=(41,171,226))
+# 5) 진영별 바닥 꾸밈
+fr=random.Random(11)
+for _ in range(9):   # 적 진영: 그을린 땅
+    x=fr.randrange(FX0+80,FX1-80); y=fr.randrange(FY0+60,RV-120); r=fr.randrange(40,80)
+    sc_=Image.new("RGBA",(r*4,r*2),(0,0,0,0)); ImageDraw.Draw(sc_).ellipse((0,0,r*4-1,r*2-1),fill=(110,100,50,70)); g.alpha_composite(sc_.filter(ImageFilter.GaussianBlur(14)),(x-r*2,y-r))
+for _ in range(22):  # 우리 진영: 꽃밭
+    x=fr.randrange(FX0+60,FX1-60); y=fr.randrange(RV+120,FY1-60)
+    if abs(x-CX)<120: continue
+    for _k in range(5):
+        fx,fy=x+fr.randrange(-28,28),y+fr.randrange(-14,14); c=fr.choice([(255,235,90),(255,140,170),(255,255,255),(170,150,255)])
+        d.ellipse((fx-7,fy-7,fx+7,fy+7),fill=c); d.ellipse((fx-3,fy-3,fx+3,fy+3),fill=(250,190,60))
+for k in range(6):   # 우리 진영: 돌길 (성 → 가운데)
+    y=OK-160-k*70; d.ellipse((CX-30+(k%2)*18,y-16,CX+30+(k%2)*18,y+16),fill=(205,200,185),outline=(150,145,130),width=3)
 # 땅을 원근 변형(행마다 가로 축소)
 A=np.array(g); B=np.empty_like(A); B[...]=(70,118,50,255)
 xs=np.arange(W)
@@ -90,6 +103,41 @@ put_prop("Wooden Fence Horizontal",CX-200,FY1+P(.05)+30,150); put_prop("Wooden F
 # 전장 안 가장자리 장식(전투 동선 밖)
 for x,y,n,w in [(FX0+50,FY0+60,"Bushes Small",80),(FX1-50,FY0+70,"Rock 02",60),(FX0+40,FY1-40,"Rock 03",60),(FX1-50,FY1-50,"Bushes Small",80),(FX0+45,RV-110,"Rock 05",40),(FX1-45,RV+150,"Bushes Small",70)]:
     put_prop(n,x,y,w)
+# 스프라이트를 원근 배치하는 도우미
+def put_img(img,x,by,w):
+    x=WX(x,by); w=round(w*PERSP(by)); t=img.resize((w,round(img.height*w/img.width)),Image.LANCZOS); g.alpha_composite(t,(int(x-t.width/2),int(by-t.height)))
+def glow_ring(x,y,r,col):
+    x=WX(x,y); r=r*PERSP(y); gl=Image.new("RGBA",(int(r*2.6),int(r*1.3)),(0,0,0,0))
+    ImageDraw.Draw(gl).ellipse((0,0,gl.width-1,gl.height-1),fill=col+(90,),outline=col+(220,),width=5); g.alpha_composite(gl.filter(ImageFilter.GaussianBlur(2)),(int(x-gl.width/2),int(y-gl.height/2)))
+# 1) 거점: 적 진영 보물상자 / 우리 진영 마나 우물 (차지하면 보너스)
+glow_ring(CX,RV-250,110,(255,200,60)); put_prop("Treasure Chest",CX,RV-230,120)
+glow_ring(CX+170,RV+330,110,(200,110,255)); put_prop("Well",CX+170,RV+350,130)
+# 2) 부서지는 바리케이드: 성 앞
+for y_,side in ((ET+120,"r"),(OT-60,"b")):
+    put_prop("Wooden Fence Horizontal",CX-120,y_,150); put_prop("Wooden Fence Horizontal",CX+120,y_,150)
+    put_prop("Wooden Barrel",CX-215,y_+10,60); put_prop("Wooden Barrel",CX+215,y_+10,60)
+# 3) 덤불 매복지 (진영 양옆)
+for y_ in (RV-330,RV+420):
+    for x_ in (FX0+150,FX1-150): put_prop("Bushes Large",x_,y_,190)
+# 5) 적 진영 해골 장대
+def skull_pole():
+    im=Image.new("RGBA",(80,200),(0,0,0,0)); dd=ImageDraw.Draw(im)
+    dd.rectangle((35,60,45,198),fill=(120,80,45),outline=(60,40,25),width=2)
+    dd.ellipse((12,8,68,60),fill=(240,235,220),outline=(60,50,40),width=3); dd.rectangle((24,48,56,72),fill=(240,235,220),outline=(60,50,40),width=3)
+    dd.ellipse((22,24,36,40),fill=(40,30,30)); dd.ellipse((44,24,58,40),fill=(40,30,30)); dd.polygon([(40,42),(35,50),(45,50)],fill=(40,30,30))
+    return im
+SK=skull_pole()
+for x_,y_ in ((FX0+110,ET+40),(FX1-110,ET+40),(CX-330,RV-140),(CX+330,RV-140)): put_img(SK,x_,y_,60)
+put_prop("Campfire",CX+300,RV-300,100)
+# 4) 중립 동물: 닭
+def chicken(flip=False):
+    im=Image.new("RGBA",(100,90),(0,0,0,0)); dd=ImageDraw.Draw(im)
+    dd.ellipse((14,26,86,82),fill=(255,255,250),outline=(70,60,50),width=4); dd.ellipse((56,6,90,40),fill=(255,255,250),outline=(70,60,50),width=4)
+    dd.polygon([(66,6),(72,-4),(78,6),(84,0),(86,10)],fill=(230,60,50)); dd.polygon([(88,22),(100,26),(88,30)],fill=(255,170,40),outline=(120,70,20))
+    dd.ellipse((74,16,80,22),fill=(30,30,30)); dd.ellipse((26,42,52,64),fill=(235,232,220))
+    dd.line((40,80,36,90),fill=(230,140,40),width=4); dd.line((58,80,62,90),fill=(230,140,40),width=4)
+    return im.transpose(Image.FLIP_LEFT_RIGHT) if flip else im
+for x_,y_,f_ in ((CX+260,RV+560,False),(CX+330,RV+600,True),(CX-380,RV+640,False),(CX+60,RV-400,True)): put_img(chicken(f_),x_,y_,62)
 # 건물: 크게, 단순하게
 TW="/mnt/user-data/uploads/게임용 아트/towers_guard_magic/PNG/Watchtower and Magic Tower_"
 TWR=lambda n,l: Image.open(TW+f"{n} - Level {l}.png").convert("RGBA")
@@ -119,8 +167,8 @@ def put(img,x,y,team,hp=1.0,sc=S):
     sc=sc*UPERSP(y); U.append((y,x,team,hp,img.resize((round(img.width*sc),round(img.height*sc)),Image.LANCZOS)))
 put(E(6),L[1]+20,RV-150,"r",0.8,0.92); put(E(1),L[0]+40,RV-170,"r",0.7); put(E(4),L[0]+190,RV-330,"r")
 put(E(7),L[0]+10,RV+230,"r",0.5); put(E(2),L[0]+150,RV+280,"r"); put(E(3),L[1]-40,RV+250,"r",0.4)
-put(T("Guard",1),L[0]+40,RV+420,"b",0.9); put(T("Swordman",0),L[0]+220,RV+470,"b"); put(T("Paladin",2),L[1]-60,RV+380,"b",0.7)
-put(T("Pikeman",1),CX+60,RV+380,"b"); put(T("Archer",0),L[1]+90,OT-120,"b"); put(T("Mage",2),L[0]-90,OT-110,"b",0.6); put(T("Warrior",1),CX+250,P(.70+DY),"b"); put(T("Guard",2),CX-250,P(.72+DY),"b")
+put(T("Guard",1),L[0]+40,RV+420,"b",0.9); put(T("Swordman",0),L[0]+220,RV+470,"b"); put(T("Paladin",2),L[1]+10,RV+190,"b",0.7)
+put(T("Pikeman",1),CX-60,RV+300,"b"); put(T("Archer",0),L[1]+90,OT-120,"b"); put(T("Mage",2),L[0]-90,OT-110,"b",0.6)
 for y,x,team,hp,im in sorted(U,key=lambda u:u[0]):
     x=int(WX(x,y))
     col=(70,160,240) if team=="b" else (236,70,90)
@@ -144,6 +192,11 @@ def shadow(cx,cy,sc):
 shadow(CX+250,P(.36+DY),1.6); shadow(CX-380,P(.70),1.3)
 for cx,cy,sc in [(W-200,P(.03),1.0),(140,P(.995),0.0001)]:
     c=cloud(0,0,sc); g.alpha_composite(c,(int(cx-c.width/2),int(cy-c.height/2)))
+# 6) 새 떼
+def bird(dd,x,y,sz):
+    dd.arc((x-sz,y-sz/2,x,y+sz/2),200,340,fill=(50,50,60),width=4); dd.arc((x,y-sz/2,x+sz,y+sz/2),200,340,fill=(50,50,60),width=4)
+for bx_,by_,bs in ((900,P(.33),26),(950,P(.315),22),(1005,P(.335),20),(860,P(.35),18),(1040,P(.32),16)): bird(d,bx_,by_,bs)
+shadow(CX-260,P(.30+DY),1.1)
 # 상단 겹침 HUD (안전영역 아래)
 d.text((90,62),"9:41",font=F(46),fill=(255,255,255),stroke_width=3,stroke_fill=(0,0,0)); d.rounded_rectangle((W//2-190,36,W//2+190,140),52,fill=(0,0,0))
 y0=200
