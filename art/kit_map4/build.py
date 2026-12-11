@@ -310,10 +310,10 @@ def make_card(n,l,cost,rar,lv,sel):
     shd=Image.new("RGBA",C.size,(0,0,0,0)); ImageDraw.Draw(shd).rounded_rectangle((x+6,y+12,x+cw+6,y+ch+12),22,fill=(0,0,0,130)); C.alpha_composite(shd.filter(ImageFilter.GaussianBlur(10)))
     col,light,_=RAR[rar]; d2=ImageDraw.Draw(C)
     # 바깥 검은 테 + 등급색 프레임
-    d2.rounded_rectangle((x,y,x+cw,y+ch),22,fill=(22,18,16))
-    fr=Image.new("RGBA",(cw-28,ch-28),col+(255,)); fa=np.array(fr).astype(np.float32)
-    fa[...,:3]*=np.linspace(1.15,0.75,ch-28)[:,None,None]; fa+=PAPER_RNG.normal(0,6,(ch-28,cw-28,1))*np.array([1,1,1,0])
-    fr=Image.fromarray(np.clip(fa,0,255).astype(np.uint8)); fm=Image.new("L",fr.size,0); ImageDraw.Draw(fm).rounded_rectangle((0,0,cw-29,ch-29),12,fill=255); C.paste(fr,(x+14,y+14),fm)
+    d2.rounded_rectangle((x,y,x+cw,y+ch),22,fill=(92,72,54))
+    fr=Image.new("RGBA",(cw-12,ch-12),col+(255,)); fa=np.array(fr).astype(np.float32)
+    fa[...,:3]*=np.linspace(1.15,0.75,ch-12)[:,None,None]; fa+=PAPER_RNG.normal(0,6,(ch-12,cw-12,1))*np.array([1,1,1,0])
+    fr=Image.fromarray(np.clip(fa,0,255).astype(np.uint8)); fm=Image.new("L",fr.size,0); ImageDraw.Draw(fm).rounded_rectangle((0,0,cw-13,ch-13),18,fill=255); C.paste(fr,(x+6,y+6),fm)
     if rar=="legend":
         rb=[(255,90,90),(255,190,60),(90,210,120),(80,160,255),(190,110,255)]
         for k,cc in enumerate(rb): d2.rectangle((x+14,y+14+k*(ch-28)//5,x+20,y+14+(k+1)*(ch-28)//5),fill=cc); d2.rectangle((x+cw-20,y+14+k*(ch-28)//5,x+cw-14,y+14+(k+1)*(ch-28)//5),fill=cc)
@@ -330,7 +330,7 @@ def make_card(n,l,cost,rar,lv,sel):
     # 그림
     aw,ah=cw-64,236; ax_,ay_=x+32,y+88
     art=card_bg(aw,ah,rar); art.alpha_composite(portrait_fill(T(n,l),aw,ah)); C.paste(art,(ax_,ay_))
-    d2.rectangle((ax_-3,ay_-3,ax_+aw+2,ay_+ah+2),outline=(30,22,16),width=4)
+    d2.rectangle((ax_-2,ay_-2,ax_+aw+1,ay_+ah+1),outline=(80,62,44),width=3)
     # 유형줄 + 등급 별
     ty=ay_+ah+8; bar(ty,44); d2.text((x+44,ty+7),TYPE.get(n,"유닛"),font=F(26),fill=(40,28,20))
     n_=STAR[rar]; sp=22
