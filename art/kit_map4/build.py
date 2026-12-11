@@ -404,7 +404,7 @@ def crystal(cx,cy,s_):
     d.polygon([top,l,mid],fill=(236,170,255)); d.polygon([top,mid,r_],fill=(196,108,246))
     d.polygon([l,bot,mid],fill=(150,62,214)); d.polygon([mid,bot,r_],fill=(112,40,176))
     d.line([top,r_,bot,l,top],fill=(255,230,255),width=2)
-PX0,PY0,PX1,PY1=34,2236,300,2346
+PX0,PY0,PX1,PY1=34,2236,500,2346
 glass(PX0,PY0,PX1,PY1,26)
 gl=Image.new("RGBA",(W,H),(0,0,0,0)); ImageDraw.Draw(gl).ellipse((PX0+22,PY0+12,PX0+104,PY0+92),fill=(200,90,255,120)); g.alpha_composite(gl.filter(ImageFilter.GaussianBlur(14)))
 crystal(PX0+62,PY0+50,36)
