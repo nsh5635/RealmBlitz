@@ -275,7 +275,7 @@ for k in range(24):
 # 카드 8장: 45도 간격, 맨 위가 '선택' 칸
 deck=[("Guard",1,3,"common",9),("Archer",0,3,"rare",7),("Pikeman",1,3,"epic",5),("Paladin",3,5,"legend",3),
       ("Mage",2,4,"rare",6),("Swordman",0,3,"common",8),("Warrior",1,4,"epic",4),("Assasin",0,3,"rare",6)]
-cw,ch=400,520
+cw,ch=420,586
 NAME={"Guard":"기사","Archer":"궁수","Pikeman":"창병","Paladin":"기마병","Mage":"마법사","Swordman":"검사","Warrior":"광전사","Assasin":"암살자"}
 STAR={"common":1,"rare":2,"epic":3,"legend":4}
 PAPER_RNG=np.random.default_rng(7)
@@ -286,46 +286,71 @@ def paper(w,h):
     fib=PAPER_RNG.random((h,w))>0.996; base[fib]-=28
     yy,xx=np.mgrid[0:h,0:w]; edge=np.minimum(np.minimum(xx,w-1-xx),np.minimum(yy,h-1-yy)); base-=np.clip(14-edge,0,14)[...,None]*2.2
     return Image.fromarray(np.clip(base,0,255).astype(np.uint8),"RGB").convert("RGBA")
+DESC={"Paladin":("돌진: 처음 부딪힌 적에게 2배 피해. 배치 시 주변 아군 방어력 +20% (5초).","\"왕의 깃발이 서는 곳에 내 창이 먼저 닿는다.\""),
+ "Guard":("수호: 받는 피해 -30%. 가까운 적을 도발한다.","\"이 문은 내가 지킨다.\""),
+ "Archer":("원거리. 공중 유닛도 공격 가능.","\"바람을 읽는 자가 과녁을 얻는다.\""),
+ "Pikeman":("기병에게 추가 피해 +50%.","\"말이 빠르면 창은 길면 된다.\""),
+ "Mage":("범위 마법: 뭉친 적을 한꺼번에 공격.","\"불꽃은 거짓말을 하지 않는다.\""),
+ "Swordman":("빠른 배치. 균형 잡힌 근접 전사.","\"검 한 자루면 충분하다.\""),
+ "Warrior":("광폭: 체력이 절반 이하일 때 공격속도 +40%.","\"피가 끓는다!\""),
+ "Assasin":("잠입: 적 후방의 가장 약한 유닛을 노린다.","\"그림자는 소리를 내지 않는다.\"")}
+TYPE={"Paladin":"유닛 · 기사 · 기병","Guard":"유닛 · 보병","Archer":"유닛 · 궁병","Pikeman":"유닛 · 창병","Mage":"유닛 · 마법사","Swordman":"유닛 · 보병","Warrior":"유닛 · 전사","Assasin":"유닛 · 암살자"}
+PT={"Paladin":"5/9","Guard":"2/10","Archer":"3/4","Pikeman":"4/6","Mage":"5/4","Swordman":"3/5","Warrior":"6/7","Assasin":"5/3"}
+def wrap(d,txt,f,maxw):
+    out=[];line=""
+    for wd in txt.split(" "):
+        t=(line+" "+wd).strip()
+        if d.textlength(t,font=f)>maxw and line: out.append(line); line=wd
+        else: line=t
+    if line: out.append(line)
+    return out
 def make_card(n,l,cost,rar,lv,sel):
+    # 매직 더 개더링식 배치: 이름줄(+마나) / 그림 / 유형줄(+등급) / 능력·글귀 상자 / 공·체 상자
     pad=40; C=Image.new("RGBA",(cw+pad*2,ch+pad*2),(0,0,0,0)); x,y=pad,pad
-    # 그림자(바닥에서 살짝 떠 있는 종이)
-    shd=Image.new("RGBA",C.size,(0,0,0,0)); ImageDraw.Draw(shd).rounded_rectangle((x+6,y+12,x+cw+6,y+ch+12),26,fill=(0,0,0,120)); C.alpha_composite(shd.filter(ImageFilter.GaussianBlur(10)))
-    # 종이 본체 + 두께(아래쪽 옆면)
-    ImageDraw.Draw(C).rounded_rectangle((x,y+5,x+cw,y+ch+5),26,fill=(196,180,150))
-    pm=Image.new("L",(cw,ch),0); ImageDraw.Draw(pm).rounded_rectangle((0,0,cw-1,ch-1),26,fill=255); C.paste(paper(cw,ch),(x,y),pm)
-    d2=ImageDraw.Draw(C); col=RAR[rar][0]
-    d2.rounded_rectangle((x,y,x+cw-1,y+ch-1),26,outline=(120,96,66),width=3)
-    # 인쇄된 안쪽 테두리(등급색)
-    d2.rounded_rectangle((x+12,y+12,x+cw-12,y+ch-12),18,outline=col,width=5)
+    shd=Image.new("RGBA",C.size,(0,0,0,0)); ImageDraw.Draw(shd).rounded_rectangle((x+6,y+12,x+cw+6,y+ch+12),22,fill=(0,0,0,130)); C.alpha_composite(shd.filter(ImageFilter.GaussianBlur(10)))
+    col,light,_=RAR[rar]; d2=ImageDraw.Draw(C)
+    # 바깥 검은 테 + 등급색 프레임
+    d2.rounded_rectangle((x,y,x+cw,y+ch),22,fill=(22,18,16))
+    fr=Image.new("RGBA",(cw-28,ch-28),col+(255,)); fa=np.array(fr).astype(np.float32)
+    fa[...,:3]*=np.linspace(1.15,0.75,ch-28)[:,None,None]; fa+=PAPER_RNG.normal(0,6,(ch-28,cw-28,1))*np.array([1,1,1,0])
+    fr=Image.fromarray(np.clip(fa,0,255).astype(np.uint8)); fm=Image.new("L",fr.size,0); ImageDraw.Draw(fm).rounded_rectangle((0,0,cw-29,ch-29),12,fill=255); C.paste(fr,(x+14,y+14),fm)
     if rar=="legend":
-        for k,cc in enumerate([(255,90,90),(255,190,60),(90,210,120),(80,160,255),(190,110,255)]):
-            d2.line((x+30+k*(cw-60)//5,y+12,x+30+(k+1)*(cw-60)//5,y+12),fill=cc,width=6)
-    # 그림 창
-    aw,ah=cw-56,int(ch*0.58); ax_,ay_=x+28,y+92
-    art=card_bg(aw,ah,rar); art.alpha_composite(portrait_fill(T(n,l),aw,ah))
-    am=Image.new("L",(aw,ah),0); ImageDraw.Draw(am).rounded_rectangle((0,0,aw-1,ah-1),12,fill=255); C.paste(art,(ax_,ay_),am)
-    d2.rounded_rectangle((ax_-3,ay_-3,ax_+aw+2,ay_+ah+2),14,outline=(90,70,50),width=4)
-    # 이름 띠 + 별(등급)
-    ny=ay_+ah+16
-    d2.rounded_rectangle((x+40,ny,x+cw-40,ny+62),14,fill=(232,218,188),outline=(150,120,85),width=3)
-    nm=NAME.get(n,n); tw=d2.textlength(nm,font=F(40)); d2.text((x+cw/2-tw/2,ny+8),nm,font=F(40),fill=(70,50,35))
-    for k in range(0):
-        sx=0; sy=0
-        pts=[(sx+math.cos(math.radians(-90+i*36))*(16 if i%2==0 else 7),sy+math.sin(math.radians(-90+i*36))*(16 if i%2==0 else 7)) for i in range(10)]
-        d2.polygon(pts,fill=col,outline=(90,60,30))
-    # 레벨: 왼쪽 위 / 비용(마나 잼): 오른쪽 위 / 등급 별: 위 가운데
-    lt="Lv."+str(lv); tw=d2.textlength(lt,font=F(34))
-    d2.rounded_rectangle((x+20,y+22,x+20+tw+24,y+66),12,fill=(60,45,35),outline=col,width=3); d2.text((x+32,y+22),lt,font=F(34),fill=(255,240,210))
-    ok=cost<=mana; gx,gy=x+cw-44,y+44
-    gem=[(gx,gy-46),(gx+38,gy-12),(gx+26,gy+38),(gx-26,gy+38),(gx-38,gy-12)]
-    d2.polygon(gem,fill=(205,60,215) if ok else (110,100,120),outline=(255,240,220),width=5)
-    d2.polygon([(gx,gy-38),(gx+18,gy-14),(gx-18,gy-14)],fill=(240,150,250) if ok else (150,140,160))
-    d2.text((gx-17,gy-30),str(cost),font=F(60),fill=(255,255,255),stroke_width=4,stroke_fill=(80,20,90))
-    n_=STAR[rar]; sp=34; sx0=x+cw/2-(n_-1)*sp/2; sy=y+44
+        rb=[(255,90,90),(255,190,60),(90,210,120),(80,160,255),(190,110,255)]
+        for k,cc in enumerate(rb): d2.rectangle((x+14,y+14+k*(ch-28)//5,x+20,y+14+(k+1)*(ch-28)//5),fill=cc); d2.rectangle((x+cw-20,y+14+k*(ch-28)//5,x+cw-14,y+14+(k+1)*(ch-28)//5),fill=cc)
+    def bar(y0,h):
+        pm=Image.new("L",(cw-56,h),0); ImageDraw.Draw(pm).rounded_rectangle((0,0,cw-57,h-1),h//2,fill=255)
+        C.paste(paper(cw-56,h),(x+28,y0),pm); d2.rounded_rectangle((x+28,y0,x+cw-28,y0+h),h//2,outline=(60,45,30),width=3)
+    # 이름줄
+    bar(y+26,54); lt="Lv."+str(lv)
+    d2.rounded_rectangle((x+36,y+34,x+36+d2.textlength(lt,font=F(24))+16,y+72),10,fill=(60,45,35)); d2.text((x+44,y+36),lt,font=F(24),fill=(255,236,200))
+    nx=x+36+d2.textlength(lt,font=F(24))+26; d2.text((nx,y+30),NAME.get(n,n),font=F(38),fill=(40,28,20))
+    ok=cost<=mana; gx,gy=x+cw-58,y+53
+    d2.ellipse((gx-25,gy-25,gx+25,gy+25),fill=(205,60,215) if ok else (110,100,120),outline=(40,20,40),width=3)
+    tw=d2.textlength(str(cost),font=F(40)); d2.text((gx-tw/2,gy-26),str(cost),font=F(40),fill=(255,255,255),stroke_width=3,stroke_fill=(70,15,80))
+    # 그림
+    aw,ah=cw-64,236; ax_,ay_=x+32,y+88
+    art=card_bg(aw,ah,rar); art.alpha_composite(portrait_fill(T(n,l),aw,ah)); C.paste(art,(ax_,ay_))
+    d2.rectangle((ax_-3,ay_-3,ax_+aw+2,ay_+ah+2),outline=(30,22,16),width=4)
+    # 유형줄 + 등급 별
+    ty=ay_+ah+8; bar(ty,44); d2.text((x+44,ty+7),TYPE.get(n,"유닛"),font=F(26),fill=(40,28,20))
+    n_=STAR[rar]; sp=22
     for k in range(n_):
-        sx=sx0+k*sp
-        pts=[(sx+math.cos(math.radians(-90+q*36))*(17 if q%2==0 else 7.5),sy+math.sin(math.radians(-90+q*36))*(17 if q%2==0 else 7.5)) for q in range(10)]
-        d2.polygon(pts,fill=(255,210,60),outline=(110,70,15),width=2)
+        sx=x+cw-48-k*sp; sy=ty+22
+        pts=[(sx+math.cos(math.radians(-90+q*36))*(11 if q%2==0 else 5),sy+math.sin(math.radians(-90+q*36))*(11 if q%2==0 else 5)) for q in range(10)]
+        d2.polygon(pts,fill=(255,210,60),outline=(110,70,15))
+    # 능력·글귀 상자
+    by=ty+54; bh=y+ch-30-by
+    pm=Image.new("L",(cw-64,bh),0); ImageDraw.Draw(pm).rectangle((0,0,cw-65,bh-1),fill=255); C.paste(paper(cw-64,bh),(x+32,by),pm)
+    d2.rectangle((x+32,by,x+cw-32,by+bh),outline=(60,45,30),width=2)
+    ab,fl=DESC.get(n,("",""))
+    ly=by+10
+    for ln in wrap(d2,ab,F(24),cw-90): d2.text((x+44,ly),ln,font=F(24),fill=(30,22,16)); ly+=31
+    ly+=4; d2.line((x+70,ly,x+cw-70,ly),fill=(170,150,120),width=2); ly+=8
+    for ln in wrap(d2,fl,F(21),cw-100): d2.text((x+50,ly),ln,font=F(21),fill=(110,90,70)); ly+=27
+    # 공격/체력 상자
+    pt=PT.get(n,"1/1"); pw=d2.textlength(pt,font=F(34))+30
+    d2.rounded_rectangle((x+cw-30-pw,y+ch-58,x+cw-24,y+ch-14),10,fill=(232,220,196),outline=(40,30,20),width=3)
+    d2.text((x+cw-27-pw+12,y+ch-60),pt,font=F(34),fill=(30,22,16))
     return C
 def tilt(img,bot=0.80,vs=1.0):
     # 카드를 세운 느낌: 카메라에 가까운 윗부분은 넓게, 바닥(아래)은 좁게
@@ -347,10 +372,10 @@ def quad(img,dst,size):
         A.append([X,Y,1,0,0,0,-x*X,-x*Y]); B.append(x); A.append([0,0,0,X,Y,1,-y*X,-y*Y]); B.append(y)
     co=np.linalg.solve(np.array(A,float),np.array(B,float)); return img.transform(size,Image.PERSPECTIVE,tuple(co),Image.BICUBIC)
 # 손에 쥔 부채: 아래 한 점(엄지)을 축으로 카드가 펼쳐짐 → 아래는 좁고 위는 넓음
-FR=720; FSTEP=13; CSC=0.86
+FR=760; FSTEP=12; CSC=1.0
 for k in range(3,8): pass
 items=[(( k-3)*FSTEP,c) for k,c in enumerate(deck) if abs((k-3)*FSTEP)<=40]
-ch0=520*CSC*1.04; PY=2848+FR-ch0/2
+ch0=(ch+80)*CSC*1.04; PY=2372+FR+ch0/2
 for a,c in sorted(items,key=lambda t:-abs(t[0])):
     sel=a==0
     card=make_card(*c,sel)
