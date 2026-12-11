@@ -16,7 +16,7 @@ func _ready() -> void:
 	seq = [
 		func(): StudioSplash.finish(); LobbyUI.skipSplash(); return 30,
 		func(): vclick(100, 1030); return 20,
-		func(): shot("deck"); print("[AT] deckview=", DeckView.isOpen()); vclick(360, 1040); return 20,
+		func(): shot("deck"); print("[AT] deckview=", DeckView.isOpen()); vclick(360, 1150); return 20,
 		func(): shot("deck_edit"); print("[AT] army=", ArmyUI.isOpen(), " tab=", ArmyUI.tab); vclick(72, 1210); return 20,
 		func(): shot("shop"); vclick(216, 1210); return 20,
 		func(): shot("army"); vclick(504, 1210); return 20,

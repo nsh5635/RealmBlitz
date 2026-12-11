@@ -989,7 +989,7 @@ local function drawRealCard(Account, id, x, y, mode, lifted)
     local spec = HeroRoster.HEROES.human.units[id] or {}
     local p = Account.unitProgress[id] or { level = 1 }
     local c = { name = "", level = p.level or 1, grade = g, cost = ArmyUI.costOf(id), typeLine = "유닛", desc = "",
-        race = "human", atk = math.floor(spec.atk or 0), hp = math.floor(spec.hp or 0), gradeFrame = true, curl = true, oldPaper = true }
+        race = "human", atk = math.floor(spec.atk or 0), hp = math.floor(spec.hp or 0), gradeFrame = true, curl = true, oldPaper = true, bg = ArmyUI.curlBg }
     if ArmyUI.SHOW_NAME then c.name = ArmyUI.unitName(id) end
     if cat then
         c.typeLine = "유닛 · " .. (cat.kind or "")   -- 글귀(flavor)는 작은 카드에서 설명과 겹쳐 뺌
@@ -1023,6 +1023,20 @@ local function drawRealCard(Account, id, x, y, mode, lifted)
         love.graphics.setLineWidth(4); love.graphics.setColor(1, 0.84, 0.37)
         love.graphics.rectangle("line", x - 4, y - 4, RC_W + 8, RC_H + 8, 14, 14); love.graphics.setLineWidth(1)
     end
+end
+
+-- v0.37.2 다른 화면(내 전투 덱 창)에서도 같은 양피지 카드를 그림: (x, y)에 폭 w
+ArmyUI.CARD_ASPECT = RC_H / RC_W
+ArmyUI.curlBg = nil   -- 말린 모서리 뒤 바탕색 (nil = 컬렉션 남색)
+function ArmyUI.drawDeckCard(Account, id, x, y, w, bg)
+    ArmyUI.curlBg = bg
+    local k = w / RC_W
+    love.graphics.push()
+    love.graphics.translate(x, y)
+    love.graphics.scale(k, k)
+    drawRealCard(Account, id, 0, 0, "deck", false)
+    love.graphics.pop()
+    ArmyUI.curlBg = nil
 end
 
 -- 카드 아래 진행 막대 (카드 수 / 레벨업에 필요한 수)

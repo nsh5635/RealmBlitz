@@ -6656,6 +6656,7 @@ func drawMobileIntroScreen(_x1 = null, _x2 = null, _x3 = null):
 		for _u in L.ipairs(__it232):
 			var c = __it232[_u]
 			c["cost"] = ArmyUI.costOf(c.get("id"))
+		pc["account"] = Account
 		DeckView.draw_(pc, tNow)
 	if L.t(UI.get("matching")):
 		drawMatchingScreen()

@@ -6889,6 +6889,7 @@ local function drawMobileIntroScreen()
     if DeckView.isOpen() then
         local pc = profileViewCtx()
         for _, c in ipairs(pc.deck) do c.cost = ArmyUI.costOf(c.id) end
+        pc.account = Account   -- v0.37.2 양피지 카드로 그림
         DeckView.draw(pc, tNow)
     end
     if UI.matching then drawMatchingScreen() end

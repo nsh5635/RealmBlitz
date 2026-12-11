@@ -57,6 +57,8 @@ var COL_X
 var GRADE_COL
 var INK
 var PAPER
+var CARD_ASPECT
+var curlBg
 var CT_BAR
 var CT_DECK
 var CT_COL
@@ -163,6 +165,8 @@ func _lua_init() -> void:
 	GRADE_COL = {1: {1: 0.8, 2: 0.52, 3: 0.28}, 2: {1: 0.8, 2: 0.84, 3: 0.9}, 3: {1: 1.0, 2: 0.8, 3: 0.3}, 4: {1: 0.72, 2: 0.47, 3: 0.96}}
 	INK = {1: 0.23, 2: 0.14, 3: 0.09}
 	PAPER = {1: 0.98, 2: 0.89, 3: 0.71}
+	CARD_ASPECT = L.div(RC_H, RC_W)
+	curlBg = null
 	CT_BAR = 84
 	CT_DECK = 176
 	CT_COL = ((CT_DECK + (3 * RC_CELL)) + 10)
@@ -989,7 +993,7 @@ func drawRealCard(Account = null, id = null, x = null, y = null, mode = null, li
 	var bu = UNIT_BY_ID.get(L.k(id))
 	var spec = (HeroRoster.HEROES.get("human").get("units").get(L.k(id)) if L.t(HeroRoster.HEROES.get("human").get("units").get(L.k(id))) else {})
 	var p = (Account.get("unitProgress").get(L.k(id)) if L.t(Account.get("unitProgress").get(L.k(id))) else {"level": 1})
-	var c = {"name": "", "level": (p.get("level") if L.t(p.get("level")) else 1), "grade": g, "cost": costOf(id), "typeLine": "유닛", "desc": "", "race": "human", "atk": L.floor_((spec.get("atk") if L.t(spec.get("atk")) else 0)), "hp": L.floor_((spec.get("hp") if L.t(spec.get("hp")) else 0)), "gradeFrame": true, "curl": true, "oldPaper": true}
+	var c = {"name": "", "level": (p.get("level") if L.t(p.get("level")) else 1), "grade": g, "cost": costOf(id), "typeLine": "유닛", "desc": "", "race": "human", "atk": L.floor_((spec.get("atk") if L.t(spec.get("atk")) else 0)), "hp": L.floor_((spec.get("hp") if L.t(spec.get("hp")) else 0)), "gradeFrame": true, "curl": true, "oldPaper": true, "bg": curlBg}
 	if L.t(SHOW_NAME):
 		c["name"] = unitName(id)
 	if L.t(cat):
@@ -1026,6 +1030,16 @@ func drawRealCard(Account = null, id = null, x = null, y = null, mode = null, li
 		LG.setColor(1, 0.84, 0.37)
 		LG.rectangle("line", (x - 4), (y - 4), (RC_W + 8), (RC_H + 8), 14, 14)
 		LG.setLineWidth(1)
+
+func drawDeckCard(Account = null, id = null, x = null, y = null, w = null, bg = null, _x1 = null, _x2 = null, _x3 = null):
+	curlBg = bg
+	var k = L.div(w, RC_W)
+	LG.push()
+	LG.translate(x, y)
+	LG.scale(k, k)
+	drawRealCard(Account, id, 0, 0, "deck", false)
+	LG.pop()
+	curlBg = null
 
 func drawCardProgress(Account = null, id = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
 	var __m = cardState(Account, id)

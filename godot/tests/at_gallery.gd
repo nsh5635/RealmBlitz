@@ -33,7 +33,7 @@ func _ready() -> void:
 		func(): shot("profile"); vclick(640, 280); return 10,
 		func(): shot("badge_picker"); ProfileView.picking = false; vclick(648, 145); return 15,
 		func(): app.Account["badgeId"] = oldBadge; vclick(100, 1030); return 20,
-		func(): shot("my_deck"); vclick(360, 1040); return 20,
+		func(): shot("my_deck"); vclick(360, 1150); return 20,
 		func(): ArmyUI.tab = "cards"; ArmyUI.scroll = 0; return 10,
 		func(): shot("cards"); vclick(56, 196 + 84 + 30); return 10,
 		func(): shot("deck_menu"); ArmyUI.deckMenu = null; return 5,

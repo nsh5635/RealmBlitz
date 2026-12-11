@@ -2,13 +2,15 @@
 -- 로비 전투 띠 왼쪽 [덱]을 누르면 열린다. 지금 전투 덱 8장을 크게 보여 주고
 -- 평균 마나 · [덱 편집](컬렉션의 덱 화면으로) · 닫기.
 -- 그리기 도구(상자 · 글씨 · 그림)는 LobbyHud 것을 같이 쓴다. 자료는 main이 ctx로 넘긴다.
--- ctx: deck = { {name, art, lv, grade, cost} ... }, avgMana
+-- ctx: deck = { {id, name, art, lv, grade, cost} ... }, avgMana, account
+-- v0.37.2 카드는 컬렉션과 같은 양피지 카드(ArmyUI.drawDeckCard) · 한 줄 3장
 
 local LobbyHud = require("lobby_hud")
+local ArmyUI = require("army_ui")
 
 local DeckView = {}
 
-local P = { x = 24, y = 170, w = 672, h = 940 }
+local P = { x = 24, y = 96, w = 672, h = 1119 }
 local HEAD = 84
 local CLOSE = { x = P.x + P.w - 74, y = P.y + 14, w = 58, h = 56 }
 local EDIT = { x = P.x + P.w / 2 - 150, y = P.y + P.h - 104, w = 300, h = 80 }
@@ -34,40 +36,6 @@ function DeckView.close() DeckView.open_ = false; DeckView.press = nil end
 
 local function inRect(r, x, y) return x >= r.x and x <= r.x + r.w and y >= r.y and y <= r.y + r.h end
 
-local function drawCard(c, x, y, w, h)
-    -- 금테 카드
-    col({ 0, 0, 0 }, 0.3); love.graphics.rectangle("fill", x, y + 6, w, h, 16, 16)
-    box(x, y, w, h, 16, { 0.85, 0.58, 0.16 }, INK, 4)
-    box(x + 4, y + 4, w - 8, h - 14, 13, GOLD, GOLD, 1)
-    local aw, ah = w - 20, h - 74
-    box(x + 10, y + 10, aw, ah, 10, { 0.24, 0.44, 0.71 }, INK, 3)
-    local im = c.art and LobbyHud.img(c.art)
-    if im then
-        love.graphics.stencil(function() love.graphics.rectangle("fill", x + 12, y + 12, aw - 4, ah - 4, 8, 8) end, "replace", 1)
-        love.graphics.setStencilTest("greater", 0)
-        love.graphics.setColor(1, 1, 1)
-        local s = (ah - 4) / im:getHeight()
-        love.graphics.draw(im, x + w / 2, y + 10 + ah / 2, 0, s, s, im:getWidth() / 2, im:getHeight() / 2)
-        love.graphics.setStencilTest()
-    end
-    -- 이름 · 레벨 · 별
-    text(c.name or "", x, y + ah + 14, w, "center", 0.9, { 0.23, 0.14, 0.09 }, false)
-    box(x + 10, y + h - 40, w - 20, 28, 8, DARKW, INK, 2)
-    text("Lv " .. tostring(c.lv or 1), x + 16, y + h - 37, w - 30, "left", 0.72, PAPER, false)
-    local stars = ""
-    for k = 1, 4 do
-        if k <= (c.grade or 1) then stars = stars .. "★" else stars = stars .. "☆" end
-    end
-    text(stars, x + 16, y + h - 35, w - 32, "right", 0.6, GOLD, false)
-    -- 마나 방울
-    if c.cost then
-        col(INK); love.graphics.circle("fill", x + w - 8, y + 8, 22)
-        col({ 0.66, 0.36, 0.92 }); love.graphics.circle("fill", x + w - 8, y + 8, 18)
-        col({ 0.85, 0.65, 1 }); love.graphics.circle("fill", x + w - 13, y + 2, 6)
-        text(tostring(c.cost), x + w - 30, y - 4, 44, "center", 1.0)
-    end
-end
-
 function DeckView.draw(ctx, t)
     if not DeckView.open_ then return end
     local k = math.min(1, ((t or 0) - DeckView.openT) / 0.25)
@@ -83,26 +51,31 @@ function DeckView.draw(ctx, t)
     love.graphics.line(CLOSE.x + 18, CLOSE.y + 16, CLOSE.x + 40, CLOSE.y + 38)
     love.graphics.line(CLOSE.x + 40, CLOSE.y + 16, CLOSE.x + 18, CLOSE.y + 38)
     love.graphics.setLineWidth(1)
-    -- 카드 8장 (4 × 2)
-    local x0, y0 = P.x + 26, P.y + HEAD + 40
-    local cw, ch, gap = 146, 250, 12
+    -- 카드 8장 (한 줄 3장 · 양피지 카드)
+    local cw = 184
+    local ch = math.floor(cw * ArmyUI.CARD_ASPECT)
+    local gx, gy = (P.w - 3 * cw) / 4, 18
+    local y0 = P.y + HEAD + 24
     local deck = ctx.deck or {}
     for i = 1, 8 do
-        local cx = x0 + ((i - 1) % 4) * (cw + gap)
-        local cy = y0 + math.floor((i - 1) / 4) * (ch + 26)
+        local row = math.floor((i - 1) / 3)
+        local colI = (i - 1) % 3
+        local cx = P.x + gx + colI * (cw + gx)
+        if row == 2 then cx = P.x + (P.w - (2 * cw + gx)) / 2 + colI * (cw + gx) end   -- 마지막 줄 2장은 가운데
+        local cy = y0 + row * (ch + gy)
         local c = deck[i]
-        if c then
-            drawCard(c, cx, cy, cw, ch)
+        if c and c.id and ctx.account then
+            ArmyUI.drawDeckCard(ctx.account, c.id, cx, cy, cw, PAPER)
         else
-            box(cx, cy, cw, ch, 16, { 0.88, 0.78, 0.6 }, { 0.6, 0.42, 0.24 }, 3)
+            box(cx, cy, cw, ch, 14, { 0.88, 0.78, 0.6 }, { 0.6, 0.42, 0.24 }, 3)
             text("빈 칸", cx, cy + ch / 2 - 12, cw, "center", 0.9, { 0.6, 0.42, 0.24 }, false)
         end
     end
     -- 평균 마나
-    local my = y0 + 2 * (ch + 26) + 6
-    box(P.x + 26, my, P.w - 52, 70, 22, DARKW, INK, 4)
-    col({ 0.66, 0.36, 0.92 }); love.graphics.circle("fill", P.x + 70, my + 35, 20)
-    text("평균 마나 " .. (ctx.avgMana or "0") .. "   ·   카드 " .. tostring(#deck) .. " / 8", P.x + 104, my + 20, P.w - 140, "left", 1.05, PAPER, false)
+    local my = y0 + 3 * ch + 2 * gy + 18
+    box(P.x + 26, my, P.w - 52, 64, 22, DARKW, INK, 4)
+    col({ 0.66, 0.36, 0.92 }); love.graphics.circle("fill", P.x + 70, my + 32, 20)
+    text("평균 마나 " .. (ctx.avgMana or "0") .. "   ·   카드 " .. tostring(#deck) .. " / 8", P.x + 104, my + 17, P.w - 140, "left", 1.05, PAPER, false)
     -- 덱 편집
     box(EDIT.x, EDIT.y + 6, EDIT.w, EDIT.h, 22, { 0.36, 0.56, 0.16 }, INK, 4)
     box(EDIT.x, EDIT.y, EDIT.w, EDIT.h - 6, 22, { 0.55, 0.78, 0.25 }, INK, 4)
