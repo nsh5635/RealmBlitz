@@ -188,7 +188,7 @@ def level_tag(x,y,lv,rar):
     c=RAR[rar][0]; w=96
     d.rounded_rectangle((x,y,x+w,y+40),12,fill=(25,20,35),outline=c,width=3); d.text((x+12,y+2),"Lv."+str(lv),font=F(30),fill=(255,255,255))
 
-WCX,WCY=CX,H+1040         # 다이얼 중심(화면 아래 밖) — 작은 원
+WCX,WCY=CX,H+1160         # 다이얼 중심(화면 아래 밖) — 작은 원
 RD=1080                   # 다이얼 원판 반지름(하단에 살짝만 보임)
 RC=1250                   # 카드가 부채꼴로 놓이는 반지름
 mana=8
@@ -266,14 +266,14 @@ for ang,c in sorted(items,key=lambda t: -abs(t[0]+90)):
 # 선택 표시 화살표
 
 # 마나 게이지: 부채 위쪽을 감싸는 원호
-MR=1650; a0,a1=-111,-69; mana=8
+MR=1650; a0,a1=-112,-68; mana=8
 for k in range(10):
     s0=a0+k*(a1-a0)/10+0.6; s1=a0+(k+1)*(a1-a0)/10-0.6
     d.arc((WCX-MR,WCY-MR,WCX+MR,WCY+MR),s0,s1,fill=(20,10,30),width=34)
     d.arc((WCX-MR+4,WCY-MR+4,WCX+MR-4,WCY+MR-4),s0+0.3,s1-0.3,fill=(225,70,235) if k<mana else (40,30,60),width=26)
-ax,ay=92,H-560
+ax,ay=92,H-470
 d.ellipse((ax-58,ay-58,ax+58,ay+58),fill=(225,70,235),outline=(255,255,255),width=6); d.text((ax-22,ay-48),"8",font=F(80),fill=(255,255,255),stroke_width=5,stroke_fill=(90,20,110))
-bx,by_=W-92,H-560
+bx,by_=W-92,H-470
 d.ellipse((bx-58,by_-58,bx+58,by_+58),fill=(110,200,80),outline=(255,255,255),width=6); d.text((bx-34,by_-36),"자동",font=F(32),fill=(255,255,255)); d.text((bx-24,by_+2),"ON",font=F(32),fill=(255,255,255))
 # 회전 안내: 선택 카드 양옆 꺾쇠
 for sgn in (-1,1):
