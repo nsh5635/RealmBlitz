@@ -346,30 +346,23 @@ def quad(img,dst,size):
     for (X,Y),(x,y) in zip(dst,src):
         A.append([X,Y,1,0,0,0,-x*X,-x*Y]); B.append(x); A.append([0,0,0,X,Y,1,-y*X,-y*Y]); B.append(y)
     co=np.linalg.solve(np.array(A,float),np.array(B,float)); return img.transform(size,Image.PERSPECTIVE,tuple(co),Image.BICUBIC)
-DR=470; STEP=30; CYc=2690; LIFT=-130
-items=[]
-for k,c in enumerate(deck):
-    th=(k-3)*STEP
-    if abs(th)<=82: items.append((th,c))
-for th,c in sorted(items,key=lambda t:-abs(t[0])):
-    sel=th==0
+# 손에 쥔 부채: 아래 한 점(엄지)을 축으로 카드가 펼쳐짐 → 아래는 좁고 위는 넓음
+FR=720; FSTEP=13; CSC=0.86
+for k in range(3,8): pass
+items=[(( k-3)*FSTEP,c) for k,c in enumerate(deck) if abs((k-3)*FSTEP)<=40]
+ch0=520*CSC*1.04; PY=2848+FR-ch0/2
+for a,c in sorted(items,key=lambda t:-abs(t[0])):
+    sel=a==0
     card=make_card(*c,sel)
     if sel:
         gl=Image.new("RGBA",card.size,(0,0,0,0)); ImageDraw.Draw(gl).rounded_rectangle((20,20,card.width-20,card.height-20),30,fill=(255,240,150,200)); card=Image.alpha_composite(gl.filter(ImageFilter.GaussianBlur(16)),card)
-    r=math.radians(th); co_=math.cos(r); sn=math.sin(r)
-    sc=(1.06 if sel else 1.0)*(0.84+0.16*co_)
-    w=card.width*sc; h=card.height*sc; vw=max(8,w*co_)
-    outer=h*(1-0.16*abs(sn))
-    cx=CX+DR*sn; cy=CYc-LIFT*(1-co_)
-    W2=int(vw+4); H2=int(h+4)
-    if th<0: dst=[(0,(h-outer)/2),(vw,0),(vw,h),(0,(h+outer)/2)]
-    elif th>0: dst=[(0,0),(vw,(h-outer)/2),(vw,(h+outer)/2),(0,h)]
-    else: dst=[(0,0),(vw,0),(vw,h),(0,h)]
-    im=quad(card,dst,(W2,H2))
-    shade=int(150*(1-co_))
+    sc=CSC*(1.04 if sel else 1.0)
+    card=card.resize((int(card.width*sc),int(card.height*sc)),Image.LANCZOS)
+    shade=int(5*abs(a))
     if shade>0:
-        sh=Image.new("RGBA",im.size,(20,10,30,0)); a=np.minimum(np.array(im)[...,3],shade).astype(np.uint8); sh.putalpha(Image.fromarray(a)); im.alpha_composite(sh)
-    im=im.rotate(-th*0.6,resample=Image.BICUBIC,expand=True)  # 손에 쥔 부채꼴
+        sh=Image.new("RGBA",card.size,(20,10,30,0)); al=np.minimum(np.array(card)[...,3],shade).astype(np.uint8); sh.putalpha(Image.fromarray(al)); card.alpha_composite(sh)
+    r=math.radians(a); cx=CX+FR*math.sin(r); cy=PY-FR*math.cos(r)
+    im=card.rotate(-a,resample=Image.BICUBIC,expand=True)
     g.alpha_composite(im,(int(cx-im.width/2),int(cy-im.height/2)))
 # 선택 표시 화살표
 
