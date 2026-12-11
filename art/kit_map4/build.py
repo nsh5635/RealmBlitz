@@ -208,7 +208,7 @@ def level_tag(x,y,lv,rar):
     c=RAR[rar][0]; w=96
     d.rounded_rectangle((x,y,x+w,y+40),12,fill=(25,20,35),outline=c,width=3); d.text((x+12,y+2),"Lv."+str(lv),font=F(30),fill=(255,255,255))
 
-WCX,WCY=CX,H+1185         # 다이얼 중심(화면 아래 밖) — 작은 원
+WCX,WCY=CX,H+1094         # 다이얼 중심(화면 아래 밖) — 작은 원
 RD=1080                   # 다이얼 원판 반지름(하단에 살짝만 보임)
 RC=1250                   # 카드가 부채꼴로 놓이는 반지름
 mana=8
@@ -294,12 +294,12 @@ for ang,c in sorted(items,key=lambda t: -abs(t[0]+90)):
 
 # 마나: 표시선(화면 85%) 아래 왼쪽 보석 + 둘레 10칸 링 / 자동: 오른쪽
 LINE=int(H*0.85)
-ax,ay,gr=104,LINE+92,62
+ax,ay,gr=104,LINE+1,62
 for k in range(10):
     a0_=-90+k*36+3; a1_=-90+(k+1)*36-3
     d.arc((ax-gr-22,ay-gr-22,ax+gr+22,ay+gr+22),a0_,a1_,fill=(225,70,235) if k<mana else (40,30,60),width=16)
 d.ellipse((ax-gr,ay-gr,ax+gr,ay+gr),fill=(225,70,235),outline=(255,255,255),width=6); d.text((ax-23,ay-50),str(mana),font=F(84),fill=(255,255,255),stroke_width=5,stroke_fill=(90,20,110))
-bx,by_=W-104,LINE+92
+bx,by_=W-104,LINE+1
 d.ellipse((bx-62,by_-62,bx+62,by_+62),fill=(110,200,80),outline=(255,255,255),width=6); d.text((bx-36,by_-38),"자동",font=F(34),fill=(255,255,255)); d.text((bx-25,by_+2),"ON",font=F(34),fill=(255,255,255))
 # 회전 안내: 선택 카드 양옆 꺾쇠
 for sgn in (-1,1):
