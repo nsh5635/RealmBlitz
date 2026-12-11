@@ -346,7 +346,7 @@ def quad(img,dst,size):
     for (X,Y),(x,y) in zip(dst,src):
         A.append([X,Y,1,0,0,0,-x*X,-x*Y]); B.append(x); A.append([0,0,0,X,Y,1,-y*X,-y*Y]); B.append(y)
     co=np.linalg.solve(np.array(A,float),np.array(B,float)); return img.transform(size,Image.PERSPECTIVE,tuple(co),Image.BICUBIC)
-DR=600; STEP=27; CYc=2665; LIFT=110
+DR=500; STEP=30; CYc=2690; LIFT=260
 items=[]
 for k,c in enumerate(deck):
     th=(k-3)*STEP
@@ -357,7 +357,7 @@ for th,c in sorted(items,key=lambda t:-abs(t[0])):
     if sel:
         gl=Image.new("RGBA",card.size,(0,0,0,0)); ImageDraw.Draw(gl).rounded_rectangle((20,20,card.width-20,card.height-20),30,fill=(255,240,150,200)); card=Image.alpha_composite(gl.filter(ImageFilter.GaussianBlur(16)),card)
     r=math.radians(th); co_=math.cos(r); sn=math.sin(r)
-    sc=(1.06 if sel else 1.0)*(0.86+0.14*co_)
+    sc=(1.06 if sel else 1.0)*(0.72+0.28*co_)
     w=card.width*sc; h=card.height*sc; vw=max(8,w*co_)
     outer=h*(1-0.16*abs(sn))
     cx=CX+DR*sn; cy=CYc-LIFT*(1-co_)
