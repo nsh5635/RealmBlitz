@@ -12,6 +12,10 @@ DY=.045
 EK,ET,RV,OT,OK=P(.038+DY),P(.25+DY),P(.46+DY),P(.615+DY),P(.722+DY)   # 적 성, 적 탑, 강, 우리 탑, 우리 성 (건물 중심)
 FX0,FX1,FY0,FY1=130,W-130,P(.115+DY),P(.775+DY)               # 전장 사각형
 rnd=random.Random(3)
+def PT(y): return min(1,max(0,(y-P(.05))/(P(.80)-P(.05))))
+def PERSP(y): return 0.82+0.24*PT(y)          # 크기 원근: 위 0.82 → 아래 1.06
+def SXF(y): return 0.84+0.16*PT(y)            # 땅 가로 원근: 위가 좁은 사다리꼴
+def WX(x,y): return CX+(x-CX)*SXF(y)
 g=Image.new("RGBA",(W,H),(74,120,52,255)); d=ImageDraw.Draw(g)
 # 바깥: 짙은 숲 바닥
 d.rectangle((0,0,W,BAR),fill=(70,118,50))
@@ -36,6 +40,13 @@ for lx in L:
     d.rectangle((min(lx,CX)-0,ET-48,max(lx,CX),ET+48),fill=LANE) if False else None
 # 강
 RH=70; d.rectangle((0,RV-RH//2-10,W,RV+RH//2+10),fill=(250,214,160)); d.rectangle((0,RV-RH//2-4,W,RV+RH//2+4),fill=(118,214,240)); d.rectangle((0,RV-RH//2+6,W,RV+RH//2-6),fill=(41,171,226))
+# 땅을 원근 변형(행마다 가로 축소)
+A=np.array(g); B=np.empty_like(A); B[...]=(70,118,50,255)
+xs=np.arange(W)
+for y in range(H):
+    sx=SXF(y); src=CX+(xs-CX)/sx; ok=(src>=0)&(src<W-1)
+    B[y,ok]=A[y,src[ok].astype(int)]
+g=Image.fromarray(B,"RGBA"); d=ImageDraw.Draw(g)
 # 다리
 SS="/mnt/user-data/uploads/게임용 아트/simple_summer/PNG/Top-Down Simple Summer_"
 def prop(name): 
@@ -43,22 +54,26 @@ def prop(name):
     p=SS+"Prop - "+name+".png"; p=p if os.path.exists(p) else SS+"prop - "+name+".png"
     return Image.open(p).convert("RGBA")
 def put_prop(name,x,by,w,flip=False):
+    x=WX(x,by); w=round(w*PERSP(by))
     t=prop(name); t=t.resize((w,round(t.height*w/t.width)),Image.LANCZOS)
     if flip: t=t.transpose(Image.FLIP_LEFT_RIGHT)
     g.alpha_composite(t,(int(x-t.width/2),int(by-t.height)))
 BRG=prop("Wooden Bridge Vertical")
 for lx in L:
-    t=BRG.resize((170,round(BRG.height*170/BRG.width)),Image.LANCZOS); g.alpha_composite(t,(lx-85,RV-t.height//2))
+    bw=round(170*PERSP(RV)); t=BRG.resize((bw,round(BRG.height*bw/BRG.width)),Image.LANCZOS); g.alpha_composite(t,(int(WX(lx,RV)-bw/2),RV-t.height//2))
 for x in (CX-120,CX+150,90,W-80): put_prop(rnd.choice(["Rock 02","Rock 03","Rock 04"]),x,RV+18,rnd.choice([40,55,70]))
 # 바깥 숲 (전장 밖에만)
 T1=Image.open(CG+"Tree.png").convert("RGBA"); T2=Image.open(CG+"Tree2.png").convert("RGBA")
-def tree(x,y,s,t): t=t.resize((round(t.width*s),round(t.height*s)),Image.LANCZOS); g.alpha_composite(t,(int(x-t.width/2),int(y-t.height)))
+def tree(x,y,s,t):
+    x=WX(x,y); s=s*PERSP(y); t=t.resize((round(t.width*s),round(t.height*s)),Image.LANCZOS); g.alpha_composite(t,(int(x-t.width/2),int(y-t.height)))
 spots=[]
 for y in range(-40,P(.12+DY),70):
     for x in range(-30,W+60,90):
         if abs(x-CX)>330 or y<60: spots.append((x+rnd.randrange(-20,20),y+rnd.randrange(-10,10)))
 for y in range(P(.12+DY),BAR+80,85):
     spots.append((rnd.randrange(-25,30),y)); spots.append((rnd.randrange(W-30,W+25),y))
+for y in range(-40,BAR+80,80):
+    for x in (-160,-90,W+90,W+160): spots.append((x+rnd.randrange(-15,15),y))
 for x,y in sorted(spots,key=lambda p:p[1]): tree(x,y,rnd.choice([0.7,0.8,0.9]),T1 if rnd.random()<0.85 else T2)
 # 적 진영(위): 고블린 야영지
 put_prop("Tent",CX-300,FY0-20,200); put_prop("Tent",CX+310,FY0-30,190,True); put_prop("Campfire",CX-470,FY0-10,120)
@@ -77,10 +92,8 @@ for x,y,n,w in [(FX0+50,FY0+60,"Bushes Small",80),(FX1-50,FY0+70,"Rock 02",60),(
 # 건물: 크게, 단순하게
 TW="/mnt/user-data/uploads/게임용 아트/towers_guard_magic/PNG/Watchtower and Magic Tower_"
 TWR=lambda n,l: Image.open(TW+f"{n} - Level {l}.png").convert("RGBA")
-def PERSP(y): # 원근: 위(멀리) 0.82 → 아래(가까이) 1.06
-    t=min(1,max(0,(y-P(.05))/(P(.80)-P(.05)))); return 0.82+0.24*t
 def place(img,cx,cy,w,wx=1.0):
-    k=PERSP(cy); w=round(w*k); hh=round(img.height*w/img.width); w=round(w*wx)
+    cx=int(WX(cx,cy)); k=PERSP(cy); w=round(w*k); hh=round(img.height*w/img.width); w=round(w*wx)
     t=img.resize((w,hh),Image.LANCZOS); g.alpha_composite(t,(cx-t.width//2,cy-t.height//2)); return t.height
 blds=[]
 blds.append(("r",CX,EK,place(TWR("Wooden Watchtower",4),CX,EK,270,1.28))); blds+= [("r",x,ET,place(TWR("Wooden Watchtower",3),x,ET,200,1.15)) for x in L]
@@ -96,7 +109,7 @@ for team,x,y,h in blds:
     yy=y-h//2-46 if team=="r" else y+h//2+8
     if team=="r" and x==CX: yy=y+h//2+6
     if team=="b" and x==CX: yy=y-h//2-40
-    bhp(x,yy,hp if x!=CX else 2400,col)
+    bhp(int(WX(x,y)),yy,hp if x!=CX else 2400,col)
 # 유닛
 def T(n,l): i=Image.open(glob.glob(BS+f"Troops/{n}/{n} Lv{l}/Idle/*.png")[0]).convert("RGBA"); return i.crop(i.getbbox())
 def E(n): i=Image.open(glob.glob(BS+f"Enemies/E{n}/Idle/*.png")[0]).convert("RGBA"); return i.crop(i.getbbox())
@@ -108,6 +121,7 @@ put(E(7),L[0]+10,RV+230,"r",0.5); put(E(2),L[0]+150,RV+280,"r"); put(E(3),L[1]-4
 put(T("Guard",1),L[0]+40,RV+420,"b",0.9); put(T("Swordman",0),L[0]+220,RV+470,"b"); put(T("Paladin",2),L[1]-60,RV+380,"b",0.7)
 put(T("Pikeman",1),CX+60,RV+380,"b"); put(T("Archer",0),L[1]+90,OT-120,"b"); put(T("Mage",2),L[0]-90,OT-110,"b",0.6)
 for y,x,team,hp,im in sorted(U,key=lambda u:u[0]):
+    x=int(WX(x,y))
     col=(70,160,240) if team=="b" else (236,70,90)
     rw=int(min(max(im.width*0.6,60),220))
     r=Image.new("RGBA",(rw+30,32),(0,0,0,0)); ImageDraw.Draw(r).ellipse((2,2,rw+27,29),fill=(0,0,0,50),outline=col+(230,),width=5)
