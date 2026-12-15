@@ -161,8 +161,8 @@ local UI = {
     deployBtn   = { x = PortraitW / 2 - 190, y = 930, w = 380, h = 124 },  -- v0.15: Higgsfield 전투 버튼
     armyBtns    = { { id = "hero", label = "영웅", sub = "부적 · 레벨 성장" }, { id = "units", label = "병사", sub = "유닛 영구 강화" }, { id = "skill", label = "스킬", sub = "영웅의 돌격 · 메테오 · 속성" } },
     drawBtn     = { x = 172, y = 1150, w = 378, h = 116, cost = 80 },   -- v0.25 세로 전투: 아래 가운데 큰 건설 버튼    -- v0.20.2: 왼쪽 아래로    -- v0.15: 크게    -- 아래 가운데 건설 버튼 (망치 · 골드/비용)
-    emoteBtn    = { x = 652, y = 60, w = 60, h = 48 },    -- v0.25 세로 전투: 오른쪽 위 (일시정지 아래)
-    pauseBtn    = { x = 652, y = 6, w = 60, h = 48 },     -- v0.25 세로 전투: 오른쪽 위 구석
+    emoteBtn    = { x = 508, y = 62, w = 52, h = 44 },    -- v0.38 세로 전투: 남은 시간 칸 왼쪽 (일시정지 아래)
+    pauseBtn    = { x = 508, y = 12, w = 52, h = 44 },    -- v0.38 세로 전투: 남은 시간 칸 왼쪽
     pauseResumeBtn = { x = BattleW / 2 - 160, y = BattleH / 2 - 50, w = 320, h = 66 },   -- v0.25 세로 화면 가운데
     pauseQuitBtn   = { x = BattleW / 2 - 160, y = BattleH / 2 + 40, w = 320, h = 66 },
     emoteOpen   = false,
@@ -216,14 +216,17 @@ function Screen.toVirtual(x, y)
 end
 
 -- v0.25 세로 전투: 맵(가로 1400x720)을 90도 돌려 아군(왼쪽)은 화면 아래, 적군(오른쪽)은 화면 위에 보여 줌
-World.VIEW_TOP, World.VIEW_BOTTOM = 118, 214   -- 위 HUD · 아래 HUD 높이 (전장이 가리지 않게)
+World.VIEW_TOP, World.VIEW_BOTTOM = 0, 214   -- v0.38 위 나무 HUD 삭제: 전장이 화면 맨 위까지 (상대 이름 · 시간은 전장 위에) / 아래 HUD 높이
 function World.computeView()
     local mw, mh = World.mapW or 1400, World.mapH or 720
     local availH = BattleH - World.VIEW_TOP - World.VIEW_BOTTOM
-    local s = math.min(BattleW / mh, availH / mw)
+    local sW, sH = BattleW / mh, availH / mw
+    local s = math.min(sW, sH)
     World.viewScale = s
     World.viewOX = math.floor((BattleW - mh * s) / 2)
     World.viewOY = math.floor(World.VIEW_TOP + (availH - mw * s) / 2)
+    -- v0.38 세로 전장 그림 맵: 아래(손패 위)에 붙이고 위 남는 칸은 배경 그림을 거울로 이어 그림
+    if World.bgPortrait then World.viewOY = math.floor(World.VIEW_TOP + availH - mw * s) end
     World.viewRot = true
 end
 function World.toScreen(x, y)
@@ -3482,7 +3485,13 @@ local function clashCanPlace(team, x, y)
     if team == "red" and x < half + 50 then return false end
     return not isBlockedByObstacle(x, y, 14)
 end
+-- v0.38 체력 표시의 레벨 칸: 내 건물 강화 레벨 (상대도 같은 레벨로 맞춤)
+local function clashBldLv(id)
+    local b = Account.buildings and Account.buildings[id]
+    return (b and b.level) or 1
+end
 clashSetup = function()
+    World.baseLv = { blue = clashBldLv("castle"), red = clashBldLv("castle") }
     World.gameTimer = ClashMode.MATCH_SEC
     World.blueGold, World.redGold = 0, 0
     for _, team in ipairs({ "blue", "red" }) do
@@ -3491,7 +3500,7 @@ clashSetup = function()
         local spots = { (team == "blue") and World.blueDefenseSpot or World.redDefenseSpot, clashSpot2(team) }
         for _, sp in ipairs(spots) do
             table.insert(slots, { x = sp.x, y = sp.y, building = "defense_tower", hp = CLASH_TOWER_HP, maxHp = CLASH_TOWER_HP,
-                spawnTimer = 0, spawnInterval = 1.0, isProducing = false, nextType = "Knight", crownTower = true })
+                spawnTimer = 0, spawnInterval = 1.0, isProducing = false, nextType = "Knight", crownTower = true, lv = clashBldLv("defense_tower") })
         end
         if team == "blue" then World.blueSlots = slots else World.redSlots = slots end
         st.hasDefenseTower = true
@@ -3727,10 +3736,19 @@ clashDrawHand = function(W, H)
     local t = ClashMode.state("blue")
     if not t then return end
     if not UI.dial or UI.dial.n ~= #t.hand then UI.dial = DeckDial.new(#t.hand) end
-    -- 아래 HUD 바탕: 맵 아래를 어둡게 이어 줌
+    -- 아래 HUD 바탕: v0.38 그림 맵은 전장이 카드 뒤까지 이어짐 (아래로 갈수록 살짝 어둡게만)
     local top = H - World.VIEW_BOTTOM
-    love.graphics.setColor(0.10, 0.08, 0.13, 1)
-    love.graphics.rectangle("fill", 0, top, W, World.VIEW_BOTTOM)
+    if World.bgPortrait then
+        local gTop, steps = top - 60, 16
+        local gh = (H - gTop) / steps
+        for k = 0, steps - 1 do
+            love.graphics.setColor(0.04, 0.03, 0.08, 0.42 * ((k + 1) / steps) ^ 1.4)
+            love.graphics.rectangle("fill", 0, gTop + k * gh, W, gh + 1)
+        end
+    else
+        love.graphics.setColor(0.10, 0.08, 0.13, 1)
+        love.graphics.rectangle("fill", 0, top, W, World.VIEW_BOTTOM)
+    end
     -- 고른/끄는 카드가 있으면 놓을 수 없는 쪽(강 건너)을 붉게
     if UI.dialDrag then
         local _, sy = World.toScreen(World.mapW / 2 - 50, 0)
@@ -5642,6 +5660,10 @@ local function drawGround()
         if pim then
             love.graphics.setColor(1, 1, 1)
             love.graphics.draw(pim, World.mapW, 0, math.pi / 2, World.mapH / pim:getWidth(), World.mapW / pim:getHeight())
+            -- v0.38 위 나무 띠를 없앤 자리(전장 위쪽 바깥)는 그림 위쪽을 거울로 이어 그림
+            love.graphics.draw(pim, World.mapW, 0, math.pi / 2, World.mapH / pim:getWidth(), -World.mapW / pim:getHeight())
+            -- 카드 뒤(전장 아래쪽 바깥)도 그림 아래쪽을 거울로 이어 그림
+            love.graphics.draw(pim, -World.mapW, 0, math.pi / 2, World.mapH / pim:getWidth(), -World.mapW / pim:getHeight())
             return true
         end
     end
@@ -5722,16 +5744,42 @@ local function drawTree(x, y, kind)
 end
 
 
-local function drawBuildingHpBar(x, y, hp, maxHp)
+-- v0.38 컨셉아트 체력 표시: 노란 레벨 칸 + 숫자 + 팀 색 막대 (적 빨강 · 나 파랑)
+local function outlinedText(txt, x, y, w, align, sc, col)
+    love.graphics.setColor(0.10, 0.06, 0.05, 0.95)
+    for _, o in ipairs({ { -2, 0 }, { 2, 0 }, { 0, -2 }, { 0, 2 }, { -1.5, -1.5 }, { 1.5, 1.5 }, { -1.5, 1.5 }, { 1.5, -1.5 } }) do
+        love.graphics.printf(txt, x + o[1], y + o[2], w / sc, align, 0, sc, sc)
+    end
+    love.graphics.setColor(col[1], col[2], col[3], col[4] or 1)
+    love.graphics.printf(txt, x, y, w / sc, align, 0, sc, sc)
+end
+local function hpBadgeBar(cx, y, hp, maxHp, lv, team, bw)
     if not maxHp or maxHp <= 0 then return end
-    y = math.max(y, 212)   -- v0.21.5 위쪽 건물: 체력 표시가 화면 위 정보 띠에 가려지지 않게
-    local ratio = math.max(0, hp / maxHp)
-    love.graphics.setColor(0, 0, 0, 0.75); love.graphics.rectangle("fill", x - 26, y - 38, 52, 7, 2)
-    love.graphics.setColor(0.55, 0.89, 0.42); love.graphics.rectangle("fill", x - 25, y - 37, 50 * ratio, 5, 2)
-    -- v0.21.4 숫자를 막대 위로 (막대와 겹치지 않게 · 1000 이상도 한 줄)
-    local hs = tostring(math.ceil(hp))
-    love.graphics.setColor(0, 0, 0, 0.8); love.graphics.printf(hs, x - 59, y - 63, 120 / 0.75, "center", 0, 0.75, 0.75)
-    love.graphics.setColor(1, 1, 1); love.graphics.printf(hs, x - 60, y - 64, 120 / 0.75, "center", 0, 0.75, 0.75)
+    local ratio = math.max(0, math.min(1, hp / maxHp))
+    bw = bw or 96
+    local bh, bs = 20, 26
+    local total = bs + 4 + bw
+    local x0 = cx - total / 2
+    local fh = love.graphics.getFont():getHeight()
+    -- 레벨 칸 (노란 네모)
+    love.graphics.setColor(0.16, 0.10, 0.04); love.graphics.rectangle("fill", x0 - 1, y - 1, bs + 2, bs + 2, 5)
+    love.graphics.setColor(1.00, 0.80, 0.20); love.graphics.rectangle("fill", x0 + 1, y + 1, bs - 2, bs - 2, 4)
+    love.graphics.setColor(1, 0.93, 0.55); love.graphics.rectangle("fill", x0 + 3, y + 3, bs - 6, 5, 2)
+    love.graphics.setColor(0.28, 0.16, 0.04)
+    love.graphics.printf(tostring(lv or 1), x0, y + bs / 2 - fh * 0.72 / 2, bs / 0.72, "center", 0, 0.72, 0.72)
+    -- 막대
+    local bx, by = x0 + bs + 4, y + (bs - bh) / 2
+    love.graphics.setColor(0.08, 0.06, 0.10, 0.85); love.graphics.rectangle("fill", bx - 1, by - 1, bw + 2, bh + 2, 6)
+    local c = (team == "blue") and { 0.24, 0.56, 1.0 } or { 0.92, 0.22, 0.27 }
+    if ratio > 0 then
+        love.graphics.setColor(c[1], c[2], c[3]); love.graphics.rectangle("fill", bx, by, math.max(8, bw * ratio), bh, 5)
+        love.graphics.setColor(1, 1, 1, 0.28); love.graphics.rectangle("fill", bx + 2, by + 2, math.max(0, bw * ratio - 4), 5, 2)
+    end
+    outlinedText(tostring(math.ceil(hp)), bx + 6, by + bh / 2 - fh * 0.78 / 2 - 1, bw - 8, "left", 0.78, { 1, 1, 1 })
+end
+local function drawBuildingHpBar(x, y, hp, maxHp, lv, team)
+    if not maxHp or maxHp <= 0 then return end
+    hpBadgeBar(x, y - 64, hp, maxHp, lv, team or "red", 92)
 end
 
 local function drawMiniProdBar(x, y, label, timer, interval, fillCol, textCol)
@@ -5921,7 +5969,11 @@ local function drawBuilding(slot, team)
             love.graphics.setColor(1, 1, 1)
         end
         local top = bottom - (ih - 8) * b.scale
-        drawBuildingHpBar(slot.x, top + 30, slot.hp, slot.maxHp)
+        if isBlue then   -- v0.38 내 탑은 막대를 탑 아래에 (컨셉아트)
+            hpBadgeBar(slot.x, bottom + 4, slot.hp, slot.maxHp, slot.lv, team, 92)
+        else
+            drawBuildingHpBar(slot.x, top + 30, slot.hp, slot.maxHp, slot.lv, team)
+        end
         -- v0.16: 생산 건물은 얼굴 동그라미로 표시 (예전 글자·막대 대신)
         if not drawProdBadges(slot, team, st, top + (bottom - top) * 0.42) then
             drawBuildingLabels(slot, team, st)
@@ -5951,7 +6003,7 @@ local function drawBuilding(slot, team)
     elseif slot.building == "gm_tower" then
         love.graphics.setColor(0.94, 0.66, 0.18); love.graphics.rectangle("fill", slot.x - 24, slot.y - 26, 48, 50, 6)
     end
-    drawBuildingHpBar(slot.x, slot.y, slot.hp, slot.maxHp)
+    drawBuildingHpBar(slot.x, slot.y, slot.hp, slot.maxHp, slot.lv, team)
     drawBuildingLabels(slot, team, st)
     drawBuildingProductionGauge(slot)
 end
@@ -6254,24 +6306,12 @@ end
 -- v0.20 펫 (1~9단계 동행 그림 · 10단계 빛기둥 · 재출격 시간)
 local PET_KIND = { mole = "pet_mole", boar = "pet_boar", owl = "pet_owl", fox = "pet_fox", turtle = "pet_turtle", puppy = "pet_puppy" }
 
-local function drawBaseHpBar(x, y, hp, isBlue)
+local function drawBaseHpBar(x, y, hp, isBlue, topY)
     local team = isBlue and "blue" or "red"
-    local maxHp = baseMax(team)
-    local ratio = math.max(0, math.min(1, hp / maxHp))
-    local c = teamRGB(team)
-    -- v0.17: 성 아래쪽에 얇고 차분한 게이지 (숫자 없음)
-    local bw, bh = 128, 11
-    local bx, by = x - bw / 2, y + 50
-    love.graphics.setColor(0, 0, 0, 0.35)
-    love.graphics.rectangle("fill", bx - 1, by + 2, bw + 2, bh + 1, 5)
-    love.graphics.setColor(0.10, 0.08, 0.13, 0.85)
-    love.graphics.rectangle("fill", bx - 2, by - 2, bw + 4, bh + 4, 6)
-    if ratio > 0 then
-        love.graphics.setColor(c[1] * 0.85, c[2] * 0.85, c[3] * 0.85)
-        love.graphics.rectangle("fill", bx, by, math.max(bh, bw * ratio), bh, 4)
-        love.graphics.setColor(1, 1, 1, 0.25)
-        love.graphics.rectangle("fill", bx + 2, by + 1, math.max(0, bw * ratio - 4), 3, 2)
-    end
+    -- v0.38 컨셉아트: 본성도 레벨 칸 + 숫자 + 팀 색 막대 (적 성은 아래 · 내 성은 위)
+    local by = y + 46
+    if isBlue and topY then by = topY - 12 end
+    hpBadgeBar(x, by, hp, baseMax(team), World.baseLv and World.baseLv[team] or 1, team, 140)
 end
 
 -- v0.23.3 성 위 일꾼 표시: 건물 생산 표시와 같은 모양 (일꾼 얼굴 동그라미 + 다음 일꾼까지 360도 고리 + 현재/정원)
@@ -6287,6 +6327,7 @@ local function drawBase(team)
     local set = teamSet(team)
     local b = set and set.buildings.base
     b = TeamArt.styleBuilding(styleOf(team), "base") or b
+    local baseTop = nil
     love.graphics.setColor(1, 1, 1)
     if b then
         local iw, ih = b.img:getDimensions()
@@ -6303,11 +6344,12 @@ local function drawBase(team)
         -- v0.23.3 성 지붕 가운데에 일꾼 표시 (건물 표시와 같은 높이 비율)
         local bottom = pos.y + 40
         local top = bottom - (ih - 8) * b.scale
+        baseTop = top
     else
         local img = (team == "blue") and Assets.baseBlue or Assets.baseRed
         if img then love.graphics.draw(img, pos.x, pos.y, 0, 0.55, 0.55, img:getWidth()/2, img:getHeight()/2) end
     end
-    drawBaseHpBar(pos.x, pos.y, hp, team == "blue")
+    drawBaseHpBar(pos.x, pos.y, hp, team == "blue", baseTop)
 end
 
 -- 투사체(화살·돌) · 스프라이트 이펙트(폭발·회복·불꽃·먼지)
@@ -7261,59 +7303,51 @@ drawBattleScreen = function()
     local cfh = hf:getHeight()
     local topH = World.VIEW_TOP - 6                  -- 위 막대 높이 (맵 테두리 바로 위까지)
     local botY = H - World.VIEW_BOTTOM + 6           -- 아래 막대 시작 (맵 테두리 바로 아래)
-    if Skin.ready then
-        love.graphics.setColor(1, 1, 1)
-        Skin.nine(Skin.sheets.wood, 0, 0, W, topH, 0.5)
-        Skin.nine(Skin.sheets.wood, 0, botY, W, H - botY, 0.5)
-    else
+    -- v0.38 컨셉아트 전투 화면: 위 나무 띠 삭제 · 전장 위에 상대 이름 · 정보 / 남은 시간 칸 / 강가 점수 칸
+    if not World.bgPortrait and (World.viewOY or 0) > 0 then   -- 그림 없는 맵: 위 빈 칸을 숲색으로
+        love.graphics.setColor(0.13, 0.27, 0.16); love.graphics.rectangle("fill", 0, 0, W, World.viewOY)
+    end
+    if not Skin.ready then
         love.graphics.setColor(0.08, 0.11, 0.19, 0.92)
-        love.graphics.rectangle("fill", 0, 0, W, topH)
         love.graphics.rectangle("fill", 0, botY, W, H - botY)
     end
     local bRatio = math.max(0, World.blueBaseHp / baseMax("blue"))
-    local rRatio = math.max(0, World.redBaseHp / baseMax("red"))
-    -- 위 왼쪽: 상대 아바타 · 이름 · 승리 포인트 · 성 체력 · 국가/레벨/건물
-    LobbyUI.drawAvatar(opp and opp.skin or "king", teamColor("red"), 8, 8, 58, hudR)
+    -- 위 왼쪽: 상대 이름(빨강 · 진한 외곽선) + Lv · 트로피
     local oName = opp and opp.name or ("적군 " .. (TeamArt.NAMES[teamColor("red")] or ""))
-    local oNs = math.min(1, 206 / math.max(1, hf:getWidth(oName)))
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.print(oName, 74, 2 + (1 - oNs) * cfh / 2, 0, oNs, oNs)
-    LobbyUI.icon("medal", 290, 2, 22)
-    love.graphics.setColor(1.00, 0.92, 0.62)
-    love.graphics.print(tostring(opp and opp.vp or 0), 314, 2, 0, 0.9, 0.9)
-    if not (Skin.ready and Skin.bar(72, 26, 296, 40, rRatio, hudR)) then
-        love.graphics.setColor(0.11, 0.10, 0.13); love.graphics.rectangle("fill", 72, 36, 296, 20, 8)
-        love.graphics.setColor(hudR[1], hudR[2], hudR[3]); love.graphics.rectangle("fill", 72, 36, 296 * rRatio, 20, 8)
-    end
-    -- v0.24.0 상대 정보 줄에서 "일꾼 n/n" 숨김 (국가 · 레벨 · 건물만)
-    local oInfo = (opp and ("[" .. opp.country .. "] Lv." .. opp.level .. " · ") or "") .. "건물 " .. countBuildings("red") .. "/" .. getMaxBuildings("red")
-    local oIs = math.min(0.85, 284 / math.max(1, hf:getWidth(oInfo)))
-    love.graphics.setColor(0, 0, 0, 0.6)
-    love.graphics.rectangle("fill", 8, 72, 362, 30, 8)
-    love.graphics.setColor(0.96, 0.86, 0.81)
-    love.graphics.printf(oInfo, 74, 87 - cfh * oIs / 2, 290 / oIs, "left", 0, oIs, oIs)
-    -- 위 오른쪽: 타이머 + 유닛 수 줄다리기 막대
+    local oNs = math.min(1.35, 300 / math.max(1, hf:getWidth(oName)))
+    outlinedText(oName, 16, 14, 340, "left", oNs, { 1.0, 0.36, 0.40 })
+    local trophy = tostring(opp and opp.vp or 0)
+    if #trophy > 3 then trophy = string.sub(trophy, 1, #trophy - 3) .. "," .. string.sub(trophy, #trophy - 2) end
+    local oInfo = "Lv." .. tostring(opp and opp.level or 1) .. "  ·  트로피 " .. trophy
+    outlinedText(oInfo, 16, 16 + cfh * oNs + 2, 360, "left", 0.82, { 1, 1, 1 })
+    -- 위 오른쪽: 남은 시간 칸
     local mins, secs = math.floor(World.gameTimer / 60), math.floor(World.gameTimer % 60)
-    local clkX, clkY, clkW, clkH = 380, 6, 262, 50
-    UI.drawPanel(clkX, clkY, clkW, clkH, 12, { 0.10, 0.12, 0.20, 0.97 }, World.spawnEnabled and { 0.95, 0.82, 0.35, 0.85 } or { 1.0, 0.32, 0.32, 0.98 }, 1.8)
-    LobbyUI.icon("clock", clkX + 22, clkY + 10, 30)
-    love.graphics.setColor(1, World.spawnEnabled and 0.95 or 0.4, World.spawnEnabled and 0.65 or 0.4)
-    love.graphics.printf(World.spawnEnabled and string.format("%02d:%02d", mins, secs) or "결판!", clkX + 54, clkY + clkH / 2 - cfh * 1.3 / 2, (clkW - 70) / 1.3, "center", 0, 1.3, 1.3)
-    -- v0.15: 유닛 수 줄다리기 막대는 시계 아래로 따로 (VS 글씨를 가리지 않게)
-    local totU = bUnits + rUnits
-    local blueRatio = (totU > 0) and (bUnits / totU) or 0.5
-    local ugX, ugY, ugW, ugH = clkX, 62, clkW, 40
-    love.graphics.setColor(0.08, 0.11, 0.19, 0.82)
-    love.graphics.rectangle("fill", ugX, ugY, ugW, ugH, 10)
-    love.graphics.setColor(hudB[1], hudB[2], hudB[3])
-    love.graphics.printf(tostring(bUnits), ugX + 4, ugY + ugH / 2 - cfh / 2, 40, "center")
-    love.graphics.setColor(hudR[1], hudR[2], hudR[3])
-    love.graphics.printf(tostring(rUnits), ugX + ugW - 44, ugY + ugH / 2 - cfh / 2, 40, "center")
-    local barX, barW = ugX + 48, ugW - 96
-    -- 세로 화면: 적군(위)이 빨강, 아군(아래)이 파랑 — 막대 왼쪽 = 아군 수
-    love.graphics.setColor(hudR[1], hudR[2], hudR[3], 0.9); love.graphics.rectangle("fill", barX, ugY + 16, barW, 8, 4)
-    love.graphics.setColor(hudB[1], hudB[2], hudB[3], 0.95); love.graphics.rectangle("fill", barX, ugY + 16, barW * blueRatio, 8, 4)
-    love.graphics.setColor(1, 1, 1); love.graphics.rectangle("fill", barX + barW * blueRatio - 2, ugY + 12, 4, 16)
+    local clkX, clkY, clkW, clkH = W - 148, 12, 136, 94
+    love.graphics.setColor(0, 0, 0, 0.35); love.graphics.rectangle("fill", clkX + 2, clkY + 4, clkW, clkH, 16)
+    love.graphics.setColor(0.07, 0.07, 0.09, 0.92); love.graphics.rectangle("fill", clkX, clkY, clkW, clkH, 16)
+    love.graphics.setColor(1, 1, 1, World.spawnEnabled and 0.85 or 1)
+    love.graphics.setLineWidth(2); love.graphics.rectangle("line", clkX + 1, clkY + 1, clkW - 2, clkH - 2, 15); love.graphics.setLineWidth(1)
+    love.graphics.setColor(0.86, 0.88, 0.92)
+    love.graphics.printf("남은 시간", clkX, clkY + 10, clkW / 0.72, "center", 0, 0.72, 0.72)
+    if World.spawnEnabled then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(1, 0.42, 0.42) end
+    local tTxt = World.spawnEnabled and string.format("%d:%02d", mins, secs) or "결판!"
+    love.graphics.printf(tTxt, clkX, clkY + 36, clkW / 1.75, "center", 0, 1.75, 1.75)
+    -- 강가 왼쪽: 점수 칸 (위 빨강 = 상대가 부순 내 탑 · 아래 파랑 = 내가 부순 상대 탑)
+    do
+        local rc, bc = 0, 0
+        for _, sl in ipairs(World.redSlots) do if sl.crownTower and sl.hp > 0 then rc = rc + 1 end end
+        for _, sl in ipairs(World.blueSlots) do if sl.crownTower and sl.hp > 0 then bc = bc + 1 end end
+        local _, rvY = World.toScreen(World.mapW / 2, 0)
+        local function scoreBox(y, n, fill, edge)
+            love.graphics.setColor(0, 0, 0, 0.35); love.graphics.rectangle("fill", 12, y + 3, 44, 48, 9)
+            love.graphics.setColor(fill[1], fill[2], fill[3], 0.95); love.graphics.rectangle("fill", 10, y, 44, 48, 9)
+            love.graphics.setColor(edge[1], edge[2], edge[3]); love.graphics.setLineWidth(3)
+            love.graphics.rectangle("line", 10, y, 44, 48, 9); love.graphics.setLineWidth(1)
+            outlinedText(tostring(n), 10, y + 24 - cfh * 1.3 / 2, 44, "center", 1.3, { 1, 1, 1 })
+        end
+        scoreBox(rvY - 56, 2 - bc, { 0.38, 0.06, 0.10 }, { 0.95, 0.30, 0.34 })
+        scoreBox(rvY + 8, 2 - rc, { 0.06, 0.14, 0.34 }, { 0.36, 0.62, 1.0 })
+    end
     -- 위 오른쪽 구석: 일시정지 · 이모트
     local eb, pb = UI.emoteBtn, UI.pauseBtn
     UI.drawButton(eb.x, eb.y, eb.w, eb.h, "", { 0.21, 0.24, 0.33 }, { 1, 1, 1 }, UI.isHovered(eb.x, eb.y, eb.w, eb.h, false), false, 10)
@@ -7322,33 +7356,6 @@ drawBattleScreen = function()
     UI.drawButton(pb.x, pb.y, pb.w, pb.h, "", { 0.21, 0.24, 0.33 }, { 1, 1, 1 }, UI.isHovered(pb.x, pb.y, pb.w, pb.h, false), false, 10)
     local pis = math.min(pb.w, pb.h) - 12
     LobbyUI.icon("pause", pb.x + (pb.w - pis) / 2, pb.y + (pb.h - pis) / 2, pis)
-
-    -- 아래 첫 줄: 내 아바타 · 닉네임 · 승리 포인트 · 성 체력 / 일꾼 · 건물
-    local myY = botY + 4
-    LobbyUI.drawAvatar(Account.skinId, teamColor("blue"), 8, myY + 2, 58, hudB)
-    love.graphics.setColor(1, 1, 1)
-    local myNm = Account.nickname or "나"
-    local myNs = math.min(1, 206 / math.max(1, hf:getWidth(myNm)))   -- v0.21.4 긴 닉네임은 줄여서
-    love.graphics.print(myNm, 74, myY + (1 - myNs) * cfh / 2, 0, myNs, myNs)
-    LobbyUI.icon("medal", 290, myY, 22)
-    love.graphics.setColor(1.00, 0.92, 0.62)
-    love.graphics.print(tostring(Account.vp or 0), 314, myY, 0, 0.9, 0.9)
-    if not (Skin.ready and Skin.bar(72, myY + 24, 296, 40, bRatio, hudB)) then
-        love.graphics.setColor(0.11, 0.10, 0.13); love.graphics.rectangle("fill", 72, myY + 34, 296, 20, 8)
-        love.graphics.setColor(hudB[1], hudB[2], hudB[3]); love.graphics.rectangle("fill", 72, myY + 34, 296 * bRatio, 20, 8)
-    end
-    local myInfo
-    do
-        local rc, bc = 0, 0
-        for _, sl in ipairs(World.redSlots) do if sl.crownTower and sl.hp > 0 then rc = rc + 1 end end
-        for _, sl in ipairs(World.blueSlots) do if sl.crownTower and sl.hp > 0 then bc = bc + 1 end end
-        myInfo = "무너뜨린 탑 " .. (2 - rc) .. " · 잃은 탑 " .. (2 - bc)
-    end
-    local mIs = math.min(0.95, 318 / math.max(1, hf:getWidth(myInfo)))
-    love.graphics.setColor(0, 0, 0, 0.6)
-    love.graphics.rectangle("fill", 380, myY + 12, 332, 40, 8)
-    love.graphics.setColor(0.87, 0.94, 0.95)
-    love.graphics.printf(myInfo, 387, myY + 32 - cfh * mIs / 2, 318 / mIs, "center", 0, mIs, mIs)
 
     -- 말풍선 (down = 꼬리가 아래로: 내 말풍선은 아래 프로필을 가리킴)
     local function bubble(x, y, txt, right, down)
@@ -7366,10 +7373,10 @@ drawBattleScreen = function()
     end
     local bannerOn = (World.aimSkill ~= nil) or hero.targetingMode or (UI.drawBanner.timer > 0)
     if World.myEmote then bubble(12, botY - 64, World.myEmote.text, false, true) end
-    if World.oppEmote and World.oppEmote.t <= 2.5 then bubble(12, bannerOn and (World.VIEW_TOP + 62) or (World.VIEW_TOP + 8), World.oppEmote.text, false, false) end
+    if World.oppEmote and World.oppEmote.t <= 2.5 then bubble(12, bannerOn and 170 or 116, World.oppEmote.text, false, false) end   -- v0.38 상대 이름 아래
 
     -- 안내 배너 (위 막대 바로 아래 · 폭 680 · 긴 글은 줄여서 한 줄)
-    local bnY = World.VIEW_TOP + 2
+    local bnY = 112   -- v0.38 이름 · 남은 시간 칸 아래
     local function bannerText(txt, col, a)
         local s = math.min(1, 650 / math.max(1, hf:getWidth(txt)))
         love.graphics.setColor(col[1], col[2], col[3], a or 1)
