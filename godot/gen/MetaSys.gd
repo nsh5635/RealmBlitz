@@ -972,8 +972,7 @@ func drawReveal(W = null, H = null, Account = null, _mod_HeroInv = null, _x1 = n
 	if (L.t(opened) and (not L.t(r.get("sfxOpen")))):
 		r["sfxOpen"] = true
 		SFX.play(("hero" if L.t(mythic) else "coin"))
-		if (L.t(Account) and (Account.get("vibrateOn") != false)):
-			LOV.system_vibrate((0.25 if L.t(mythic) else 0.08))
+		Haptics.play(("chestBig" if L.t(mythic) else "chest"))
 	LG.setColor(0.07, 0.08, 0.15, L.lmin(0.92, (t * 3)))
 	LG.rectangle("fill", 0, 0, W, H)
 	var cx = L.div(W, 2)

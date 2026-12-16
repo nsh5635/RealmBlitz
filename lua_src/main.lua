@@ -4,6 +4,7 @@ local HeroInv = require("hero_inventory")
 local MetaSys = require("meta_systems")
 local SaveSystem = require("save_system")
 local SFX = require("sfx")
+local Haptics = require("haptics")
 local vibrate              -- v0.21.2 모바일 진동 (Account 아래에서 정의)
 local HERO_UNLOCK_SEC = 90    -- v0.23.1 1분 30초 (v0.21.2: 2분)가 지나면 영웅 출전 가능 (건물을 모두 지어도 가능)
 local Nav = require("pathfinding")
@@ -83,9 +84,9 @@ local Account = {
     appleStoreLinked = false
 }
 -- v0.21.2 모바일 진동 (설정에서 끌 수 있음)
-vibrate = function(ms)
-    if Account.vibrateOn == false then return end
-    love.system.vibrate((ms or 40) / 1000)
+-- v0.38.3 진동 무늬는 Haptics가 담당 (이름으로 부름)
+vibrate = function(name)
+    Haptics.play(name)
 end
 
 local PortraitW, PortraitH = 720, 1280
@@ -1368,6 +1369,7 @@ local function beginMatchEnd(winningTeam)
     if World.gamePhase == "gameover" or World.gamePhase == "dying" then return end
     World.winner = winningTeam
     World.gamePhase = "dying"
+    Haptics.play((winningTeam == "BLUE") and "win" or "lose")   -- v0.38.3 승리 · 패배 진동
     if World.tutorialMatch then Account.tutMatchDone = true end   -- v0.21.4 쉬운 첫 판은 한 번만
     if winningTeam == "BLUE" then Account.lossStreak = 0 else Account.lossStreak = (Account.lossStreak or 0) + 1 end   -- v0.21.5 연패 구제용
     UI.surrenderConfirmOpen = false
@@ -1797,7 +1799,7 @@ local function applyChoice(team, choice)
             spawnSpriteFx("heal", basePos.x + fy * 110, basePos.y - 70, 1.1, 1.0, 0.15)
             World.shake = math.max(World.shake or 0, 5)
             SFX.play("hero", 0.9)
-            if team == "blue" then vibrate(150) end
+            if team == "blue" then vibrate("bigSkill") end
             local bHid = (team == "blue") and (Account.selectedHeroId or "human") or (World.redHeroId or "human")   -- v0.23.3 영웅별 오라 문구
             banner("영웅이 출격했습니다! " .. (HeroRoster.getHero(bHid).auraDesc or "") .. " · 스킬 자동 사용", { 1, 0.85, 0.3 })
             spawnPopup(basePos.x + fy * 110, basePos.y - 60, "영웅 출격!", { 1, 0.9, 0.3 })
@@ -2770,7 +2772,7 @@ local function triggerAreaMagicAt(caster, team, targetX, targetY)
     caster.castTimer = 0.6
     caster.facing = (targetX >= caster.x) and 1 or -1
     if team == "blue" then
-        vibrate(60)
+        vibrate("skill")
         MetaSys.recordEvent(Account, "heroSkills", 1)
     end
     local heroId = (team == "blue") and (Account.selectedHeroId or "human") or (World.redHeroId or "human")
@@ -3004,7 +3006,7 @@ local function castDeckSkill(team, id, aimX, aimY)
     World.deckCd[id] = sd.cd
     if team == "blue" then
         SFX.play("skill")
-        vibrate(60)
+        vibrate("skill")
         UI.drawBanner.text = "[" .. sd.name .. "] 발동!"
         UI.drawBanner.color = { 1.00, 0.84, 0.37 }
         UI.drawBanner.timer = 1.6
@@ -3116,7 +3118,7 @@ local function handleTitleClick(x, y, button)
 
     -- 하단 아이콘 내비게이션
     local nav = LobbyUI.navClick(x, y)
-    if nav then openLobbyNav(nav); return end
+    if nav then Haptics.play("nav"); openLobbyNav(nav); return end   -- v0.38.3 아래 아이콘 진동
 
     -- v0.34 덱 마을: 성을 누르면 성 모양 바꾸기, 주민을 누르면 깡충
     local hit, msg = VillageScene.mousepressed(x, y - VILLAGE_DY, Account, love.timer.getTime())
@@ -3180,6 +3182,7 @@ function love.mousepressed(x, y, button)
             local nav = LobbyUI.navClick(x / sx, y / sy)
             local cur = MetaSys.isOpen() and MetaSys.activeScreen or "hero"
             if nav then
+                Haptics.play("nav")   -- v0.38.3 아래 아이콘 진동
                 MetaSys.close()
                 HeroInv.closeScreen()
                 if nav ~= cur and nav ~= "battle" then openLobbyNav(nav) end
@@ -3821,7 +3824,7 @@ clashMousePressed = function(x, y)
         elseif not clashCanPlace("blue", wx, wy) then
             showBanner("우리 진영(강 아래)의 빈 땅에만 놓을 수 있어요", { 1, 0.75, 0.5 }, 1.2)
         elseif clashDeploy("blue", i, wx, wy) then
-            vibrate(30)
+            vibrate("deploy")
         end
     end
 end
@@ -3840,7 +3843,7 @@ clashMouseMoved = function(x, y)
             UI.dialDrag = { i = pr.i, x = x, y = y }
             DeckDial.release(UI.dial)
             UI.dial.vel = 0
-            vibrate(15)
+            vibrate("dialRelease")
         else
             pr.mode = "spin"
         end
@@ -3870,7 +3873,7 @@ clashMouseReleased = function(x, y)
             elseif not clashCanPlace("blue", wx, wy) then
                 showBanner("우리 진영(강 아래)의 빈 땅에만 놓을 수 있어요", { 1, 0.75, 0.5 }, 1.2)
             elseif clashDeploy("blue", i, wx, wy) then
-                vibrate(30)
+                vibrate("deploy")
             end
         end
         return
@@ -3887,7 +3890,7 @@ clashDialUpdate = function(dt)
     if not UI.dial then return end
     local ticks = DeckDial.update(UI.dial, dt)
     if ticks > 0 then
-        vibrate(10)
+        vibrate("dialTick")
         SFX.play("click", nil, 0.35)
     end
 end
@@ -3907,7 +3910,7 @@ local function useKingCharge(team)
     table.insert(World.areaEffects, { x = king.x, y = king.y, radius = 220, color = { 0.98, 0.80, 0.31 }, timer = 0.6, maxTimer = 0.6 })
     spawnSpriteFx("heal", king.x, king.y - 20, 0.9, 0.8)
     spawnPopup(king.x, king.y - 50, "영웅의 돌격! (" .. n .. "명 광폭화)", { 1, 0.85, 0.3 })
-    if team == "blue" then SFX.play("skill"); vibrate(80) end
+    if team == "blue" then SFX.play("skill"); vibrate("bigSkill") end
     return true
 end
 
@@ -4240,6 +4243,7 @@ local function cleanupDestroyedBuildings(slots, team)
     for i = #slots, 1, -1 do
         local sl = slots[i]
         if sl.building and sl.hp <= 0 then
+            if sl.crownTower then Haptics.play((team == "red") and "towerDown" or "myTowerDown") end   -- v0.38.3 탑 부숨 진동
             spawnPopup(sl.x, sl.y - 30, "건물 파괴! (재건설 가능)", team == "blue" and { 0.98, 0.35, 0.30 } or { 0.56, 0.87, 0.95 })
             SFX.play("boom")
             spawnSpriteFx("explosion", sl.x, sl.y - 10, 1.5, 0.8)
@@ -4477,6 +4481,18 @@ end
 
 function love.update(rawDt)
     rawDt = math.min(rawDt, 0.1) -- 프레임 급락(창 이동·백그라운드 복귀) 시 순간이동 방지
+    -- v0.38.3 진동: 설정 따르기 · 예약된 진동 울리기 · 전투 중 내 탑 · 성이 맞으면 짧게
+    Haptics.on = (Account.vibrateOn ~= false)
+    Haptics.update()
+    if World.gamePhase == "prep" or World.gamePhase == "battle" then
+        local tot = World.blueBaseHp or 0
+        for _, sl in ipairs(World.blueSlots or {}) do
+            if sl.crownTower and sl.hp > 0 then tot = tot + sl.hp end
+        end
+        Haptics.watchHp(tot)
+    else
+        Haptics.resetWatch()
+    end
     testUnlimitedTick()
     Tut.update()
     HeroInv.update(rawDt)

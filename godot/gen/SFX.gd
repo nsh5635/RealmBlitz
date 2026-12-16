@@ -237,6 +237,8 @@ func countActive(name = null, now = null, _x1 = null, _x2 = null, _x3 = null):
 	return n
 
 func play(name = null, pitchVar = null, volMul = null, _x1 = null, _x2 = null, _x3 = null):
+	if (name == "click"):
+		Haptics.play("tap")
 	if (not L.t(enabled)):
 		return false
 	var key = resolve(name)

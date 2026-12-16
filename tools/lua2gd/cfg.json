@@ -38,6 +38,10 @@
    "autoload": "StageMaps"
   },
   {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/haptics.lua",
+   "autoload": "Haptics"
+  },
+  {
    "src": "/home/claude/rb/RealmBlitz/lua_src/sfx.lua",
    "autoload": "SFX"
   },

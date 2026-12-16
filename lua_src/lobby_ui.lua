@@ -12,6 +12,7 @@ local LogoSplash = require("logo_splash")
 local TitleScreen = require("title_screen")
 local LobbyHud = require("lobby_hud")
 local CardGrade = require("card_grade")
+local Haptics = require("haptics")
 local LobbyUI = {}
 
 LobbyUI.loaded = false
@@ -1034,7 +1035,7 @@ local function drawSettingsTab(Account, p)
     LobbyUI.text("진동", P.x + 44, P.y + 286, 120, "left", 1.05, { 1, 0.92, 0.7 })
     local vOn = Account.vibrateOn ~= false
     LobbyUI.button(P.x + SET_TRACK_X, P.y + 276, 170, 46, vOn and "켜짐" or "꺼짐", vOn and "green" or "gray", true, 1.0)
-    LobbyUI.text("스킬 쓸 때 휴대폰 진동", P.x + SET_TRACK_X + 186, P.y + 286, 250, "left", 0.85, { 0.9, 0.85, 0.75 })
+    LobbyUI.text("버튼 · 카드 · 전투 진동", P.x + SET_TRACK_X + 186, P.y + 286, 250, "left", 0.85, { 0.9, 0.85, 0.75 })
     -- 종족 색
     LobbyUI.panel(P.x + 20, P.y + 354, P.w - 40, 112, "dark")
     LobbyUI.text("종족 색", P.x + 44, P.y + 392, 120, "left", 1.05, { 1, 0.92, 0.7 })
@@ -1212,8 +1213,9 @@ function LobbyUI.profileClick(Account, x, y)
     end
     if inside(x, y, P.x + SET_TRACK_X, P.y + 276, 170, 46) then
         Account.vibrateOn = (Account.vibrateOn == false)
+        Haptics.on = Account.vibrateOn
         SFX.play("click")
-        if Account.vibrateOn then love.system.vibrate(0.08) end
+        if Account.vibrateOn then Haptics.play("toggle") end
         return true
     end
     for i, tr in ipairs(LobbyUI.TRIBE) do

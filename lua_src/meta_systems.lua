@@ -5,6 +5,7 @@
 local HeroRoster = require("hero_roster")
 local LobbyUI = require("lobby_ui")
 local TeamArt = require("team_art")
+local Haptics = require("haptics")
 local CardGrade = require("card_grade")
 local SFX = require("sfx")
 local petThumb   -- v0.21.4 아래(여는 연출)에서 정의 · 구매 처리에서 먼저 씀
@@ -1035,7 +1036,7 @@ function MetaSys.drawReveal(W, H, Account, HeroInv)
     if opened and not r.sfxOpen then
         r.sfxOpen = true
         SFX.play(mythic and "hero" or "coin")
-        if Account and Account.vibrateOn ~= false then love.system.vibrate(mythic and 0.25 or 0.08) end
+        Haptics.play(mythic and "chestBig" or "chest")   -- v0.38.3
     end
     -- 어두운 배경
     love.graphics.setColor(0.07, 0.08, 0.15, math.min(0.92, t * 3))

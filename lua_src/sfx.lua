@@ -2,6 +2,7 @@
 -- 외부 음원 파일 없이 코드로 짧은 효과음을 합성합니다.
 -- 추후 실제 음원(.ogg/.wav)이 준비되면 SFX.FILES 경로에 넣기만 하면 자동으로 대체됩니다.
 
+local Haptics = require("haptics")
 local SFX = {}
 
 SFX.enabled = true
@@ -252,6 +253,7 @@ end
 
 -- name: 효과음 이름 · pitchVar: 음높이 흔들림 (전투음은 최대 0.08) · volMul: 추가 크기 배율 (예: 적 팀 소리 작게)
 function SFX.play(name, pitchVar, volMul)
+    if name == "click" then Haptics.play("tap") end   -- v0.38.3 버튼 · 탭 누름 = 소리 + 아주 약한 진동
     if not SFX.enabled then return false end
     local key = SFX.resolve(name)
     if not key then return false end

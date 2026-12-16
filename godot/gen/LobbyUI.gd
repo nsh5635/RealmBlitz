@@ -875,7 +875,7 @@ func drawSettingsTab(Account = null, p = null, _x1 = null, _x2 = null, _x3 = nul
 	text("진동", (P.get("x") + 44), (P.get("y") + 286), 120, "left", 1.05, {1: 1, 2: 0.92, 3: 0.7})
 	var vOn = (Account.get("vibrateOn") != false)
 	button((P.get("x") + SET_TRACK_X), (P.get("y") + 276), 170, 46, ("켜짐" if L.t(vOn) else "꺼짐"), ("green" if L.t(vOn) else "gray"), true, 1.0)
-	text("스킬 쓸 때 휴대폰 진동", ((P.get("x") + SET_TRACK_X) + 186), (P.get("y") + 286), 250, "left", 0.85, {1: 0.9, 2: 0.85, 3: 0.75})
+	text("버튼 · 카드 · 전투 진동", ((P.get("x") + SET_TRACK_X) + 186), (P.get("y") + 286), 250, "left", 0.85, {1: 0.9, 2: 0.85, 3: 0.75})
 	panel((P.get("x") + 20), (P.get("y") + 354), (P.get("w") - 40), 112, "dark")
 	text("종족 색", (P.get("x") + 44), (P.get("y") + 392), 120, "left", 1.05, {1: 1, 2: 0.92, 3: 0.7})
 	var t = LOV.timer_getTime()
@@ -1093,9 +1093,10 @@ func profileClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x
 			return true
 	if L.t(inside(x, y, (P.get("x") + SET_TRACK_X), (P.get("y") + 276), 170, 46)):
 		Account["vibrateOn"] = (Account.get("vibrateOn") == false)
+		Haptics.on = Account.get("vibrateOn")
 		SFX.play("click")
 		if L.t(Account.get("vibrateOn")):
-			LOV.system_vibrate(0.08)
+			Haptics.play("toggle")
 		return true
 	for i_4 in L.ipairs(TRIBE):
 		var tr = TRIBE[i_4]
