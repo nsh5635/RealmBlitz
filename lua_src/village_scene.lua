@@ -33,7 +33,7 @@ local PROPS = {
     { "bushes_medium", -11, 769, 0.742 },
 }
 -- 집 8곳: 놀이(act) · 좋아하는 역할(want) · 자리
-VillageScene.HOMES = {
+local HOMES_TILE = {
     { id = "tower",  act = "shoot",  want = "ranged",  x = 72,  y = 454, tx = 171, ty = 543 },          -- 큰 망루 위 → 과녁
     { id = "magic",  act = "cast",   want = "magic",   x = 273, y = 411, tx = 199, ty = 266 },          -- 마탑 옆 → 수정
     { id = "gate",   act = "patrol", want = "shield",  x = 501, y = 472, x1 = 470, x2 = 545 },          -- 성문 순찰
@@ -43,6 +43,28 @@ VillageScene.HOMES = {
     { id = "arena",  act = "spar",   want = "melee",   x = 316, y = 745, x1 = 255, x2 = 380 },          -- 울타리 결투장
     { id = "bush",   act = "peek",   want = "sneaky",  x = 616, y = 846, up = 24 },                     -- 수풀 뒤 숨기
 }
+
+VillageScene.HOMES = HOMES_TILE
+
+-- ── v0.38.1 새 마을 그림 (art/village/lobby_bg.jpg · ComfyUI로 만든 로비 A 시안) ──
+--   그림에 길 · 텐트 · 과녁 · 우물 · 울타리가 들어 있어, 예전 소품은 빼고 성 · 탑 · 모닥불만 올림.
+--   주민 놀이 자리도 그림 속 소품에 맞춤 (그림은 화면 폭에 맞춰 위에서부터 깔림)
+VillageScene.BG = "art/village/lobby_bg.jpg"
+local HOMES_BG = {
+    { id = "tower",  act = "shoot",  want = "ranged",  x = 150, y = 522, tx = 62,  ty = 640 },          -- 활 받침 옆 → 그림 속 과녁
+    { id = "magic",  act = "cast",   want = "magic",   x = 598, y = 668, tx = 657, ty = 560 },          -- 우물에 마법
+    { id = "gate",   act = "patrol", want = "shield",  x = 480, y = 586, x1 = 432, x2 = 528 },          -- 성문 순찰
+    { id = "stable", act = "trot",   want = "cavalry", x = 500, y = 772, x1 = 420, x2 = 600 },          -- 오른쪽 길 달리기
+    { id = "fire",   act = "circle", want = "heavy",   x = 540, y = 812, rx = 58, ry = 20 },            -- 모닥불 둘레 춤
+    { id = "march",  act = "march",  want = "lancer",  x = 44,  y = 378, x2 = 205, y2 = 715 },          -- 큰길 행진
+    { id = "arena",  act = "spar",   want = "melee",   x = 334, y = 622, x1 = 284, x2 = 392 },          -- 갈림길 대련
+    { id = "bush",   act = "peek",   want = "sneaky",  x = 428, y = 398, up = 24 },                     -- 나무통 뒤 숨기
+}
+local LAYOUT_TILE = { castle = CASTLE, towers = TOWERS, props = PROPS, target = true,
+    smokes = { { 598, 392 }, { 210, 560 } }, glow = { 199, 266 }, homes = HOMES_TILE }
+local LAYOUT_BG = { castle = { x = 480, y = 562, w = 112 }, towers = { { x = 404, y = 568 }, { x = 556, y = 568 } },
+    props = { { "campfire", 506, 776, 1.0 } }, target = false,
+    smokes = { { 540, 790 } }, glow = nil, homes = HOMES_BG }
 
 -- ── 그림 불러오기 ───────────────────────────────────────────
 local imgs = {}
@@ -221,7 +243,24 @@ local function levelOf(Account, id)
 end
 
 -- ── 그리기 ──────────────────────────────────────────────────
+-- 지금 쓸 배치: 새 마을 그림이 있으면 그 배치 (주민 자리도 함께 바꿈)
+local function layout()
+    local L = LAYOUT_TILE
+    if img(VillageScene.BG) then L = LAYOUT_BG end
+    VillageScene.HOMES = L.homes
+    return L
+end
+
 local function drawGround(W, H, t)
+    local bg = img(VillageScene.BG)
+    if bg then
+        local s = W / bg:getWidth()
+        love.graphics.setColor(0.44, 0.62, 0.27)
+        love.graphics.rectangle("fill", 0, 0, W, H)
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(bg, 0, 0, 0, s, s)
+        return
+    end
     love.graphics.setColor(0.48, 0.69, 0.29)
     love.graphics.rectangle("fill", 0, 0, W, H)
     love.graphics.setColor(1, 1, 0.9, 0.10)
@@ -291,10 +330,12 @@ end
 -- Account: 덱 · 성 모양 · 카드 레벨/등급, t: 시간(초), nameOf: 카드 id → 이름 (밖에서 넣어 줌)
 function VillageScene.draw(Account, t, W, H, nameOf)
     W = W or 720; H = H or 1280
+    local L = layout()
+    local CASTLE, TOWERS = L.castle, L.towers
     drawGround(W, H, t)
 
     local items = {}
-    for _, p in ipairs(PROPS) do
+    for _, p in ipairs(L.props) do
         local it = propItem(p)
         if it then table.insert(items, it) end
     end
@@ -351,7 +392,7 @@ function VillageScene.draw(Account, t, W, H, nameOf)
             if home.act == "shoot" then
                 local wob = 0
                 if pose.shot and pose.shot > 0.85 then wob = math.sin((pose.shot - 0.85) * 40) * 0.25 end
-                table.insert(items, { y = home.ty + 24, paint = function() drawTarget(home.tx, home.ty, wob) end })
+                if L.target then table.insert(items, { y = home.ty + 24, paint = function() drawTarget(home.tx, home.ty, wob) end }) end
                 if pose.shot and pose.shot < 0.9 then
                     local k = pose.shot / 0.9
                     local ax = home.x + 20 + (home.tx - home.x - 20) * k
@@ -382,17 +423,20 @@ function VillageScene.draw(Account, t, W, H, nameOf)
 
     table.sort(items, function(a, b) return a.y < b.y end)
     for _, it in ipairs(items) do it.paint() end
-    smoke(598, 392, t); smoke(210, 560, t + 1.4)
+    for i, sm in ipairs(L.smokes) do smoke(sm[1], sm[2], t + i * 1.4) end
     -- 수정 빛
-    local g = (math.sin(t * 2) + 1) / 2
-    love.graphics.setColor(0.55, 0.85, 1, 0.25 + 0.35 * g)
-    love.graphics.circle("fill", 199, 266, 10 + 6 * g)
+    if L.glow then
+        local g = (math.sin(t * 2) + 1) / 2
+        love.graphics.setColor(0.55, 0.85, 1, 0.25 + 0.35 * g)
+        love.graphics.circle("fill", L.glow[1], L.glow[2], 10 + 6 * g)
+    end
     for _, tg in ipairs(tags) do nameTag(tg.x, tg.y, tg.text) end
     love.graphics.setColor(1, 1, 1)
 end
 
 -- 터치: 성을 누르면 다음 성 모양, 주민을 누르면 깡충. 처리했으면 true와 안내 문구
 function VillageScene.mousepressed(x, y, Account, t)
+    local CASTLE = layout().castle
     if x > CASTLE.x - CASTLE.w / 2 and x < CASTLE.x + CASTLE.w / 2 and y > CASTLE.y - 190 and y < CASTLE.y then
         local cur = Account.castleStyle or "human"
         local nextI = 1

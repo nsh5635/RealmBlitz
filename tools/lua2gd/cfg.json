@@ -98,6 +98,10 @@
    "autoload": "LogoSplash"
   },
   {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/title_screen.lua",
+   "autoload": "TitleScreen"
+  },
+  {
    "src": "/home/claude/rb/RealmBlitz/lua_src/deck_view.lua",
    "autoload": "DeckView"
   },

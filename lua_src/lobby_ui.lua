@@ -9,6 +9,7 @@ local SFX = require("sfx")
 local HeroInv = require("hero_inventory")
 local UISkin = require("ui_skin")
 local LogoSplash = require("logo_splash")
+local TitleScreen = require("title_screen")
 local LobbyHud = require("lobby_hud")
 local LobbyUI = {}
 
@@ -265,13 +266,27 @@ LobbyUI.isIntro = false
 LobbyUI.introStarted = false
 LobbyUI.introLenFixed = false
 LobbyUI.splashSkipped = false
-function LobbyUI.splashActive() return LobbyUI.splashT > 0 end
+-- v0.38.1 로고 화면 다음 타이틀 화면 (TitleScreen): pending → on(누를 때까지) → done
+LobbyUI.titleState = "pending"
+LobbyUI.titleStart = nil
+LobbyUI.titleEnd = nil
+LobbyUI.TITLE_FADE = 0.45
+function LobbyUI.splashActive() return LobbyUI.splashT > 0 or LobbyUI.titleState == "on" end
 function LobbyUI.skipSplash()
     LobbyUI.splashT = 0
+    LobbyUI.titleState = "done"
     if LobbyUI.loadVideo then LobbyUI.loadVideo:pause() end
 end
 -- 눌러서 건너뛰기 (예전 로딩 영상: 처음 2초는 무시 · v0.24.0 인트로: 0.3초 뒤부터 · 짧게 어두워지며 넘어감)
 function LobbyUI.trySkipSplash()
+    -- v0.38.1 타이틀 화면: 0.5초 뒤부터 누르면 살짝 어두워지며 로비로
+    if LobbyUI.titleState == "on" then
+        local now = love.timer.getTime()
+        if not LobbyUI.titleEnd and now - (LobbyUI.titleStart or now) > 0.5 then
+            LobbyUI.titleEnd = now + LobbyUI.TITLE_FADE
+        end
+        return
+    end
     if LobbyUI.isIntro and LobbyUI.splashEnd then
         local now = love.timer.getTime()
         if now - (LobbyUI.splashStart or now) < 0.3 then return end
@@ -473,6 +488,26 @@ function LobbyUI.drawSplash(W, H)
     love.graphics.printf("화면을 누르면 시작", 2, H * 0.80 + 2, W / 1.2, "center", 0, 1.2, 1.2)
     love.graphics.setColor(1, 1, 1, a * (0.75 + 0.25 * math.sin(now * 3)))
     love.graphics.printf("화면을 누르면 시작", 0, H * 0.80, W / 1.2, "center", 0, 1.2, 1.2)
+end
+
+-- v0.38.1 타이틀 화면 그리기: 로고 화면이 끝나면 열리고, 누르면 닫힘
+function LobbyUI.drawTitleScreen(W, H)
+    local now = love.timer.getTime()
+    if LobbyUI.titleState == "pending" and LobbyUI.splashT <= 0 and LobbyUI.splashStart then
+        LobbyUI.titleState = "on"
+        LobbyUI.titleStart = now
+    end
+    if LobbyUI.titleState ~= "on" then return end
+    local t = now - LobbyUI.titleStart
+    local a = math.min(1, t / 0.35)
+    if LobbyUI.titleEnd then
+        a = math.min(a, (LobbyUI.titleEnd - now) / LobbyUI.TITLE_FADE)
+        if now >= LobbyUI.titleEnd then
+            LobbyUI.titleState = "done"
+            return
+        end
+    end
+    TitleScreen.draw(W, H, t, math.max(0, a))
 end
 
 function LobbyUI.toast(msg)

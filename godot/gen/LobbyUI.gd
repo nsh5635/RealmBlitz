@@ -45,6 +45,10 @@ var isIntro
 var introStarted
 var introLenFixed
 var splashSkipped
+var titleState
+var titleStart
+var titleEnd
+var TITLE_FADE
 var INTRO_LOGO_T
 var introLogoImg
 var introLogoAt
@@ -119,6 +123,10 @@ func _lua_init() -> void:
 	introStarted = false
 	introLenFixed = false
 	splashSkipped = false
+	titleState = "pending"
+	titleStart = null
+	titleEnd = null
+	TITLE_FADE = 0.45
 	INTRO_LOGO_T = 13.6
 	introLogoImg = null
 	introLogoAt = null
@@ -172,22 +180,28 @@ func load_(_x1 = null, _x2 = null, _x3 = null):
 	ui = {"barTop": img("art/ui/bar_top.png"), "barNav": img("art/ui/bar_nav.png"), "pill": img("art/ui/pill_res.png"), "btnBattle": img("art/ui/btn_battle_v20.png"), "battle": img("art/ui/ic_battle.png"), "gold": img("art/ui/ic_gold2.png"), "gem": img("art/ui/ic_gem2.png"), "gear": img("art/ui/ic_gear.png"), "help": img("art/ui/ic_help.png"), "level": img("art/ui/ic_level.png"), "plate": img("art/ui/vs_plate.png"), "nav": {"shop": img("art/ui/nav_shop.png"), "army": img("art/ui/nav_army.png"), "hero": img("art/ui/nav_hero.png"), "quest": img("art/ui/nav_quest.png"), "ranking": img("art/ui/nav_rank.png")}}
 
 func splashActive(_x1 = null, _x2 = null, _x3 = null):
-	return (splashT > 0)
+	return ((splashT > 0) or (titleState == "on"))
 
 func skipSplash(_x1 = null, _x2 = null, _x3 = null):
 	splashT = 0
+	titleState = "done"
 	if L.t(loadVideo):
 		loadVideo.pause()
 
 func trySkipSplash(_x1 = null, _x2 = null, _x3 = null):
-	if (L.t(isIntro) and L.t(splashEnd)):
+	if (titleState == "on"):
 		var now = LOV.timer_getTime()
-		if ((now - (splashStart if L.t(splashStart) else now)) < 0.3):
+		if ((not L.t(titleEnd)) and ((now - (titleStart if L.t(titleStart) else now)) > 0.5)):
+			titleEnd = (now + TITLE_FADE)
+		return
+	if (L.t(isIntro) and L.t(splashEnd)):
+		var now_2 = LOV.timer_getTime()
+		if ((now_2 - (splashStart if L.t(splashStart) else now_2)) < 0.3):
 			return
 		splashSkipped = true
-		introLogoAt = (introLogoAt if L.t(introLogoAt) else now)
-		if ((splashEnd - now) > 0.8):
-			splashEnd = (now + 0.8)
+		introLogoAt = (introLogoAt if L.t(introLogoAt) else now_2)
+		if ((splashEnd - now_2) > 0.8):
+			splashEnd = (now_2 + 0.8)
 		return
 	if ((L.t(splashLen) and (splashT < (splashLen - 0.6))) and (splashT > 0.35)):
 		splashEnd = (LOV.timer_getTime() + 0.35)
@@ -367,6 +381,22 @@ func drawSplash(W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.printf("화면을 누르면 시작", 2, ((H * 0.8) + 2), L.div(W, 1.2), "center", 0, 1.2, 1.2)
 	LG.setColor(1, 1, 1, (a * (0.75 + (0.25 * sin((now * 3))))))
 	LG.printf("화면을 누르면 시작", 0, (H * 0.8), L.div(W, 1.2), "center", 0, 1.2, 1.2)
+
+func drawTitleScreen(W = null, H = null, _x1 = null, _x2 = null, _x3 = null):
+	var now = LOV.timer_getTime()
+	if (((titleState == "pending") and (splashT <= 0)) and L.t(splashStart)):
+		titleState = "on"
+		titleStart = now
+	if (titleState != "on"):
+		return
+	var t = (now - titleStart)
+	var a = L.lmin(1, L.div(t, 0.35))
+	if L.t(titleEnd):
+		a = L.lmin(a, L.div((titleEnd - now), TITLE_FADE))
+		if (now >= titleEnd):
+			titleState = "done"
+			return
+	TitleScreen.draw_(W, H, t, L.lmax(0, a))
 
 func toast(msg = null, _x1 = null, _x2 = null, _x3 = null):
 	toastMsg = msg

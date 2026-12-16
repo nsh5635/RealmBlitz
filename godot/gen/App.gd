@@ -6753,6 +6753,7 @@ func drawMobileIntroScreen(_x1 = null, _x2 = null, _x3 = null):
 		StudioSplash.draw_(PortraitW, PortraitH)
 	else:
 		LobbyUI.drawSplash(PortraitW, PortraitH)
+		LobbyUI.drawTitleScreen(PortraitW, PortraitH)
 	LG.pop()
 
 func drawTreeItem(t = null, _x1 = null, _x2 = null, _x3 = null):

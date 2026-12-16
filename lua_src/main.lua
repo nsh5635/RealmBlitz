@@ -6995,6 +6995,7 @@ local function drawMobileIntroScreen()
         StudioSplash.draw(PortraitW, PortraitH)
     else
         LobbyUI.drawSplash(PortraitW, PortraitH)
+        LobbyUI.drawTitleScreen(PortraitW, PortraitH)   -- v0.38.1 로고 다음 타이틀 화면
     end
 
     love.graphics.pop()
