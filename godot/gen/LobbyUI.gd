@@ -20,6 +20,8 @@ var resetDirty
 var chestImg
 var chestOpenImg
 var SKINS
+var portraitCache
+var account
 var TITLES
 var COLOR_ROW
 var AV_BOX
@@ -94,7 +96,9 @@ func _lua_init() -> void:
 	resetDirty = false
 	chestImg = null
 	chestOpenImg = null
-	SKINS = {1: {"id": "king", "name": "영웅", "col": 0, "price": 0}, 2: {"id": "knight", "name": "기사", "col": 1, "price": 0}, 3: {"id": "guard", "name": "경비병", "col": 2, "price": 30}, 4: {"id": "lancer", "name": "창기병", "col": 3, "price": 50}, 5: {"id": "monk", "name": "수도승", "col": 4, "price": 80}}
+	SKINS = {1: {"id": "king", "name": "전사", "col": 0, "price": 0, "unit": "Knight"}, 2: {"id": "knight", "name": "궁수", "col": 1, "price": 0, "unit": "Archer"}, 3: {"id": "guard", "name": "암살자", "col": 2, "price": 30, "unit": "Assassin"}, 4: {"id": "lancer", "name": "검투사", "col": 3, "price": 50, "unit": "Gladiator"}, 5: {"id": "monk", "name": "기마병", "col": 4, "price": 80, "unit": "Horseman"}}
+	portraitCache = {}
+	account = null
 	TITLES = {1: {"id": "t1", "name": "신병", "need": 0, "col": {1: 0.81, 2: 0.84, 3: 0.88}}, 2: {"id": "t2", "name": "견습 기사", "need": 3, "col": {1: 0.57, 2: 0.85, 3: 0.94}}, 3: {"id": "t3", "name": "용맹한 전사", "need": 10, "col": {1: 0.63, 2: 0.93, 3: 0.49}}, 4: {"id": "t4", "name": "요새의 수호자", "need": 25, "col": {1: 0.98, 2: 0.81, 3: 0.33}}, 5: {"id": "t5", "name": "전장의 군주", "need": 50, "col": {1: 0.98, 2: 0.52, 3: 0.4}}, 6: {"id": "t6", "name": "전설의 영웅", "need": 100, "col": {1: 0.83, 2: 0.59, 3: 1.0}}}
 	COLOR_ROW = {"Blue": 1, "Red": 2, "Yellow": 3, "Purple": 4, "Black": 5}
 	AV_BOX = {1: {1: 22, 2: 31, 3: 219, 4: 213}, 2: {1: 52, 2: 58, 3: 201, 4: 187}, 3: {1: 64, 2: 29, 3: 204, 4: 189}, 4: {1: 57, 2: 44, 3: 201, 4: 199}, 5: {1: 56, 2: 47, 3: 212, 4: 191}, 6: {1: 22, 2: 31, 3: 219, 4: 213}, 7: {1: 52, 2: 58, 3: 201, 4: 187}, 8: {1: 64, 2: 29, 3: 204, 4: 189}, 9: {1: 57, 2: 44, 3: 201, 4: 199}, 10: {1: 56, 2: 47, 3: 212, 4: 191}, 11: {1: 22, 2: 31, 3: 219, 4: 213}, 12: {1: 52, 2: 58, 3: 201, 4: 187}, 13: {1: 64, 2: 29, 3: 204, 4: 189}, 14: {1: 57, 2: 44, 3: 201, 4: 199}, 15: {1: 56, 2: 47, 3: 212, 4: 191}, 16: {1: 22, 2: 31, 3: 219, 4: 213}, 17: {1: 52, 2: 58, 3: 201, 4: 187}, 18: {1: 64, 2: 29, 3: 204, 4: 189}, 19: {1: 57, 2: 44, 3: 201, 4: 199}, 20: {1: 56, 2: 47, 3: 212, 4: 191}, 21: {1: 22, 2: 31, 3: 219, 4: 213}, 22: {1: 52, 2: 58, 3: 201, 4: 187}, 23: {1: 64, 2: 29, 3: 204, 4: 189}, 24: {1: 57, 2: 44, 3: 201, 4: 199}, 25: {1: 56, 2: 47, 3: 212, 4: 191}}
@@ -149,6 +153,44 @@ func _lua_init() -> void:
 	kitImg = null
 	frameQuads = {}
 	BTN = {"gold": {1: 1.0, 2: 0.74, 3: 0.25}, "green": {1: 0.44, 2: 0.76, 3: 0.31}, "gray": {1: 0.54, 2: 0.56, 3: 0.61}, "blue": {1: 0.31, 2: 0.58, 3: 0.96}, "purple": {1: 0.68, 2: 0.45, 3: 0.95}, "red": {1: 0.9, 2: 0.3, 3: 0.25}}
+
+func portraitImage(unitId = null, grade = null, _x1 = null, _x2 = null, _x3 = null):
+	var key = (L.tostring((unitId if L.t(unitId) else "Knight")) + "_g" + L.tostring(L.tostring((grade if L.t(grade) else 1))))
+	var c = portraitCache.get(L.k(key))
+	if (c == null):
+		c = false
+		var path = ("art/avatars/av_" + L.tostring(key) + ".png")
+		if (not L.t(LOV.filesystem_getInfo(path))):
+			path = ("art/avatars/av_" + L.tostring((unitId if L.t(unitId) else "Knight")) + "_g1.png")
+		if L.t(LOV.filesystem_getInfo(path)):
+			var __m = L.pcall(Callable(LG, "newImage"), [path])
+			var ok = __m[0] if __m.size() > 0 else null
+			var im = __m[1] if __m.size() > 1 else null
+			if (L.t(ok) and L.t(im)):
+				im.setFilter("linear", "linear")
+				c = im
+		portraitCache[L.k(key)] = c
+	return (c if L.t(c) else null)
+
+func skinUnit(skinId = null, _x1 = null, _x2 = null, _x3 = null):
+	for _u in L.ipairs(SKINS):
+		var sk = SKINS[_u]
+		if (sk.get("id") == skinId):
+			return sk.get("unit")
+	return "Knight"
+
+func drawPortrait(unitId = null, grade = null, x = null, y = null, size = null, ring = null, _x1 = null, _x2 = null, _x3 = null):
+	var im = portraitImage(unitId, grade)
+	LG.setColor(0, 0, 0, 0.3)
+	LG.circle("fill", ((x + L.div(size, 2)) + 2), ((y + L.div(size, 2)) + 4), L.div(size, 2))
+	if L.t(im):
+		LG.setColor(1, 1, 1)
+		LG.draw(im, x, y, 0, L.div(size, im.getWidth()), L.div(size, im.getHeight()))
+	if L.t(ring):
+		LG.setLineWidth(4)
+		LG.setColor(ring.get(1), ring.get(2), ring.get(3))
+		LG.circle("line", (x + L.div(size, 2)), (y + L.div(size, 2)), (L.div(size, 2) - 1))
+		LG.setLineWidth(1)
 
 func img(path = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(LOV.filesystem_getInfo(path))):
@@ -521,34 +563,14 @@ func drawHeroFace(Account = null, heroId = null, color = null, x = null, y = nul
 	LG.setLineWidth(1)
 
 func drawAvatar(skinId = null, color = null, x = null, y = null, size = null, frame_2 = null, zoom = null, _x1 = null, _x2 = null, _x3 = null):
-	var fr = (frame_2 if L.t(frame_2) else {1: 0.95, 2: 0.78, 3: 0.28})
-	LG.setColor(0, 0, 0, 0.35)
-	LG.rectangle("fill", (x + 3), (y + 4), size, size, 10)
-	LG.setColor(0.17, 0.22, 0.39)
-	LG.rectangle("fill", x, y, size, size, 10)
-	var im = avatarImage(skinId, color)
-	if L.t(im):
-		LG.setColor(1, 1, 1)
-		var iw = im.getWidth()
-		var ih = im.getHeight()
-		var box = AV_BOXMAP.get(L.k(im))
-		if (L.t(zoom) and L.t(box)):
-			var bw = (box.get(3) - box.get(1))
-			var bh = (box.get(4) - box.get(2))
-			var side = L.div(L.lmax(bw, bh), zoom)
-			var cxm = L.div((box.get(1) + box.get(3)), 2)
-			var cym = L.div((box.get(2) + box.get(4)), 2)
-			var qx = L.lmax(0, L.lmin((iw - side), (cxm - L.div(side, 2))))
-			var qy = L.lmax(0, L.lmin((ih - side), (cym - L.div(side, 2))))
-			var k = L.div((size - 6), side)
-			LG.draw(im, LG.newQuad(qx, qy, side, side, iw, ih), (x + 3), (y + 3), 0, k, k)
-		else:
-			var k_2 = L.div((size - 6), L.lmax(iw, ih))
-			LG.draw(im, (x + L.div(size, 2)), (y + L.div(size, 2)), 0, k_2, k_2, L.div(iw, 2), L.div(ih, 2))
-	LG.setLineWidth(3)
-	LG.setColor(fr.get(1), fr.get(2), fr.get(3))
-	LG.rectangle("line", x, y, size, size, 10)
-	LG.setLineWidth(1)
+	var uid = skinUnit(skinId)
+	var g = 1
+	if L.t(account):
+		g = CardGrade.of(account, uid)
+	var ring = null
+	if (L.t(frame_2) and (frame_2.get(2) > 0.85)):
+		ring = frame_2
+	drawPortrait(uid, g, x, y, size, ring)
 
 func drawProfileCard(Account = null, x = null, y = null, w = null, h = null, hov = null, _x1 = null, _x2 = null, _x3 = null):
 	var pl = ui.get("plate")
@@ -648,7 +670,7 @@ func drawNavGlyph(id = null, cx = null, cy = null, s = null, _x1 = null, _x2 = n
 		LG.line((cx + (s * 0.42)), (cy + (s * 0.2)), (cx + (s * 0.2)), (cy + (s * 0.42)))
 		LG.setLineWidth(1)
 	elif (id == "hero"):
-		var av = avatars.get(1)
+		var av = portraitImage("Knight", 1)
 		if L.t(av):
 			LG.setColor(1, 1, 1)
 			LG.draw(av, (cx - (s * 0.55)), (cy - (s * 0.55)), 0, L.div((s * 1.1), av.getWidth()), L.div((s * 1.1), av.getHeight()))
@@ -681,7 +703,7 @@ func navImg(id = null, _x1 = null, _x2 = null, _x3 = null):
 
 func drawNav(active = null, badges = null, _x1 = null, _x2 = null, _x3 = null):
 	var top = 1150
-	LG.setColor(0.08, 0.11, 0.21, 0.9)
+	LG.setColor(0.13, 0.22, 0.45, 0.94)
 	LG.rectangle("fill", 0, top, 720, (1280 - top))
 	LG.setColor(0.98, 0.89, 0.71, 0.35)
 	LG.rectangle("fill", 0, top, 720, 3)

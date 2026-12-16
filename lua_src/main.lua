@@ -22,7 +22,8 @@ local LobbyUI = require("lobby_ui")       -- v0.13 프로필 · 보상 게이지
 local StudioSplash = require("studio_splash") -- v0.26.0 별 스튜디오 로고 인트로 (인트로 시네마틱 앞)
 local ArmyUI = require("army_ui")         -- v0.13 군대 화면 (건물 · 유닛 · 스킬 덱)
 local ClashMode = require("clash_mode")   -- v0.30 카드 대전 규칙 (성 1 + 방어 타워 2 · 마나 · 덱 순환 손패)
-local BattleDeck = require("battle_deck")   -- v0.40.0 전투 덱 12장 (유닛 8 + 스킬 2 + 건물 2)
+local BattleDeck = require("battle_deck")
+local VsScreen = require("vs_screen")   -- v0.40.0 전투 덱 12장 (유닛 8 + 스킬 2 + 건물 2)
 local UnitCatalog = require("unit_catalog")   -- v0.31 카드 유닛 목록 (종족 · 그림 · 능력치)
 local CardGrade = require("card_grade")     -- v0.31 카드 등급 4단계 (그림이 바뀜)
 local DeckDial = require("deck_dial")       -- v0.31 손에 쥔 부채꼴 회전 덱
@@ -2480,6 +2481,7 @@ end
 
 
 function love.load()
+    LobbyUI.account = Account   -- v0.41.0 얼굴 등급색
     love.window.setTitle("Deckhold: Eldoria Defense")
     love.graphics.setDefaultFilter("nearest", "nearest")
     loadKoreanFont()
@@ -3502,6 +3504,15 @@ local function clashCanPlace(team, x, y)
     if team == "red" and x < half + 50 then return false end
     return not isBlockedByObstacle(x, y, 14)
 end
+-- v0.41.0 카드 방어탑이 이미 서 있는지 (방어탑은 한 번에 1개)
+local function clashHasTower(team)
+    local slots = World.redSlots
+    if team == "blue" then slots = World.blueSlots end
+    for _, sl in ipairs(slots or {}) do
+        if sl.cardBld == "tower" and sl.hp > 0 then return true end
+    end
+    return false
+end
 -- v0.40.0 카드 종류별 놓을 수 있는 곳: 스킬은 전장 어디든, 유닛 · 건물은 우리 진영
 local function clashCanPlaceCard(team, id, x, y)
     if BattleDeck.isSkill(id) then
@@ -3541,6 +3552,7 @@ clashSetup = function()
     -- v0.31 적 덱: 판마다 고블린 / 해골 군대를 번갈아 (그 종족 카드 전부)
     Account.raceTurn = ((Account.raceTurn or 0) % 2) + 1
     World.redFaction = (Account.raceTurn == 1) and "goblin" or "skeleton"
+    if World.opponent and World.opponent.race then World.redFaction = World.opponent.race end   -- v0.41.0 VS 화면과 같은 종족
     if World.mapInfo and World.mapInfo.enemyRace then World.redFaction = World.mapInfo.enemyRace end   -- v0.32 맵마다 상대 종족
     local pool = UnitCatalog.ofRace(World.redFaction)
     for i = #pool, 2, -1 do local j = math.random(1, i); pool[i], pool[j] = pool[j], pool[i] end
@@ -3572,6 +3584,7 @@ local function clashDeploy(team, handIdx, x, y)
     if not ClashMode.canPlay(team, handIdx, cost) or not clashCanPlace(team, x, y) then return false end
     -- v0.40.0 건물 카드: 병영(10초 · 병사 생산) · 방어탑(30초 · 화살) — 적이 부술 수 있음
     if BattleDeck.isBuilding(id) then
+        if BattleDeck.keyOf(id) == "tower" and clashHasTower(team) then return false end
         ClashMode.play(team, handIdx, cost)
         local key = BattleDeck.keyOf(id)
         local bd = BattleDeck.BUILDINGS[key]
@@ -3659,8 +3672,11 @@ local function clashBuildings(team, dt)
     local slots = (team == "blue") and World.blueSlots or World.redSlots
     for _, sl in ipairs(slots) do
         if sl.cardBld and sl.hp > 0 then
-            sl.life = sl.life - dt
-            if sl.life <= 0 then sl.expired = true; sl.hp = 0 end
+            -- v0.41.0 병영만 10초 뒤 사라짐 · 방어탑은 부서질 때까지 남음
+            if sl.cardBld == "barracks" then
+                sl.life = sl.life - dt
+                if sl.life <= 0 then sl.expired = true; sl.hp = 0 end
+            end
             if sl.cardBld == "barracks" and sl.hp > 0 and World.spawnEnabled then
                 sl.spawnT = sl.spawnT - dt
                 if sl.spawnT <= 0 then
@@ -3921,6 +3937,8 @@ clashMousePressed = function(x, y)
             showBanner("이 카드는 잠시 뒤에 다시 낼 수 있어요", { 1, 0.75, 0.5 }, 1.0)
         elseif t.mana < clashCost(id) then
             showBanner("마나가 부족해요 (" .. clashCost(id) .. " 필요)", { 1, 0.6, 1 }, 1.0)
+        elseif id == "bd_tower" and clashHasTower("blue") then
+            showBanner("방어탑은 한 번에 1개만 지을 수 있어요", { 1, 0.75, 0.5 }, 1.2)
         elseif not clashCanPlaceCard("blue", id, wx, wy) then
             showBanner("우리 진영(강 아래)의 빈 땅에만 놓을 수 있어요", { 1, 0.75, 0.5 }, 1.2)
         elseif clashDeploy("blue", i, wx, wy) then
@@ -3970,6 +3988,8 @@ clashMouseReleased = function(x, y)
                 showBanner("이 카드는 잠시 뒤에 다시 낼 수 있어요", { 1, 0.75, 0.5 }, 1.0)
             elseif t.mana < clashCost(id) then
                 showBanner("마나가 부족해요 (" .. clashCost(id) .. " 필요)", { 1, 0.6, 1 }, 1.0)
+            elseif id == "bd_tower" and clashHasTower("blue") then
+                showBanner("방어탑은 한 번에 1개만 지을 수 있어요", { 1, 0.75, 0.5 }, 1.2)
             elseif not clashCanPlaceCard("blue", id, wx, wy) then
                 showBanner("우리 진영(강 아래)의 빈 땅에만 놓을 수 있어요", { 1, 0.75, 0.5 }, 1.2)
             elseif clashDeploy("blue", i, wx, wy) then
@@ -4405,38 +4425,32 @@ local function tutNavRect(i)
     return { x = (i - 1) * 144 + 4, y = LobbyUI.NAV_Y - 70, w = 136, h = 1280 - LobbyUI.NAV_Y + 66 }
 end
 Tut.STEPS = {
-    { scene = "lobby", kind = "act", text = "환영해요, 영주님!\n[전투]를 눌러 첫 전투를 시작해 볼까요?",
+    -- v0.41.0 새 규칙(덱 12장 · 마나 · 카드 끌어 놓기 · 성 부수기 3분)에 맞춘 튜토리얼
+    { scene = "lobby", kind = "act", text = "환영해요, 영주님!\n[전투]를 눌러 첫 전투를 시작해요.",
       rect = function() return UI.deployBtn end,
       done = function() return UI.matching ~= nil or World.gamePhase ~= "title" end },
-    { scene = "battle", kind = "tap", text = "일꾼이 금광에서 골드를 캐 와요.\n골드로 건물을 짓고 군대를 키워요.",
-      rect = function() local m = World.blueMinePos; local sx, sy = World.toScreen(m.x, m.y); return { x = sx - 70, y = sy - 70, w = 140, h = 120 } end },
-    { scene = "battle", kind = "act", text = "[건설]을 눌러 보세요!",
-      rect = function() return UI.drawBtn end,
-      done = function() return UI.choiceModalOpen end },
-    { scene = "battle", kind = "act", text = "카드 1장을 고르세요.\n먼저 [병영]이 있어야 병사가 나와요.", rect = nil, top = true,
-      done = function() return (not UI.choiceModalOpen) and countBuildings("blue") >= 1 end },
-    { scene = "battle", kind = "tap", text = "건물이 병사를 만들어 자동으로 싸워요.\n골드가 모이면 [건설]을 계속 눌러 건물과 병사를 늘리세요!\n전투 2분이 지나면 [영웅 출전] 버튼이 켜져요." },
-    { scene = "battle", kind = "tap", text = "오른쪽 스킬 버튼으로 영웅의 돌격 · 메테오를 써요.\n메테오는 누른 뒤 전장을 누르면 그 자리에 떨어져요.\n영웅은 전장에 나오면 고유 스킬을 스스로 써요!",
-      rect = tutSkillRect },
-    { scene = "battle", kind = "tap", text = "적의 성을 무너뜨리면 승리!\n5분 안에 못 끝내면 병사가 남은 쪽이 이겨요.\n어려우면 오른쪽 아래 [자동전투]를 켜 보세요." },
-    -- ── 첫 판이 끝난 뒤: 게임 시스템 안내 ──
-    { scene = "lobby", kind = "tap", title = "첫 전투 수고했어요!", text = "이제 군대를 키우는 방법을 하나씩 알려 드릴게요.\n(오른쪽 위 [건너뛰기]로 언제든 끝낼 수 있어요)" },
-    { scene = "lobby", kind = "tap", title = "컬렉션 · 유닛 강화", rect = function() return tutNavRect(2) end,
-      text = "전투에서 얻은 유닛 카드와 골드로 유닛 레벨을 올려요. (최대 Lv.20)\n· 짝수 레벨마다 스킬이 하나씩 열려요 (유닛마다 10개)\n· 플레이어 레벨이 오르면 검사 · 마법사 · 성직자 · 광전사 · 기마병이 해금돼요\n· 전투에 데려갈 유닛을 [출전]으로 골라요" },
-    { scene = "lobby", kind = "tap", title = "영웅", rect = function() return tutNavRect(3) end,
-      text = "영웅 레벨을 올리면 영웅 스킬이 세지고 아군 전체 공격 · 체력이 올라가요.\n· 전투 2분 뒤(또는 건물 5칸 완성) [영웅 출전] 버튼으로 영웅이 직접 싸워요\n· 영웅 주변 아군은 영웅마다 다른 오라 효과를 받아요 (기본 영웅: 공격 +5% · 방어 +3)" },
-    { scene = "lobby", kind = "tap", title = "부적 (영웅 → 영웅·부적)", rect = function() return tutNavRect(3) end,
-      text = "부적 3칸에 장착하면 능력치가 올라가요. 종류 30가지 · 등급 5단계.\n· 같은 종류 · 같은 등급 3개를 [합성]하면 한 등급 위 + 효과 10% 더\n· [강화]는 +10까지. +5부터는 실패하면 1단계 내려가요!" },
-    { scene = "lobby", kind = "tap", title = "펫 (영웅 → 펫)", rect = function() return tutNavRect(3) end,
-      text = "펫은 영웅 Lv.10에 열려요. 두더지 · 멧돼지 · 부엉이 · 여우 · 거북 · 강아지 형제(나홍준·나승준) 6종.\n· 일꾼 · 근접 · 원거리 · 마법 · 성을 각각 도와주고 전투에서 함께 다녀요\n· 10단계가 되면 전장에 직접 나가 싸워요 (쓰러지면 20초 뒤 다시)" },
+    { scene = "battle", kind = "tap", title = "마나", text = "보라색 마나가 계속 차올라요 (최대 10).\n카드를 낼 때마다 마나를 써요.",
+      rect = function() return MANA_PANEL end },
+    { scene = "battle", kind = "tap", title = "손패 (덱 12장)", text = "옆으로 밀면 카드가 돌아가요.\n카드를 위로 끌어 우리 진영에 놓으면 나와요.",
+      rect = function() return { x = 0, y = BattleH - World.VIEW_BOTTOM, w = 720, h = World.VIEW_BOTTOM } end },
+    { scene = "battle", kind = "tap", title = "건물 카드", text = "병영: 10초 동안 병사를 내보내요.\n방어탑: 부서질 때까지 화살을 쏴요 (한 번에 1개)." },
+    { scene = "battle", kind = "tap", title = "스킬 카드", text = "메테오 · 빙결 같은 스킬은\n전장 어디든 끌어 놓으면 바로 써요." },
+    { scene = "battle", kind = "tap", title = "승리 조건", text = "상대 성을 무너뜨리면 승리!\n3분이 지나면 성 체력이 더 남은 쪽이 이겨요.",
+      rect = function() return { x = 560, y = 8, w = 152, h = 96 } end },
+    { scene = "battle", kind = "tap", title = "자동 전투", text = "어려우면 [AUTO]를 켜 보세요.\n카드를 알아서 내 줘요.",
+      rect = function() local ab = UI.autoBattleBtn; return { x = ab.x, y = ab.y, w = ab.w, h = ab.h } end },
+    -- ── 첫 판이 끝난 뒤: 로비 안내 ──
+    { scene = "lobby", kind = "tap", title = "첫 전투 수고했어요!", text = "이제 군대를 키우는 방법을 알려 드릴게요.\n(오른쪽 위 [건너뛰기]로 언제든 끝낼 수 있어요)" },
+    { scene = "lobby", kind = "tap", title = "컬렉션", rect = function() return tutNavRect(2) end,
+      text = "유닛 카드와 골드로 카드 레벨을 올려요.\n레벨이 차면 [전직]으로 그림과 등급이 바뀌어요." },
+    { scene = "lobby", kind = "tap", title = "전투 덱 12장", rect = function() return LobbyHud.R.deck end,
+      text = "유닛 8장 · 스킬 2장 · 건물 2장을 넣어야\n전투를 시작할 수 있어요." },
     { scene = "lobby", kind = "tap", title = "보물 상자", rect = function() local c = UI.introChestBtn; return { x = c.x, y = c.y, w = c.w, h = c.h + 26 } end,
-      text = "승리 3번마다 보물 상자를 받아요.\n부적 · 유닛 카드 · 골드가 들어 있어요. 눌러서 열어요!" },
+      text = "승리하면 보물 상자를 받아요.\n카드 · 골드가 들어 있어요. 눌러서 열어요!" },
     { scene = "lobby", kind = "tap", title = "상점 · 퀘스트 · 소셜", rect = function() return { x = 4, y = LobbyUI.NAV_Y - 70, w = 712, h = 1280 - LobbyUI.NAV_Y + 66 } end,
-      text = "· [상점] 매일 바뀌는 상품 · 부적 상자 · 골드\n· [퀘스트] 매일 · 업적 퀘스트를 깨고 보상 받기\n· [소셜] 이기면 승리 포인트가 올라 순위가 올라가요" },
-    { scene = "lobby", kind = "tap", title = "전투 꿀팁 ①", text = "· 병영부터! 병영이 있어야 다른 건물이 유닛을 만들어요\n· 일꾼 카드는 초반에 챙기세요. 골드가 훨씬 빨리 모여요\n· 생산 속도 +30% / +60% 카드는 빨리 받을수록 이득\n· 건물은 앞줄(병영) · 뒷줄(궁수 · 마법사)로 자동 배치돼요" },
-    { scene = "lobby", kind = "tap", title = "전투 꿀팁 ②", text = "· 메테오는 적이 몰려 있는 곳에! 영웅은 적이 몰리면 스킬을 스스로 써요\n· 마법사 속성: 불 = 지속 피해 · 얼음 = 느리게 · 바람 = 사거리 · 범위 증가\n· 기마병 · 광전사는 적의 궁수 · 마법사를 노려요\n· 성과 방어탑도 화살을 쏴요. 위험하면 성 근처에서 버티세요" },
+      text = "상점에서 상품을 사고, 퀘스트로 보상을 받고,\n소셜에서 순위를 확인해요." },
     { scene = "lobby", kind = "tap", title = "준비 끝!", rect = function() return UI.settingsBtn end,
-      text = "튜토리얼은 [설정 → 튜토리얼 다시 보기]에서 언제든 다시 볼 수 있어요.\n이제 마음껏 즐겨 보세요, 영주님!" }
+      text = "도움말(?)을 누르면 튜토리얼을 다시 볼 수 있어요.\n이제 마음껏 즐겨 보세요, 영주님!" }
 }
 function Tut.cur()
     if Account.tutDone then return nil end
@@ -4444,12 +4458,6 @@ function Tut.cur()
     local st = Tut.STEPS[i]
     if not st then Account.tutDone = true; return nil end
     local inBattle = (World.gamePhase == "prep" or World.gamePhase == "battle")
-    if st.scene == "battle" then   -- v0.30 카드 대전: 예전 전투 설명(건설 · 일꾼)은 건너뜀
-        while Tut.STEPS[i] and Tut.STEPS[i].scene == "battle" do i = i + 1 end
-        Account.tutStep = i
-        st = Tut.STEPS[i]
-        if not st then Account.tutDone = true; return nil end
-    end
     if st.scene == "battle" and not inBattle then return nil end
     if st.scene == "lobby" and (World.gamePhase ~= "title" or UI.matching or StudioSplash.active() or LobbyUI.splashActive() or MetaSys.isOpen() or HeroInv.isOpen() or ArmyUI.isOpen() or DeckView.isOpen()) then return nil end
     return st, i
@@ -4592,6 +4600,7 @@ local function testUnlimitedTick()
 end
 
 function love.update(rawDt)
+    LobbyUI.account = Account   -- v0.41.0 (저장을 불러오면 표가 바뀔 수 있어 매 프레임 맞춤)
     rawDt = math.min(rawDt, 0.1) -- 프레임 급락(창 이동·백그라운드 복귀) 시 순간이동 방지
     -- v0.38.3 진동: 설정 따르기 · 예약된 진동 울리기 · 전투 중 내 탑 · 성이 맞으면 짧게
     Haptics.on = (Account.vibrateOn ~= false)
@@ -5755,12 +5764,19 @@ updateMatching = function(dt)
             if newbieMatch() or (Account.lossStreak or 0) >= 2 then wantStrong = false end   -- v0.21.5 초보 보호 · 연패 구제
             m.found = pickOpponent(wantStrong)
             m.found.color = TeamArt.enemyColorFor(Account.playerColor or "Blue", math.random(1, 4))
+            -- v0.41.0 상대 종족을 여기서 정함 (VS 화면에 그 종족 유닛을 보여 주고, 전투도 같은 종족)
+            local turn = ((Account.raceTurn or 0) % 2) + 1
+            if turn == 1 then m.found.race = "goblin" else m.found.race = "skeleton" end
+            local smap = StageMaps.load(m.found.mapIndex or 1)
+            if smap and smap.enemyRace then m.found.race = smap.enemyRace end   -- 맵이 정한 종족이 먼저
             m.foundT = 0
             SFX.play("coin")
         end
     else
+        local before = m.foundT
         m.foundT = m.foundT + dt
-        if m.foundT >= 2.2 then
+        if before < 0.7 and m.foundT >= 0.7 then Haptics.play("towerDown"); SFX.play("boom") end   -- v0.41.0 VS 쿵
+        if m.foundT >= 2.4 then
             World.opponent = m.found
             UI.matching = nil
             resetGame("prep")
@@ -6116,7 +6132,18 @@ local function drawBuilding(slot, team)
             drawBuildingHpBar(slot.x, top + 30, slot.hp, slot.maxHp, slot.lv, team)
         end
         -- v0.16: 생산 건물은 얼굴 동그라미로 표시 (예전 글자·막대 대신)
-        if not drawProdBadges(slot, team, st, top + (bottom - top) * 0.42) then
+        if slot.cardBld == "tower" then
+            -- 방어탑: 남은 시간 막대 없음 (부서질 때까지)
+        elseif slot.cardBld then
+            -- v0.41.0 카드 건물: 예전 생산 표시(0/1) 대신 남은 시간 막대
+            local fr = math.max(0, math.min(1, (slot.life or 0) / math.max(0.1, slot.lifeMax or 1)))
+            local bw = 70
+            love.graphics.setColor(0.05, 0.07, 0.15, 0.85)
+            love.graphics.rectangle("fill", slot.x - bw / 2 - 2, top - 14, bw + 4, 10, 4, 4)
+            love.graphics.setColor(1.0, 0.84, 0.43)
+            love.graphics.rectangle("fill", slot.x - bw / 2, top - 12, bw * fr, 6, 3, 3)
+            love.graphics.setColor(1, 1, 1)
+        elseif not drawProdBadges(slot, team, st, top + (bottom - top) * 0.42) then
             drawBuildingLabels(slot, team, st)
             if slot.building ~= "defense_tower" then
                 local saveY = slot.y
@@ -6668,14 +6695,9 @@ local function drawCardArt(art, x, y, size)
     local set = teamSet("blue")
     if not set then return false end
     love.graphics.setColor(1, 1, 1)
-    if art == "King" and set.avatar then
-        love.graphics.draw(set.avatar, x, y, 0, size / set.avatar:getWidth(), size / set.avatar:getHeight())
+    if art == "King" or art == "Special2" then   -- v0.41.0 Tiny Swords 왕 · 투석기 얼굴 대신 카드 그림 얼굴
+        LobbyUI.drawPortrait(LobbyUI.skinUnit(Account.skinId), 1, x, y, size, nil)
         return true
-    end
-    if art == "Special2" then
-        local sh = TeamArt.shared()
-        local av = sh and sh.catapultAvatar and sh.catapultAvatar[TeamArt.AVATAR_INDEX[teamColor("blue")] or 1]
-        if av then love.graphics.draw(av, x, y, 0, size / av:getWidth(), size / av:getHeight()); return true end
     end
     if art == "tower" then
         local b = set.buildings.defense_tower
@@ -6812,180 +6834,37 @@ end
 
 -- ===== 매칭 화면 (코믹한 상대 찾기) =====
 function drawMatchingScreen()
-    -- v0.15 매칭(VS) 화면: Higgsfield 배경 영상(강을 사이에 둔 두 왕국) + 금색 VS 엠블럼 + 나무 이름판
+    -- v0.41.0 로딩(VS) 화면: 우리 에셋으로 만든 연출 (위 = 상대 빨간 판 · 아래 = 나 파란 판 · 금빛 대각선 · VS 쿵)
     local m = UI.matching
     if not m then return end
-    local W, H = PortraitW, PortraitH
-    local t = m.t
-    local myColor = Account.playerColor or "Blue"
-    local mySet = TeamArt.get(myColor)
-    local cx, cy = W / 2, 640
-
-    -- 배경: 반복 영상 → 없으면 정지 그림 → 없으면 단색
-    if UI.vsVideo == nil then
-        UI.vsVideo = false   -- v0.31 예전 영상은 쓰지 않음
-        UI.vsBgImg = love.graphics.newImage("art/ui/vs_bg.png") or false
-        UI.vsEmblem = love.graphics.newImage("art/ui/vs_emblem.png") or false
-        UI.vsPlate = love.graphics.newImage("art/ui/vs_plate.png") or false
-    end
-    love.graphics.setColor(0.21, 0.29, 0.33, 1)
-    love.graphics.rectangle("fill", 0, 0, W, H)
-    love.graphics.setColor(1, 1, 1, 1)
-    if UI.vsBgImg then
-        love.graphics.draw(UI.vsBgImg, 0, 0, 0, W / UI.vsBgImg:getWidth(), H / UI.vsBgImg:getHeight())
-    end
-    if UI.vsVideo then
-        UI.vsVideo:play()
-        love.graphics.draw(UI.vsVideo, 0, 0, 0, W / UI.vsVideo:getWidth(), H / UI.vsVideo:getHeight())
-    end
-    -- 위·아래 글씨 자리만 살짝 어둡게
-    for i = 0, 9 do
-        local a = 0.42 * (1 - i / 10)
-        love.graphics.setColor(0.08, 0.10, 0.17, a)
-        love.graphics.rectangle("fill", 0, i * 14, W, 14)
-        love.graphics.rectangle("fill", 0, H - (i + 1) * 18, W, 18)
-    end
-
-    -- 이름판 (나무판) + 초상 (내 것은 왼쪽, 상대는 오른쪽 — 판을 좌우로 뒤집음)
-    local function plate(isEnemy, k, name, vp, lv, skinId, color, sub, flick)
-        local pw = 640
-        local ph = 265
-        local by = isEnemy and 150 or 840
-        local bx = (W - pw) / 2 + (isEnemy and 1 or -1) * (1 - k) * 780
-        local sxp = pw / UI.vsPlate:getWidth()
-        local syp = ph / UI.vsPlate:getHeight()
-        if UI.vsPlate then
-            love.graphics.setColor(0, 0, 0, 0.35)
-            if isEnemy then love.graphics.draw(UI.vsPlate, bx + pw + 6, by + 8, 0, -sxp, syp)
-            else love.graphics.draw(UI.vsPlate, bx + 6, by + 8, 0, sxp, syp) end
-        end
-        -- 초상: 이름판의 금색 칸 크기 그대로, 캐릭터 머리만 확대 (판보다 먼저 그려 금테가 위에 오게)
-        local s2 = pw / 2687
-        local asz = 318 * s2 + 10
-        local ax = isEnemy and (bx + pw - 750 * s2 - 5) or (bx + 432 * s2 - 5)
-        local ay = by + 387 * s2 - 5
-        if flick then
-            love.graphics.setColor(0.15, 0.15, 0.24, 1)
-            love.graphics.rectangle("fill", ax, ay, asz, asz)
-            love.graphics.setColor(0.99, 0.91, 0.60)
-            love.graphics.printf("?", ax, ay + asz / 2 - 26, asz / 2.4, "center", 0, 2.4, 2.4)
-        else
-            LobbyUI.drawAvatar(skinId, color, ax, ay, asz, { 0.32, 0.19, 0.15 }, 1.08)
-        end
-        if UI.vsPlate then
-            love.graphics.setColor(1, 1, 1, 1)
-            if isEnemy then love.graphics.draw(UI.vsPlate, bx + pw, by, 0, -sxp, syp)
-            else love.graphics.draw(UI.vsPlate, bx, by, 0, sxp, syp) end
-        end
-        local tx = isEnemy and (bx + 0.16 * pw) or (bx + 0.33 * pw)
-        local tw = 0.50 * pw
-        love.graphics.setColor(0.29, 0.16, 0.12)
-        love.graphics.printf(name, tx, by + 84, tw / 1.4, "left", 0, 1.4, 1.4)
-        if not flick then
-            LobbyUI.icon("medal", tx, by + 142, 30)
-            love.graphics.setColor(0.39, 0.23, 0.13)
-            love.graphics.printf(tostring(vp), tx + 36, by + 146, 90 / 1.1, "left", 0, 1.1, 1.1)
-            love.graphics.printf("★ Lv." .. lv, tx + 124, by + 146, 120 / 1.1, "left", 0, 1.1, 1.1)
-            if sub then love.graphics.printf(sub, tx + 236, by + 146, 70 / 1.1, "left", 0, 1.1, 1.1) end
+    local mine = {}
+    for _, id in ipairs(Account.cardDeck or {}) do
+        if id ~= "" and #mine < 3 and love.filesystem.getInfo("art/cards_cut/" .. id .. "_g1.png") then
+            local g = CardGrade.of(Account, id) or 1
+            table.insert(mine, id .. "_g" .. tostring(g))
         end
     end
-
-    local foundK = 0
-    if not m.found then
-        if Skin.ready then love.graphics.setColor(1, 1, 1); Skin.ribbon(110, 40, W - 220, 84, 2) end
-        love.graphics.setColor(1.00, 0.97, 0.88)
-        local dots = string.rep(".", math.floor(t * 3) % 4)
-        local fh = love.graphics.getFont():getHeight()
-        love.graphics.printf("상대를 찾는 중" .. dots, 110, 81 - fh * 1.35 / 2, (W - 220) / 1.35, "center", 0, 1.35, 1.35)
-        -- 위: 상대 이름판 (아이디가 빠르게 바뀜)
-        plate(true, 1, m.shown or "???", 0, 1, "king", "Red", nil, true)
-        -- 아래: 내 이름판
-        plate(false, 1, Account.nickname or "나", Account.vp or 0, Account.level or 1, Account.skinId, myColor, nil, false)
-        -- 일꾼이 돋보기를 들고 뛰고 양이 쫓아감
-        local pawn = mySet and mySet.units.pawn
-        local runY = 1170
-        local px = 60 + ((t * 150) % (W - 40))
-        if pawn and pawn.run then
-            love.graphics.setColor(0, 0, 0, 0.25); love.graphics.ellipse("fill", px, runY, 18, 5)
-            love.graphics.setColor(1, 1, 1)
-            TeamArt.drawAnim(pawn.run, px, runY, 1, 0.8, t, 12)
+    if #mine == 0 then mine = { "Knight_g1", "Archer_g1", "Lancer_g1" } end
+    local ctx = { t = m.t, dur = 2.4, myUnits = mine, searching = "상대를 찾는 중... " .. tostring(m.shown or ""),
+        myName = Account.nickname or "", myInfo = "Lv." .. tostring(Account.level or 1) .. "  ·  트로피 " .. tostring(Account.vp or 0),
+        myFace = LobbyUI.skinUnit(Account.skinId), myGrade = CardGrade.of(Account, LobbyUI.skinUnit(Account.skinId)) }
+    local f = m.found
+    if f then
+        ctx.ft = m.foundT
+        ctx.oppName = f.name or ""
+        ctx.oppInfo = "Lv." .. tostring(f.level or 1) .. "  ·  트로피 " .. tostring(f.vp or 0)
+        local pool = UnitCatalog.ofRace(f.race or "goblin")
+        if not f.vsUnits then
+            f.vsUnits = {}
+            for k = 1, math.min(3, #pool) do
+                local id = pool[((k * 3 + (f.level or 1)) % #pool) + 1]
+                if love.filesystem.getInfo("art/cards_cut/" .. id .. "_g1.png") then table.insert(f.vsUnits, id .. "_g1") end
+            end
         end
-        local sh = TeamArt.shared()
-        local sheep = sh and sh.sheep and (sh.sheep.move or sh.sheep.idle)
-        if sheep then
-            local sx = px - 120
-            if sx < 40 then sx = sx + (W - 40) end
-            love.graphics.setColor(1, 1, 1)
-            TeamArt.drawAnim(sheep, sx, runY + 4, 1, 0.85, t, 10)
-        end
-        love.graphics.setColor(0, 0, 0, 0.5)
-        love.graphics.rectangle("fill", 40, 1108, W - 80, 30, 10)
-        love.graphics.setColor(1.00, 0.91, 0.69)
-        love.graphics.printf(MATCH_TIPS[m.tip] or "", 40, 1112, W - 80, "center")
-        local cb = UI.matchCancelBtn
-        UI.drawButton(cb.x, cb.y + 50, cb.w, cb.h, "취소", { 0.23, 0.26, 0.35 }, { 1, 1, 1 }, UI.isHovered(cb.x, cb.y + 50, cb.w, cb.h, true), false, 10, 1.1)
-    else
-        local f = m.found
-        local k = math.min(1, m.foundT / 0.4)
-        local ek = 1 - (1 - k) * (1 - k) * (1 - k)
-        foundK = ek
-        plate(true, ek, f.name, f.vp or 0, f.level, f.skin or "king", f.color or "Red", "[" .. f.country .. "]", false)
-        plate(false, ek, Account.nickname or "나", Account.vp or 0, Account.level or 1, Account.skinId, myColor, nil, false)
-        love.graphics.setColor(1, 1, 1)
-        if Skin.ready then Skin.ribbon(130, 40, W - 260, 84, 3) end
-        love.graphics.setColor(0.28, 0.15, 0.11)
-        local fh = love.graphics.getFont():getHeight()
-        love.graphics.printf("상대 발견!", 130, 81 - fh * 1.4 / 2, (W - 260) / 1.4, "center", 0, 1.4, 1.4)
-        local mi = StageMaps.load(f.mapIndex)
-        love.graphics.setColor(0, 0, 0, 0.55)
-        love.graphics.rectangle("fill", 60, 1150, W - 120, 92, 14)
-        love.graphics.setColor(0.97, 0.96, 0.94)
-        love.graphics.printf("맵: " .. ((mi and mi.name) or "?") .. "  ·  날씨: " .. (StageMaps.WEATHER_LABEL[StageMaps.weatherFor(f.mapIndex)] or "맑음"), 60, 1166, W - 120, "center")
-        love.graphics.setColor(1.00, 0.88, 0.42)
-        love.graphics.printf("곧 전투가 시작됩니다... " .. math.max(0, math.ceil(2.2 - m.foundT)), 60, 1204, W - 120, "center")
+        ctx.oppUnits = f.vsUnits
+        if f.race == "skeleton" then ctx.oppFace = "skel_sword" else ctx.oppFace = "gob_warrior" end
     end
-
-    -- 가운데 VS 엠블럼: 찾는 중엔 살랑살랑, 찾으면 '쾅' 커졌다 제자리 + 번쩍
-    local punch, rot = 1 + 0.04 * math.sin(t * 3.2), 0.05 * math.sin(t * 1.7)
-    local shakeX, shakeY = 0, 0
-    if m.found then
-        local ft = m.foundT
-        if ft < 0.18 then punch = 2.2 - ft / 0.18 * 1.35
-        elseif ft < 0.45 then punch = 0.85 + 0.15 * math.sin((ft - 0.18) / 0.27 * math.pi * 1.5) + (ft - 0.18) / 0.27 * 0.15
-        else punch = 1 + 0.03 * math.sin(ft * 4) end
-        rot = 0
-        if ft > 0.15 and ft < 0.5 then
-            local amp = 10 * (1 - (ft - 0.15) / 0.35)
-            shakeX, shakeY = math.sin(ft * 90) * amp, math.cos(ft * 70) * amp
-        end
-    end
-    love.graphics.push()
-    love.graphics.translate(cx + shakeX, cy + shakeY)
-    love.graphics.rotate(rot)
-    love.graphics.scale(punch, punch)
-    local es = 300
-    if UI.vsEmblem then
-        love.graphics.setColor(0, 0, 0, 0.35)
-        love.graphics.draw(UI.vsEmblem, -es / 2 + 8, -es / 2 + 10, 0, es / UI.vsEmblem:getWidth(), es / UI.vsEmblem:getHeight())
-        love.graphics.setColor(1, 1, 1, 1)
-        love.graphics.draw(UI.vsEmblem, -es / 2, -es / 2, 0, es / UI.vsEmblem:getWidth(), es / UI.vsEmblem:getHeight())
-    else
-        love.graphics.setColor(1.00, 0.84, 0.35)
-        love.graphics.printf("VS", -80, -46, 160 / 2.8, "center", 0, 2.8, 2.8)
-    end
-    love.graphics.pop()
-    -- 상대를 찾은 순간 화면 번쩍
-    if m.found and m.foundT < 0.35 then
-        love.graphics.setColor(1.00, 0.97, 0.87, 0.75 * (1 - m.foundT / 0.35))
-        love.graphics.rectangle("fill", 0, 0, W, H)
-    end
-    -- 경과 시간
-    local secs = m.found and m.foundT or t
-    love.graphics.setColor(0, 0, 0, 0.6)
-    love.graphics.rectangle("fill", cx - 64, cy + 158, 128, 38, 12)
-    LobbyUI.icon("clock", cx - 56, cy + 162, 30)
-    love.graphics.setColor(1, 1, 1)
-    love.graphics.print(string.format("%02d:%02d", math.floor(secs / 60), math.floor(secs % 60)), cx - 18, cy + 166)
+    VsScreen.draw(ctx)
 end
 
 -- 카드 이름: 카드 목록에 이름이 있으면 그것 (고블린 · 해골 · 새 유닛), 없으면 예전 유닛 이름
@@ -7008,6 +6887,7 @@ lobbyHudCtx = function(t)
     if mi and mi.name then arena = arena .. " · " .. mi.name end
     return { t = t, level = Account.level, exp = Account.exp, maxExp = Account.maxExp, gold = Account.gold, gems = Account.gems,
         vp = Account.vp, name = Account.nickname, badgeId = BadgeArt.current(Account), pendingChests = Account.pendingChests, chestNeed = need,
+        faceUnit = LobbyUI.skinUnit(Account.skinId), faceGrade = CardGrade.of(Account, LobbyUI.skinUnit(Account.skinId)),   -- v0.41.0
         eventArt = "art/cards/gob_shaman_g1.png", eventTime = "3일 4시간", deckArt = deckArt, arenaName = arena }
 end
 profileViewCtx = function()

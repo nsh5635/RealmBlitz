@@ -27,8 +27,8 @@ BattleDeck.SKILL_ORDER = { "meteor", "freeze", "lightning", "trap", "heal", "war
 BattleDeck.BUILDINGS = {
     barracks = { name = "병영",   cost = 4, cd = 12, life = 10, hp = 700, spawnEvery = 2.4,
                  desc = "10초 동안 병사를 내보내는 병영. 적이 부술 수 있습니다." },
-    tower    = { name = "방어탑", cost = 4, cd = 30, life = 30, hp = 1000,
-                 desc = "30초 동안 다가오는 적에게 화살을 쏩니다. 적이 부술 수 있습니다." },
+    tower    = { name = "방어탑", cost = 4, cd = 30, life = 0, hp = 1000,
+                 desc = "부서질 때까지 다가오는 적에게 화살을 쏩니다. 한 번에 1개만 지을 수 있습니다." },
 }
 BattleDeck.BLD_ORDER = { "barracks", "tower" }
 

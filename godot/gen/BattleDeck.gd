@@ -21,7 +21,7 @@ func _lua_init() -> void:
 	BLD_SLOTS = 2
 	SKILLS = {"meteor": {"name": "메테오", "cost": 5, "cd": 12, "aim": true, "desc": "운석을 떨어뜨려 넓은 범위에 큰 피해."}, "freeze": {"name": "빙결", "cost": 4, "cd": 12, "aim": true, "desc": "범위 안의 적을 2초 동안 얼립니다."}, "lightning": {"name": "번개", "cost": 4, "cd": 10, "aim": true, "desc": "적 5명에게 이어지는 연쇄 번개."}, "trap": {"name": "덫", "cost": 3, "cd": 10, "aim": true, "desc": "가시 덫을 깔아 피해를 주고 느리게 합니다."}, "heal": {"name": "치유의 빛", "cost": 4, "cd": 14, "aim": false, "desc": "아군 전체 체력을 22% 회복합니다."}, "warcry": {"name": "함성", "cost": 3, "cd": 14, "aim": false, "desc": "6초 동안 아군 전체 공격력이 크게 오릅니다."}}
 	SKILL_ORDER = {1: "meteor", 2: "freeze", 3: "lightning", 4: "trap", 5: "heal", 6: "warcry"}
-	BUILDINGS = {"barracks": {"name": "병영", "cost": 4, "cd": 12, "life": 10, "hp": 700, "spawnEvery": 2.4, "desc": "10초 동안 병사를 내보내는 병영. 적이 부술 수 있습니다."}, "tower": {"name": "방어탑", "cost": 4, "cd": 30, "life": 30, "hp": 1000, "desc": "30초 동안 다가오는 적에게 화살을 쏩니다. 적이 부술 수 있습니다."}}
+	BUILDINGS = {"barracks": {"name": "병영", "cost": 4, "cd": 12, "life": 10, "hp": 700, "spawnEvery": 2.4, "desc": "10초 동안 병사를 내보내는 병영. 적이 부술 수 있습니다."}, "tower": {"name": "방어탑", "cost": 4, "cd": 30, "life": 0, "hp": 1000, "desc": "부서질 때까지 다가오는 적에게 화살을 쏩니다. 한 번에 1개만 지을 수 있습니다."}}
 	BLD_ORDER = {1: "barracks", 2: "tower"}
 	DEFAULT_SKILLS = {1: "meteor", 2: "freeze"}
 	m_infoOf = infoOf

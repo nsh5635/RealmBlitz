@@ -36,12 +36,55 @@ LobbyUI.chestOpenImg = nil
 
 -- 스킨 5종: 왕(기본) · 기사(무료) · 경비병 · 창기병 · 수도승 (보석 구매)
 LobbyUI.SKINS = {
-    { id = "king",   name = "영웅",     col = 0, price = 0 },
-    { id = "knight", name = "기사",   col = 1, price = 0 },
-    { id = "guard",  name = "경비병", col = 2, price = 30 },
-    { id = "lancer", name = "창기병", col = 3, price = 50 },
-    { id = "monk",   name = "수도승", col = 4, price = 80 }
+    { id = "king",   name = "전사",   col = 0, price = 0,  unit = "Knight" },     -- v0.41.0 얼굴 = 카드 그림 유닛 (Tiny Swords 얼굴 대신)
+    { id = "knight", name = "궁수",   col = 1, price = 0,  unit = "Archer" },
+    { id = "guard",  name = "암살자", col = 2, price = 30, unit = "Assassin" },
+    { id = "lancer", name = "검투사", col = 3, price = 50, unit = "Gladiator" },
+    { id = "monk",   name = "기마병", col = 4, price = 80, unit = "Horseman" }
 }
+-- v0.41.0 얼굴 초상화 (art/avatars/av_<유닛>_g<등급>.png · 등급색 둥근 바탕)
+LobbyUI.portraitCache = {}
+function LobbyUI.portraitImage(unitId, grade)
+    local key = (unitId or "Knight") .. "_g" .. tostring(grade or 1)
+    local c = LobbyUI.portraitCache[key]
+    if c == nil then
+        c = false
+        local path = "art/avatars/av_" .. key .. ".png"
+        if not love.filesystem.getInfo(path) then path = "art/avatars/av_" .. (unitId or "Knight") .. "_g1.png" end
+        if love.filesystem.getInfo(path) then
+            local ok, im = pcall(love.graphics.newImage, path)
+            if ok and im then im:setFilter("linear", "linear"); c = im end
+        end
+        LobbyUI.portraitCache[key] = c
+    end
+    return c or nil
+end
+LobbyUI.account = nil   -- main이 넣어 줌 (얼굴 등급 = 그 유닛 카드 등급)
+function LobbyUI.skinUnit(skinId)
+    for _, sk in ipairs(LobbyUI.SKINS) do if sk.id == skinId then return sk.unit end end
+    -- v0.41.0 상대 얼굴(예전 av1~25 · king*)도 카드 그림 유닛으로 골고루
+    local n = LobbyUI.AV_IDX[skinId]
+    if not n then
+        local k = 0
+        for c in string.gmatch(tostring(skinId or ""), ".") do k = k + string.byte(c) end
+        n = k
+    end
+    return LobbyUI.FACE_UNITS[(n % #LobbyUI.FACE_UNITS) + 1]
+end
+-- 둥근 얼굴 그리기 (x, y = 왼쪽 위 · size = 지름)
+function LobbyUI.drawPortrait(unitId, grade, x, y, size, ring)
+    local im = LobbyUI.portraitImage(unitId, grade)
+    love.graphics.setColor(0, 0, 0, 0.3)
+    love.graphics.circle("fill", x + size / 2 + 2, y + size / 2 + 4, size / 2)
+    if im then
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(im, x, y, 0, size / im:getWidth(), size / im:getHeight())
+    end
+    if ring then
+        love.graphics.setLineWidth(4); love.graphics.setColor(ring[1], ring[2], ring[3])
+        love.graphics.circle("line", x + size / 2, y + size / 2, size / 2 - 1); love.graphics.setLineWidth(1)
+    end
+end
 -- 칭호 6개 (누적 승리 수로 해금)
 LobbyUI.TITLES = {
     { id = "t1", name = "신병",          need = 0,   col = { 0.81, 0.84, 0.88 } },
@@ -57,6 +100,7 @@ LobbyUI.AV_BOX = { { 22, 31, 219, 213 }, { 52, 58, 201, 187 }, { 64, 29, 204, 18
 LobbyUI.KING_BOX = { { 45, 42, 217, 202 }, { 45, 42, 217, 202 }, { 45, 42, 217, 202 }, { 45, 42, 217, 202 }, { 45, 42, 217, 202 } }
 LobbyUI.AV_BOXMAP = {}
 -- v0.15: AI 상대 얼굴 = Tiny Swords 사람 초상 25종 + 왕 초상 5종 (아무 색이나)
+LobbyUI.FACE_UNITS = { "Knight", "Archer", "Assassin", "Gladiator", "Horseman", "Lancer", "Mage", "Berserker", "Swordsman", "Skirmisher" }
 LobbyUI.AV_IDX = {}
 for i = 1, 25 do LobbyUI.AV_IDX["av" .. i] = i end
 LobbyUI.KING_SKIN = { kingBlue = "Blue", kingRed = "Red", kingYellow = "Yellow", kingPurple = "Purple", kingBlack = "Black" }
@@ -640,34 +684,13 @@ function LobbyUI.drawHeroFace(Account, heroId, color, x, y, size, frame, zoom)
 end
 
 function LobbyUI.drawAvatar(skinId, color, x, y, size, frame, zoom)
-    local fr = frame or { 0.95, 0.78, 0.28 }
-    love.graphics.setColor(0, 0, 0, 0.35)
-    love.graphics.rectangle("fill", x + 3, y + 4, size, size, 10)
-    love.graphics.setColor(0.17, 0.22, 0.39)
-    love.graphics.rectangle("fill", x, y, size, size, 10)
-    local im = LobbyUI.avatarImage(skinId, color)
-    if im then
-        love.graphics.setColor(1, 1, 1)
-        local iw, ih = im:getWidth(), im:getHeight()
-        local box = LobbyUI.AV_BOXMAP[im]
-        if zoom and box then
-            -- v0.15: 칸 크기는 그대로, 캐릭터 머리 영역을 칸 정가운데에 맞춰 확대
-            local bw, bh = box[3] - box[1], box[4] - box[2]
-            local side = math.max(bw, bh) / zoom
-            local cxm, cym = (box[1] + box[3]) / 2, (box[2] + box[4]) / 2
-            local qx = math.max(0, math.min(iw - side, cxm - side / 2))
-            local qy = math.max(0, math.min(ih - side, cym - side / 2))
-            local k = (size - 6) / side
-            love.graphics.draw(im, love.graphics.newQuad(qx, qy, side, side, iw, ih), x + 3, y + 3, 0, k, k)
-        else
-            local k = (size - 6) / math.max(iw, ih)
-            love.graphics.draw(im, x + size / 2, y + size / 2, 0, k, k, iw / 2, ih / 2)
-        end
-    end
-    love.graphics.setLineWidth(3)
-    love.graphics.setColor(fr[1], fr[2], fr[3])
-    love.graphics.rectangle("line", x, y, size, size, 10)
-    love.graphics.setLineWidth(1)
+    -- v0.41.0 모든 화면 같은 얼굴: 고른 스킨 = 카드 그림 유닛의 둥근 초상화 (등급색 바탕)
+    local uid = LobbyUI.skinUnit(skinId)
+    local g = 1
+    if LobbyUI.account then g = CardGrade.of(LobbyUI.account, uid) end
+    local ring = nil
+    if frame and frame[2] > 0.85 then ring = frame end   -- 고른 칸 표시(초록 테)만
+    LobbyUI.drawPortrait(uid, g, x, y, size, ring)
 end
 
 
@@ -791,7 +814,7 @@ local function drawNavGlyph(id, cx, cy, s)
         love.graphics.line(cx + s * 0.42, cy + s * 0.2, cx + s * 0.2, cy + s * 0.42)
         love.graphics.setLineWidth(1)
     elseif id == "hero" then
-        local av = LobbyUI.avatars[1]
+        local av = LobbyUI.portraitImage("Knight", 1)   -- v0.41.0 Tiny Swords 얼굴 대신
         if av then
             love.graphics.setColor(1, 1, 1)
             love.graphics.draw(av, cx - s * 0.55, cy - s * 0.55, 0, s * 1.1 / av:getWidth(), s * 1.1 / av:getHeight())
@@ -826,7 +849,7 @@ local function navImg(id)
 end
 function LobbyUI.drawNav(active, badges)
     local top = 1150
-    love.graphics.setColor(0.08, 0.11, 0.21, 0.9)
+    love.graphics.setColor(0.13, 0.22, 0.45, 0.94)   -- v0.41.0 밝게
     love.graphics.rectangle("fill", 0, top, 720, 1280 - top)
     love.graphics.setColor(0.98, 0.89, 0.71, 0.35)
     love.graphics.rectangle("fill", 0, top, 720, 3)

@@ -1708,6 +1708,47 @@ func unitStats(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
 	var nHp = L.floor_((L.div(((spec.get("hp") if L.t(spec.get("hp")) else 0) * (ud.get("hpPctPerLv") if L.t(ud) else 7)), 100) + 0.5))
 	return {"atk": atk, "hp": hp, "def": def, "iv": iv, "nAtk": nAtk, "nHp": nHp, "nDef": (ud.get("defPerLv") if L.t(ud) else 0), "level": p.get("level")}
 
+func drawGradeStrip(Account = null, id = null, appear = null, _x1 = null, _x2 = null, _x3 = null):
+	var cur = CardGrade.of(Account, id)
+	var tw = 104
+	var th = 80
+	var gap = 14
+	var x0 = (360 - L.div(((tw * 4) + (gap * 3)), 2))
+	var y0 = 72
+	LG.setColor(0.06, 0.09, 0.22, (0.85 * appear))
+	LG.rectangle("fill", (x0 - 14), (y0 - 40), (((tw * 4) + (gap * 3)) + 28), (th + 82), 18)
+	LG.setColor(1.0, 0.84, 0.43, appear)
+	LG.printf("전직 단계", x0, (y0 - 34), L.div(((tw * 4) + (gap * 3)), 0.9), "center", 0, 0.9, 0.9)
+	for g in range(1, int(4) + 1):
+		var x = (x0 + ((g - 1) * (tw + gap)))
+		var gi = CardGrade.info(g)
+		LG.setColor(gi.get("color").get(1), gi.get("color").get(2), gi.get("color").get(3), appear)
+		LG.rectangle("fill", (x - 4), (y0 - 4), (tw + 8), (th + 8), 10)
+		LG.setColor(0.95, 0.89, 0.76, appear)
+		LG.rectangle("fill", x, y0, tw, th, 7)
+		var im = TeamArt.cardArtImage(id, g)
+		if L.t(im):
+			if (g <= cur):
+				LG.setColor(1, 1, 1, appear)
+			elif (g == (cur + 1)):
+				LG.setColor(0.18, 0.16, 0.26, (0.9 * appear))
+			else:
+				LG.setColor(0.1, 0.1, 0.16, (0.8 * appear))
+			LG.draw(im, x, y0, 0, L.div(tw, im.getWidth()), L.div(th, im.getHeight()))
+		if (g == cur):
+			LG.setColor(1.0, 0.84, 0.43, appear)
+			LG.setLineWidth(4)
+			LG.rectangle("line", (x - 6), (y0 - 6), (tw + 12), (th + 12), 12)
+			LG.setLineWidth(1)
+		var label = gi.get("name")
+		if (g > cur):
+			label = ("Lv." + L.tostring(L.tostring((CardGrade.NEED_LEVEL.get((g - 1)) if L.t(CardGrade.NEED_LEVEL.get((g - 1))) else 0))) + " 전직")
+		if (g == cur):
+			label = (L.tostring(gi.get("name")) + " (지금)")
+		LG.setColor(1, 1, 1, appear)
+		LG.printf(label, (x - 10), ((y0 + th) + 10), L.div((tw + 20), 0.72), "center", 0, 0.72, 0.72)
+	LG.setColor(1, 1, 1)
+
 func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var id = detail
 	if (not L.t(id)):
@@ -1728,10 +1769,10 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var il = TeamArt.cardArtImage(id, CardGrade.of(Account, id))
 	var glow = (0.5 + (0.5 * sin((LOV.timer_getTime() * 2))))
 	LG.setColor(1.0, 0.84, 0.37, (0.18 + (0.08 * glow)))
-	LG.circle("fill", 360, 300, 230)
+	LG.circle("fill", 360, (DP.get("y") - 110), 150)
 	if L.t(il):
 		var bob = (sin((LOV.timer_getTime() * 2)) * 4)
-		var aw = (430 * (0.9 + (0.1 * appear)))
+		var aw = (260 * (0.9 + (0.1 * appear)))
 		var ah = L.div((aw * il.getHeight()), il.getWidth())
 		var ax = (360 - L.div(aw, 2))
 		var ay = (((DP.get("y") - 18) - ah) + bob)
@@ -1756,6 +1797,7 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		else:
 			LG.setColor(0.34, 0.34, 0.42, appear)
 		LG.draw(il, ax, ay, 0, L.div(aw, il.getWidth()), L.div(ah, il.getHeight()))
+	drawGradeStrip(Account, id, appear)
 	LG.setColor(1, 1, 1)
 	LobbyHud.clothPanel(DP.get("x"), DP.get("y"), DP.get("w"), DP.get("h"), "hi")
 	var dmode = "deck"
@@ -1947,7 +1989,7 @@ func draw_(Account = null, PortraitW = null, PortraitH = null, _x1 = null, _x2 =
 	LG.setScissor()
 	maxScroll = L.lmax(0, (contentH - (BOTTOM - TOP)))
 	ks["max"] = maxScroll
-	LG.setColor(0.08, 0.11, 0.21, 0.97)
+	LG.setColor(0.14, 0.25, 0.5, 0.97)
 	LG.rectangle("fill", 0, 96, 720, (TOP - 96))
 	LG.setColor(1.0, 0.84, 0.37, 0.5)
 	LG.rectangle("fill", 0, (TOP - 4), 720, 4)

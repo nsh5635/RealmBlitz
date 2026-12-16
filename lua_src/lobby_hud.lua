@@ -10,7 +10,7 @@ local LobbyHud = {}
 -- 공통 색
 local INK = { 0.23, 0.14, 0.09 }
 local WOOD = { 0.20, 0.32, 0.56 }
-local DARK = { 0.08, 0.11, 0.21 }
+local DARK = { 0.13, 0.22, 0.45 }   -- v0.41.0 밝게 (예전 0.08, 0.11, 0.21)
 local PAPER = { 0.98, 0.89, 0.71 }
 local ORANGE = { 0.97, 0.65, 0.19 }
 local GREEN = { 0.55, 0.78, 0.25 }
@@ -56,6 +56,16 @@ end
 -- 외곽선 글씨 (카툰)
 function LobbyHud.text(s, x, y, w, align, sc, c, outline)
     sc = sc or 1
+    -- v0.41.0 한 줄 글씨는 칸 폭을 넘으면 줄여서 칸 안에 (위아래 가운데는 그대로)
+    if not string.find(s, "\n", 1, true) then
+        local f = love.graphics.getFont()
+        local tw = f:getWidth(s) * sc
+        if tw > w - 4 and tw > 0 then
+            local ns = sc * (w - 4) / tw
+            y = y + f:getHeight() * (sc - ns) / 2
+            sc = ns
+        end
+    end
     if outline ~= false then
         col(INK)
         for _, d in ipairs({ { -2, 0 }, { 2, 0 }, { 0, -2 }, { 0, 2 }, { -2, -2 }, { 2, 2 }, { -2, 2 }, { 2, -2 } }) do
@@ -73,6 +83,14 @@ function LobbyHud.textMid(s, x, cy, w, align, sc, c, outline)
     LobbyHud.text(s, x, cy - f:getAscent() * 0.65 * sc, w, align, sc, c, outline)
 end
 local textMid = LobbyHud.textMid
+-- v0.41.0 칸 맞춤 글씨: 한 줄 글씨가 폭 w를 넘으면 배율을 줄이고 cy(가운데 높이)에 맞춤
+function LobbyHud.textFit(s, x, cy, w, align, sc, c, outlineCol)
+    sc = sc or 1
+    local f = love.graphics.getFont()
+    local tw = f:getWidth(s) * sc
+    if tw > w and tw > 0 then sc = sc * w / tw end
+    LobbyHud.textMid(s, x, cy, w, align, sc, c, true)
+end
 
 local function icon(name, cx, cy, size)
     local im = img(name)
@@ -126,14 +144,16 @@ end
 -- ───────── v0.37.0 화면 공통 스타일 (모든 탭 화면이 같이 씀) ─────────
 -- 바탕: 로열 블루 문장 천 (마름모 무늬 + 가장자리 어둡게) — v0.37.0 나무 느낌은 컨셉에서 뺌
 function LobbyHud.drawScreenBg()
-    love.graphics.clear(0.11, 0.16, 0.30)
+    -- v0.41.0 밝게: 짙은 남색 → 밝은 로열 블루 + 위쪽 하늘빛
+    love.graphics.clear(0.22, 0.36, 0.66)
     for k = 0, 15 do
-        col({ 0.13 + k * 0.002, 0.19 + k * 0.002, 0.35 + k * 0.002 })
+        local u = k / 15
+        col({ 0.36 - u * 0.15, 0.53 - u * 0.18, 0.84 - u * 0.20 })
         love.graphics.rectangle("fill", 0, k * 80, 720, 81)
     end
     -- 마름모 격자 (가는 금빛 실)
     love.graphics.setLineWidth(2)
-    col({ 1.0, 0.84, 0.37 }, 0.07)
+    col({ 1.0, 0.90, 0.55 }, 0.10)
     for k = -10, 20 do
         love.graphics.line(k * 90, 0, k * 90 + 1280, 1280)
         love.graphics.line(k * 90, 0, k * 90 - 1280, 1280)
@@ -148,7 +168,7 @@ function LobbyHud.drawScreenBg()
         end
     end
     for k = 0, 5 do
-        col({ 0.02, 0.03, 0.08 }, 0.14 - k * 0.022)
+        col({ 0.05, 0.08, 0.20 }, 0.08 - k * 0.012)
         love.graphics.rectangle("fill", k * 10, 0, 10, 1280)
         love.graphics.rectangle("fill", 710 - k * 10, 0, 10, 1280)
     end
@@ -157,9 +177,9 @@ end
 -- 천 패널 (남색 + 금테) — 상점 · 퀘스트 · 순위 · 건물 칸 공통. tone: nil | "hi" | "dark"
 function LobbyHud.clothPanel(x, y, w, h, tone)
     local r = math.min(18, h / 4)
-    local c = { 0.15, 0.22, 0.40 }
-    if tone == "hi" then c = { 0.22, 0.32, 0.56 } end
-    if tone == "dark" then c = { 0.12, 0.14, 0.22 } end
+    local c = { 0.22, 0.35, 0.64 }   -- v0.41.0 밝게
+    if tone == "hi" then c = { 0.30, 0.46, 0.80 } end
+    if tone == "dark" then c = { 0.18, 0.25, 0.42 } end
     col({ 0, 0, 0 }, 0.35); love.graphics.rectangle("fill", x + 2, y + 6, w, h, r, r)
     LobbyHud.box(x, y, w, h, r, c, INK, 4)
     col({ c[1] + 0.06, c[2] + 0.07, c[3] + 0.10 }); love.graphics.rectangle("fill", x + 5, y + 5, w - 10, math.min(40, h * 0.3), r - 3, r - 3)
@@ -197,8 +217,8 @@ function LobbyHud.tab(x, y, w, h, on)
         col({ 1.00, 0.96, 0.86 }); love.graphics.rectangle("fill", x + 5, y - 3, w - 10, (h + 6) * 0.4, 11, 11)
         love.graphics.setLineWidth(3); col(GOLD); love.graphics.rectangle("line", x + 4, y - 4, w - 8, h - 2, 12, 12); love.graphics.setLineWidth(1)
     else
-        LobbyHud.box(x, y, w, h, 16, { 0.12, 0.18, 0.33 }, INK, 3)
-        col({ 0.17, 0.25, 0.44 }); love.graphics.rectangle("fill", x + 4, y + 4, w - 8, h * 0.4, 10, 10)
+        LobbyHud.box(x, y, w, h, 16, { 0.20, 0.33, 0.60 }, INK, 3)
+        col({ 0.28, 0.43, 0.74 }); love.graphics.rectangle("fill", x + 4, y + 4, w - 8, h * 0.4, 10, 10)
     end
 end
 
@@ -225,17 +245,24 @@ function LobbyHud.draw(ctx)
     -- 배지 깃발 + 이름 띠
     local p = R.profile
     -- v0.37.0 배지 깃발 안 왼쪽에 이름 · 길드 · 트로피 칸 (메달은 깃발 오른쪽)
-    local by0 = p.y + 6
-    BadgeArt.draw(ctx.badgeId, 0, by0, 452)
-    LobbyHud.box(12, by0 + 20, 232, 92, 20, { 0.07, 0.09, 0.18, 0.82 }, INK, 3)
-    love.graphics.setLineWidth(2); col(GOLD, 0.55)
-    love.graphics.rectangle("line", 17, by0 + 25, 222, 82, 16, 16); love.graphics.setLineWidth(1)
-    text(ctx.name or "", 28, by0 + 30, 210, "left", 1.1)
+    -- v0.41.0 로비 A안: 일자 이름판(로열 블루 + 금테) · 왼쪽 둥근 메달 = 내 얼굴 (펄럭이는 깃발 배지 삭제)
+    local pl = img("art/ui_kit/lobbyA/plate_blue.png")
+    local px, py, pw = 8, p.y + 14, 452
+    local ph = 126
+    if pl then
+        ph = pw * pl:getHeight() / pl:getWidth()
+        col({ 0, 0, 0 }, 0.3); love.graphics.draw(pl, px + 4, py + 8, 0, pw / pl:getWidth(), ph / pl:getHeight())
+        love.graphics.setColor(1, 1, 1); love.graphics.draw(pl, px, py, 0, pw / pl:getWidth(), ph / pl:getHeight())
+    end
+    local face = img("art/avatars/av_" .. (ctx.faceUnit or "Knight") .. "_g" .. tostring(ctx.faceGrade or 1) .. ".png")
+    local fs = ph * 0.80
+    if face then love.graphics.setColor(1, 1, 1); love.graphics.draw(face, px + pw * 0.135 - fs / 2, py + ph / 2 - fs / 2, 0, fs / face:getWidth(), fs / face:getHeight()) end
+    local tx = px + pw * 0.33
+    local tw = pw * 0.60
+    LobbyHud.textFit(ctx.name or "", tx, py + ph * 0.38, tw, "left", 1.15, PAPER, INK)
     local guild = ctx.guild
     if not guild then guild = "길드 없음" end
-    text(guild, 30, by0 + 74, 120, "left", 0.68, PAPER, false)
-    icon("nav_social", 150, by0 + 84, 34)
-    text(shortNum(ctx.vp), 168, by0 + 70, 72, "left", 1.0, GOLD)
+    LobbyHud.textFit(guild .. "  ·  트로피 " .. shortNum(ctx.vp), tx, py + ph * 0.70, tw, "left", 0.72, GOLD, INK)
 
     -- 오른쪽: 친구 · 도움말 · 메뉴
     for _, k in ipairs({ "friends", "menu", "help" }) do
@@ -307,33 +334,37 @@ function LobbyHud.draw(ctx)
     end
 
     -- 전투 띠: 덱 · 전투 · 모드
-    LobbyHud.box(20, 956, 680, 152, 76, WOOD, INK, 6)
-    col({ 0.3, 0.17, 0.09 }); love.graphics.rectangle("fill", 26, 1080, 668, 22, 11, 11)
+    -- v0.41.0 아래 버튼 줄: 로열 블루 받침 + 금테 (나무 띠 삭제)
+    LobbyHud.box(16, 958, 688, 150, 40, { 0.13, 0.25, 0.55 }, INK, 5)
+    col({ 0.27, 0.44, 0.77 }, 0.6); love.graphics.rectangle("fill", 24, 966, 672, 46, 30, 30)
+    love.graphics.setLineWidth(3); col(GOLD, 0.85); love.graphics.rectangle("line", 24, 966, 672, 134, 32, 32); love.graphics.setLineWidth(1)
     local d = R.deck
-    col({ 0.17, 0.32, 0.57 }); love.graphics.circle("fill", d.x + 65, d.y + 69, 62)
-    col({ 0.24, 0.44, 0.71 }); love.graphics.circle("fill", d.x + 65, d.y + 63, 62)
-    love.graphics.setLineWidth(5); col(INK); love.graphics.circle("line", d.x + 65, d.y + 65, 62); love.graphics.setLineWidth(1)
-    local da = ctx.deckArt and img(ctx.deckArt)
-    if da then
-        love.graphics.push(); love.graphics.translate(d.x + 62, d.y + 62); love.graphics.rotate(-0.14)
-        LobbyHud.box(-34, -44, 68, 88, 8, PAPER, INK, 3)
-        love.graphics.setColor(1, 1, 1)
-        love.graphics.stencil(function() love.graphics.rectangle("fill", -30, -40, 60, 80, 6, 6) end, "replace", 1)
-        love.graphics.setStencilTest("greater", 0)
-        local s = 80 / da:getHeight()
-        love.graphics.draw(da, 0, 0, 0, s, s, da:getWidth() * 0.38, da:getHeight() / 2)
-        love.graphics.setStencilTest()
-        love.graphics.pop()
+    local di = img("art/ui_kit/lobbyA/deck_icon.png")
+    if di then
+        local dh = 112
+        local dw = dh * di:getWidth() / di:getHeight()
+        love.graphics.setColor(1, 1, 1); love.graphics.draw(di, d.x + d.w / 2 - dw / 2, d.y + 2, 0, dh / di:getHeight(), dh / di:getHeight())
     end
-    text("덱", d.x, d.y + 104, d.w, "center", 0.85)
+    LobbyHud.textMid("덱", d.x, d.y + 116, d.w, "center", 0.95, PAPER)
     local b = R.battle
     local pulse = 1 + 0.02 * math.sin(t * 4)
     love.graphics.push(); love.graphics.translate(b.x + b.w / 2, b.y + b.h / 2); love.graphics.scale(pulse, pulse)
-    LobbyHud.box(-b.w / 2, -b.h / 2 + 8, b.w, b.h, 28, { 0.37, 0.6, 0.16 }, INK, 5)
-    LobbyHud.box(-b.w / 2, -b.h / 2, b.w, b.h - 8, 28, GREEN, INK, 5)
-    icon("battle", -b.w / 2 + 58, -6, 74)
-    text("전투", -b.w / 2 + 90, -48, b.w - 100, "center", 2.0)
-    text(ctx.arenaName or "", -b.w / 2 + 90, 14, b.w - 100, "center", 0.72, { 0.18, 0.35, 0.07 }, false)
+    local bp = img("art/ui_kit/lobbyA/plate_blue.png")
+    local bw = b.w + 30
+    local bh = bw * 0.28
+    if bp then
+        bh = bw * bp:getHeight() / bp:getWidth()
+        col({ 0, 0, 0 }, 0.3); love.graphics.draw(bp, -bw / 2 + 4, -bh / 2 + 8, 0, bw / bp:getWidth(), bh / bp:getHeight())
+        love.graphics.setColor(1, 1, 1); love.graphics.draw(bp, -bw / 2, -bh / 2, 0, bw / bp:getWidth(), bh / bp:getHeight())
+    end
+    local sw = img("art/ui_kit/lobbyA/swords.png")
+    if sw then
+        local sh2 = bh * 0.56
+        love.graphics.setColor(1, 1, 1)
+        love.graphics.draw(sw, -bw / 2 + bw * 0.138 - sh2 * sw:getWidth() / sw:getHeight() / 2, -sh2 / 2, 0, sh2 / sw:getHeight(), sh2 / sw:getHeight())
+    end
+    LobbyHud.textFit("전투", -bw / 2 + bw * 0.30, -bh * 0.10, bw * 0.62, "center", 2.0, PAPER, INK)
+    LobbyHud.textFit(ctx.arenaName or "", -bw / 2 + bw * 0.30, bh * 0.25, bw * 0.62, "center", 0.72, GOLD, INK)
     love.graphics.pop()
     local m = R.mode
     col({ 0.79, 0.49, 0.09 }); love.graphics.circle("fill", m.x + 65, m.y + 69, 62)

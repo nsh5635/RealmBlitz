@@ -1638,6 +1638,43 @@ local function unitStats(Account, id)
     return { atk = atk, hp = hp, def = def, iv = iv, nAtk = nAtk, nHp = nHp, nDef = (ud and ud.defPerLv or 0), level = p.level }
 end
 
+-- v0.41.0 전직 4단계 그림 줄 (상세 창 위): 지금 단계 = 금테 · 다음 단계 = 실루엣 + "Lv.N에 전직" · 지난 단계 = 밝게
+function ArmyUI.drawGradeStrip(Account, id, appear)
+    local cur = CardGrade.of(Account, id)
+    local tw, th, gap = 104, 80, 14
+    local x0 = 360 - (tw * 4 + gap * 3) / 2
+    local y0 = 72
+    love.graphics.setColor(0.06, 0.09, 0.22, 0.85 * appear)
+    love.graphics.rectangle("fill", x0 - 14, y0 - 40, tw * 4 + gap * 3 + 28, th + 82, 18)
+    love.graphics.setColor(1.0, 0.84, 0.43, appear)
+    love.graphics.printf("전직 단계", x0, y0 - 34, (tw * 4 + gap * 3) / 0.9, "center", 0, 0.9, 0.9)
+    for g = 1, 4 do
+        local x = x0 + (g - 1) * (tw + gap)
+        local gi = CardGrade.info(g)
+        love.graphics.setColor(gi.color[1], gi.color[2], gi.color[3], appear)
+        love.graphics.rectangle("fill", x - 4, y0 - 4, tw + 8, th + 8, 10)
+        love.graphics.setColor(0.95, 0.89, 0.76, appear)
+        love.graphics.rectangle("fill", x, y0, tw, th, 7)
+        local im = TeamArt.cardArtImage(id, g)
+        if im then
+            if g <= cur then love.graphics.setColor(1, 1, 1, appear)
+            elseif g == cur + 1 then love.graphics.setColor(0.18, 0.16, 0.26, 0.9 * appear)
+            else love.graphics.setColor(0.10, 0.10, 0.16, 0.8 * appear) end
+            love.graphics.draw(im, x, y0, 0, tw / im:getWidth(), th / im:getHeight())
+        end
+        if g == cur then
+            love.graphics.setColor(1.0, 0.84, 0.43, appear)
+            love.graphics.setLineWidth(4); love.graphics.rectangle("line", x - 6, y0 - 6, tw + 12, th + 12, 12); love.graphics.setLineWidth(1)
+        end
+        local label = gi.name
+        if g > cur then label = "Lv." .. tostring(CardGrade.NEED_LEVEL[g - 1] or 0) .. " 전직" end
+        if g == cur then label = gi.name .. " (지금)" end
+        love.graphics.setColor(1, 1, 1, appear)
+        love.graphics.printf(label, x - 10, y0 + th + 10, (tw + 20) / 0.72, "center", 0, 0.72, 0.72)
+    end
+    love.graphics.setColor(1, 1, 1)
+end
+
 local function drawDetail(Account)
     local id = ArmyUI.detail
     if not id then return end
@@ -1650,10 +1687,10 @@ local function drawDetail(Account)
     local il = TeamArt.cardArtImage(id, CardGrade.of(Account, id))
     local glow = 0.5 + 0.5 * math.sin(love.timer.getTime() * 2)
     love.graphics.setColor(1.00, 0.84, 0.37, 0.18 + 0.08 * glow)
-    love.graphics.circle("fill", 360, 300, 230)
+    love.graphics.circle("fill", 360, DP.y - 110, 150)
     if il then
         local bob = math.sin(love.timer.getTime() * 2) * 4
-        local aw = 430 * (0.9 + 0.1 * appear)
+        local aw = 260 * (0.9 + 0.1 * appear)   -- v0.41.0 위에 전직 단계 줄이 들어가서 작게
         local ah = aw * il:getHeight() / il:getWidth()
         local ax, ay = 360 - aw / 2, DP.y - 18 - ah + bob
         local gc = CardGrade.info(CardGrade.of(Account, id)).color
@@ -1674,6 +1711,7 @@ local function drawDetail(Account)
         if owned then love.graphics.setColor(1, 1, 1, appear) else love.graphics.setColor(0.34, 0.34, 0.42, appear) end
         love.graphics.draw(il, ax, ay, 0, aw / il:getWidth(), ah / il:getHeight())
     end
+    ArmyUI.drawGradeStrip(Account, id, appear)
     -- 창
     love.graphics.setColor(1, 1, 1)
     LobbyHud.clothPanel(DP.x, DP.y, DP.w, DP.h, "hi")   -- v0.37.0 남색 천 + 금테
@@ -1881,7 +1919,7 @@ function ArmyUI.draw(Account, PortraitW, PortraitH)
     ArmyUI.maxScroll = math.max(0, contentH - (ArmyUI.BOTTOM - ArmyUI.TOP))
     ArmyUI.ks.max = ArmyUI.maxScroll
     -- 위: 자원 바 + 아이콘 탭 5칸
-    love.graphics.setColor(0.08, 0.11, 0.21, 0.97)
+    love.graphics.setColor(0.14, 0.25, 0.50, 0.97)   -- v0.41.0 밝게
     love.graphics.rectangle("fill", 0, 96, 720, ArmyUI.TOP - 96)
     love.graphics.setColor(1.0, 0.84, 0.37, 0.5)
     love.graphics.rectangle("fill", 0, ArmyUI.TOP - 4, 720, 4)

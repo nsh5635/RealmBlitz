@@ -200,6 +200,19 @@ func draw_(c = null, artFn = null, _x1 = null, _x2 = null, _x3 = null):
 		paperRect(old, "art", ax, ay, aw, ah, 0)
 	if L.t(artFn):
 		artFn.call(ax, ay, aw, ah)
+	if ((not L.t(c.get("noStats"))) and (not L.t(c.get("dim")))):
+		var tw = 54
+		LG.setColor(0.1, 0.08, 0.07, 0.85)
+		LG.rectangle("fill", (ax + 3), (ay + 3), (tw + 4), 22, 6)
+		LG.setColor(gi.get("color").get(1), gi.get("color").get(2), gi.get("color").get(3))
+		LG.rectangle("fill", (ax + 5), (ay + 5), tw, 18, 5)
+		txt1(gi.get("name"), (ax + 5), (ay + 14), tw, "center", 0.55, {1: 1, 2: 1, 3: 1})
+		if L.t(gi.get("rainbow")):
+			var tt = LOV.timer_getTime()
+			var sx = ((ax + (L.mod((tt * 0.5), 1.6) * aw)) - (aw * 0.3))
+			if (((sx - 40) >= ax) and ((sx + 26) <= (ax + aw))):
+				LG.setColor(1, 1, 0.9, 0.22)
+				LG.polygon("fill", sx, ay, (sx + 26), ay, (sx - 14), (ay + ah), (sx - 40), (ay + ah))
 	var ty = ((ay + ah) + 5)
 	paperRect(old, "type", 12, ty, (W_2 - 24), 24, 12)
 	LG.setColor(0.24, 0.18, 0.12)

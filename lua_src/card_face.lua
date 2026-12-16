@@ -193,6 +193,23 @@ function CardFace.draw(c, artFn)
     if artFn then
         artFn(ax, ay, aw, ah)
     end
+    -- v0.41.0 전직 단계 표시: 그림 왼쪽 위 등급 띠 (일반 · 희귀 · 영웅 · 전설) + 전설은 빛줄기
+    if not c.noStats and not c.dim then
+        local tw = 54
+        love.graphics.setColor(0.10, 0.08, 0.07, 0.85)
+        love.graphics.rectangle("fill", ax + 3, ay + 3, tw + 4, 22, 6)
+        love.graphics.setColor(gi.color[1], gi.color[2], gi.color[3])
+        love.graphics.rectangle("fill", ax + 5, ay + 5, tw, 18, 5)
+        txt1(gi.name, ax + 5, ay + 14, tw, "center", 0.55, { 1, 1, 1 })
+        if gi.rainbow then
+            local tt = love.timer.getTime()
+            local sx = ax + ((tt * 0.5) % 1.6) * aw - aw * 0.3
+            if sx - 40 >= ax and sx + 26 <= ax + aw then
+                love.graphics.setColor(1, 1, 0.9, 0.22)
+                love.graphics.polygon("fill", sx, ay, sx + 26, ay, sx - 14, ay + ah, sx - 40, ay + ah)
+            end
+        end
+    end
     -- 유형줄 + 등급 별
     local ty = ay + ah + 5
     paperRect(old, "type", 12, ty, W - 24, 24, 12)
