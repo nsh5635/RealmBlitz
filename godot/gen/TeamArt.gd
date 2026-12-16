@@ -25,6 +25,7 @@ var imageCache
 var KING_OLD_SCALE
 var STYLE_BUILDINGS
 var styleCache
+var cardArtCache
 var cleanTiles
 
 
@@ -62,6 +63,7 @@ func _lua_init() -> void:
 	KING_OLD_SCALE = 0.74
 	STYLE_BUILDINGS = {"human": {"base": {"path": "art/buildings_fa/human_castle.png", "width": 150}, "defense_tower": {"path": "art/buildings_fa/human_tower.png", "width": 108}}, "wooden": {"base": {"path": "art/buildings_fa/wooden_castle.png", "width": 150}, "defense_tower": {"path": "art/buildings_fa/wooden_tower.png", "width": 100}}, "dark": {"base": {"path": "art/buildings_fa/dark_castle.png", "width": 160}, "defense_tower": {"path": "art/buildings_fa/dark_tower.png", "width": 86}}, "ice": {"base": {"path": "art/buildings_fa/ice_castle.png", "width": 200}, "defense_tower": {"path": "art/buildings_fa/ice_tower.png", "width": 92}}}
 	styleCache = {}
+	cardArtCache = {}
 	cleanTiles = {}
 
 func unitKind(unitType = null, trait_ = null, _x1 = null, _x2 = null, _x3 = null):
@@ -325,6 +327,22 @@ func cardArtPath(id = null, grade = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(UnitCatalog.gradeArt(id))):
 		grade = 1
 	return ("art/cards/" + L.tostring(id) + "_g" + L.tostring(L.tostring((grade if L.t(grade) else 1))) + ".png")
+
+func cardArtImage(id = null, grade = null, _x1 = null, _x2 = null, _x3 = null):
+	var path = cardArtPath(id, grade)
+	var c = cardArtCache.get(L.k(path))
+	if (c != null):
+		return (c if L.t(c) else null)
+	var img = false
+	if L.t(exists(path)):
+		var __m = L.pcall(Callable(LG, "newImage"), [path])
+		var ok = __m[0] if __m.size() > 0 else null
+		var im = __m[1] if __m.size() > 1 else null
+		if (L.t(ok) and L.t(im)):
+			im.setFilter("linear", "linear")
+			img = im
+	cardArtCache[L.k(path)] = img
+	return (img if L.t(img) else null)
 
 func kindScale(kind = null, _x1 = null, _x2 = null, _x3 = null):
 	return ((KIND_SCALE.get(L.k(kind)) if L.t(KIND_SCALE.get(L.k(kind))) else UNIT_SCALE) * SIZE_MULT)

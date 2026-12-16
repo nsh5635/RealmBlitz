@@ -4,6 +4,8 @@
 
 local HeroRoster = require("hero_roster")
 local LobbyUI = require("lobby_ui")
+local TeamArt = require("team_art")
+local CardGrade = require("card_grade")
 local SFX = require("sfx")
 local petThumb   -- v0.21.4 아래(여는 연출)에서 정의 · 구매 처리에서 먼저 씀
 local MetaSys = {}
@@ -125,7 +127,7 @@ MetaSys.RARITY = {
 -- 일일/일반 상품
 MetaSys.SHOP_DAILY_ITEMS = {
     { id = "buy_gold_pack",    title = "왕실 골드 주머니",     desc = "골드 +800G 즉시 지급",                  currency = "gems", cost = 15,  color = { 0.99, 0.82, 0.31 }, kind = "gold",      amount = 800 },
-    { id = "buy_unit_bundle",  title = "5종 유닛 훈련 세트",   desc = "5종 유닛 전체 카드 각 +3장 지급",        currency = "gold", cost = 550, color = { 0.49, 0.83, 0.48 }, kind = "allUnits",  amount = 3 },
+    { id = "buy_unit_bundle",  title = "유닛 훈련 세트",   desc = "가진 유닛 카드 전부 각 +3장 지급",        currency = "gold", cost = 550, color = { 0.49, 0.83, 0.48 }, kind = "allUnits",  amount = 3 },
     { id = "buy_pet_food",     title = "고급 펫 먹이 5개",     desc = "펫 레벨업에 필요한 펫 먹이 +5개",       currency = "gold", cost = 350, color = { 0.89, 0.58, 0.25 }, kind = "petFood",   amount = 5 }
 }
 
@@ -489,10 +491,11 @@ function MetaSys.buyShopItem(Account, item, HeroInv)
         setToast("영웅 카드 +" .. item.amount .. "장 구매 완료!", { 0.42, 0.86, 1.0 }, 2.5)
     elseif item.kind == "allUnits" and HeroInv then
         HeroInv.init(Account)
-        for _, ud in ipairs(HeroInv.UNIT_DEFS) do
+        local pool = HeroInv.rewardPool(Account)   -- v0.38.2 에셋 카드만
+        for _, ud in ipairs(pool) do
             Account.unitProgress[ud.id].cards = Account.unitProgress[ud.id].cards + item.amount
         end
-        setToast("5종 유닛 카드 각 +" .. item.amount .. "장 획득 완료!", { 0.45, 1.0, 0.65 }, 2.6)
+        setToast(#pool .. "종 유닛 카드 각 +" .. item.amount .. "장 획득 완료!", { 0.45, 1.0, 0.65 }, 2.6)
     elseif item.kind == "petFood" then
         Account.petFood = (Account.petFood or 0) + item.amount
         setToast("고급 펫 먹이 +" .. item.amount .. "개 구매 완료!", { 1.0, 0.72, 0.38 }, 2.5)
@@ -975,6 +978,8 @@ function MetaSys.revealVictoryChest(Account, HeroInv, rws)
         elseif i == 5 then
             e.item = item
             e.big = item and item.rarity == "mythic"
+        elseif rw.unitId and TeamArt.cardArtImage(rw.unitId, CardGrade.of(Account, rw.unitId)) then
+            e.icon = TeamArt.cardArtImage(rw.unitId, CardGrade.of(Account, rw.unitId))   -- v0.38.2 카드와 같은 그림
         else
             e.icon = LobbyUI.ic.card
             e.tint = rw.color

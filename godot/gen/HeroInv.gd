@@ -148,14 +148,14 @@ func _lua_init() -> void:
 		for _u_8 in L.ipairs(list):
 			var p_2 = list[_u_8]
 			L.tinsert(all, p_2)
-		var __lf13 = func(a = null, b_2 = null, _x1 = null, _x2 = null, _x3 = null):
+		var __lf15 = func(a = null, b_2 = null, _x1 = null, _x2 = null, _x3 = null):
 			return (a.get("lv") < b_2.get("lv"))
-		L.tsort(all, __lf13)
+		L.tsort(all, __lf15)
 		UNIT_PERKS[L.k(uid)] = all
 	PERKS = COMMON_PERKS
-	var __it14 = HeroRoster.EXCLUSIVE
-	for _u_9 in L.ipairs(__it14):
-		var e_2 = __it14[_u_9]
+	var __it16 = HeroRoster.EXCLUSIVE
+	for _u_9 in L.ipairs(__it16):
+		var e_2 = __it16[_u_9]
 		UNIT_PERKS[L.k(e_2.get("id"))] = UNIT_PERKS.get(L.k(e_2.get("base")))
 	m_rollRarity = rollRarity
 	bagSort = "rarity"
@@ -196,6 +196,31 @@ func _lua_init() -> void:
 
 func bagCellRect(cell = null, _x1 = null, _x2 = null, _x3 = null):
 	return [(16 + (cell * 139)), 842, 131, 190]
+
+func rewardPool(Account = null, _x1 = null, _x2 = null, _x3 = null):
+	var entry = func(id = null, _x1 = null, _x2 = null, _x3 = null):
+		var ud = UNIT_BY_ID.get(L.k(id))
+		var spec = HeroRoster.HEROES.get("human").get("units").get(L.k(id))
+		return {"id": id, "name": ((spec.get("name") if L.t(spec) else (ud.get("name") if L.t(ud) else ud)) if L.t((spec.get("name") if L.t(spec) else (ud.get("name") if L.t(ud) else ud))) else id), "role": (ud.get("role") if L.t(ud) else "유닛"), "color": (ud.get("color") if L.t(ud) else {1: 0.62, 2: 0.78, 3: 1.0})}
+	var pool = {}
+	var seen = {}
+	var __it2 = (Account.get("ownedUnits") if L.t(Account.get("ownedUnits")) else {})
+	for _u in L.ipairs(__it2):
+		var uid = __it2[_u]
+		if (L.t(UnitCatalog.get_(uid)) and (not L.t(seen.get(L.k(uid))))):
+			seen[L.k(uid)] = true
+			L.tinsert(pool, entry.call(uid))
+	if (L.length(pool) < 2):
+		pool = {}
+		var __it3 = UnitCatalog.LIST
+		for _u_2 in L.ipairs(__it3):
+			var c = __it3[_u_2]
+			if (c.get("race") == "human"):
+				L.tinsert(pool, entry.call(c.get("id")))
+	for _u_3 in L.ipairs(pool):
+		var e = pool[_u_3]
+		Account.get("unitProgress")[L.k(e.get("id"))] = (Account.get("unitProgress").get(L.k(e.get("id"))) if L.t(Account.get("unitProgress").get(L.k(e.get("id")))) else {"level": 1, "cards": 0})
+	return pool
 
 func isInside(px = null, py = null, rx = null, ry = null, rw = null, rh = null, _x1 = null, _x2 = null, _x3 = null):
 	return ((((px >= rx) and (px <= (rx + rw))) and (py >= ry)) and (py <= (ry + rh)))
@@ -247,14 +272,14 @@ func synthMaterials(Account = null, bagIdx = null, _x1 = null, _x2 = null, _x3 =
 	if (not L.t(item)):
 		return {}
 	var list = {}
-	var __it2 = Account.get("inventory")
-	for i in L.ipairs(__it2):
-		var it = __it2[i]
+	var __it4 = Account.get("inventory")
+	for i in L.ipairs(__it4):
+		var it = __it4[i]
 		if (((i != bagIdx) and (it.get("kind") == item.get("kind"))) and (it.get("rarity") == item.get("rarity"))):
 			L.tinsert(list, i)
-	var __lf3 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
+	var __lf5 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
 		return (Account.get("inventory").get(L.k(a)).get("level") < Account.get("inventory").get(L.k(b)).get("level"))
-	L.tsort(list, __lf3)
+	L.tsort(list, __lf5)
 	var out = {}
 	for i_2 in range(1, int(L.lmin(L.length(list), (SYNTH_NEED - 1))) + 1):
 		out[(L.length(out) + 1)] = list.get(i_2)
@@ -275,9 +300,9 @@ func synthSelected(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(ni)):
 		return false
 	selectedBagIndex = null
-	var __it4 = Account.get("inventory")
-	for i in L.ipairs(__it4):
-		var it = __it4[i]
+	var __it6 = Account.get("inventory")
+	for i in L.ipairs(__it6):
+		var it = __it6[i]
 		if (it == ni):
 			selectedBagIndex = i
 	synthFx = {"t": LOV.timer_getTime(), "rarity": ni.get("rarity")}
@@ -298,9 +323,9 @@ func equippedSlotOf(Account = null, item = null, _x1 = null, _x2 = null, _x3 = n
 	return null
 
 func bagIndexOf(Account = null, item = null, _x1 = null, _x2 = null, _x3 = null):
-	var __it5 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
-	for i in L.ipairs(__it5):
-		var it = __it5[i]
+	var __it7 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
+	for i in L.ipairs(__it7):
+		var it = __it7[i]
 		if L.t(sameItem(it, item)):
 			return i
 	return null
@@ -309,14 +334,14 @@ func fuseMaterialsFor(Account = null, item = null, _x1 = null, _x2 = null, _x3 =
 	var list = {}
 	if (not L.t(item)):
 		return list
-	var __it6 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
-	for i in L.ipairs(__it6):
-		var it = __it6[i]
+	var __it8 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
+	for i in L.ipairs(__it8):
+		var it = __it8[i]
 		if (((not L.t(sameItem(it, item))) and (it.get("kind") == item.get("kind"))) and (it.get("rarity") == item.get("rarity"))):
 			L.tinsert(list, i)
-	var __lf7 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
+	var __lf9 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
 		return (Account.get("inventory").get(L.k(a)).get("level") < Account.get("inventory").get(L.k(b)).get("level"))
-	L.tsort(list, __lf7)
+	L.tsort(list, __lf9)
 	var out = {}
 	for i_2 in range(1, int(L.lmin(L.length(list), (SYNTH_NEED - 1))) + 1):
 		out[(L.length(out) + 1)] = list.get(i_2)
@@ -326,9 +351,9 @@ func fuseCopies(Account = null, item = null, _x1 = null, _x2 = null, _x3 = null)
 	if (not L.t(item)):
 		return 0
 	var n = 1
-	var __it8 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
-	for _u in L.ipairs(__it8):
-		var it = __it8[_u]
+	var __it10 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
+	for _u in L.ipairs(__it10):
+		var it = __it10[_u]
 		if (((not L.t(sameItem(it, item))) and (it.get("kind") == item.get("kind"))) and (it.get("rarity") == item.get("rarity"))):
 			n = (n + 1)
 	return n
@@ -361,9 +386,9 @@ func fuseItem(Account = null, item = null, _x1 = null, _x2 = null, _x3 = null):
 		idxs[(L.length(idxs) + 1)] = mi
 		if (Account.get("inventory").get(L.k(mi)).get("level") > lv):
 			lv = Account.get("inventory").get(L.k(mi)).get("level")
-	var __lf9 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
+	var __lf11 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
 		return (a > b)
-	L.tsort(idxs, __lf9)
+	L.tsort(idxs, __lf11)
 	for _u_2 in L.ipairs(idxs):
 		var ri = idxs[_u_2]
 		L.tremove(Account.get("inventory"), ri)
@@ -432,9 +457,9 @@ func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
 				var c = conv.call(it_2)
 				if L.t(c):
 					L.tinsert(keep, c)
-		var __it10 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
-		for _u_4 in L.ipairs(__it10):
-			var it_3 = __it10[_u_4]
+		var __it12 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
+		for _u_4 in L.ipairs(__it12):
+			var it_3 = __it12[_u_4]
 			var c_2 = conv.call(it_3)
 			if L.t(c_2):
 				L.tinsert(keep, c_2)
@@ -455,13 +480,13 @@ func init_(Account = null, _x1 = null, _x2 = null, _x3 = null):
 			var meta = KIND_META.get(L.k(it_4.get("kind")))
 			if L.t(meta):
 				it_4["name"] = meta.get("names").get(1)
-		var __it11 = {1: "talisman1", 2: "talisman2", 3: "talisman3"}
-		for _u_5 in L.ipairs(__it11):
-			var k_3 = __it11[_u_5]
+		var __it13 = {1: "talisman1", 2: "talisman2", 3: "talisman3"}
+		for _u_5 in L.ipairs(__it13):
+			var k_3 = __it13[_u_5]
 			fix.call(Account.get("equipped").get(L.k(k_3)))
-		var __it12 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
-		for _u_6 in L.ipairs(__it12):
-			var it_4 = __it12[_u_6]
+		var __it14 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
+		for _u_6 in L.ipairs(__it14):
+			var it_4 = __it14[_u_6]
 			fix.call(it_4)
 	if L.t(Account.get("heroInventoryInitialized")):
 		return
@@ -506,9 +531,9 @@ func perksFor(unitType = null, _x1 = null, _x2 = null, _x3 = null):
 
 func perkTotals(unitType = null, lv = null, _x1 = null, _x2 = null, _x3 = null):
 	var t = {"prod": 0, "atk": 0, "hp": 0, "def": 0, "block": 0, "regen": 0, "reflect": 0, "crit": 0, "aspd": 0, "lifesteal": 0, "speed": 0, "area": 0, "stun": 0, "range": 0, "charge": 0, "air": 0, "heal": 0, "bld": 0, "burn": 0, "laststand": 0}
-	var __it15 = perksFor(unitType)
-	for _u in L.ipairs(__it15):
-		var p = __it15[_u]
+	var __it17 = perksFor(unitType)
+	for _u in L.ipairs(__it17):
+		var p = __it17[_u]
 		if (lv >= p.get("lv")):
 			if (p.get("key") == "charge"):
 				t["charge"] = L.lmax(t.get("charge"), p.get("val"))
@@ -572,13 +597,7 @@ func openOneChest(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var goldReward = ((160 + (L.lmin(stage, 12) * 25)) + L.random(20, 90))
 	Account["gold"] = ((Account.get("gold") if L.t(Account.get("gold")) else 0) + goldReward)
 	var pool = {}
-	var __it16 = (Account.get("ownedUnits") if L.t(Account.get("ownedUnits")) else {})
-	for _u in L.ipairs(__it16):
-		var uid = __it16[_u]
-		if (L.t(UNIT_BY_ID.get(L.k(uid))) and L.t(Account.get("unitProgress").get(L.k(uid)))):
-			L.tinsert(pool, UNIT_BY_ID.get(L.k(uid)))
-	if (L.length(pool) < 2):
-		pool = UNIT_DEFS
+	pool = rewardPool(Account)
 	var uIdx1 = L.random(1, L.length(pool))
 	var uIdx2 = L.random(1, (L.length(pool) - 1))
 	if (uIdx2 >= uIdx1):
@@ -587,9 +606,11 @@ func openOneChest(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var ud2 = pool.get(L.k(uIdx2))
 	var uCnt1 = L.random(3, 6)
 	var uCnt2 = L.random(3, 6)
+	Account.get("unitProgress")[L.k(ud1.get("id"))] = (Account.get("unitProgress").get(L.k(ud1.get("id"))) if L.t(Account.get("unitProgress").get(L.k(ud1.get("id")))) else {"level": 1, "cards": 0})
+	Account.get("unitProgress")[L.k(ud2.get("id"))] = (Account.get("unitProgress").get(L.k(ud2.get("id"))) if L.t(Account.get("unitProgress").get(L.k(ud2.get("id")))) else {"level": 1, "cards": 0})
 	Account.get("unitProgress").get(L.k(ud1.get("id")))["cards"] = (Account.get("unitProgress").get(L.k(ud1.get("id"))).get("cards") + uCnt1)
 	Account.get("unitProgress").get(L.k(ud2.get("id")))["cards"] = (Account.get("unitProgress").get(L.k(ud2.get("id"))).get("cards") + uCnt2)
-	lastOpenedRewards = {1: {"tag": "보상 1 · 골드", "title": ("+" + L.tostring(goldReward) + "G"), "desc": "유닛 강화 재화", "color": {1: 1.0, 2: 0.84, 3: 0.33}}, 2: {"tag": "보상 2\n유닛 카드", "title": (L.tostring(ud1.get("name")) + " +" + L.tostring(uCnt1) + "장"), "desc": (L.tostring(ud1.get("role")) + " 레벨업 카드"), "color": ud1.get("color")}, 3: {"tag": "보상 3\n유닛 카드", "title": (L.tostring(ud2.get("name")) + " +" + L.tostring(uCnt2) + "장"), "desc": (L.tostring(ud2.get("role")) + " 레벨업 카드"), "color": ud2.get("color")}}
+	lastOpenedRewards = {1: {"tag": "보상 1 · 골드", "title": ("+" + L.tostring(goldReward) + "G"), "desc": "유닛 강화 재화", "color": {1: 1.0, 2: 0.84, 3: 0.33}}, 2: {"tag": "보상 2\n유닛 카드", "title": (L.tostring(ud1.get("name")) + " +" + L.tostring(uCnt1) + "장"), "desc": (L.tostring(ud1.get("role")) + " 레벨업 카드"), "color": ud1.get("color"), "unitId": ud1.get("id")}, 3: {"tag": "보상 3\n유닛 카드", "title": (L.tostring(ud2.get("name")) + " +" + L.tostring(uCnt2) + "장"), "desc": (L.tostring(ud2.get("role")) + " 레벨업 카드"), "color": ud2.get("color"), "unitId": ud2.get("id")}}
 	chestAnimTimer = 0.65
 	if L.t(Account.get("stats")):
 		Account.get("stats")["chestsOpened"] = ((Account.get("stats").get("chestsOpened") if L.t(Account.get("stats").get("chestsOpened")) else 0) + 1)
@@ -622,13 +643,13 @@ func update_(dt = null, _x1 = null, _x2 = null, _x3 = null):
 
 func getFilteredBag(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var out = {}
-	var __it17 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
-	for idx in L.ipairs(__it17):
-		var item = __it17[idx]
+	var __it18 = (Account.get("inventory") if L.t(Account.get("inventory")) else {})
+	for idx in L.ipairs(__it18):
+		var item = __it18[idx]
 		var meta = KIND_META.get(L.k(item.get("kind")))
 		if L.t(meta):
 			L.tinsert(out, {"bagIdx": idx, "item": item})
-	var __lf18 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
+	var __lf19 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
 		var ra = (RARITY.get(L.k(a.get("item").get("rarity"))) if L.t(RARITY.get(L.k(a.get("item").get("rarity")))) else RARITY.get("common")).get("order")
 		var rb = (RARITY.get(L.k(b.get("item").get("rarity"))) if L.t(RARITY.get(L.k(b.get("item").get("rarity")))) else RARITY.get("common")).get("order")
 		var ka = (KIND_IDX.get(L.k(a.get("item").get("kind"))) if L.t(KIND_IDX.get(L.k(a.get("item").get("kind")))) else 99)
@@ -646,7 +667,7 @@ func getFilteredBag(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		if (a.get("item").get("level") != b.get("item").get("level")):
 			return (a.get("item").get("level") > b.get("item").get("level"))
 		return (a.get("bagIdx") < b.get("bagIdx"))
-	L.tsort(out, __lf18)
+	L.tsort(out, __lf19)
 	return out
 
 func findTargetSlotForItem(Account = null, item = null, _x1 = null, _x2 = null, _x3 = null):
@@ -788,9 +809,9 @@ func levelUpUnit(Account = null, unitId = null, _x1 = null, _x2 = null, _x3 = nu
 	Account["gold"] = (Account.get("gold") - reqGold)
 	prog["level"] = (prog.get("level") + 1)
 	var newPerk = null
-	var __it19 = perksFor(unitId)
-	for _u in L.ipairs(__it19):
-		var pk = __it19[_u]
+	var __it20 = perksFor(unitId)
+	for _u in L.ipairs(__it20):
+		var pk = __it20[_u]
 		if (pk.get("lv") == prog.get("level")):
 			newPerk = pk
 	if L.t(newPerk):
@@ -802,9 +823,9 @@ func levelUpUnit(Account = null, unitId = null, _x1 = null, _x2 = null, _x3 = nu
 func statIcons(_x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(statIc)):
 		statIc = {}
-		var __it20 = {1: "atk", 2: "hp", 3: "def", 4: "time"}
-		for _u in L.ipairs(__it20):
-			var n = __it20[_u]
+		var __it21 = {1: "atk", 2: "hp", 3: "def", 4: "time"}
+		for _u in L.ipairs(__it21):
+			var n = __it21[_u]
 			var path = ("art/ui/st_" + L.tostring(n) + ".png")
 			if L.t(LOV.filesystem_getInfo(path)):
 				var __m = L.pcall(Callable(LG, "newImage"), [path])
@@ -907,9 +928,9 @@ func heroStatBlock(Account = null, _x1 = null, _x2 = null, _x3 = null):
 func ownedHeroList(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	HeroRoster.initAccount(Account)
 	var out = {}
-	var __it21 = HeroRoster.ORDER
-	for _u in L.ipairs(__it21):
-		var hid = __it21[_u]
+	var __it22 = HeroRoster.ORDER
+	for _u in L.ipairs(__it22):
+		var hid = __it22[_u]
 		if (Account.get("ownedHeroes").get(L.k(hid)) == true):
 			out[(L.length(out) + 1)] = hid
 	return out
@@ -1198,12 +1219,12 @@ func heroTabClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x
 func petImgs(_x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(m_petImgs)):
 		m_petImgs = {"il": {}, "th": {}}
-		var __it22 = MetaSys.PET_DEFS
-		for _u in L.ipairs(__it22):
-			var pd = __it22[_u]
-			var __it23 = {1: "il", 2: "th"}
-			for _u_2 in L.ipairs(__it23):
-				var k = __it23[_u_2]
+		var __it23 = MetaSys.PET_DEFS
+		for _u in L.ipairs(__it23):
+			var pd = __it23[_u]
+			var __it24 = {1: "il", 2: "th"}
+			for _u_2 in L.ipairs(__it24):
+				var k = __it24[_u_2]
 				var path = ("art/pets/" + L.tostring(pd.get("id")) + L.tostring(("_thumb" if (k == "th") else "")) + ".png")
 				if L.t(LOV.filesystem_getInfo(path)):
 					var __m = L.pcall(Callable(LG, "newImage"), [path])
@@ -1313,9 +1334,9 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 	else:
 		LobbyUI.button(PET_BTN1.get("x"), PET_BTN1.get("y"), ((PET_BTN1.get("w") + PET_BTN2.get("w")) + 12), PET_BTN1.get("h"), "상점의 펫 알에서 얻을 수 있어요", "gray", false, 0.9)
 	LobbyUI.text(("펫 먹이 " + L.tostring((Account.get("petFood") if L.t(Account.get("petFood")) else 0)) + "개"), 286, 252, 408, "right", 0.85, {1: 1, 2: 0.85, 3: 0.5})
-	var __it24 = MetaSys.PET_DEFS
-	for i in L.ipairs(__it24):
-		var p = __it24[i]
+	var __it25 = MetaSys.PET_DEFS
+	for i in L.ipairs(__it25):
+		var p = __it25[i]
 		var __m_3 = petCardRect(i)
 		var cx = __m_3[0] if __m_3.size() > 0 else null
 		var cy = __m_3[1] if __m_3.size() > 1 else null
@@ -1368,9 +1389,9 @@ func drawPetTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 		LobbyUI.text(("지금 영웅 Lv." + L.tostring((Account.get("heroLevel") if L.t(Account.get("heroLevel")) else 1)) + " → Lv." + L.tostring(MetaSys.PET_UNLOCK_HERO_LV) + "가 되면 펫 1마리를 무료로 골라요!"), 40, 1086, 640, "left", 0.85, {1: 1, 2: 0.75, 3: 0.4})
 
 func petTabClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
-	var __it25 = MetaSys.PET_DEFS
-	for i in L.ipairs(__it25):
-		var p = __it25[i]
+	var __it26 = MetaSys.PET_DEFS
+	for i in L.ipairs(__it26):
+		var p = __it26[i]
 		var __m = petCardRect(i)
 		var cx = __m[0] if __m.size() > 0 else null
 		var cy = __m[1] if __m.size() > 1 else null
@@ -1410,9 +1431,9 @@ func drawHeroSelectTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = 
 	LG.printf(("보유 영웅 선택 — 현재 출전: " + L.tostring(curHero.get("name")) + " (" + L.tostring(curHero.get("skillName")) + ")"), 26, 148, 668, "center", 0, 1.08, 1.08)
 	LG.setColor(0.82, 0.9, 0.93)
 	LG.printf("영웅을 교체하면 전장 유닛 8종(기본 5종 + 특수 3종)과 영웅 고유 스킬이 모두 변경됩니다!", 26, 178, 668, "center")
-	var __it26 = HeroRoster.ORDER
-	for i in L.ipairs(__it26):
-		var hid = __it26[i]
+	var __it27 = HeroRoster.ORDER
+	for i in L.ipairs(__it27):
+		var hid = __it27[i]
 		var h = HeroRoster.HEROES.get(L.k(hid))
 		var y = (222 + ((i - 1) * 194))
 		var owned = ((Account.get("ownedHeroes").get(L.k(hid)) == true) if L.t(Account.get("ownedHeroes")) else Account.get("ownedHeroes"))
@@ -1425,9 +1446,9 @@ func drawHeroSelectTab(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = 
 			var iw = __m[0] if __m.size() > 0 else null
 			var ih = __m[1] if __m.size() > 1 else null
 			var sc = L.lmax(L.div(102, iw), L.div(144, ih))
-			var __lf27 = func(_x1 = null, _x2 = null, _x3 = null):
+			var __lf28 = func(_x1 = null, _x2 = null, _x3 = null):
 				LG.rectangle("fill", 32, (y + 18), 102, 144, 12)
-			LG.stencil(__lf27, "replace", 1)
+			LG.stencil(__lf28, "replace", 1)
 			LG.setStencilTest("greater", 0)
 			if L.t(owned):
 				LG.setColor(1, 1, 1)
@@ -1580,9 +1601,9 @@ func forgePetCellRect(i = null, _x1 = null, _x2 = null, _x3 = null):
 func forgeImgs(_x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(m_forgeImgs)):
 		m_forgeImgs = {}
-		var __it28 = {1: "anvil", 2: "hammer", 3: "spark"}
-		for _u in L.ipairs(__it28):
-			var n = __it28[_u]
+		var __it29 = {1: "anvil", 2: "hammer", 3: "spark"}
+		for _u in L.ipairs(__it29):
+			var n = __it29[_u]
 			var path = ("art/ui/forge/" + L.tostring(n) + ".png")
 			if L.t(LOV.filesystem_getInfo(path)):
 				var __m = L.pcall(Callable(LG, "newImage"), [path])
@@ -1600,9 +1621,9 @@ func forgeAmuletList(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		var it = Account.get("equipped").get(L.k(sd.get("key")))
 		if L.t(it):
 			out[(L.length(out) + 1)] = {"item": it, "slot": sd.get("key")}
-	var __it29 = getFilteredBag(Account)
-	for _u_2 in L.ipairs(__it29):
-		var e = __it29[_u_2]
+	var __it30 = getFilteredBag(Account)
+	for _u_2 in L.ipairs(__it30):
+		var e = __it30[_u_2]
 		out[(L.length(out) + 1)] = {"item": e.get("item"), "bagIdx": e.get("bagIdx")}
 	return out
 
@@ -1618,9 +1639,9 @@ func forgeSelItem(Account = null, _x1 = null, _x2 = null, _x3 = null):
 func forgePetId(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	if (L.t(forgePetSel) and L.t(MetaSys.PET_BY_ID.get(L.k(forgePetSel)))):
 		return forgePetSel
-	var __it30 = MetaSys.PET_DEFS
-	for _u in L.ipairs(__it30):
-		var pd = __it30[_u]
+	var __it31 = MetaSys.PET_DEFS
+	for _u in L.ipairs(__it31):
+		var pd = __it31[_u]
 		var pr = Account.get("pets").get(L.k(pd.get("id")))
 		if (L.t(pr) and L.t(pr.get("owned"))):
 			return pd.get("id")
@@ -1874,9 +1895,9 @@ func drawForgePet(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var pid = forgePetId(Account)
 	var pd = MetaSys.PET_BY_ID.get(L.k(pid))
 	var ST = MetaSys.PET_STAR
-	var __it31 = MetaSys.PET_DEFS
-	for i in L.ipairs(__it31):
-		var p = __it31[i]
+	var __it32 = MetaSys.PET_DEFS
+	for i in L.ipairs(__it32):
+		var p = __it32[i]
 		var __m = forgePetCellRect(i)
 		var cx = __m[0] if __m.size() > 0 else null
 		var cy = __m[1] if __m.size() > 1 else null
@@ -1989,9 +2010,9 @@ func forgeTabClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _
 		forgeMode = "pet"
 		return
 	if (forgeMode == "pet"):
-		var __it32 = MetaSys.PET_DEFS
-		for i in L.ipairs(__it32):
-			var p = __it32[i]
+		var __it33 = MetaSys.PET_DEFS
+		for i in L.ipairs(__it33):
+			var p = __it33[i]
 			var __m = forgePetCellRect(i)
 			var cx = __m[0] if __m.size() > 0 else null
 			var cy = __m[1] if __m.size() > 1 else null
@@ -2273,9 +2294,9 @@ func mousepressed(x = null, y = null, button = null, Account = null, _x1 = null,
 	x = L.div((x - CX), CS)
 	y = (L.div((y - CY), CS) + 130)
 	if (activeTab == "select"):
-		var __it33 = HeroRoster.ORDER
-		for i in L.ipairs(__it33):
-			var hid = __it33[i]
+		var __it34 = HeroRoster.ORDER
+		for i in L.ipairs(__it34):
+			var hid = __it34[i]
 			var yRow = (222 + ((i - 1) * 194))
 			if L.t(isInside(x, y, 516, (yRow + 54), 168, 72)):
 				if (L.t(Account.get("ownedHeroes")) and L.t(Account.get("ownedHeroes").get(L.k(hid)))):

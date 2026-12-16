@@ -347,6 +347,21 @@ function TeamArt.cardArtPath(id, grade)
     return "art/cards/" .. id .. "_g" .. tostring(grade or 1) .. ".png"
 end
 
+-- v0.38.2 카드 그림 이미지 (카드 · 카드 정보 창 · 보상 화면 공용, 부드럽게 확대)
+local cardArtCache = {}
+function TeamArt.cardArtImage(id, grade)
+    local path = TeamArt.cardArtPath(id, grade)
+    local c = cardArtCache[path]
+    if c ~= nil then return c or nil end
+    local img = false
+    if exists(path) then
+        local ok, im = pcall(love.graphics.newImage, path)
+        if ok and im then im:setFilter("linear", "linear"); img = im end
+    end
+    cardArtCache[path] = img
+    return img or nil
+end
+
 function TeamArt.kindScale(kind)
     return (TeamArt.KIND_SCALE[kind] or TeamArt.UNIT_SCALE) * TeamArt.SIZE_MULT
 end

@@ -11,6 +11,7 @@ local UISkin = require("ui_skin")
 local LogoSplash = require("logo_splash")
 local TitleScreen = require("title_screen")
 local LobbyHud = require("lobby_hud")
+local CardGrade = require("card_grade")
 local LobbyUI = {}
 
 LobbyUI.loaded = false
@@ -1333,7 +1334,7 @@ function LobbyUI.applyMatchResult(Account, win, strong, gold)
     Account.vpBest = math.max(Account.vpBest or 0, Account.vp)
     res.vpAfter = Account.vp
     -- 유닛 카드 2종
-    local defs = HeroInv.UNIT_DEFS
+    local defs = HeroInv.rewardPool(Account)   -- v0.38.2 에셋 카드만 (영웅 · 그리폰 같은 옛 유닛 제외)
     local i1 = math.random(1, #defs)
     local i2 = math.random(1, #defs - 1)
     if i2 >= i1 then i2 = i2 + 1 end
@@ -1367,6 +1368,18 @@ local function laurel(cx, cy, r, col)
         end
     end
 end
+
+-- v0.38.2 보상 카드 그림: 카드와 같은 그림 (x, y, w, h 칸 안에 맞춤 · 없으면 작은 유닛)
+local function drawCardArtIn(Account, unitId, x, y, w, h, a)
+    local im = TeamArt.cardArtImage(unitId, CardGrade.of(Account, unitId))
+    if not im then return false end
+    local k = math.min(w / im:getWidth(), h / im:getHeight())
+    local dw, dh = im:getWidth() * k, im:getHeight() * k
+    love.graphics.setColor(1, 1, 1, a)
+    love.graphics.draw(im, x + (w - dw) / 2, y + (h - dh) / 2, 0, k, k)
+    return true
+end
+LobbyUI.drawCardArtIn = drawCardArtIn
 
 local function drawUnitMini(unitId, cx, cy, color)
     local set = TeamArt.get(color or "Blue")
@@ -1467,7 +1480,7 @@ function LobbyUI.drawResult(Account)
         love.graphics.setLineWidth(3)
         love.graphics.rectangle("line", ix, iy + (1 - a) * 30, 180, 230, 14)
         love.graphics.setLineWidth(1)
-        if a > 0.5 then drawUnitMini(c.id, ix + 90, iy + 140, Account.playerColor) end
+        if a > 0.5 and not drawCardArtIn(Account, c.id, ix + 10, iy + 40, 160, 150, a) then drawUnitMini(c.id, ix + 90, iy + 140, Account.playerColor) end
         love.graphics.setColor(1, 1, 1, a)
         love.graphics.printf("Lv." .. c.level, ix + 8, iy + 8, 80, "left")
         love.graphics.setColor(0.61, 0.93, 0.46, a)

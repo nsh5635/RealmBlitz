@@ -63,6 +63,7 @@ var PP
 var SET_TRACK_X
 var SET_TRACK_W
 var SET_BTNS
+var m_drawCardArtIn
 var RES_CLAIM
 var RES_CONT
 var SCREEN_TOP
@@ -141,6 +142,7 @@ func _lua_init() -> void:
 	SET_TRACK_X = 170
 	SET_TRACK_W = 330
 	SET_BTNS = {1: {"id": "tutorial", "label": "튜토리얼 다시 보기"}, 2: {"id": "terms", "label": "이용약관"}, 3: {"id": "privacy", "label": "개인정보 처리방침"}, 4: {"id": "news", "label": "새로운 소식"}, 5: {"id": "code", "label": "코드 교환"}, 6: {"id": "logout", "label": "로그아웃"}}
+	m_drawCardArtIn = drawCardArtIn
 	RES_CLAIM = {"x": 190, "y": 1120, "w": 340, "h": 84}
 	RES_CONT = {"x": 240, "y": 1126, "w": 240, "h": 70}
 	SCREEN_TOP = 176
@@ -1216,7 +1218,7 @@ func applyMatchResult(Account = null, win = null, strong = null, gold = null, _x
 	res["vpDelta"] = (Account.get("vp") - before)
 	Account["vpBest"] = L.lmax((Account.get("vpBest") if L.t(Account.get("vpBest")) else 0), Account.get("vp"))
 	res["vpAfter"] = Account.get("vp")
-	var defs = HeroInv.UNIT_DEFS
+	var defs = HeroInv.rewardPool(Account)
 	var i1 = L.random(1, L.length(defs))
 	var i2 = L.random(1, (L.length(defs) - 1))
 	if (i2 >= i1):
@@ -1248,6 +1250,17 @@ func laurel(cx = null, cy = null, r = null, col = null, _x1 = null, _x2 = null, 
 			LG.rotate((ang + (side * 0.9)))
 			LG.ellipse("fill", 0, 0, 16, 7)
 			LG.pop()
+
+func drawCardArtIn(Account = null, unitId = null, x = null, y = null, w = null, h = null, a = null, _x1 = null, _x2 = null, _x3 = null):
+	var im = TeamArt.cardArtImage(unitId, CardGrade.of(Account, unitId))
+	if (not L.t(im)):
+		return false
+	var k = L.lmin(L.div(w, im.getWidth()), L.div(h, im.getHeight()))
+	var dw = (im.getWidth() * k)
+	var dh = (im.getHeight() * k)
+	LG.setColor(1, 1, 1, a)
+	LG.draw(im, (x + L.div((w - dw), 2)), (y + L.div((h - dh), 2)), 0, k, k)
+	return true
 
 func drawUnitMini(unitId = null, cx = null, cy = null, color = null, _x1 = null, _x2 = null, _x3 = null):
 	var set = TeamArt.get_((color if L.t(color) else "Blue"))
@@ -1347,7 +1360,7 @@ func drawResult(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		LG.setLineWidth(3)
 		LG.rectangle("line", ix, (iy + ((1 - a_2) * 30)), 180, 230, 14)
 		LG.setLineWidth(1)
-		if (a_2 > 0.5):
+		if ((a_2 > 0.5) and (not L.t(drawCardArtIn(Account, c_2.get("id"), (ix + 10), (iy + 40), 160, 150, a_2)))):
 			drawUnitMini(c_2.get("id"), (ix + 90), (iy + 140), Account.get("playerColor"))
 		LG.setColor(1, 1, 1, a_2)
 		LG.printf(("Lv." + L.tostring(c_2.get("level"))), (ix + 8), (iy + 8), 80, "left")

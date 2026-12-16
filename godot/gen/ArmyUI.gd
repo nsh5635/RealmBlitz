@@ -664,13 +664,13 @@ func drawThumb(id = null, x = null, y = null, w = null, h = null, Account = null
 		var sz = (L.lmin(w, h) * 0.95)
 		drawBuildingArt(bu.get("bld"), Account.get("playerColor"), (x + L.div((w - sz), 2)), ((y + L.div((h - sz), 2)) - 8), sz)
 		return
-	var th = (art.get("thumbs").get(L.k(id)) if L.t(art) else art)
+	var th = TeamArt.cardArtImage(id, CardGrade.of(Account, id))
 	if L.t(dim):
 		LG.setColor(0.31, 0.32, 0.39)
 	else:
 		LG.setColor(1, 1, 1)
 	if L.t(th):
-		var k = L.lmax(L.div(w, th.getWidth()), L.div(h, th.getHeight()))
+		var k = L.lmin(L.div(w, th.getWidth()), L.div(h, th.getHeight()))
 		LG.draw(th, (x + L.div(w, 2)), (y + h), 0, k, k, L.div(th.getWidth(), 2), th.getHeight())
 		return
 	var set = TeamArt.get_((Account.get("playerColor") if L.t(Account.get("playerColor")) else "Blue"))
@@ -1719,18 +1719,37 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var appear = L.lmin(1, L.div(detailT, 0.18))
 	LG.setColor(0.07, 0.07, 0.14, (0.78 * appear))
 	LG.rectangle("fill", 0, 0, 720, 1280)
-	var il = (art.get("illus").get(L.k(id)) if L.t(art) else art)
+	var il = TeamArt.cardArtImage(id, CardGrade.of(Account, id))
 	var glow = (0.5 + (0.5 * sin((LOV.timer_getTime() * 2))))
 	LG.setColor(1.0, 0.84, 0.37, (0.18 + (0.08 * glow)))
 	LG.circle("fill", 360, 300, 230)
 	if L.t(il):
-		var s = L.div(470, L.lmax(il.getWidth(), il.getHeight()))
 		var bob = (sin((LOV.timer_getTime() * 2)) * 4)
+		var aw = (430 * (0.9 + (0.1 * appear)))
+		var ah = L.div((aw * il.getHeight()), il.getWidth())
+		var ax = (360 - L.div(aw, 2))
+		var ay = (((DP.get("y") - 18) - ah) + bob)
+		var gc = CardGrade.info(CardGrade.of(Account, id)).get("color")
+		LG.setColor(0, 0, 0, (0.35 * appear))
+		LG.rectangle("fill", (ax - 8), (ay - 2), (aw + 16), (ah + 18), 16)
+		LG.setColor(gc.get(1), gc.get(2), gc.get(3), appear)
+		LG.rectangle("fill", (ax - 10), (ay - 10), (aw + 20), (ah + 20), 16)
+		LG.setColor(0.99, 0.84, 0.4, appear)
+		LG.setLineWidth(3)
+		LG.rectangle("line", (ax - 10), (ay - 10), (aw + 20), (ah + 20), 16)
+		LG.setLineWidth(1)
+		var pa = LobbyHud.img("art/ui_kit/card/parch_art.png")
+		if L.t(pa):
+			LG.setColor(1, 1, 1, appear)
+			LG.draw(pa, ax, ay, 0, L.div(aw, pa.getWidth()), L.div(ah, pa.getHeight()))
+		else:
+			LG.setColor(0.95, 0.89, 0.76, appear)
+			LG.rectangle("fill", ax, ay, aw, ah)
 		if L.t(owned):
 			LG.setColor(1, 1, 1, appear)
 		else:
 			LG.setColor(0.34, 0.34, 0.42, appear)
-		LG.draw(il, 360, ((DP.get("y") + 40) + bob), 0, (s * (0.9 + (0.1 * appear))), (s * (0.9 + (0.1 * appear))), L.div(il.getWidth(), 2), il.getHeight())
+		LG.draw(il, ax, ay, 0, L.div(aw, il.getWidth()), L.div(ah, il.getHeight()))
 	LG.setColor(1, 1, 1)
 	LobbyHud.clothPanel(DP.get("x"), DP.get("y"), DP.get("w"), DP.get("h"), "hi")
 	var dmode = "deck"
@@ -1769,8 +1788,8 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		var tw = (30 + LG.getFont().getWidth(tg))
 		chip(tx, (ny + 200), tw, 34, tg, (TAGC.get(L.k(tg)) if L.t(TAGC.get(L.k(tg))) else {1: 0.5, 2: 0.5, 3: 0.6}))
 		tx = ((tx + tw) + 10)
-	var s_2 = unitStats(Account, id)
-	var cells = {1: {"ic": "atk", "label": "공격", "v": s_2.get("atk"), "n": s_2.get("nAtk")}, 2: {"ic": "hp", "label": "HP", "v": s_2.get("hp"), "n": s_2.get("nHp")}, 3: {"ic": "def", "label": "방어", "v": s_2.get("def"), "n": s_2.get("nDef")}, 4: {"ic": "time", "label": "생산 시간", "v": (L.format("%.1f초", [s_2.get("iv")]) if L.t(s_2.get("iv")) else "1회"), "n": null}}
+	var s = unitStats(Account, id)
+	var cells = {1: {"ic": "atk", "label": "공격", "v": s.get("atk"), "n": s.get("nAtk")}, 2: {"ic": "hp", "label": "HP", "v": s.get("hp"), "n": s.get("nHp")}, 3: {"ic": "def", "label": "방어", "v": s.get("def"), "n": s.get("nDef")}, 4: {"ic": "time", "label": "생산 시간", "v": (L.format("%.1f초", [s.get("iv")]) if L.t(s.get("iv")) else "1회"), "n": null}}
 	var sy = (DP.get("y") + 300)
 	LG.setColor(0.09, 0.1, 0.18, 0.7)
 	LG.rectangle("fill", (DP.get("x") + 28), sy, (DP.get("w") - 56), 196, 14)

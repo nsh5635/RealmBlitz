@@ -60,7 +60,7 @@ func _lua_init() -> void:
 	PET_STAR = {"max": 5, "dupShards": 1, "bonusPerStar": 8, "steps": {1: {"need": 2, "gold": 200, "rate": 100, "lose": 0}, 2: {"need": 3, "gold": 400, "rate": 85, "lose": 1}, 3: {"need": 4, "gold": 700, "rate": 70, "lose": 2}, 4: {"need": 6, "gold": 1000, "rate": 55, "lose": 3}}}
 	forceRoll = null
 	RARITY = {"common": {"label": "일반", "color": {1: 0.7, 2: 0.74, 3: 0.8}, "bg": {1: 0.16, 2: 0.19, 3: 0.27}}, "rare": {"label": "희귀", "color": {1: 0.38, 2: 0.72, 3: 0.92}, "bg": {1: 0.12, 2: 0.18, 3: 0.35}}, "epic": {"label": "영웅", "color": {1: 0.72, 2: 0.49, 3: 0.99}, "bg": {1: 0.12, 2: 0.14, 3: 0.32}}, "legendary": {"label": "전설", "color": {1: 0.99, 2: 0.82, 3: 0.32}, "bg": {1: 0.31, 2: 0.19, 3: 0.14}}}
-	SHOP_DAILY_ITEMS = {1: {"id": "buy_gold_pack", "title": "왕실 골드 주머니", "desc": "골드 +800G 즉시 지급", "currency": "gems", "cost": 15, "color": {1: 0.99, 2: 0.82, 3: 0.31}, "kind": "gold", "amount": 800}, 2: {"id": "buy_unit_bundle", "title": "5종 유닛 훈련 세트", "desc": "5종 유닛 전체 카드 각 +3장 지급", "currency": "gold", "cost": 550, "color": {1: 0.49, 2: 0.83, 3: 0.48}, "kind": "allUnits", "amount": 3}, 3: {"id": "buy_pet_food", "title": "고급 펫 먹이 5개", "desc": "펫 레벨업에 필요한 펫 먹이 +5개", "currency": "gold", "cost": 350, "color": {1: 0.89, 2: 0.58, 3: 0.25}, "kind": "petFood", "amount": 5}}
+	SHOP_DAILY_ITEMS = {1: {"id": "buy_gold_pack", "title": "왕실 골드 주머니", "desc": "골드 +800G 즉시 지급", "currency": "gems", "cost": 15, "color": {1: 0.99, 2: 0.82, 3: 0.31}, "kind": "gold", "amount": 800}, 2: {"id": "buy_unit_bundle", "title": "유닛 훈련 세트", "desc": "가진 유닛 카드 전부 각 +3장 지급", "currency": "gold", "cost": 550, "color": {1: 0.49, 2: 0.83, 3: 0.48}, "kind": "allUnits", "amount": 3}, 3: {"id": "buy_pet_food", "title": "고급 펫 먹이 5개", "desc": "펫 레벨업에 필요한 펫 먹이 +5개", "currency": "gold", "cost": 350, "color": {1: 0.89, 2: 0.58, 3: 0.25}, "kind": "petFood", "amount": 5}}
 	SHOP_CHEST_ITEMS = {1: {"id": "buy_victory_chest", "title": "승리 보상 상자 (1개)", "desc": "골드 · 유닛 카드 2종 (3종 보상)", "currency": "gold", "cost": 600, "color": {1: 0.98, 2: 0.81, 3: 0.31}, "kind": "chest", "amount": 1}, 2: {"id": "buy_pet_egg", "title": "신비한 펫 알 부화", "desc": "랜덤 펫 1마리 획득 (중복 시 펫 조각)", "currency": "gems", "cost": 20, "color": {1: 0.56, 2: 0.88, 3: 0.92}, "kind": "petEgg", "amount": 1}, 3: {"id": "buy_gem_pack", "title": "보석 지원 상자", "desc": "보석 +20개 지급 (골드 교환 상품)", "currency": "gold", "cost": 3000, "color": {1: 0.78, 2: 0.53, 3: 1.0}, "kind": "gems", "amount": 20}}
 	HERO_SHOP_CATALOG = {1: {"id": "human", "name": "인간 영웅 (보유 중)", "desc": "성광 폭격 · 기사/궁수/매지션/그리핀/그랜드마스터", "status": "owned", "color": {1: 0.38, 2: 0.72, 3: 0.92}}, 2: {"id": "orc", "name": "오크 영웅 (출시 예정)", "desc": "전쟁의 함성 · 오크전사/도끼병/주술사/와이번/워치프", "status": "coming", "color": {1: 0.98, 2: 0.38, 3: 0.29}}, 3: {"id": "elf", "name": "엘프 영웅 (출시 예정)", "desc": "별빛 화살비 · 파수병/장궁수/드루이드/히포그리프", "status": "coming", "color": {1: 0.49, 2: 0.83, 3: 0.48}}, 4: {"id": "dwarf", "name": "드워프 영웅 (출시 예정)", "desc": "룬 포격 · 방패병/소총수/대장장이/자이로콥터/전차", "status": "coming", "color": {1: 0.94, 2: 0.76, 3: 0.28}}, 5: {"id": "necromancer", "name": "네크로맨서 (출시 예정)", "desc": "망자의 부름 · 해골병/저주술사/본드래곤/데스나이트", "status": "coming", "color": {1: 0.71, 2: 0.48, 3: 0.98}}}
 	QUEST_DEFS = {1: {"id": "dq_win_1", "tab": "daily", "title": "오늘의 첫 승리", "desc": "전투에서 1회 승리하기", "statKey": "wins", "target": 1, "rewardType": "gold", "rewardAmt": 300, "rewardLabel": "+300G"}, 2: {"id": "dq_chest_1", "tab": "daily", "title": "보물 상자 개봉", "desc": "승리 보상 상자 1회 열기", "statKey": "chestsOpened", "target": 1, "rewardType": "gems", "rewardAmt": 15, "rewardLabel": "보석 +15"}, 3: {"id": "dq_shop_1", "tab": "daily", "title": "상점 첫 거래", "desc": "상점에서 상품 1회 구매하기", "statKey": "shopBuys", "target": 1, "rewardType": "petFood", "rewardAmt": 4, "rewardLabel": "펫먹이 +4"}, 4: {"id": "aq_win_5", "tab": "achieve", "title": "백전노장 지휘관", "desc": "누적 전투 5회 승리 달성", "statKey": "wins", "target": 5, "rewardType": "chest", "rewardAmt": 1, "rewardLabel": "보상상자 +1"}, 5: {"id": "aq_equip_up_3", "tab": "achieve", "title": "대장간의 달인", "desc": "부적 강화 누적 3회 달성", "statKey": "equipUpgrades", "target": 3, "rewardType": "gems", "rewardAmt": 25, "rewardLabel": "보석 +25"}, 6: {"id": "aq_pet_lv_3", "tab": "achieve", "title": "든든한 동반자", "desc": "펫 레벨업 누적 2회 달성", "statKey": "petUpgrades", "target": 2, "rewardType": "gold", "rewardAmt": 600, "rewardLabel": "+600G"}, 7: {"id": "aq_stage_8", "tab": "achieve", "title": "왕국 정복자", "desc": "스테이지 8단계 이상 도달", "statKey": "stage", "target": 8, "rewardType": "gold", "rewardAmt": 600, "rewardLabel": "+600G"}}
@@ -68,9 +68,9 @@ func _lua_init() -> void:
 	PETS_ENABLED = false
 	SHOP_ICON = {"buy_gold_pack": "gold_pack", "buy_hero_cards": "hero_cards", "buy_unit_bundle": "unit_kit", "buy_pet_food": "pet_food", "buy_victory_chest": "chest", "buy_epic_gear": "epic_gear", "buy_pet_egg": "pet_egg", "buy_gem_pack": "gems"}
 	REWARD_ICON = {"gold": "gold_pack", "gems": "gems", "heroCards": "hero_cards", "petFood": "pet_food", "chest": "chest"}
-	var __it7 = {1: SHOP_DAILY_ITEMS, 2: SHOP_CHEST_ITEMS}
-	for _u_2 in L.ipairs(__it7):
-		var list = __it7[_u_2]
+	var __it6 = {1: SHOP_DAILY_ITEMS, 2: SHOP_CHEST_ITEMS}
+	for _u_2 in L.ipairs(__it6):
+		var list = __it6[_u_2]
 		for i in L.irange(L.length(list), 1, (-1)):
 			if ((list.get(L.k(i)).get("kind") == "petFood") or (list.get(L.k(i)).get("kind") == "petEgg")):
 				L.tremove(list, i)
@@ -424,11 +424,11 @@ func buyShopItem(Account = null, item = null, _mod_HeroInv = null, _x1 = null, _
 		setToast(("영웅 카드 +" + L.tostring(item.get("amount")) + "장 구매 완료!"), {1: 0.42, 2: 0.86, 3: 1.0}, 2.5)
 	elif ((item.get("kind") == "allUnits") and L.t(HeroInv)):
 		HeroInv.init_(Account)
-		var __it4 = HeroInv.UNIT_DEFS
-		for _u in L.ipairs(__it4):
-			var ud = __it4[_u]
+		var pool = HeroInv.rewardPool(Account)
+		for _u in L.ipairs(pool):
+			var ud = pool[_u]
 			Account.get("unitProgress").get(L.k(ud.get("id")))["cards"] = (Account.get("unitProgress").get(L.k(ud.get("id"))).get("cards") + item.get("amount"))
-		setToast(("5종 유닛 카드 각 +" + L.tostring(item.get("amount")) + "장 획득 완료!"), {1: 0.45, 2: 1.0, 3: 0.65}, 2.6)
+		setToast((L.tostring(L.length(pool)) + "종 유닛 카드 각 +" + L.tostring(item.get("amount")) + "장 획득 완료!"), {1: 0.45, 2: 1.0, 3: 0.65}, 2.6)
 	elif (item.get("kind") == "petFood"):
 		Account["petFood"] = ((Account.get("petFood") if L.t(Account.get("petFood")) else 0) + item.get("amount"))
 		setToast(("고급 펫 먹이 +" + L.tostring(item.get("amount")) + "개 구매 완료!"), {1: 1.0, 2: 0.72, 3: 0.38}, 2.5)
@@ -500,9 +500,9 @@ func computeCombatPower(Account = null, _mod_HeroInv = null, _x1 = null, _x2 = n
 		HeroInv.init_(Account)
 		var hb = HeroInv.getHeroBonuses(Account)
 		power = (((((power + (hb.get("aoePower") * 12)) + (hb.get("aoeRadius") * 4)) + (hb.get("armyAtkPct") * 15)) + (hb.get("armyHpPct") * 12)) + (hb.get("armyDef") * 25))
-		var __it5 = HeroInv.UNIT_DEFS
-		for _u in L.ipairs(__it5):
-			var ud = __it5[_u]
+		var __it4 = HeroInv.UNIT_DEFS
+		for _u in L.ipairs(__it4):
+			var ud = __it4[_u]
 			var prog = Account.get("unitProgress").get(L.k(ud.get("id")))
 			if L.t(prog):
 				power = (power + (prog.get("level") * 65))
@@ -525,11 +525,11 @@ func buildRankingList(Account = null, _mod_HeroInv = null, _x1 = null, _x2 = nul
 			npc["rank"] = L.floor_((npc.get("wins") * 0.8))
 		L.tinsert(list, npc)
 	var key = rankTab
-	var __lf6 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
+	var __lf5 = func(a = null, b = null, _x1 = null, _x2 = null, _x3 = null):
 		if (a.get(L.k(key)) == b.get(L.k(key))):
 			return (a.get("power") > b.get("power"))
 		return (a.get(L.k(key)) > b.get(L.k(key)))
-	L.tsort(list, __lf6)
+	L.tsort(list, __lf5)
 	var myRank = 1
 	for i in L.ipairs(list):
 		var entry = list[i]
@@ -602,9 +602,9 @@ func drawShopScreen(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = nul
 		HeroRoster.refreshUnlocks(Account)
 		var wins = (Account.get("stats").get("wins") if L.t(Account.get("stats")) else 0)
 		var f = LG.getFont()
-		var __it8 = HeroRoster.ORDER
-		for i in L.ipairs(__it8):
-			var hid = __it8[i]
+		var __it7 = HeroRoster.ORDER
+		for i in L.ipairs(__it7):
+			var hid = __it7[i]
 			var h = HeroRoster.HEROES.get(L.k(hid))
 			var __m = heroCardRect(i)
 			var x = __m[0] if __m.size() > 0 else null
@@ -682,9 +682,9 @@ func questBtnRect(i = null, _x1 = null, _x2 = null, _x3 = null):
 
 func drawQuestScreen(Account = null, UI = null, _x1 = null, _x2 = null, _x3 = null):
 	var LB = LobbyUI
-	var __it9 = questRows(Account)
-	for i in L.ipairs(__it9):
-		var q = __it9[i]
+	var __it8 = questRows(Account)
+	for i in L.ipairs(__it8):
+		var q = __it8[i]
 		var __m = questRect(i)
 		var x = __m[0] if __m.size() > 0 else null
 		var y = __m[1] if __m.size() > 1 else null
@@ -800,9 +800,9 @@ func mousepressed(x = null, y = null, button = null, Account = null, _mod_HeroIn
 			shopTab = t
 			return
 		if (shopTab == "hero_shop"):
-			var __it10 = HeroRoster.ORDER
-			for i in L.ipairs(__it10):
-				var hid = __it10[i]
+			var __it9 = HeroRoster.ORDER
+			for i in L.ipairs(__it9):
+				var hid = __it9[i]
 				var __m = heroBtnRect(i)
 				var bx = __m[0] if __m.size() > 0 else null
 				var by = __m[1] if __m.size() > 1 else null
@@ -849,9 +849,9 @@ func mousepressed(x = null, y = null, button = null, Account = null, _mod_HeroIn
 		if L.t(t_2):
 			questTab = t_2
 			return
-		var __it11 = questRows(Account)
-		for i_4 in L.ipairs(__it11):
-			var q = __it11[i_4]
+		var __it10 = questRows(Account)
+		for i_4 in L.ipairs(__it10):
+			var q = __it10[i_4]
 			var __m_4 = questBtnRect(i_4)
 			var bx_3 = __m_4[0] if __m_4.size() > 0 else null
 			var by_3 = __m_4[1] if __m_4.size() > 1 else null
@@ -915,6 +915,8 @@ func revealVictoryChest(Account = null, _mod_HeroInv = null, rws = null, _x1 = n
 		elif (i == 5):
 			e["item"] = item
 			e["big"] = ((item.get("rarity") == "mythic") if L.t(item) else item)
+		elif (L.t(rw.get("unitId")) and L.t(TeamArt.cardArtImage(rw.get("unitId"), CardGrade.of(Account, rw.get("unitId"))))):
+			e["icon"] = TeamArt.cardArtImage(rw.get("unitId"), CardGrade.of(Account, rw.get("unitId")))
 		else:
 			e["icon"] = LobbyUI.ic.get("card")
 			e["tint"] = rw.get("color")
@@ -962,9 +964,9 @@ func drawReveal(W = null, H = null, Account = null, _mod_HeroInv = null, _x1 = n
 	var art = revealArt(r.get("kind"))
 	var opened = (t >= REVEAL_OPEN_T)
 	var mythic = false
-	var __it12 = r.get("rewards")
-	for _u in L.ipairs(__it12):
-		var rw = __it12[_u]
+	var __it11 = r.get("rewards")
+	for _u in L.ipairs(__it11):
+		var rw = __it11[_u]
 		if L.t(rw.get("big")):
 			mythic = true
 	if (L.t(opened) and (not L.t(r.get("sfxOpen")))):
@@ -1021,9 +1023,9 @@ func drawReveal(W = null, H = null, Account = null, _mod_HeroInv = null, _x1 = n
 		LG.setColor(1.0, 0.98, 0.88, (0.9 * (1 - L.div((t - REVEAL_OPEN_T), 0.3))))
 		LG.rectangle("fill", 0, 0, W, H)
 	if L.t(opened):
-		var __it13 = r.get("rewards")
-		for i in L.ipairs(__it13):
-			var rw_2 = __it13[i]
+		var __it12 = r.get("rewards")
+		for i in L.ipairs(__it12):
+			var rw_2 = __it12[i]
 			var st = ((REVEAL_OPEN_T + 0.12) + ((i - 1) * REVEAL_STEP))
 			if (t >= st):
 				var p_2 = L.lmin(1, L.div((t - st), 0.45))

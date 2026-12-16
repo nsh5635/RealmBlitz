@@ -5,6 +5,7 @@ local HeroRoster = require("hero_roster")
 local LobbyUI = require("lobby_ui")
 local MetaSys = require("meta_systems")
 local SFX = require("sfx")
+local UnitCatalog = require("unit_catalog")
 local HeroInv = {}
 
 HeroInv.open = false
@@ -140,6 +141,32 @@ for _, ud in ipairs(HeroInv.EXTRA_UNITS) do
     HeroInv.UNIT_BY_ID[ud.id] = ud
 end
 -- 상자에서 카드가 나오는 유닛: Account.ownedUnits (군대 화면이 보유 유닛 id 목록을 채움)
+
+-- v0.38.2 보상 카드(상자 · 전투 승리/패배 팩)에 나올 수 있는 유닛 = 컬렉션 카드(UnitCatalog · 에셋 그림 있음) 중 가진 것.
+--   그리폰 · 하늘기사단장 · 투석기 · 영웅 · 영웅 연계 유닛처럼 에셋에 없는 옛 유닛은 나오지 않음.
+--   돌려주는 칸: { id, name(컬렉션과 같은 이름), role, color }
+function HeroInv.rewardPool(Account)
+    local function entry(id)
+        local ud = HeroInv.UNIT_BY_ID[id]
+        local spec = HeroRoster.HEROES.human.units[id]
+        return { id = id, name = (spec and spec.name) or (ud and ud.name) or id, role = (ud and ud.role) or "유닛",
+                 color = (ud and ud.color) or { 0.62, 0.78, 1.0 } }
+    end
+    local pool, seen = {}, {}
+    for _, uid in ipairs(Account.ownedUnits or {}) do
+        if UnitCatalog.get(uid) and not seen[uid] then seen[uid] = true; table.insert(pool, entry(uid)) end
+    end
+    if #pool < 2 then
+        pool = {}
+        for _, c in ipairs(UnitCatalog.LIST) do
+            if c.race == "human" then table.insert(pool, entry(c.id)) end
+        end
+    end
+    for _, e in ipairs(pool) do
+        Account.unitProgress[e.id] = Account.unitProgress[e.id] or { level = 1, cards = 0 }
+    end
+    return pool
+end
 
 local function isInside(px, py, rx, ry, rw, rh)
     return px >= rx and px <= rx + rw and py >= ry and py <= ry + rh
@@ -655,24 +682,23 @@ function HeroInv.openOneChest(Account)
 
     -- 3~4) 유닛 업그레이드 카드 2종 (기사/궁수/매지션/그랜드마스터/그리핀 중 서로 다른 2종)
     local pool = {}
-    for _, uid in ipairs(Account.ownedUnits or {}) do
-        if HeroInv.UNIT_BY_ID[uid] and Account.unitProgress[uid] then table.insert(pool, HeroInv.UNIT_BY_ID[uid]) end
-    end
-    if #pool < 2 then pool = HeroInv.UNIT_DEFS end
+    pool = HeroInv.rewardPool(Account)   -- v0.38.2 에셋 카드만
     local uIdx1 = math.random(1, #pool)
     local uIdx2 = math.random(1, #pool - 1)
     if uIdx2 >= uIdx1 then uIdx2 = uIdx2 + 1 end
     local ud1, ud2 = pool[uIdx1], pool[uIdx2]
     local uCnt1 = math.random(3, 6)
     local uCnt2 = math.random(3, 6)
+    Account.unitProgress[ud1.id] = Account.unitProgress[ud1.id] or { level = 1, cards = 0 }
+    Account.unitProgress[ud2.id] = Account.unitProgress[ud2.id] or { level = 1, cards = 0 }
     Account.unitProgress[ud1.id].cards = Account.unitProgress[ud1.id].cards + uCnt1
     Account.unitProgress[ud2.id].cards = Account.unitProgress[ud2.id].cards + uCnt2
 
 
     HeroInv.lastOpenedRewards = {
         { tag = "보상 1 · 골드",      title = "+" .. goldReward .. "G",               desc = "유닛 강화 재화",                    color = { 1.00, 0.84, 0.33 } },
-        { tag = "보상 2\n유닛 카드", title = ud1.name .. " +" .. uCnt1 .. "장",      desc = ud1.role .. " 레벨업 카드",          color = ud1.color },
-        { tag = "보상 3\n유닛 카드", title = ud2.name .. " +" .. uCnt2 .. "장",      desc = ud2.role .. " 레벨업 카드",          color = ud2.color }
+        { tag = "보상 2\n유닛 카드", title = ud1.name .. " +" .. uCnt1 .. "장",      desc = ud1.role .. " 레벨업 카드",          color = ud1.color, unitId = ud1.id },
+        { tag = "보상 3\n유닛 카드", title = ud2.name .. " +" .. uCnt2 .. "장",      desc = ud2.role .. " 레벨업 카드",          color = ud2.color, unitId = ud2.id }
     }
     HeroInv.chestAnimTimer = 0.65
     if Account.stats then

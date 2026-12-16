@@ -630,10 +630,10 @@ local function drawThumb(id, x, y, w, h, Account, dim)
         drawBuildingArt(bu.bld, Account.playerColor, x + (w - sz) / 2, y + (h - sz) / 2 - 8, sz)
         return
     end
-    local th = ArmyUI.art and ArmyUI.art.thumbs[id]
+    local th = TeamArt.cardArtImage(id, CardGrade.of(Account, id))   -- v0.38.2 카드와 같은 그림
     if dim then love.graphics.setColor(0.31, 0.32, 0.39) else love.graphics.setColor(1, 1, 1) end
     if th then
-        local k = math.max(w / th:getWidth(), h / th:getHeight())
+        local k = math.min(w / th:getWidth(), h / th:getHeight())
         love.graphics.draw(th, x + w / 2, y + h, 0, k, k, th:getWidth() / 2, th:getHeight())
         return
     end
@@ -1642,16 +1642,33 @@ local function drawDetail(Account)
     local appear = math.min(1, ArmyUI.detailT / 0.18)
     love.graphics.setColor(0.07, 0.07, 0.14, 0.78 * appear)
     love.graphics.rectangle("fill", 0, 0, 720, 1280)
-    -- 큰 일러스트 (창 위로 튀어나옴)
-    local il = ArmyUI.art and ArmyUI.art.illus[id]
+    -- 큰 카드 그림 (창 위 금테 액자) · v0.38.2 옛 일러스트 대신 카드와 같은 그림
+    local il = TeamArt.cardArtImage(id, CardGrade.of(Account, id))
     local glow = 0.5 + 0.5 * math.sin(love.timer.getTime() * 2)
     love.graphics.setColor(1.00, 0.84, 0.37, 0.18 + 0.08 * glow)
     love.graphics.circle("fill", 360, 300, 230)
     if il then
-        local s = 470 / math.max(il:getWidth(), il:getHeight())
         local bob = math.sin(love.timer.getTime() * 2) * 4
+        local aw = 430 * (0.9 + 0.1 * appear)
+        local ah = aw * il:getHeight() / il:getWidth()
+        local ax, ay = 360 - aw / 2, DP.y - 18 - ah + bob
+        local gc = CardGrade.info(CardGrade.of(Account, id)).color
+        love.graphics.setColor(0, 0, 0, 0.35 * appear)
+        love.graphics.rectangle("fill", ax - 8, ay - 2, aw + 16, ah + 18, 16)
+        love.graphics.setColor(gc[1], gc[2], gc[3], appear)
+        love.graphics.rectangle("fill", ax - 10, ay - 10, aw + 20, ah + 20, 16)
+        love.graphics.setColor(0.99, 0.84, 0.40, appear)
+        love.graphics.setLineWidth(3); love.graphics.rectangle("line", ax - 10, ay - 10, aw + 20, ah + 20, 16); love.graphics.setLineWidth(1)
+        local pa = LobbyHud.img("art/ui_kit/card/parch_art.png")   -- 카드와 같은 낡은 양피지 바탕
+        if pa then
+            love.graphics.setColor(1, 1, 1, appear)
+            love.graphics.draw(pa, ax, ay, 0, aw / pa:getWidth(), ah / pa:getHeight())
+        else
+            love.graphics.setColor(0.95, 0.89, 0.76, appear)
+            love.graphics.rectangle("fill", ax, ay, aw, ah)
+        end
         if owned then love.graphics.setColor(1, 1, 1, appear) else love.graphics.setColor(0.34, 0.34, 0.42, appear) end
-        love.graphics.draw(il, 360, DP.y + 40 + bob, 0, s * (0.9 + 0.1 * appear), s * (0.9 + 0.1 * appear), il:getWidth() / 2, il:getHeight())
+        love.graphics.draw(il, ax, ay, 0, aw / il:getWidth(), ah / il:getHeight())
     end
     -- 창
     love.graphics.setColor(1, 1, 1)
