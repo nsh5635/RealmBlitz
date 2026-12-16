@@ -83,9 +83,9 @@ func txt1(s = null, x = null, cy = null, w = null, align = null, sc = null, col 
 		dx = L.div((w - tw), 2)
 	if (align == "right"):
 		dx = (w - tw)
-	var th = (f.getHeight() * sc)
+	var top = (cy - ((f.getAscent() * 0.65) * sc))
 	LG.setColor(col.get(1), col.get(2), col.get(3), (col.get(4) if L.t(col.get(4)) else 1))
-	LG.lprint(s, (x + dx), (cy - L.div(th, 2)), 0, sc, sc)
+	LG.lprint(s, (x + dx), top, 0, sc, sc)
 
 func star(cx = null, cy = null, r = null, _x1 = null, _x2 = null, _x3 = null):
 	var pts = {}

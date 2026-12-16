@@ -33,9 +33,9 @@ func _lua_init() -> void:
 	HOMES_TILE = {1: {"id": "tower", "act": "shoot", "want": "ranged", "x": 72, "y": 454, "tx": 171, "ty": 543}, 2: {"id": "magic", "act": "cast", "want": "magic", "x": 273, "y": 411, "tx": 199, "ty": 266}, 3: {"id": "gate", "act": "patrol", "want": "shield", "x": 501, "y": 472, "x1": 470, "x2": 545}, 4: {"id": "stable", "act": "trot", "want": "cavalry", "x": 550, "y": 708, "x1": 500, "x2": 640}, 5: {"id": "fire", "act": "circle", "want": "heavy", "x": 220, "y": 583, "rx": 58, "ry": 22}, 6: {"id": "march", "act": "march", "want": "lancer", "x": 164, "y": 769, "x2": 330, "y2": 640}, 7: {"id": "arena", "act": "spar", "want": "melee", "x": 316, "y": 745, "x1": 255, "x2": 380}, 8: {"id": "bush", "act": "peek", "want": "sneaky", "x": 616, "y": 846, "up": 24}}
 	HOMES = HOMES_TILE
 	BG = "art/village/lobby_bg.jpg"
-	HOMES_BG = {1: {"id": "tower", "act": "shoot", "want": "ranged", "x": 150, "y": 522, "tx": 62, "ty": 640}, 2: {"id": "magic", "act": "cast", "want": "magic", "x": 598, "y": 668, "tx": 657, "ty": 560}, 3: {"id": "gate", "act": "patrol", "want": "shield", "x": 480, "y": 586, "x1": 432, "x2": 528}, 4: {"id": "stable", "act": "trot", "want": "cavalry", "x": 500, "y": 772, "x1": 420, "x2": 600}, 5: {"id": "fire", "act": "circle", "want": "heavy", "x": 540, "y": 812, "rx": 58, "ry": 20}, 6: {"id": "march", "act": "march", "want": "lancer", "x": 44, "y": 378, "x2": 205, "y2": 715}, 7: {"id": "arena", "act": "spar", "want": "melee", "x": 334, "y": 622, "x1": 284, "x2": 392}, 8: {"id": "bush", "act": "peek", "want": "sneaky", "x": 428, "y": 398, "up": 24}}
+	HOMES_BG = {1: {"id": "tower", "act": "shoot", "want": "ranged", "x": 150, "y": 522, "tx": 62, "ty": 640}, 2: {"id": "magic", "act": "cast", "want": "magic", "x": 598, "y": 668, "tx": 657, "ty": 560}, 3: {"id": "gate", "act": "patrol", "want": "shield", "x": 480, "y": 586, "x1": 424, "x2": 536}, 4: {"id": "stable", "act": "trot", "want": "cavalry", "x": 500, "y": 772, "x1": 420, "x2": 600}, 5: {"id": "fire", "act": "circle", "want": "heavy", "x": 540, "y": 812, "rx": 58, "ry": 20}, 6: {"id": "march", "act": "march", "want": "lancer", "x": 44, "y": 378, "x2": 205, "y2": 715}, 7: {"id": "arena", "act": "spar", "want": "melee", "x": 334, "y": 622, "x1": 284, "x2": 392}, 8: {"id": "bush", "act": "peek", "want": "sneaky", "x": 428, "y": 398, "up": 24}}
 	LAYOUT_TILE = {"castle": CASTLE, "towers": TOWERS, "props": PROPS, "target": true, "smokes": {1: {1: 598, 2: 392}, 2: {1: 210, 2: 560}}, "glow": {1: 199, 2: 266}, "homes": HOMES_TILE}
-	LAYOUT_BG = {"castle": {"x": 480, "y": 562, "w": 112}, "towers": {1: {"x": 404, "y": 568}, 2: {"x": 556, "y": 568}}, "props": {1: {1: "campfire", 2: 506, 3: 776, 4: 1.0}}, "target": false, "smokes": {1: {1: 540, 2: 790}}, "glow": null, "homes": HOMES_BG}
+	LAYOUT_BG = {"castle": {"x": 480, "y": 562, "w": 112}, "hideCastle": true, "towers": {1: {"x": 404, "y": 568}, 2: {"x": 556, "y": 568}}, "props": {1: {1: "campfire", 2: 506, 3: 776, 4: 1.0}}, "target": false, "smokes": {1: {1: 540, 2: 790}}, "glow": null, "homes": HOMES_BG}
 	imgs = {}
 	tap = null
 
@@ -335,7 +335,7 @@ func draw_(Account = null, t = null, W = null, H = null, nameOf = null, _x1 = nu
 			L.tinsert(items, it)
 	var style = (Account.get("castleStyle") if L.t(Account.get("castleStyle")) else "human")
 	var base = TeamArt.styleBuilding(style, "base")
-	if L.t(base):
+	if (L.t(base) and (not L.t(L_.get("hideCastle")))):
 		var s = L.div(CASTLE_2.get("w"), base.get("img").getWidth())
 		var __lf3 = func(_x1 = null, _x2 = null, _x3 = null):
 			LG.setColor(1, 1, 1)
@@ -431,8 +431,9 @@ func draw_(Account = null, t = null, W = null, H = null, nameOf = null, _x1 = nu
 	LG.setColor(1, 1, 1)
 
 func mousepressed(x = null, y = null, Account = null, t = null, _x1 = null, _x2 = null, _x3 = null):
-	var CASTLE_2 = layout().get("castle")
-	if ((((x > (CASTLE_2.get("x") - L.div(CASTLE_2.get("w"), 2))) and (x < (CASTLE_2.get("x") + L.div(CASTLE_2.get("w"), 2)))) and (y > (CASTLE_2.get("y") - 190))) and (y < CASTLE_2.get("y"))):
+	var L_ = layout()
+	var CASTLE_2 = L_.get("castle")
+	if (((((not L.t(L_.get("hideCastle"))) and (x > (CASTLE_2.get("x") - L.div(CASTLE_2.get("w"), 2)))) and (x < (CASTLE_2.get("x") + L.div(CASTLE_2.get("w"), 2)))) and (y > (CASTLE_2.get("y") - 190))) and (y < CASTLE_2.get("y"))):
 		var cur = (Account.get("castleStyle") if L.t(Account.get("castleStyle")) else "human")
 		var nextI = 1
 		for i in L.ipairs(STYLES):

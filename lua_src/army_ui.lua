@@ -19,6 +19,8 @@ local CardGrade = require("card_grade")
 local CardFace = require("card_face")
 local BadgeArt = require("badge_art")
 local VillageScene = require("village_scene")
+local KineticScroll = require("kinetic_scroll")
+local Haptics = require("haptics")
 local ArmyUI = {}
 
 -- 테스트 기간: 승리 수 해금 · 전직 조건을 모두 열어 둠 (false로 바꾸면 정상 조건)
@@ -31,6 +33,8 @@ ArmyUI.menu = nil          -- v0.29.2 카드를 눌렀을 때 작은 메뉴 { id
 ArmyUI.useId = nil         -- v0.29.2 [사용]을 누른 카드: 덱에서 바꿀 카드를 누르면 교체
 ArmyUI.scroll = 0
 ArmyUI.maxScroll = 0
+ArmyUI.ks = KineticScroll.new()   -- v0.39.0 관성 스크롤 (휴대폰처럼 미끄러지고 끝에서 살짝 튕김)
+ArmyUI.SCROLL_ROW = 330            -- 카드 한 줄 높이 (지날 때마다 "톡" 진동)
 ArmyUI.pressY = -1
 ArmyUI.pressX = -1
 ArmyUI.pressScroll = 0
@@ -479,7 +483,7 @@ function ArmyUI.openScreen(tab, Account)
     ArmyUI.open = true
     ArmyUI.tab = "cards"   -- v0.37.0 컬렉션 탭은 언제나 카드 컬렉션부터
     ArmyUI.deckMenu = false
-    ArmyUI.scroll = 0
+    ArmyUI.scroll = 0; KineticScroll.reset(ArmyUI.ks)
     ArmyUI.detail = nil
     ArmyUI.picker = false
     ArmyUI.menu = nil
@@ -1275,7 +1279,7 @@ local function menuClick(Account, x, y)
             LobbyUI.toast(ArmyUI.unitName(m.id) .. " 카드를 덱에서 뺐어요 (빈 칸을 눌러 채우기)")
         else
             ArmyUI.useId = m.id
-            ArmyUI.scroll = 0
+            ArmyUI.scroll = 0; KineticScroll.reset(ArmyUI.ks)
             LobbyUI.toast("바꿀 덱 카드를 누르세요")
         end
         SFX.play("click")
@@ -1875,6 +1879,7 @@ function ArmyUI.draw(Account, PortraitW, PortraitH)
     contentH = drawTabContent(Account, oy)
     love.graphics.setScissor()
     ArmyUI.maxScroll = math.max(0, contentH - (ArmyUI.BOTTOM - ArmyUI.TOP))
+    ArmyUI.ks.max = ArmyUI.maxScroll
     -- 위: 자원 바 + 아이콘 탭 5칸
     love.graphics.setColor(0.08, 0.11, 0.21, 0.97)
     love.graphics.rectangle("fill", 0, 96, 720, ArmyUI.TOP - 96)
@@ -1886,7 +1891,8 @@ function ArmyUI.draw(Account, PortraitW, PortraitH)
     if ArmyUI.maxScroll > 0 then
         local trackH = ArmyUI.BOTTOM - ArmyUI.TOP - 20
         local thumb = math.max(60, trackH * (ArmyUI.BOTTOM - ArmyUI.TOP) / (ArmyUI.BOTTOM - ArmyUI.TOP + ArmyUI.maxScroll))
-        local ty = ArmyUI.TOP + 10 + (trackH - thumb) * ArmyUI.scroll / ArmyUI.maxScroll
+        local sp = math.max(0, math.min(ArmyUI.maxScroll, ArmyUI.scroll))
+        local ty = ArmyUI.TOP + 10 + (trackH - thumb) * sp / ArmyUI.maxScroll
         love.graphics.setColor(1, 1, 1, 0.25)
         love.graphics.rectangle("fill", 710, ty, 6, thumb, 3)
     end
@@ -1902,17 +1908,22 @@ end
 
 function ArmyUI.update(dt)
     if ArmyUI.detail then ArmyUI.detailT = ArmyUI.detailT + dt end
+    local ks = ArmyUI.ks
     if ArmyUI.pressY >= 0 and love.mouse.isDown(1) then
         local my = love.mouse.getY() * (1280 / math.max(1, love.graphics.getHeight()))
-        local d = ArmyUI.pressY - my
-        if math.abs(d) > 12 then ArmyUI.dragged = true end
-        if ArmyUI.dragged then ArmyUI.scroll = math.max(0, math.min(ArmyUI.maxScroll, ArmyUI.pressScroll + d)) end
+        KineticScroll.move(ks, my)
+        if ks.dragged then ArmyUI.dragged = true end
     end
+    local crossed, hitEdge = KineticScroll.update(ks, dt, ArmyUI.SCROLL_ROW)
+    -- v0.39.0 스크롤 손맛: 카드 한 줄 지날 때 "톡", 맨 끝에 닿을 때 "툭"
+    if crossed > 0 then Haptics.play("scrollTick") end
+    if hitEdge then Haptics.play("scrollEdge") end
+    ArmyUI.scroll = KineticScroll.offset(ks)
 end
 
 function ArmyUI.wheel(dy)
     if ArmyUI.detail or ArmyUI.picker or ArmyUI.deckMenu then return end
-    ArmyUI.scroll = math.max(0, math.min(ArmyUI.maxScroll, ArmyUI.scroll - dy * 80))
+    KineticScroll.wheel(ArmyUI.ks, dy)
 end
 
 -- 반환: nil | 내비게이션 id ("shop" | "battle" | "quest" | "ranking")
@@ -1944,11 +1955,12 @@ function ArmyUI.mousepressed(x, y, Account)
         if inside(x, y, tx, ty - 8, tw, th + 8) then
             ArmyUI.useId = nil
             ArmyUI.menu = nil
-            ArmyUI.tab = tb.id; ArmyUI.scroll = 0; SFX.play("click"); return nil
+            ArmyUI.tab = tb.id; ArmyUI.scroll = 0; KineticScroll.reset(ArmyUI.ks); SFX.play("click"); return nil
         end
     end
     if y >= ArmyUI.TOP and y <= ArmyUI.BOTTOM then
         ArmyUI.pressX, ArmyUI.pressY, ArmyUI.pressScroll, ArmyUI.dragged = x, y, ArmyUI.scroll, false
+        KineticScroll.press(ArmyUI.ks, y)
     end
     return nil
 end
@@ -1957,7 +1969,8 @@ end
 
 function ArmyUI.mousereleased(x, y, Account)
     if ArmyUI.pressY < 0 then return end
-    local wasDrag = ArmyUI.dragged
+    local wasDrag = KineticScroll.release(ArmyUI.ks)
+    if ArmyUI.dragged then wasDrag = true end
     ArmyUI.pressY = -1
     ArmyUI.dragged = false
     if wasDrag or ArmyUI.detail or ArmyUI.picker or ArmyUI.menu or ArmyUI.deckMenu then return end

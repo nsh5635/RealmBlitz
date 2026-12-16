@@ -6,7 +6,7 @@
 local ClashMode = {}
 
 ClashMode.on = true             -- 카드 대전 (예전 일꾼 · 건설 방식은 v0.33에서 삭제)
-ClashMode.MATCH_SEC = 120       -- 한 판 2분 (상대 성이 먼저 무너지면 바로 승리 · 시간이 다 되면 무너뜨린 탑 수 → 남은 체력 비율로 승패)
+ClashMode.MATCH_SEC = 180       -- v0.39.0 한 판 3분 (예전 2분) (상대 성이 먼저 무너지면 바로 승리 · 시간이 다 되면 무너뜨린 탑 수 → 남은 체력 비율로 승패)
 ClashMode.MANA_MAX = 10
 ClashMode.MANA_START = 5
 ClashMode.MANA_SEC = 2.8        -- 마나 1 차는 시간 (마지막 60초는 2배 빠르게)

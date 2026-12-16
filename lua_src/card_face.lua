@@ -74,9 +74,10 @@ local function txt1(s, x, cy, w, align, sc, col)
     local dx = 0
     if align == "center" then dx = (w - tw) / 2 end
     if align == "right" then dx = w - tw end
-    local th = f:getHeight() * sc
+    -- v0.39.0 글자 눈높이 가운데: 글꼴 높이(아래 여백 포함)의 반이 아니라 글자 윗선(ascent)의 65% 지점을 cy에 맞춤
+    local top = cy - f:getAscent() * 0.65 * sc
     love.graphics.setColor(col[1], col[2], col[3], col[4] or 1)
-    love.graphics.print(s, x + dx, cy - th / 2, 0, sc, sc)
+    love.graphics.print(s, x + dx, top, 0, sc, sc)
 end
 
 local function star(cx, cy, r)

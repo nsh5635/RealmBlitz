@@ -133,6 +133,23 @@ do
     end
 end
 
+-- v0.39.0 레벨업 버그: 카드 목록(UnitCatalog)의 새 유닛(척후병 · 암살자 · 검투사 · 고블린 · 해골 …)이 여기 없어서
+--   레벨업 · 레벨 능력치 · 진행 저장이 모두 안 됐음 → 기본 유닛(base)의 레벨당 성장치를 이어받아 함께 등록
+do
+    local known = {}
+    for _, ud in ipairs(HeroInv.UNIT_DEFS) do known[ud.id] = ud end
+    for _, ud in ipairs(HeroInv.EXTRA_UNITS) do known[ud.id] = ud end
+    for _, c in ipairs(UnitCatalog.LIST) do
+        if not known[c.id] then
+            local b = known[c.base] or known.Knight
+            local ne = { id = c.id, name = c.name or c.id, role = c.kind or "유닛", color = b.color,
+                hpPctPerLv = b.hpPctPerLv, atkPerLv = b.atkPerLv, defPerLv = b.defPerLv }
+            table.insert(HeroInv.EXTRA_UNITS, ne)
+            known[c.id] = ne
+        end
+    end
+end
+
 HeroInv.UNIT_BY_ID = {}
 for _, ud in ipairs(HeroInv.UNIT_DEFS) do
     HeroInv.UNIT_BY_ID[ud.id] = ud

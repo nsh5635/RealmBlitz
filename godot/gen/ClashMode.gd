@@ -17,7 +17,7 @@ func _ready() -> void:
 
 func _lua_init() -> void:
 	on = true
-	MATCH_SEC = 120
+	MATCH_SEC = 180
 	MANA_MAX = 10
 	MANA_START = 5
 	MANA_SEC = 2.8

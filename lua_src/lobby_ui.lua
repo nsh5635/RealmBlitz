@@ -254,7 +254,7 @@ end
 -- v0.14: 게임 시작 시 로고 스플래시 (약 2.4초, 누르면 바로 닫힘)
 -- v0.20.2 시작 로딩 화면: Higgsfield 8초 영상 (video/loading.ogv) + 아래 로딩 바 · 영상이 없으면 예전 로고 화면 2.4초
 LobbyUI.SPLASH_VIDEO_LEN = 8.0
-LobbyUI.LOGO_LEN = 4.5   -- v0.36.0 영상이 없을 때 나오는 새 로고 화면 길이(초)
+LobbyUI.LOGO_LEN = 3.2   -- v0.36.0 영상이 없을 때 나오는 새 로고 화면 길이(초) · v0.39.0 4.5 → 3.2 (누를 필요 없이 저절로 넘어감)
 -- v0.24.0 인트로 시네마틱 (video/intro_cinematic.ogv · 세로 720x1280 · v0.24.1 약 19초 + 음악 music/intro_cinematic.ogg · 한 번만 재생 · 누르면 건너뛰기)
 LobbyUI.INTRO_VIDEO = "video/intro_cinematic.ogv"
 LobbyUI.INTRO_LEN = 16.4
@@ -460,6 +460,10 @@ function LobbyUI.drawSplash(W, H)
         return
     end
     local a = math.min(1, LobbyUI.splashT / 0.5)
+    -- v0.39.0 로고 화면 앞뒤는 검은 화면 (회사 로고 → 검정 → 게임 로고 → 검정 → 타이틀). 예전: 사라질 때 뒤의 로비가 비쳤음
+    a = math.min(a, (now - (LobbyUI.splashStart or now)) / 0.4)
+    love.graphics.setColor(0, 0, 0, 1)
+    love.graphics.rectangle("fill", 0, 0, W, H)
     local vid = LobbyUI.loadVideo
     if vid then
         vid:play()   -- 첫 프레임에는 아직 재생 준비가 안 될 수 있어 매 프레임 확인
@@ -486,10 +490,7 @@ function LobbyUI.drawSplash(W, H)
     end
     -- v0.36.0 새 로고 화면: 방패 엠블럼 + 움직이는 병사·몬스터 (LogoSplash)
     LogoSplash.draw(W, H, now - (LobbyUI.splashStart or now), a)
-    love.graphics.setColor(0.17, 0.10, 0.06, 0.55 * a)
-    love.graphics.printf("화면을 누르면 시작", 2, H * 0.80 + 2, W / 1.2, "center", 0, 1.2, 1.2)
-    love.graphics.setColor(1, 1, 1, a * (0.75 + 0.25 * math.sin(now * 3)))
-    love.graphics.printf("화면을 누르면 시작", 0, H * 0.80, W / 1.2, "center", 0, 1.2, 1.2)
+    -- v0.39.0 "화면을 누르면 시작" 안내는 타이틀 화면 한 곳에만 (로고 화면은 저절로 넘어감)
 end
 
 -- v0.38.1 타이틀 화면 그리기: 로고 화면이 끝나면 열리고, 누르면 닫힘
@@ -502,6 +503,11 @@ function LobbyUI.drawTitleScreen(W, H)
     if LobbyUI.titleState ~= "on" then return end
     local t = now - LobbyUI.titleStart
     local a = math.min(1, t / 0.35)
+    -- v0.39.0 타이틀은 검은 화면에서 밝아짐 (뒤의 로비가 비치지 않게) · 닫힐 때만 로비로 바로 이어짐
+    if not LobbyUI.titleEnd then
+        love.graphics.setColor(0, 0, 0, 1)
+        love.graphics.rectangle("fill", 0, 0, W, H)
+    end
     if LobbyUI.titleEnd then
         a = math.min(a, (LobbyUI.titleEnd - now) / LobbyUI.TITLE_FADE)
         if now >= LobbyUI.titleEnd then
@@ -1546,9 +1552,11 @@ function LobbyUI.resultClick(x, y)
     if not R.claimed then
         local b = LobbyUI.RES_CLAIM
         if inside(x, y, b.x, b.y, b.w, b.h) then
+            -- v0.39.0 한 번에 넘어감: 받기를 누르면 보상 받고 바로 로비로 (예전: 받기 → 계속 두 번)
             R.claimed = true
-            R.claimT = 0
             SFX.play("coin")
+            LobbyUI.result = nil
+            return "continue"
         end
         return "wait"
     end

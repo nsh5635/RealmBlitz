@@ -13,6 +13,7 @@ var ORDER
 var imgs
 var m_img
 var m_text
+var m_textMid
 var m_icon
 var m_shortNum
 
@@ -28,11 +29,12 @@ func _lua_init() -> void:
 	ORANGE = {1: 0.97, 2: 0.65, 3: 0.19}
 	GREEN = {1: 0.55, 2: 0.78, 3: 0.25}
 	GOLD = {1: 1.0, 2: 0.84, 3: 0.37}
-	R = {"level": {"x": 16, "y": 44, "w": 221, "h": 50}, "gold": {"x": 249, "y": 44, "w": 221, "h": 50}, "gem": {"x": 482, "y": 44, "w": 221, "h": 50}, "profile": {"x": 0, "y": 100, "w": 470, "h": 160}, "friends": {"x": 492, "y": 104, "w": 64, "h": 64}, "help": {"x": 564, "y": 104, "w": 64, "h": 64}, "menu": {"x": 636, "y": 104, "w": 64, "h": 64}, "pass": {"x": 492, "y": 180, "w": 212, "h": 112}, "event": {"x": 598, "y": 302, "w": 104, "h": 130}, "chest": {"x": 175, "y": 866, "w": 370, "h": 74}, "deck": {"x": 36, "y": 966, "w": 130, "h": 130}, "battle": {"x": 178, "y": 972, "w": 364, "h": 120}, "mode": {"x": 554, "y": 966, "w": 130, "h": 130}}
+	R = {"level": {"x": 16, "y": 44, "w": 221, "h": 50}, "gold": {"x": 249, "y": 44, "w": 221, "h": 50}, "gem": {"x": 482, "y": 44, "w": 221, "h": 50}, "profile": {"x": 0, "y": 100, "w": 470, "h": 160}, "friends": {"x": 492, "y": 104, "w": 64, "h": 64}, "menu": {"x": 564, "y": 104, "w": 64, "h": 64}, "help": {"x": 636, "y": 104, "w": 64, "h": 64}, "pass": {"x": 492, "y": 180, "w": 212, "h": 112}, "event": {"x": 598, "y": 302, "w": 104, "h": 130}, "chest": {"x": 175, "y": 866, "w": 370, "h": 74}, "deck": {"x": 36, "y": 966, "w": 130, "h": 130}, "battle": {"x": 178, "y": 972, "w": 364, "h": 120}, "mode": {"x": 554, "y": 966, "w": 130, "h": 130}}
 	ORDER = {1: "level", 2: "gold", 3: "gem", 4: "profile", 5: "friends", 6: "help", 7: "menu", 8: "pass", 9: "event", 10: "chest", 11: "deck", 12: "battle", 13: "mode"}
 	imgs = {}
 	m_img = img
 	m_text = text
+	m_textMid = textMid
 	m_icon = icon
 	m_shortNum = shortNum
 
@@ -74,6 +76,11 @@ func text(s = null, x = null, y = null, w = null, align = null, sc = null, c = n
 	col((c if L.t(c) else {1: 1, 2: 1, 3: 1}))
 	LG.printf(s, x, y, L.div(w, sc), (align if L.t(align) else "left"), 0, sc, sc)
 
+func textMid(s = null, x = null, cy = null, w = null, align = null, sc = null, c = null, outline = null, _x1 = null, _x2 = null, _x3 = null):
+	sc = (sc if L.t(sc) else 1)
+	var f = LG.getFont()
+	text(s, x, (cy - ((f.getAscent() * 0.65) * sc)), w, align, sc, c, outline)
+
 func icon(name = null, cx = null, cy = null, size = null, _x1 = null, _x2 = null, _x3 = null):
 	var im = img(name)
 	if (not L.t(im)):
@@ -106,7 +113,7 @@ func drawResourceBar(level = null, exp_ = null, maxExp = null, gold = null, gems
 	LG.rotate(L.div(PI, 4))
 	box((-24), (-24), 48, 48, 10, {1: 0.49, 2: 0.31, 3: 0.84}, INK, 4)
 	LG.pop()
-	m_text.call(L.tostring((level if L.t(level) else 1)), lv.get("x"), (lv.get("y") + 9), 48, "center", 1.15)
+	m_textMid.call(L.tostring((level if L.t(level) else 1)), lv.get("x"), (lv.get("y") + 25), 48, "center", 1.15)
 	var ratio = L.lmax(0, L.lmin(1, L.div((exp_ if L.t(exp_) else 0), L.lmax(1, (maxExp if L.t(maxExp) else 1)))))
 	col({1: 0.1, 2: 0.05, 3: 0.03})
 	LG.rectangle("fill", (lv.get("x") + 60), (lv.get("y") + 16), (lv.get("w") - 76), 18, 9, 9)
@@ -125,7 +132,7 @@ func drawResourceBar(level = null, exp_ = null, maxExp = null, gold = null, gems
 			v = gold
 			vc = {1: 1, 2: 0.88, 3: 0.4}
 		icon(ic, (r.get("x") + 18), (r.get("y") + 25), 52)
-		m_text.call(shortNum(v), (r.get("x") + 44), (r.get("y") + 10), (r.get("w") - 92), "right", 1.25, vc)
+		m_textMid.call(shortNum(v), (r.get("x") + 44), (r.get("y") + 25), (r.get("w") - 92), "right", 1.25, vc)
 		plusBtn(((r.get("x") + r.get("w")) - 42), (r.get("y") + 8))
 
 func drawScreenBg(_x1 = null, _x2 = null, _x3 = null):
@@ -234,7 +241,7 @@ func draw_(ctx = null, _x1 = null, _x2 = null, _x3 = null):
 	m_text.call(guild, 30, (by0 + 74), 120, "left", 0.68, PAPER, false)
 	icon("nav_social", 150, (by0 + 84), 34)
 	m_text.call(shortNum(ctx.get("vp")), 168, (by0 + 70), 72, "left", 1.0, GOLD)
-	var __it3 = {1: "friends", 2: "help", 3: "menu"}
+	var __it3 = {1: "friends", 2: "menu", 3: "help"}
 	for _u in L.ipairs(__it3):
 		var k_2 = __it3[_u]
 		var r = R_2.get(L.k(k_2))
@@ -249,7 +256,7 @@ func draw_(ctx = null, _x1 = null, _x2 = null, _x3 = null):
 			LG.arc("fill", (cx - 7), (cy + 14), 15, PI, (PI * 2))
 			LG.arc("fill", (cx + 10), (cy + 14), 11, PI, (PI * 2))
 		elif (k_2 == "help"):
-			m_text.call("?", r.get("x"), (r.get("y") + 8), r.get("w"), "center", 1.6, PAPER)
+			m_textMid.call("?", r.get("x"), cy, r.get("w"), "center", 1.6, PAPER)
 		else:
 			for j in L.irange((-1), 1, 1):
 				LG.rectangle("fill", (cx - 15), ((cy - 3) + (j * 11)), 30, 6, 3, 3)

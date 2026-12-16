@@ -9,6 +9,8 @@ var menu
 var useId
 var scroll
 var maxScroll
+var ks
+var SCROLL_ROW
 var pressY
 var pressX
 var pressScroll
@@ -94,6 +96,8 @@ func _lua_init() -> void:
 	useId = null
 	scroll = 0
 	maxScroll = 0
+	ks = KineticScroll.new()
+	SCROLL_ROW = 330
 	pressY = (-1)
 	pressX = (-1)
 	pressScroll = 0
@@ -521,6 +525,7 @@ func openScreen(tab_2 = null, Account = null, _x1 = null, _x2 = null, _x3 = null
 	tab = "cards"
 	deckMenu = false
 	scroll = 0
+	KineticScroll.reset(ks)
 	detail = null
 	picker = false
 	menu = null
@@ -1306,6 +1311,7 @@ func menuClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 =
 		else:
 			useId = m.get("id")
 			scroll = 0
+			KineticScroll.reset(ks)
 			LobbyUI.toast("바꿀 덱 카드를 누르세요")
 		SFX.play("click")
 
@@ -1940,6 +1946,7 @@ func draw_(Account = null, PortraitW = null, PortraitH = null, _x1 = null, _x2 =
 	contentH = drawTabContent(Account, oy)
 	LG.setScissor()
 	maxScroll = L.lmax(0, (contentH - (BOTTOM - TOP)))
+	ks["max"] = maxScroll
 	LG.setColor(0.08, 0.11, 0.21, 0.97)
 	LG.rectangle("fill", 0, 96, 720, (TOP - 96))
 	LG.setColor(1.0, 0.84, 0.37, 0.5)
@@ -1949,7 +1956,8 @@ func draw_(Account = null, PortraitW = null, PortraitH = null, _x1 = null, _x2 =
 	if (maxScroll > 0):
 		var trackH = ((BOTTOM - TOP) - 20)
 		var thumb = L.lmax(60, L.div((trackH * (BOTTOM - TOP)), ((BOTTOM - TOP) + maxScroll)))
-		var ty = ((TOP + 10) + L.div(((trackH - thumb) * scroll), maxScroll))
+		var sp = L.lmax(0, L.lmin(maxScroll, scroll))
+		var ty = ((TOP + 10) + L.div(((trackH - thumb) * sp), maxScroll))
 		LG.setColor(1, 1, 1, 0.25)
 		LG.rectangle("fill", 710, ty, 6, thumb, 3)
 	LobbyUI.drawNav("army", {"army": countUpgradable(Account)})
@@ -1964,18 +1972,25 @@ func draw_(Account = null, PortraitW = null, PortraitH = null, _x1 = null, _x2 =
 func update_(dt = null, _x1 = null, _x2 = null, _x3 = null):
 	if L.t(detail):
 		detailT = (detailT + dt)
+	var ks_2 = ks
 	if ((pressY >= 0) and L.t(LOV.mouse_isDown(1))):
 		var my = (LOV.mouse_getY() * L.div(1280, L.lmax(1, LG.getHeight())))
-		var d = (pressY - my)
-		if (abs(d) > 12):
+		KineticScroll.move_(ks_2, my)
+		if L.t(ks_2.get("dragged")):
 			dragged = true
-		if L.t(dragged):
-			scroll = L.lmax(0, L.lmin(maxScroll, (pressScroll + d)))
+	var __m = KineticScroll.update_(ks_2, dt, SCROLL_ROW)
+	var crossed = __m[0] if __m.size() > 0 else null
+	var hitEdge = __m[1] if __m.size() > 1 else null
+	if (crossed > 0):
+		Haptics.play("scrollTick")
+	if L.t(hitEdge):
+		Haptics.play("scrollEdge")
+	scroll = KineticScroll.offset(ks_2)
 
 func wheel(dy = null, _x1 = null, _x2 = null, _x3 = null):
 	if ((L.t(detail) or L.t(picker)) or L.t(deckMenu)):
 		return
-	scroll = L.lmax(0, L.lmin(maxScroll, (scroll - (dy * 80))))
+	KineticScroll.wheel(ks, dy)
 
 func mousepressed(x = null, y = null, Account = null, _x1 = null, _x2 = null, _x3 = null):
 	if L.t(detail):
@@ -2010,6 +2025,7 @@ func mousepressed(x = null, y = null, Account = null, _x1 = null, _x2 = null, _x
 			menu = null
 			tab = tb.get("id")
 			scroll = 0
+			KineticScroll.reset(ks)
 			SFX.play("click")
 			return null
 	if ((y >= TOP) and (y <= BOTTOM)):
@@ -2021,12 +2037,15 @@ func mousepressed(x = null, y = null, Account = null, _x1 = null, _x2 = null, _x
 		pressY = __a25
 		pressScroll = __a26
 		dragged = __a27
+		KineticScroll.press(ks, y)
 	return null
 
 func mousereleased(x = null, y = null, Account = null, _x1 = null, _x2 = null, _x3 = null):
 	if (pressY < 0):
 		return
-	var wasDrag = dragged
+	var wasDrag = KineticScroll.release(ks)
+	if L.t(dragged):
+		wasDrag = true
 	pressY = (-1)
 	dragged = false
 	if ((((L.t(wasDrag) or L.t(detail)) or L.t(picker)) or L.t(menu)) or L.t(deckMenu)):

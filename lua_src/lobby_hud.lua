@@ -20,7 +20,7 @@ local GOLD = { 1.0, 0.84, 0.37 }
 LobbyHud.R = {
     level = { x = 16, y = 44, w = 221, h = 50 }, gold = { x = 249, y = 44, w = 221, h = 50 }, gem = { x = 482, y = 44, w = 221, h = 50 },
     profile = { x = 0, y = 100, w = 470, h = 160 },
-    friends = { x = 492, y = 104, w = 64, h = 64 }, help = { x = 564, y = 104, w = 64, h = 64 }, menu = { x = 636, y = 104, w = 64, h = 64 },
+    friends = { x = 492, y = 104, w = 64, h = 64 }, menu = { x = 564, y = 104, w = 64, h = 64 }, help = { x = 636, y = 104, w = 64, h = 64 },   -- v0.39.0 도움말은 오른쪽 끝
     pass = { x = 492, y = 180, w = 212, h = 112 },
     event = { x = 598, y = 302, w = 104, h = 130 },
     chest = { x = 175, y = 866, w = 370, h = 74 },
@@ -66,6 +66,13 @@ function LobbyHud.text(s, x, y, w, align, sc, c, outline)
     love.graphics.printf(s, x, y, w / sc, align or "left", 0, sc, sc)
 end
 local text = LobbyHud.text
+-- v0.39.0 위아래 가운데 맞춤 글씨: cy = 글자가 보이는 높이의 한가운데
+function LobbyHud.textMid(s, x, cy, w, align, sc, c, outline)
+    sc = sc or 1
+    local f = love.graphics.getFont()
+    LobbyHud.text(s, x, cy - f:getAscent() * 0.65 * sc, w, align, sc, c, outline)
+end
+local textMid = LobbyHud.textMid
 
 local function icon(name, cx, cy, size)
     local im = img(name)
@@ -100,7 +107,7 @@ function LobbyHud.drawResourceBar(level, exp, maxExp, gold, gems)
     love.graphics.push(); love.graphics.translate(lv.x + 24, lv.y + 25); love.graphics.rotate(math.pi / 4)
     LobbyHud.box(-24, -24, 48, 48, 10, { 0.49, 0.31, 0.84 }, INK, 4)
     love.graphics.pop()
-    text(tostring(level or 1), lv.x, lv.y + 9, 48, "center", 1.15)
+    textMid(tostring(level or 1), lv.x, lv.y + 25, 48, "center", 1.15)
     local ratio = math.max(0, math.min(1, (exp or 0) / math.max(1, maxExp or 1)))
     col({ 0.1, 0.05, 0.03 }); love.graphics.rectangle("fill", lv.x + 60, lv.y + 16, lv.w - 76, 18, 9, 9)
     col({ 0.61, 0.42, 0.94 }); love.graphics.rectangle("fill", lv.x + 60, lv.y + 16, (lv.w - 76) * ratio, 18, 9, 9)
@@ -110,7 +117,7 @@ function LobbyHud.drawResourceBar(level, exp, maxExp, gold, gems)
         local ic, v, vc = "gem", gems, { 0.71, 0.95, 0.48 }
         if k == "gold" then ic = "coin"; v = gold; vc = { 1, 0.88, 0.4 } end
         icon(ic, r.x + 18, r.y + 25, 52)
-        text(shortNum(v), r.x + 44, r.y + 10, r.w - 92, "right", 1.25, vc)
+        textMid(shortNum(v), r.x + 44, r.y + 25, r.w - 92, "right", 1.25, vc)
         plusBtn(r.x + r.w - 42, r.y + 8)
     end
 
@@ -231,7 +238,7 @@ function LobbyHud.draw(ctx)
     text(shortNum(ctx.vp), 168, by0 + 70, 72, "left", 1.0, GOLD)
 
     -- 오른쪽: 친구 · 도움말 · 메뉴
-    for _, k in ipairs({ "friends", "help", "menu" }) do
+    for _, k in ipairs({ "friends", "menu", "help" }) do
         local r = R[k]
         LobbyHud.box(r.x, r.y + 4, r.w, r.h, 16, { 0.79, 0.49, 0.09 }, INK, 4)
         LobbyHud.box(r.x, r.y, r.w, r.h - 6, 16, ORANGE, INK, 4)
@@ -241,7 +248,7 @@ function LobbyHud.draw(ctx)
             love.graphics.circle("fill", cx - 7, cy - 8, 8); love.graphics.circle("fill", cx + 9, cy - 5, 6)
             love.graphics.arc("fill", cx - 7, cy + 14, 15, math.pi, math.pi * 2); love.graphics.arc("fill", cx + 10, cy + 14, 11, math.pi, math.pi * 2)
         elseif k == "help" then
-            text("?", r.x, r.y + 8, r.w, "center", 1.6, PAPER)
+            textMid("?", r.x, cy, r.w, "center", 1.6, PAPER)
         else
             for j = -1, 1 do love.graphics.rectangle("fill", cx - 15, cy - 3 + j * 11, 30, 6, 3, 3) end
         end

@@ -53,7 +53,7 @@ VillageScene.BG = "art/village/lobby_bg.jpg"
 local HOMES_BG = {
     { id = "tower",  act = "shoot",  want = "ranged",  x = 150, y = 522, tx = 62,  ty = 640 },          -- 활 받침 옆 → 그림 속 과녁
     { id = "magic",  act = "cast",   want = "magic",   x = 598, y = 668, tx = 657, ty = 560 },          -- 우물에 마법
-    { id = "gate",   act = "patrol", want = "shield",  x = 480, y = 586, x1 = 432, x2 = 528 },          -- 성문 순찰
+    { id = "gate",   act = "patrol", want = "shield",  x = 480, y = 586, x1 = 424, x2 = 536 },          -- 두 탑 사이 순찰 (v0.39.0 성 삭제)
     { id = "stable", act = "trot",   want = "cavalry", x = 500, y = 772, x1 = 420, x2 = 600 },          -- 오른쪽 길 달리기
     { id = "fire",   act = "circle", want = "heavy",   x = 540, y = 812, rx = 58, ry = 20 },            -- 모닥불 둘레 춤
     { id = "march",  act = "march",  want = "lancer",  x = 44,  y = 378, x2 = 205, y2 = 715 },          -- 큰길 행진
@@ -62,7 +62,7 @@ local HOMES_BG = {
 }
 local LAYOUT_TILE = { castle = CASTLE, towers = TOWERS, props = PROPS, target = true,
     smokes = { { 598, 392 }, { 210, 560 } }, glow = { 199, 266 }, homes = HOMES_TILE }
-local LAYOUT_BG = { castle = { x = 480, y = 562, w = 112 }, towers = { { x = 404, y = 568 }, { x = 556, y = 568 } },
+local LAYOUT_BG = { castle = { x = 480, y = 562, w = 112 }, hideCastle = true, towers = { { x = 404, y = 568 }, { x = 556, y = 568 } },
     props = { { "campfire", 506, 776, 1.0 } }, target = false,
     smokes = { { 540, 790 } }, glow = nil, homes = HOMES_BG }
 
@@ -342,7 +342,8 @@ function VillageScene.draw(Account, t, W, H, nameOf)
     -- 성 · 탑 (고른 성 모양)
     local style = Account.castleStyle or "human"
     local base = TeamArt.styleBuilding(style, "base")
-    if base then
+    -- v0.39.0 로비 그림 마을에서는 성을 그리지 않음 (작은 탑 2개만 · 두 탑 사이를 병사가 순찰)
+    if base and not L.hideCastle then
         local s = CASTLE.w / base.img:getWidth()
         table.insert(items, { y = CASTLE.y, paint = function()
             love.graphics.setColor(1, 1, 1)
@@ -436,8 +437,9 @@ end
 
 -- 터치: 성을 누르면 다음 성 모양, 주민을 누르면 깡충. 처리했으면 true와 안내 문구
 function VillageScene.mousepressed(x, y, Account, t)
-    local CASTLE = layout().castle
-    if x > CASTLE.x - CASTLE.w / 2 and x < CASTLE.x + CASTLE.w / 2 and y > CASTLE.y - 190 and y < CASTLE.y then
+    local L = layout()
+    local CASTLE = L.castle
+    if not L.hideCastle and x > CASTLE.x - CASTLE.w / 2 and x < CASTLE.x + CASTLE.w / 2 and y > CASTLE.y - 190 and y < CASTLE.y then
         local cur = Account.castleStyle or "human"
         local nextI = 1
         for i, s in ipairs(VillageScene.STYLES) do
