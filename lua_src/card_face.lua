@@ -210,21 +210,23 @@ function CardFace.draw(c, artFn)
     if c.flavor and c.flavor ~= "" then
         txt(c.flavor, 24, H - 58, W - 80, "left", 0.5, { 0.45, 0.36, 0.27 })
     end
-    -- 공격 / 체력
-    local pt = tostring(c.atk or 0) .. "/" .. tostring(c.hp or 0)
-    local px = W - 70
-    if CardFace.curl or c.curl then px = W - 100 end   -- 말린 모서리에 가리지 않게
-    if old and parch("pt") then
-        paperRect(old, "pt", px, H - 32, 58, 24, 6)
-    else
-        love.graphics.setColor(0.91, 0.86, 0.77)
-        love.graphics.rectangle("fill", px, H - 32, 58, 24, 6)
+    if not c.noStats then   -- v0.40.0 스킬 · 건물 카드는 공격/체력 칸 없음
+        -- 공격 / 체력
+        local pt = tostring(c.atk or 0) .. "/" .. tostring(c.hp or 0)
+        local px = W - 70
+        if CardFace.curl or c.curl then px = W - 100 end   -- 말린 모서리에 가리지 않게
+        if old and parch("pt") then
+            paperRect(old, "pt", px, H - 32, 58, 24, 6)
+        else
+            love.graphics.setColor(0.91, 0.86, 0.77)
+            love.graphics.rectangle("fill", px, H - 32, 58, 24, 6)
+        end
+        love.graphics.setColor(0.16, 0.12, 0.08)
+        love.graphics.setLineWidth(2)
+        love.graphics.rectangle("line", px, H - 32, 58, 24, 6)
+        love.graphics.setLineWidth(1)
+        txt1(pt, px + 4, H - 20, 50, "center", 0.68, INK)
     end
-    love.graphics.setColor(0.16, 0.12, 0.08)
-    love.graphics.setLineWidth(2)
-    love.graphics.rectangle("line", px, H - 32, 58, 24, 6)
-    love.graphics.setLineWidth(1)
-    txt1(pt, px + 4, H - 20, 50, "center", 0.68, INK)
     -- 양피지 오른쪽 아래 모서리만 살짝 말림
     local curl = CardFace.curl or c.curl
     local curlCol = PAPER

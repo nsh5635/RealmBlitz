@@ -342,7 +342,7 @@ func draw_(Account = null, t = null, W = null, H = null, nameOf = null, _x1 = nu
 			LG.draw(base.get("img"), (CASTLE_2.get("x") - L.div(CASTLE_2.get("w"), 2)), (CASTLE_2.get("y") - (base.get("img").getHeight() * s)), 0, s, s)
 		L.tinsert(items, {"y": CASTLE_2.get("y"), "paint": __lf3})
 	var tw = TeamArt.styleBuilding(style, "defense_tower")
-	if L.t(tw):
+	if (L.t(tw) and (not L.t(L_.get("hideCastle")))):
 		var s_2 = L.div(52, tw.get("img").getWidth())
 		for _u_2 in L.ipairs(TOWERS_2):
 			var q = TOWERS_2[_u_2]

@@ -22,6 +22,7 @@ local LobbyUI = require("lobby_ui")       -- v0.13 프로필 · 보상 게이지
 local StudioSplash = require("studio_splash") -- v0.26.0 별 스튜디오 로고 인트로 (인트로 시네마틱 앞)
 local ArmyUI = require("army_ui")         -- v0.13 군대 화면 (건물 · 유닛 · 스킬 덱)
 local ClashMode = require("clash_mode")   -- v0.30 카드 대전 규칙 (성 1 + 방어 타워 2 · 마나 · 덱 순환 손패)
+local BattleDeck = require("battle_deck")   -- v0.40.0 전투 덱 12장 (유닛 8 + 스킬 2 + 건물 2)
 local UnitCatalog = require("unit_catalog")   -- v0.31 카드 유닛 목록 (종족 · 그림 · 능력치)
 local CardGrade = require("card_grade")     -- v0.31 카드 등급 4단계 (그림이 바뀜)
 local DeckDial = require("deck_dial")       -- v0.31 손에 쥔 부채꼴 회전 덱
@@ -996,6 +997,16 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
         local myProg = Account.unitProgress and Account.unitProgress[unitType]
         local myLv = (myProg and myProg.level) or 1
         if unitType == "King" then myLv = Account.heroLevel or 1 end
+        -- v0.40.0 상대 종족(고블린 · 해골) 유닛 = 내 덱 평균 레벨 (예전: 늘 Lv.1이라 상대가 너무 약했음)
+        local catU = UnitCatalog.get(unitType)
+        if catU and catU.race ~= "human" then
+            local sum, n = 0, 0
+            for _, did in ipairs(Account.cardDeck or {}) do
+                local dp = Account.unitProgress and Account.unitProgress[did]
+                if did ~= "" and dp then sum = sum + (dp.level or 1); n = n + 1 end
+            end
+            if n > 0 then myLv = math.max(1, math.floor(sum / n + 0.5)) + 1 end   -- 등급 보너스가 없는 만큼 +1
+        end
         -- v0.21.5 적 유닛 레벨 = 내 같은 유닛 레벨 (강한 상대만 +1). 예전: max(단계 레벨, 내 레벨+1) → 키울수록 적이 더 세졌음
         if World.tutorialMatch then unitLv = 1 else unitLv = myLv + (enemyBoostOn() and ENEMY_BOOST.unitLv or 0) end
         local ls = HeroInv.levelStats(unitType, unitLv)
@@ -1236,7 +1247,9 @@ local function resetGame(targetPhase)
     World.deck = {}
     World.deckCd = {}
     World.heroShouts = {}   -- v0.23.3
-    for _, sid in ipairs(Account.skillDeck or {}) do
+    local oldSkills = Account.skillDeck or {}
+    if ClashMode.on then oldSkills = {} end   -- v0.40.0 카드 대전: 스킬은 덱 카드로만
+    for _, sid in ipairs(oldSkills) do
         local sd = ArmyUI.skillById(sid)
         if sd then   -- v0.23.3 빈 칸 · 없어진 스킬(광역 마법)은 건너뜀
             table.insert(World.deck, sid)
@@ -3414,6 +3427,7 @@ function love.mousereleased(x, y, button)
     if World.gamePhase == "title" and DeckView.isOpen() and button == 1 then
         local r = DeckView.mousereleased(x * PortraitW / love.graphics.getWidth(), y * PortraitH / love.graphics.getHeight())
         if r == "edit" then ArmyUI.openScreen("units", Account) end
+        if r == "changed" then SaveSystem.save(Account) end   -- v0.40.0 덱 창에서 스킬 바꿈
         if r then SFX.play("click") end
         return
     end
@@ -3488,6 +3502,13 @@ local function clashCanPlace(team, x, y)
     if team == "red" and x < half + 50 then return false end
     return not isBlockedByObstacle(x, y, 14)
 end
+-- v0.40.0 카드 종류별 놓을 수 있는 곳: 스킬은 전장 어디든, 유닛 · 건물은 우리 진영
+local function clashCanPlaceCard(team, id, x, y)
+    if BattleDeck.isSkill(id) then
+        return x >= 20 and x <= World.mapW - 20 and y >= 20 and y <= World.mapH - 20
+    end
+    return clashCanPlace(team, x, y)
+end
 -- v0.38 체력 표시의 레벨 칸: 내 건물 강화 레벨 (상대도 같은 레벨로 맞춤)
 local function clashBldLv(id)
     local b = Account.buildings and Account.buildings[id]
@@ -3499,14 +3520,10 @@ clashSetup = function()
     World.blueGold, World.redGold = 0, 0
     for _, team in ipairs({ "blue", "red" }) do
         local st = getTeamState(team)
+        -- v0.40.0 성 하나로 시작: 방어탑 · 병영은 건물 카드로 직접 지음
         local slots = {}
-        local spots = { (team == "blue") and World.blueDefenseSpot or World.redDefenseSpot, clashSpot2(team) }
-        for _, sp in ipairs(spots) do
-            table.insert(slots, { x = sp.x, y = sp.y, building = "defense_tower", hp = CLASH_TOWER_HP, maxHp = CLASH_TOWER_HP,
-                spawnTimer = 0, spawnInterval = 1.0, isProducing = false, nextType = "Knight", crownTower = true, lv = clashBldLv("defense_tower") })
-        end
         if team == "blue" then World.blueSlots = slots else World.redSlots = slots end
-        st.hasDefenseTower = true
+        st.hasDefenseTower = false
     end
     -- 덱에 빈 칸이 있으면 기본 덱에서 안 겹치는 카드로 채워 8장으로 (계정 덱은 그대로 둠)
     local bdeck, used = {}, {}
@@ -3519,6 +3536,7 @@ clashSetup = function()
         if #bdeck >= CardDeck.SIZE then break end
         if not used[id] then table.insert(bdeck, id); used[id] = true end
     end
+    for _, id in ipairs(BattleDeck.extraCards(Account)) do table.insert(bdeck, id) end   -- v0.40.0 스킬 2 + 건물 2
     ClashMode.start("blue", bdeck)
     -- v0.31 적 덱: 판마다 고블린 / 해골 군대를 번갈아 (그 종족 카드 전부)
     Account.raceTurn = ((Account.raceTurn or 0) % 2) + 1
@@ -3528,7 +3546,8 @@ clashSetup = function()
     for i = #pool, 2, -1 do local j = math.random(1, i); pool[i], pool[j] = pool[j], pool[i] end
     local rdeck = {}
     for i = 1, math.min(8, #pool) do rdeck[i] = pool[i] end
-    ClashMode.start("red", rdeck)
+    for _, id in ipairs(BattleDeck.enemyExtras()) do table.insert(rdeck, id) end   -- v0.40.0 상대도 스킬 2 + 건물 2
+    ClashMode.start("red", rdeck).ai = true   -- v0.40.0 상대 AI 표시 (마나 배율)
     UI.clashSel = nil
 end
 -- 손패 handIdx 카드를 (x, y)에 놓음
@@ -3537,7 +3556,40 @@ local function clashDeploy(team, handIdx, x, y)
     local id = t and t.hand[handIdx]
     if not id or id == "" then return false end
     local cost = clashCost(id)
+    -- v0.40.0 스킬 카드: 전장 어디든 (치유 · 함성은 아군 전체)
+    if BattleDeck.isSkill(id) then
+        if not ClashMode.canPlay(team, handIdx, cost) then return false end
+        local key = BattleDeck.keyOf(id)
+        World.deckCd = World.deckCd or {}
+        World.deckCd[key] = 0
+        local px = math.max(30, math.min(World.mapW - 30, x))
+        local py = math.max(30, math.min(World.mapH - 30, y))
+        if not castDeckSkill(team, key, px, py) then return false end
+        World.deckCd[key] = 0
+        ClashMode.play(team, handIdx, cost)
+        return true
+    end
     if not ClashMode.canPlay(team, handIdx, cost) or not clashCanPlace(team, x, y) then return false end
+    -- v0.40.0 건물 카드: 병영(10초 · 병사 생산) · 방어탑(30초 · 화살) — 적이 부술 수 있음
+    if BattleDeck.isBuilding(id) then
+        ClashMode.play(team, handIdx, cost)
+        local key = BattleDeck.keyOf(id)
+        local bd = BattleDeck.BUILDINGS[key]
+        local slots = (team == "blue") and World.blueSlots or World.redSlots
+        local sl = { x = x, y = y, hp = bd.hp, maxHp = bd.hp, cardBld = key, life = bd.life, lifeMax = bd.life,
+            spawnTimer = 0, spawnInterval = 1.0, isProducing = false, nextType = "Knight", lv = clashBldLv("defense_tower") }
+        if key == "tower" then
+            sl.building = "defense_tower"; sl.crownTower = true
+        else
+            sl.building = "barracks"; sl.clash = true; sl.spawnT = 0.6
+            local race = (team == "blue") and "human" or (World.redFaction or "goblin")
+            sl.unitId = (race == "skeleton") and "skel_sword" or ((race == "goblin") and "gob_warrior" or "Knight")
+        end
+        table.insert(slots, sl)
+        spawnSpriteFx("explosion_small", x, y, 0.8, 0.4)
+        if team == "blue" then SFX.play("build"); Haptics.play("deploy") end
+        return true
+    end
     ClashMode.play(team, handIdx, cost)
     local n = ClashMode.COUNT[id] or 1
     for k = 1, n do
@@ -3560,6 +3612,33 @@ local function clashAi(team, dt)
     end
     local i = ClashMode.aiPick(team, dt, clashCost, threat ~= nil)
     if not i then return end
+    local pid = t.hand[i]
+    -- v0.40.0 스킬 카드: 적이 몰린 곳에 (치유 · 함성은 아군이 많을 때)
+    if BattleDeck.isSkill(pid) then
+        local key = BattleDeck.keyOf(pid)
+        if key == "heal" or key == "warcry" then
+            local mine = 0
+            for _, u in ipairs(World.units) do if u.team == team and u.hp > 0 then mine = mine + 1 end end
+            if mine >= 4 then clashDeploy(team, i, World.mapW / 2, World.mapH / 2) end
+            return
+        end
+        local tgt, cnt = enemyCluster(team, 120)
+        if tgt and (cnt or 0) >= 2 then clashDeploy(team, i, tgt.x, tgt.y) end
+        return
+    end
+    -- v0.40.0 건물 카드: 우리 진영 가운데쯤 (방어탑은 성 앞 · 병영은 조금 더 앞)
+    if BattleDeck.isBuilding(pid) then
+        local base = (team == "blue") and World.blueBasePos or World.redBasePos
+        local fw = (team == "blue") and 1 or -1
+        local ahead = (BattleDeck.keyOf(pid) == "tower") and 200 or 300
+        for _ = 1, 8 do
+            local bx = base.x + fw * (ahead + math.random(-40, 40))
+            local by = World.mapH / 2 + math.random(-220, 220)
+            if threat then by = threat.y + math.random(-60, 60) end
+            if clashDeploy(team, i, bx, by) then return end
+        end
+        return
+    end
     local slots = (team == "blue") and World.blueSlots or World.redSlots
     for _ = 1, 8 do
         local x, y
@@ -3575,9 +3654,27 @@ local function clashAi(team, dt)
         if clashDeploy(team, i, x, y) then return end
     end
 end
+-- v0.40.0 카드로 지은 건물: 수명 줄이기 · 병영은 병사 내보내기
+local function clashBuildings(team, dt)
+    local slots = (team == "blue") and World.blueSlots or World.redSlots
+    for _, sl in ipairs(slots) do
+        if sl.cardBld and sl.hp > 0 then
+            sl.life = sl.life - dt
+            if sl.life <= 0 then sl.expired = true; sl.hp = 0 end
+            if sl.cardBld == "barracks" and sl.hp > 0 and World.spawnEnabled then
+                sl.spawnT = sl.spawnT - dt
+                if sl.spawnT <= 0 then
+                    sl.spawnT = BattleDeck.BUILDINGS.barracks.spawnEvery
+                    spawnUnit(team, sl.unitId, sl.x + fwdY(team) * 44, sl.y + math.random(-14, 14), nil, false)
+                end
+            end
+        end
+    end
+end
 clashUpdate = function(dt)
     if World.gamePhase ~= "prep" and World.gamePhase ~= "battle" then return end
     ClashMode.tick(dt, World.gameTimer)
+    clashBuildings("blue", dt); clashBuildings("red", dt)
     clashDialUpdate(dt)
     clashAi("red", dt)
     if UI.autoBattle then clashAi("blue", dt) end
@@ -3585,9 +3682,7 @@ end
 -- 시간 끝: 무너뜨린 탑 수 → 성 체력 비율
 clashResolveTime = function()
     local function alive(slots) local n = 0; for _, sl in ipairs(slots) do if sl.crownTower and sl.hp > 0 then n = n + 1 end end; return n end
-    local blueCrowns = 2 - alive(World.redSlots)
-    local redCrowns = 2 - alive(World.blueSlots)
-    if blueCrowns ~= redCrowns then beginMatchEnd(blueCrowns > redCrowns and "BLUE" or "RED"); return end
+    -- v0.40.0 탑을 부숴도 승패와 상관없음: 시간이 끝나면 성 체력이 더 많이 남은 쪽이 이김
     local bR = World.blueBaseHp / math.max(1, World.baseHpMax.blue)
     local rR = World.redBaseHp / math.max(1, World.baseHpMax.red)
     beginMatchEnd(bR >= rR and "BLUE" or "RED")
@@ -3616,6 +3711,11 @@ local function dialCardData(id, i, t)
     local cat = UnitCatalog.get(id)
     local desc = (bu and bu.desc) or ""
     local hp, atk = spec.hp or 0, spec.atk or 0
+    if BattleDeck.isSpecial(id) then   -- v0.40.0 스킬 · 건물 카드
+        desc = BattleDeck.descOf(id)
+        return { name = BattleDeck.nameOf(id), level = 1, grade = 1, cost = cost, typeLine = BattleDeck.typeLine(id),
+            desc = desc, race = "human", atk = 0, hp = 0, noStats = true, dim = t.mana < cost, cd = ClashMode.cdFrac("blue", i) }
+    end
     return { name = ArmyUI.unitName(id), level = (p and p.level) or 1, grade = CardGrade.of(Account, id), cost = cost,
         typeLine = (cat and ("유닛 · " .. cat.kind)) or UNIT_TYPE_LINE[id] or "유닛",
         desc = desc, flavor = cat and cat.flavor, race = cat and cat.race or "human", atk = math.floor(atk), hp = math.floor(hp),
@@ -3788,7 +3888,7 @@ clashDrawHand = function(W, H)
         local overMap = dr.y < H - World.VIEW_BOTTOM
         if overMap then
             local wx, wy = World.toWorld(dr.x, dr.y)
-            local ok = clashCanPlace("blue", wx, wy) and t.mana >= clashCost(id)
+            local ok = clashCanPlaceCard("blue", id, wx, wy) and t.mana >= clashCost(id)
             if ok then love.graphics.setColor(0.5, 1, 0.6, 0.35) else love.graphics.setColor(1, 0.3, 0.3, 0.35) end
             love.graphics.ellipse("fill", dr.x, dr.y, 46, 20)
             if ok then love.graphics.setColor(0.6, 1, 0.7, 0.9) else love.graphics.setColor(1, 0.45, 0.45, 0.9) end
@@ -3821,7 +3921,7 @@ clashMousePressed = function(x, y)
             showBanner("이 카드는 잠시 뒤에 다시 낼 수 있어요", { 1, 0.75, 0.5 }, 1.0)
         elseif t.mana < clashCost(id) then
             showBanner("마나가 부족해요 (" .. clashCost(id) .. " 필요)", { 1, 0.6, 1 }, 1.0)
-        elseif not clashCanPlace("blue", wx, wy) then
+        elseif not clashCanPlaceCard("blue", id, wx, wy) then
             showBanner("우리 진영(강 아래)의 빈 땅에만 놓을 수 있어요", { 1, 0.75, 0.5 }, 1.2)
         elseif clashDeploy("blue", i, wx, wy) then
             vibrate("deploy")
@@ -3870,7 +3970,7 @@ clashMouseReleased = function(x, y)
                 showBanner("이 카드는 잠시 뒤에 다시 낼 수 있어요", { 1, 0.75, 0.5 }, 1.0)
             elseif t.mana < clashCost(id) then
                 showBanner("마나가 부족해요 (" .. clashCost(id) .. " 필요)", { 1, 0.6, 1 }, 1.0)
-            elseif not clashCanPlace("blue", wx, wy) then
+            elseif not clashCanPlaceCard("blue", id, wx, wy) then
                 showBanner("우리 진영(강 아래)의 빈 땅에만 놓을 수 있어요", { 1, 0.75, 0.5 }, 1.2)
             elseif clashDeploy("blue", i, wx, wy) then
                 vibrate("deploy")
@@ -4058,6 +4158,7 @@ laneMove = function(u, enemyBase, gather, dt)
     end
     local mb = (u.team == "blue") and World.blueBasePos or World.redBasePos
     local rallyX = mb.x + fw * AI_RALLY_DX
+    if ClashMode.on then u.rallyT = 99 end   -- v0.40.0 카드 대전: 집결 대기 없이 바로 진격
     if u.rallyT < 5 and fw * (rallyX - u.x) > -20 then
         if gather[u.team][u.lane] < 3 then
             u.rallyT = u.rallyT + dt
@@ -4242,7 +4343,18 @@ local function cleanupDestroyedBuildings(slots, team)
     local st = getTeamState(team)
     for i = #slots, 1, -1 do
         local sl = slots[i]
-        if sl.building and sl.hp <= 0 then
+        if sl.cardBld and sl.expired then
+            -- v0.40.0 수명이 다한 카드 건물: 조용히 사라짐 (연기만)
+            spawnSpriteFx("explosion_small", sl.x, sl.y - 10, 1.0, 0.5)
+            table.remove(slots, i)
+        elseif sl.cardBld and sl.hp <= 0 and sl.building ~= "defense_tower" then
+            -- v0.40.0 부서진 병영
+            if team == "red" then Haptics.play("towerDown") end
+            spawnSpriteFx("explosion", sl.x, sl.y - 10, 1.3, 0.7)
+            SFX.play("boom")
+            World.shake = math.max(World.shake or 0, 6)
+            table.remove(slots, i)
+        elseif sl.building and sl.hp <= 0 then
             if sl.crownTower then Haptics.play((team == "red") and "towerDown" or "myTowerDown") end   -- v0.38.3 탑 부숨 진동
             spawnPopup(sl.x, sl.y - 30, "건물 파괴! (재건설 가능)", team == "blue" and { 0.98, 0.35, 0.30 } or { 0.56, 0.87, 0.95 })
             SFX.play("boom")
@@ -4865,14 +4977,15 @@ function love.update(rawDt)
             -- v0.20 AI: 체력이 낮으면 잠깐 뒤로 빠짐 (광전사 · 펫 · 영웅 제외)
             if not didSupport and u.retreatT > 0 then
                 u.retreatT = u.retreatT - dt
-                local mb = (u.team == "blue") and World.blueBasePos or World.redBasePos
+                -- v0.40.0 잠깐 한 걸음만 물러남 (예전: 내 성 앞까지 되돌아가서 판이 안 끝났음)
                 local fw = (u.team == "blue") and 1 or -1
-                moveTowards(u, mb.x + fw * 160, u.laneY, dt)
+                moveTowards(u, u.retreatX or (u.x - fw * 110), u.laneY, dt)
                 didSupport = true
             elseif not didSupport and not u.retreated and u.hp < u.maxHp * 0.25 and u.type ~= "Berserker" and u.type ~= "King"
                 and string.sub(u.type, 1, 3) ~= "Pet" and not u.isSummon then
                 u.retreated = true
-                u.retreatT = 2.2
+                u.retreatT = 0.9
+                u.retreatX = u.x - ((u.team == "blue") and 1 or -1) * 110
                 didSupport = true
             end
 
@@ -4948,6 +5061,8 @@ function love.update(rawDt)
 
                 local aggro = AI_AGGRO_MELEE
                 if u.range >= 90 then aggro = u.range + AI_AGGRO_RANGED_PLUS end
+                -- v0.40.0 적 성이 가까우면(사거리 + 160 안) 사거리 밖 적은 쫓지 않고 성으로
+                if ClashMode.on and best and bestDist > u.range and baseDist <= u.range + 160 then best = nil end
                 if best and (bestDist <= u.range or (bestDist < baseDist and bestDist <= aggro)) then
                     if bestDist <= u.range then
                         if u.atkTimer <= 0 then
@@ -5610,6 +5725,15 @@ local function pickOpponent(strong)
 end
 startMatching = function()
     if UI.matching then return end
+    -- v0.40.0 덱 12장(유닛 8 + 스킬 2 + 건물 2)을 다 채워야 전투 시작
+    local nUnits = CardDeck.count(Account)
+    if not BattleDeck.isComplete(Account, nUnits) then
+        LobbyUI.toast("덱을 완성하세요 (" .. BattleDeck.missingText(Account, nUnits) .. ")")
+        SFX.play("error")
+        Haptics.play("lose")
+        DeckView.open(love.timer.getTime())
+        return
+    end
     UI.matching = { t = 0, dur = 2.8 + math.random() * 2.6, found = nil, foundT = 0, shown = "?", flick = 0, tip = math.random(1, #MATCH_TIPS) }
     SFX.play("click")
 end
@@ -5969,6 +6093,7 @@ local function drawBuilding(slot, team)
     local set = teamSet(team)
     local b = set and set.buildings[slot.building]
     if slot.crownTower then b = TeamArt.styleBuilding(styleOf(team), "defense_tower") or b end
+    if slot.cardBld == "barracks" then b = TeamArt.styleBuilding("human", "barracks") or b end   -- v0.40.0
     if b then
         -- 팀 색상 건물 이미지 (밑면을 슬롯 아래쪽에 맞춤)
         local iw, ih = b.img:getDimensions()
@@ -6143,7 +6268,7 @@ local function drawUnit(u)
         spr = set.units[kind]
     end
     if spr then
-        local sc = TeamArt.kindScale(kind)
+        local sc = TeamArt.kindScale(kind) * UnitCatalog.sizeOf(u.type)   -- v0.40.0 큰 유닛은 크게
         local lift = u.isAir and (18 + math.sin(love.timer.getTime() * 4 + u.bobOffset) * 3) or 0
         -- 그림자 (공중 유닛은 떠 있는 만큼 작고 옅게)
         local M = TeamArt.SIZE_MULT
@@ -7356,14 +7481,19 @@ drawBattleScreen = function()
         for _, sl in ipairs(World.blueSlots) do if sl.crownTower and sl.hp > 0 then bc = bc + 1 end end
         local _, rvY = World.toScreen(World.mapW / 2, 0)
         local function scoreBox(y, n, fill, edge)
-            love.graphics.setColor(0, 0, 0, 0.35); love.graphics.rectangle("fill", 12, y + 3, 44, 48, 9)
-            love.graphics.setColor(fill[1], fill[2], fill[3], 0.95); love.graphics.rectangle("fill", 10, y, 44, 48, 9)
+            local bw = 74
+            love.graphics.setColor(0, 0, 0, 0.35); love.graphics.rectangle("fill", 12, y + 3, bw, 48, 9)
+            love.graphics.setColor(fill[1], fill[2], fill[3], 0.95); love.graphics.rectangle("fill", 10, y, bw, 48, 9)
             love.graphics.setColor(edge[1], edge[2], edge[3]); love.graphics.setLineWidth(3)
-            love.graphics.rectangle("line", 10, y, 44, 48, 9); love.graphics.setLineWidth(1)
-            outlinedText(tostring(n), 10, y + 24 - cfh * 1.3 / 2, 44, "center", 1.3, { 1, 1, 1 })
+            love.graphics.rectangle("line", 10, y, bw, 48, 9); love.graphics.setLineWidth(1)
+            local ts = math.min(1.15, (bw - 10) / math.max(1, hf:getWidth(tostring(n))))
+            outlinedText(tostring(n), 10, y + 24 - cfh * ts * 0.62, bw, "center", ts, { 1, 1, 1 })
         end
-        scoreBox(rvY - 56, 2 - bc, { 0.38, 0.06, 0.10 }, { 0.95, 0.30, 0.34 })
-        scoreBox(rvY + 8, 2 - rc, { 0.06, 0.14, 0.34 }, { 0.36, 0.62, 1.0 })
+        -- v0.40.0 점수 칸 = 성 체력 % (위 빨강 = 상대 성 · 아래 파랑 = 내 성)
+        local rp = math.floor(100 * math.max(0, World.redBaseHp) / math.max(1, baseMax("red")) + 0.5)
+        local bp = math.floor(100 * math.max(0, World.blueBaseHp) / math.max(1, baseMax("blue")) + 0.5)
+        scoreBox(rvY - 56, rp .. "%", { 0.38, 0.06, 0.10 }, { 0.95, 0.30, 0.34 })
+        scoreBox(rvY + 8, bp .. "%", { 0.06, 0.14, 0.34 }, { 0.36, 0.62, 1.0 })
     end
     -- 위 오른쪽 구석: 일시정지 · 이모트
     local eb, pb = UI.emoteBtn, UI.pauseBtn

@@ -8,6 +8,7 @@ var MANA_START
 var MANA_SEC
 var DOUBLE_LAST
 var CD_PER_COST
+var AI_MANA_MULT
 var COUNT
 var teams
 
@@ -23,12 +24,13 @@ func _lua_init() -> void:
 	MANA_SEC = 2.8
 	DOUBLE_LAST = 60
 	CD_PER_COST = 1.2
+	AI_MANA_MULT = 1.15
 	COUNT = {"Archer": 2, "Lancer": 2}
 	teams = {}
 
 func start(team = null, deck = null, _x1 = null, _x2 = null, _x3 = null):
 	var t = {"mana": MANA_START, "hand": {}, "cd": {}, "cdMax": {}, "aiWait": (2.0 + (L.random() * 2))}
-	for i in range(1, int(8) + 1):
+	for i in range(1, int(12) + 1):
 		var id = (deck.get(i) if L.t(deck) else deck)
 		if ((L.type_(id) == "string") and (id != "")):
 			L.tinsert(t.get("hand"), id)
@@ -44,7 +46,10 @@ func tick(dt = null, timeLeft = null, _x1 = null, _x2 = null, _x3 = null):
 	var mult = (2 if (L.t(timeLeft) and (timeLeft <= DOUBLE_LAST)) else 1)
 	for _u in L.pairs(teams):
 		var t = teams[_u]
-		t["mana"] = L.lmin(MANA_MAX, (t.get("mana") + L.div((dt * mult), MANA_SEC)))
+		var rate = L.div(mult, MANA_SEC)
+		if L.t(t.get("ai")):
+			rate = (rate * AI_MANA_MULT)
+		t["mana"] = L.lmin(MANA_MAX, (t.get("mana") + (dt * rate)))
 		var __it1 = t.get("cd")
 		for i in L.pairs(__it1):
 			var c = __it1[i]
@@ -74,7 +79,7 @@ func play(team = null, i = null, cost = null, _x1 = null, _x2 = null, _x3 = null
 		return null
 	var t = teams.get(L.k(team))
 	t["mana"] = (t.get("mana") - cost)
-	t.get("cd")[L.k(i)] = (cost * CD_PER_COST)
+	t.get("cd")[L.k(i)] = (BattleDeck.cdOf(t.get("hand").get(L.k(i))) if L.t(BattleDeck.cdOf(t.get("hand").get(L.k(i)))) else (cost * CD_PER_COST))
 	t.get("cdMax")[L.k(i)] = t.get("cd").get(L.k(i))
 	return t.get("hand").get(L.k(i))
 

@@ -15,6 +15,8 @@ var openT
 var press
 var box
 var text
+var specialRects
+var acc
 
 
 func _ready() -> void:
@@ -70,18 +72,16 @@ func draw_(ctx = null, t = null, _x1 = null, _x2 = null, _x3 = null):
 	LG.line((CLOSE.get("x") + 18), (CLOSE.get("y") + 16), (CLOSE.get("x") + 40), (CLOSE.get("y") + 38))
 	LG.line((CLOSE.get("x") + 40), (CLOSE.get("y") + 16), (CLOSE.get("x") + 18), (CLOSE.get("y") + 38))
 	LG.setLineWidth(1)
-	var cw = 184
+	var cw = 150
 	var ch = L.floor_((cw * ArmyUI.CARD_ASPECT))
-	var gx = L.div((P.get("w") - (3 * cw)), 4)
-	var gy = 18
-	var y0 = ((P.get("y") + HEAD) + 24)
+	var gx = L.div((P.get("w") - (4 * cw)), 5)
+	var gy = 16
+	var y0 = ((P.get("y") + HEAD) + 20)
 	var deck = (ctx.get("deck") if L.t(ctx.get("deck")) else {})
 	for i in range(1, int(8) + 1):
-		var row = L.floor_(L.div((i - 1), 3))
-		var colI = L.mod((i - 1), 3)
+		var row = L.floor_(L.div((i - 1), 4))
+		var colI = L.mod((i - 1), 4)
 		var cx = ((P.get("x") + gx) + (colI * (cw + gx)))
-		if (row == 2):
-			cx = ((P.get("x") + L.div((P.get("w") - ((2 * cw) + gx)), 2)) + (colI * (cw + gx)))
 		var cy = (y0 + (row * (ch + gy)))
 		var c = deck.get(i)
 		if ((L.t(c) and L.t(c.get("id"))) and L.t(ctx.get("account"))):
@@ -89,16 +89,98 @@ func draw_(ctx = null, t = null, _x1 = null, _x2 = null, _x3 = null):
 		else:
 			box.call(cx, cy, cw, ch, 14, {1: 0.88, 2: 0.78, 3: 0.6}, {1: 0.6, 2: 0.42, 3: 0.24}, 3)
 			text.call("빈 칸", cx, ((cy + L.div(ch, 2)) - 12), cw, "center", 0.9, {1: 0.6, 2: 0.42, 3: 0.24}, false)
-	var my = (((y0 + (3 * ch)) + (2 * gy)) + 18)
+	var sy = ((y0 + (2 * (ch + gy))) + 6)
+	text.call("스킬 2장 · 건물 2장  (스킬 카드를 누르면 바뀝니다)", (P.get("x") + 24), sy, (P.get("w") - 48), "center", 0.78, {1: 0.45, 2: 0.3, 3: 0.16}, false)
+	sy = (sy + 30)
+	specialRects = {}
+	var acc_2 = ctx.get("account")
+	acc = acc_2
+	if L.t(acc_2):
+		BattleDeck.ensure(acc_2)
+	var list = {}
+	for i_2 in range(1, int(BattleDeck.SKILL_SLOTS) + 1):
+		var k_2 = ""
+		if (L.t(acc_2) and L.t(acc_2.get("skillCards").get(i_2))):
+			k_2 = acc_2.get("skillCards").get(i_2)
+		L.tinsert(list, {"kind": "skill", "slot": i_2, "key": k_2})
+	var __it1 = (acc_2.get("bldCards") if L.t(acc_2) else {})
+	for i_3 in L.ipairs(__it1):
+		var k_3 = __it1[i_3]
+		L.tinsert(list, {"kind": "bld", "slot": i_3, "key": k_3})
+	for n in L.ipairs(list):
+		var it = list[n]
+		var cx_2 = ((P.get("x") + gx) + ((n - 1) * (cw + gx)))
+		var r = {"x": cx_2, "y": sy, "w": cw, "h": ch, "it": it}
+		L.tinsert(specialRects, r)
+		if (it.get("key") == ""):
+			box.call(cx_2, sy, cw, ch, 14, {1: 0.88, 2: 0.78, 3: 0.6}, {1: 0.6, 2: 0.42, 3: 0.24}, 3)
+			text.call("빈 스킬 칸\n(눌러서 고르기)", cx_2, ((sy + L.div(ch, 2)) - 24), cw, "center", 0.8, {1: 0.6, 2: 0.42, 3: 0.24}, false)
+		else:
+			var id = BattleDeck.bldId(it.get("key"))
+			if (it.get("kind") == "skill"):
+				id = BattleDeck.skillId(it.get("key"))
+			drawSpecial(id, cx_2, sy, cw)
+	var my = ((sy + ch) + 18)
 	box.call((P.get("x") + 26), my, (P.get("w") - 52), 64, 22, DARKW, INK, 4)
 	col({1: 0.66, 2: 0.36, 3: 0.92})
 	LG.circle("fill", (P.get("x") + 70), (my + 32), 20)
-	text.call(("평균 마나 " + L.tostring((ctx.get("avgMana") if L.t(ctx.get("avgMana")) else "0")) + "   ·   카드 " + L.tostring(L.tostring(L.length(deck))) + " / 8"), (P.get("x") + 104), (my + 17), (P.get("w") - 140), "left", 1.05, PAPER, false)
+	var nUnits = 0
+	for i_4 in range(1, int(8) + 1):
+		if (L.t(deck.get(i_4)) and L.t(deck.get(i_4).get("id"))):
+			nUnits = (nUnits + 1)
+	var done = (BattleDeck.isComplete(acc_2, nUnits) if L.t(acc_2) else acc_2)
+	var msg = ("덱 완성 · 평균 마나 " + L.tostring((ctx.get("avgMana") if L.t(ctx.get("avgMana")) else "0")))
+	if (not L.t(done)):
+		msg = ("덱 미완성 · " + L.tostring((BattleDeck.missingText(acc_2, nUnits) if L.t(acc_2) else "")))
+	var mc = PAPER
+	if (not L.t(done)):
+		mc = {1: 1.0, 2: 0.55, 3: 0.45}
+	LobbyHud.textMid(msg, (P.get("x") + 104), (my + 32), (P.get("w") - 140), "left", 1.0, mc, false)
 	box.call(EDIT.get("x"), (EDIT.get("y") + 6), EDIT.get("w"), EDIT.get("h"), 22, {1: 0.36, 2: 0.56, 3: 0.16}, INK, 4)
 	box.call(EDIT.get("x"), EDIT.get("y"), EDIT.get("w"), (EDIT.get("h") - 6), 22, {1: 0.55, 2: 0.78, 3: 0.25}, INK, 4)
 	text.call("덱 편집", EDIT.get("x"), (EDIT.get("y") + 18), EDIT.get("w"), "center", 1.4)
 	LG.pop()
 	LG.setColor(1, 1, 1)
+
+func drawSpecial(id = null, x = null, y = null, w = null, _x1 = null, _x2 = null, _x3 = null):
+	var k = L.div(w, CardFace.W)
+	var c = {"name": BattleDeck.nameOf(id), "level": 1, "grade": 1, "cost": BattleDeck.costOf(id), "typeLine": BattleDeck.typeLine(id), "desc": BattleDeck.descOf(id), "race": "human", "noStats": true}
+	LG.push()
+	LG.translate(x, y)
+	LG.scale(k, k)
+	var __lf2 = func(ax = null, ay = null, aw = null, ah = null, _x1 = null, _x2 = null, _x3 = null):
+		var im = TeamArt.cardArtImage(id, 1)
+		if L.t(im):
+			LG.setColor(1, 1, 1)
+			LG.draw(im, ax, ay, 0, L.div(aw, im.getWidth()), L.div(ah, im.getHeight()))
+	CardFace.draw_(c, __lf2)
+	LG.pop()
+
+func nextSkill(acc_2 = null, slot = null, _x1 = null, _x2 = null, _x3 = null):
+	var cur = (acc_2.get("skillCards").get(L.k(slot)) if L.t(acc_2.get("skillCards").get(L.k(slot))) else "")
+	var other = (acc_2.get("skillCards").get(L.k((3 - slot))) if L.t(acc_2.get("skillCards").get(L.k((3 - slot)))) else "")
+	var order = BattleDeck.SKILL_ORDER
+	var start = 0
+	for i in L.ipairs(order):
+		var k = order[i]
+		if (k == cur):
+			start = i
+	for step_ in range(1, int(L.length(order)) + 1):
+		var k_2 = order.get(L.k((L.mod(((start + step_) - 1), L.length(order)) + 1)))
+		if (k_2 != other):
+			return k_2
+	return cur
+
+func tapSpecial(acc_2 = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
+	var __it3 = (specialRects if L.t(specialRects) else {})
+	for _u in L.ipairs(__it3):
+		var r = __it3[_u]
+		if (L.t(inRect(r, x, y)) and (r.get("it").get("kind") == "skill")):
+			var k = nextSkill(acc_2, r.get("it").get("slot"))
+			BattleDeck.putSkill(acc_2, r.get("it").get("slot"), k)
+			SFX.play("click")
+			return true
+	return false
 
 func mousepressed(x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
 	press = {"x": x, "y": y}
@@ -115,6 +197,8 @@ func mousereleased(x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
 	if L.t(inRect(EDIT, x, y)):
 		close()
 		return "edit"
+	if (L.t(acc) and L.t(tapSpecial(acc, x, y))):
+		return "changed"
 	if (not L.t(inRect(P, x, y))):
 		close()
 		return "close"

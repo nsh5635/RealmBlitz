@@ -215,20 +215,21 @@ func draw_(c = null, artFn = null, _x1 = null, _x2 = null, _x3 = null):
 	txt((c.get("desc") if L.t(c.get("desc")) else ""), 22, (by + 5), (W_2 - 44), "left", 0.56, INK)
 	if (L.t(c.get("flavor")) and (c.get("flavor") != "")):
 		txt(c.get("flavor"), 24, (H_2 - 58), (W_2 - 80), "left", 0.5, {1: 0.45, 2: 0.36, 3: 0.27})
-	var pt = (L.tostring(L.tostring((c.get("atk") if L.t(c.get("atk")) else 0))) + "/" + L.tostring(L.tostring((c.get("hp") if L.t(c.get("hp")) else 0))))
-	var px = (W_2 - 70)
-	if (L.t(curl) or L.t(c.get("curl"))):
-		px = (W_2 - 100)
-	if (L.t(old) and L.t(parch("pt"))):
-		paperRect(old, "pt", px, (H_2 - 32), 58, 24, 6)
-	else:
-		LG.setColor(0.91, 0.86, 0.77)
-		LG.rectangle("fill", px, (H_2 - 32), 58, 24, 6)
-	LG.setColor(0.16, 0.12, 0.08)
-	LG.setLineWidth(2)
-	LG.rectangle("line", px, (H_2 - 32), 58, 24, 6)
-	LG.setLineWidth(1)
-	txt1(pt, (px + 4), (H_2 - 20), 50, "center", 0.68, INK)
+	if (not L.t(c.get("noStats"))):
+		var pt = (L.tostring(L.tostring((c.get("atk") if L.t(c.get("atk")) else 0))) + "/" + L.tostring(L.tostring((c.get("hp") if L.t(c.get("hp")) else 0))))
+		var px = (W_2 - 70)
+		if (L.t(curl) or L.t(c.get("curl"))):
+			px = (W_2 - 100)
+		if (L.t(old) and L.t(parch("pt"))):
+			paperRect(old, "pt", px, (H_2 - 32), 58, 24, 6)
+		else:
+			LG.setColor(0.91, 0.86, 0.77)
+			LG.rectangle("fill", px, (H_2 - 32), 58, 24, 6)
+		LG.setColor(0.16, 0.12, 0.08)
+		LG.setLineWidth(2)
+		LG.rectangle("line", px, (H_2 - 32), 58, 24, 6)
+		LG.setLineWidth(1)
+		txt1(pt, (px + 4), (H_2 - 20), 50, "center", 0.68, INK)
 	var curl_2 = (curl if L.t(curl) else c.get("curl"))
 	var curlCol = PAPER
 	if L.t(old):

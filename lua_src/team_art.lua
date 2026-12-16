@@ -321,7 +321,8 @@ end
 
 -- v0.32 진영별 성 · 탑 그림 (크래프트픽스): 우리 = human(벽돌), 상대 = 맵 데이터 enemyCastle(wooden · dark · ice)
 TeamArt.STYLE_BUILDINGS = {
-    human  = { base = { path = "art/buildings_fa/human_castle.png", width = 150 },  defense_tower = { path = "art/buildings_fa/human_tower.png", width = 108 } },
+    human  = { base = { path = "art/buildings_fa/human_castle.png", width = 150 },  defense_tower = { path = "art/buildings_fa/human_tower.png", width = 108 },
+               barracks = { path = "art/buildings_fa/kit_barracks.png", width = 112 } },   -- v0.40.0 병영 카드 (킷 탑 그림)
     wooden = { base = { path = "art/buildings_fa/wooden_castle.png", width = 150 }, defense_tower = { path = "art/buildings_fa/wooden_tower.png", width = 100 } },
     dark   = { base = { path = "art/buildings_fa/dark_castle.png", width = 160 },   defense_tower = { path = "art/buildings_fa/dark_tower.png", width = 86 } },
     ice    = { base = { path = "art/buildings_fa/ice_castle.png", width = 200 },    defense_tower = { path = "art/buildings_fa/ice_tower.png", width = 92 } },

@@ -46,6 +46,10 @@
    "autoload": "KineticScroll"
   },
   {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/battle_deck.lua",
+   "autoload": "BattleDeck"
+  },
+  {
    "src": "/home/claude/rb/RealmBlitz/lua_src/sfx.lua",
    "autoload": "SFX"
   },

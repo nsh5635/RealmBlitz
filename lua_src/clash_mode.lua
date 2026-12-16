@@ -1,9 +1,10 @@
 -- Realm Blitz 카드 대전 규칙 (clash_mode.lua) — v0.30.0 · v0.33.0 정리
--- 진영마다 성 1 + 방어 타워 2로 시작 · 시간이 지나면 차는 마나 · 덱 8장을 회전 덱으로 모두 손에 듦.
+-- v0.40.0 진영마다 성 1개로 시작 (방어탑은 건물 카드) · 예전: 성 1 + 방어 타워 2로 시작 · 시간이 지나면 차는 마나 · 덱 8장을 회전 덱으로 모두 손에 듦.
 -- 낸 카드는 덱 순서가 바뀌지 않고 잠시 재사용 대기. (v0.33: 예전 손패 4장 순환 · 건물 카드 규칙 삭제)
 -- 이 모듈은 규칙(마나 · 재사용 대기 · 적 AI가 낼 카드 고르기)만 맡고, 유닛 소환 · 그리기 · 터치는 main.lua가 맡는다.
 
 local ClashMode = {}
+local BattleDeck = require("battle_deck")
 
 ClashMode.on = true             -- 카드 대전 (예전 일꾼 · 건설 방식은 v0.33에서 삭제)
 ClashMode.MATCH_SEC = 180       -- v0.39.0 한 판 3분 (예전 2분) (상대 성이 먼저 무너지면 바로 승리 · 시간이 다 되면 무너뜨린 탑 수 → 남은 체력 비율로 승패)
@@ -11,7 +12,8 @@ ClashMode.MANA_MAX = 10
 ClashMode.MANA_START = 5
 ClashMode.MANA_SEC = 2.8        -- 마나 1 차는 시간 (마지막 60초는 2배 빠르게)
 ClashMode.DOUBLE_LAST = 60
-ClashMode.CD_PER_COST = 1.2     -- 재사용 대기 = 비용 × 1.2초
+ClashMode.CD_PER_COST = 1.2
+ClashMode.AI_MANA_MULT = 1.15   -- v0.40.0 상대(빨강) 마나 차는 속도 배율     -- 재사용 대기 = 비용 × 1.2초
 -- 카드 한 장에 나오는 유닛 수 (없으면 1)
 ClashMode.COUNT = { Archer = 2, Lancer = 2 }
 
@@ -21,7 +23,7 @@ ClashMode.teams = {}
 function ClashMode.start(team, deck)
     local t = { mana = ClashMode.MANA_START, hand = {}, cd = {}, cdMax = {}, aiWait = 2.0 + math.random() * 2 }
     -- 빈 칸이 있어도 순서대로 (ipairs는 빈 칸에서 멈추므로 1~8을 직접 돎)
-    for i = 1, 8 do
+    for i = 1, 12 do   -- v0.40.0 덱 12장 (유닛 8 + 스킬 2 + 건물 2)
         local id = deck and deck[i]
         if type(id) == "string" and id ~= "" then
             table.insert(t.hand, id)
@@ -39,7 +41,9 @@ function ClashMode.state(team) return ClashMode.teams[team] end
 function ClashMode.tick(dt, timeLeft)
     local mult = (timeLeft and timeLeft <= ClashMode.DOUBLE_LAST) and 2 or 1
     for _, t in pairs(ClashMode.teams) do
-        t.mana = math.min(ClashMode.MANA_MAX, t.mana + dt * mult / ClashMode.MANA_SEC)
+        local rate = mult / ClashMode.MANA_SEC
+        if t.ai then rate = rate * ClashMode.AI_MANA_MULT end   -- v0.40.0 상대 AI 마나 조금 빠르게
+        t.mana = math.min(ClashMode.MANA_MAX, t.mana + dt * rate)
         for i, c in pairs(t.cd) do
             if c > 0 then t.cd[i] = math.max(0, c - dt) end
         end
@@ -68,7 +72,7 @@ function ClashMode.play(team, i, cost)
     if not ClashMode.canPlay(team, i, cost) then return nil end
     local t = ClashMode.teams[team]
     t.mana = t.mana - cost
-    t.cd[i] = cost * ClashMode.CD_PER_COST
+    t.cd[i] = BattleDeck.cdOf(t.hand[i]) or (cost * ClashMode.CD_PER_COST)   -- v0.40.0 스킬 · 건물은 정해 둔 재사용 대기
     t.cdMax[i] = t.cd[i]
     return t.hand[i]
 end

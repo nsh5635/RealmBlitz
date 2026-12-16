@@ -13,7 +13,10 @@ CardDeck.COST = { Knight = 3, Swordsman = 4, Berserker = 4, Lancer = 3, Horseman
                   BarracksCard = 4, ArcheryCard = 4, MageCard = 5, GriffinCard = 5 }
 -- u = 유닛 정의 (영웅 전용 유닛은 따르는 기본 유닛 비용 + 1)
 local UnitCatalog = require("unit_catalog")
+local BattleDeck = require("battle_deck")
 function CardDeck.costOf(id, u, baseOf)
+    local bc = BattleDeck.costOf(id)   -- v0.40.0 스킬 · 건물 카드
+    if bc then return bc end
     local c = UnitCatalog.get(id)
     if c and c.cost then return c.cost end
     if CardDeck.COST[id] then return CardDeck.COST[id] end

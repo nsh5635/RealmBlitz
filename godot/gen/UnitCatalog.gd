@@ -4,6 +4,7 @@ extends Node
 var RACES
 var LIST
 var BY_ID
+var SIZE
 
 
 func _ready() -> void:
@@ -16,6 +17,7 @@ func _lua_init() -> void:
 	for _u in L.ipairs(LIST):
 		var u = LIST[_u]
 		BY_ID[L.k(u.get("id"))] = u
+	SIZE = {"Horseman": 1.25, "Gladiator": 1.12, "gob_boar": 1.25, "gob_raptor": 1.35, "gob_brute": 1.3, "gob_spike": 1.1, "skel_boar": 1.25, "skel_guard": 1.1}
 
 func get_(id = null, _x1 = null, _x2 = null, _x3 = null):
 	return BY_ID.get(L.k(id))
@@ -38,6 +40,9 @@ func artKind(id = null, grade = null, _x1 = null, _x2 = null, _x3 = null):
 	if (u.get("race") == "human"):
 		return ("fa_" + L.tostring(u.get("art")) + "_" + L.tostring(L.tostring(L.lmax(1, L.lmin(4, (grade if L.t(grade) else 1))))))
 	return ("en_" + L.tostring(u.get("art")))
+
+func sizeOf(id = null, _x1 = null, _x2 = null, _x3 = null):
+	return (SIZE.get(L.k(id)) if L.t(SIZE.get(L.k(id))) else 1)
 
 func gradeArt(id = null, _x1 = null, _x2 = null, _x3 = null):
 	var u = BY_ID.get(L.k(id))

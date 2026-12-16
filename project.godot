@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="RealmBlitz"
-config/version="0.39.0"
+config/version="0.40.0"
 config/quit_on_go_back=false
 run/main_scene="res://godot/main.tscn"
 config/icon="res://icon.png"
@@ -27,6 +27,7 @@ StageMaps="*res://godot/gen/StageMaps.gd"
 Nav="*res://godot/gen/Nav.gd"
 Haptics="*res://godot/gen/Haptics.gd"
 KineticScroll="*res://godot/gen/KineticScroll.gd"
+BattleDeck="*res://godot/gen/BattleDeck.gd"
 SFX="*res://godot/gen/SFX.gd"
 UISkin="*res://godot/gen/UISkin.gd"
 VillageScene="*res://godot/gen/VillageScene.gd"

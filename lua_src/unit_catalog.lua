@@ -111,6 +111,12 @@ function UnitCatalog.artKind(id, grade)
     return "en_" .. u.art
 end
 -- 사람 병사만 등급마다 그림이 바뀜
+-- v0.40.0 덩치 큰 유닛은 전장에서 더 크게 (그림 배율 · 능력치는 그대로)
+UnitCatalog.SIZE = { Horseman = 1.25, Gladiator = 1.12, gob_boar = 1.25, gob_raptor = 1.35, gob_brute = 1.30, gob_spike = 1.10,
+                     skel_boar = 1.25, skel_guard = 1.10 }
+function UnitCatalog.sizeOf(id)
+    return UnitCatalog.SIZE[id] or 1
+end
 function UnitCatalog.gradeArt(id)
     local u = UnitCatalog.BY_ID[id]
     return u ~= nil and u.race == "human"

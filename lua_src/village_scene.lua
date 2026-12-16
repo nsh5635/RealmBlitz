@@ -351,7 +351,7 @@ function VillageScene.draw(Account, t, W, H, nameOf)
         end })
     end
     local tw = TeamArt.styleBuilding(style, "defense_tower")
-    if tw then
+    if tw and not L.hideCastle then   -- v0.39.1 로비 그림 마을: 작은 탑 2개도 없앰
         local s = 52 / tw.img:getWidth()
         for _, q in ipairs(TOWERS) do
             table.insert(items, { y = q.y, paint = function()

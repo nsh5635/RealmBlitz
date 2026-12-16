@@ -21,6 +21,9 @@ func _lua_init() -> void:
 	clip = null
 
 func costOf(id = null, u = null, baseOf = null, _x1 = null, _x2 = null, _x3 = null):
+	var bc = BattleDeck.costOf(id)
+	if L.t(bc):
+		return bc
 	var c = UnitCatalog.get_(id)
 	if (L.t(c) and L.t(c.get("cost"))):
 		return c.get("cost")
