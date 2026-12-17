@@ -54,6 +54,10 @@
    "autoload": "VsScreen"
   },
   {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/px_fx.lua",
+   "autoload": "PxFx"
+  },
+  {
    "src": "/home/claude/rb/RealmBlitz/lua_src/sfx.lua",
    "autoload": "SFX"
   },

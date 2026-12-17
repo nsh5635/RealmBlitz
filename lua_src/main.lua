@@ -23,7 +23,8 @@ local StudioSplash = require("studio_splash") -- v0.26.0 별 스튜디오 로고
 local ArmyUI = require("army_ui")         -- v0.13 군대 화면 (건물 · 유닛 · 스킬 덱)
 local ClashMode = require("clash_mode")   -- v0.30 카드 대전 규칙 (성 1 + 방어 타워 2 · 마나 · 덱 순환 손패)
 local BattleDeck = require("battle_deck")
-local VsScreen = require("vs_screen")   -- v0.40.0 전투 덱 12장 (유닛 8 + 스킬 2 + 건물 2)
+local VsScreen = require("vs_screen")
+local PxFx = require("px_fx")   -- v0.40.0 전투 덱 12장 (유닛 8 + 스킬 2 + 건물 2)
 local UnitCatalog = require("unit_catalog")   -- v0.31 카드 유닛 목록 (종족 · 그림 · 능력치)
 local CardGrade = require("card_grade")     -- v0.31 카드 등급 4단계 (그림이 바뀜)
 local DeckDial = require("deck_dial")       -- v0.31 손에 쥔 부채꼴 회전 덱
@@ -1284,6 +1285,7 @@ local function resetGame(targetPhase)
     refreshTeamColors()
     World.projectiles = {}
     World.spriteFx = {}
+    PxFx.clear()
     World.summonFx = {}
     World.camX = 0
 
@@ -2269,6 +2271,7 @@ local function critImpact(x, y, big)
     slot.x, slot.y, slot.t = x, y, 0
     slot.s = big and 0.8 or 0.62
     slot.rot = math.random() * 0.8 - 0.4
+    if PxFx.count("crit") < 6 then PxFx.spawn("crit", x, y + 16, big and 1.3 or 1.0) end   -- v0.42.0 큰 별 터짐
     if (World.critJoltCd or 0) <= 0 then
         World.critJoltCd = CRIT_JOLT_CD
         World.shake = math.max(World.shake or 0, 4)
@@ -2349,7 +2352,14 @@ local function onHit(src, target, dmg, kind)
         local kb = (src.trait == "siege") and 10 or (melee and 7 or 3)
         local nx, ny = target.x + dx / d * kb, target.y + dy / d * kb * 0.6
         if ny > 100 and ny < World.mapH - 40 and not isBlockedByObstacle(nx, ny, 10) then target.x, target.y = nx, ny end
-        if melee then spawnSpriteFx("explosion_small", target.x + math.random(-6, 6), target.y - 14, 0.24, 0.25) end
+        if melee then
+            -- v0.42.0 일반 타격: 불꽃 튐 + 아주 짧은 멈칫(쿨다운 0.22초라 계속 멈추지 않음)
+            if PxFx.count("hit") < 10 then PxFx.spawn("hit", target.x + math.random(-6, 6), target.y - 12, 0.9) end
+            if (World.hitCd or 0) <= 0 then
+                World.hitstop = math.max(World.hitstop or 0, 0.035)
+                World.hitCd = 0.22
+            end
+        end
     end
     addDmgNum(target.x, target.y - 34, dmg, target.team == "blue", dmg >= 40)
     if dmg >= 40 then World.shake = math.max(World.shake or 0, 3) end
@@ -2945,6 +2955,19 @@ end
 
 -- v0.15: 위치를 직접 고르는 스킬 (반경) — 메테오 · 빙결 · 덫
 local AIM_SKILLS = { meteor = 120, freeze = 140, trap = 110 }
+-- v0.42.0 우리 편 유닛들의 가운데 (치유 · 함성 이펙트 자리)
+local function skillCentroid(team)
+    local sx, sy, n = 0, 0, 0
+    for _, u in ipairs(World.units) do
+        if u.team == team and u.hp > 0 then sx = sx + u.x; sy = sy + u.y; n = n + 1 end
+    end
+    if n == 0 then
+        local b = World.blueBasePos
+        if team == "red" then b = World.redBasePos end
+        return b.x, b.y
+    end
+    return sx / n, sy / n
+end
 local function castDeckSkill(team, id, aimX, aimY)
     local sd = ArmyUI.skillById(id)
     if not sd or sd.cd <= 0 then return false end
@@ -2961,6 +2984,8 @@ local function castDeckSkill(team, id, aimX, aimY)
             end
         end
         if n == 0 then return false end
+        local cx, cy = skillCentroid(team)
+        PxFx.spawn("heal", cx, cy + 20, 1.8)
     elseif id == "warcry" then
         local n = 0
         for _, u in ipairs(World.units) do
@@ -2973,6 +2998,9 @@ local function castDeckSkill(team, id, aimX, aimY)
         for _, u in ipairs(World.units) do
             if u.team == team and u.hp > 0 and math.random() < 0.3 then spawnPopup(u.x, u.y - 44, "우와!", { 1, 0.6, 0.3 }) end
         end
+        local cx, cy = skillCentroid(team)
+        PxFx.spawn("warcry", cx, cy, 1.8)
+        World.shake = math.max(World.shake or 0, 4)
     else
         local tx, ty = aimX, aimY
         if not tx then
@@ -2982,18 +3010,22 @@ local function castDeckSkill(team, id, aimX, aimY)
         end
         if id == "meteor" then
             hitEnemiesIn(team, tx, ty, 120, 110, nil, nil, "fire")
-            spawnSpriteFx("explosion", tx, ty - 10, 1.8, 0.7)
-            spawnSpriteFx("explosion_small", tx - 50, ty, 0.9, 0.5, 0.1)
-            World.shake = math.max(World.shake or 0, 10)
-            World.hitstop = 0.06
+            PxFx.spawn("meteor", tx, ty + 10, 2.0, nil, 0.55)   -- v0.42.0 바위가 땅에 닿기 직전부터
+            World.shake = math.max(World.shake or 0, 14)
+            World.hitstop = 0.09
+            World.flashT = 0.18
             SFX.play("boom", 0.1)
         elseif id == "freeze" then
             hitEnemiesIn(team, tx, ty, 140, 8, 2.2, 0.05, "ice")
             table.insert(World.areaEffects, { x = tx, y = ty, radius = 140, color = { 0.59, 0.87, 0.95 }, timer = 0.9, maxTimer = 0.9 })
+            PxFx.spawn("freeze", tx, ty + 30, 1.4)
+            PxFx.spawn("freeze", tx, ty - 30, 1.1, 0.12)
+            World.shake = math.max(World.shake or 0, 5)
         elseif id == "trap" then
             hitEnemiesIn(team, tx, ty, 110, 55, 3.0, 0.4)
             table.insert(World.areaEffects, { x = tx, y = ty, radius = 110, color = { 0.81, 0.60, 0.37 }, timer = 0.8, maxTimer = 0.8 })
-            spawnSpriteFx("explosion_small", tx, ty, 1.0, 0.4)
+            PxFx.spawn("trap", tx, ty + 20, 1.5)
+            World.shake = math.max(World.shake or 0, 5)
         elseif id == "lightning" then
             local px, py = tx, ty - 320
             local stamp = math.random(1, 999999)
@@ -3013,9 +3045,13 @@ local function castDeckSkill(team, id, aimX, aimY)
                 onHit({ x = px, y = py, range = 200 }, best, d, "unit")
                 setElemFx(best, "shock")
                 table.insert(World.attackLines, { x1 = px, y1 = py, x2 = best.x, y2 = best.y - 20, color = { 1.00, 0.94, 0.61 }, timer = 0.32 })
+                if k == 1 then PxFx.spawn("lightning", best.x, best.y + 6, 1.6, nil, 0.7)
+                else PxFx.spawn("zap_hit", best.x, best.y - 20, 0.9, (k - 1) * 0.06) end
                 px, py = best.x, best.y - 20
             end
-            World.shake = math.max(World.shake or 0, 6)
+            World.shake = math.max(World.shake or 0, 10)
+            World.hitstop = 0.07
+            World.flashT = 0.14
         end
     end
     World.deckCd[id] = sd.cd
@@ -3525,7 +3561,28 @@ local function clashBldLv(id)
     local b = Account.buildings and Account.buildings[id]
     return (b and b.level) or 1
 end
+-- v0.42.0 성 자리를 가운데에서 비켜서 엇갈리게 (위 = 왼쪽 · 아래 = 오른쪽, 또는 반대) · 판마다 무작위
+local CASTLE_SHIFT = 130
+local function clashShiftCastles()
+    local mid = World.mapH / 2
+    local side = 1
+    if math.random() < 0.5 then side = -1 end
+    local by = mid + side * CASTLE_SHIFT
+    local ry = mid - side * CASTLE_SHIFT
+    -- 장애물(연못 · 절벽)에 걸리면 조금씩 가운데로 당김
+    for k = 0, 5 do
+        local d = CASTLE_SHIFT - k * 25
+        by = mid + side * d
+        ry = mid - side * d
+        if not isBlockedByObstacle(World.blueBasePos.x, by, 40) and not isBlockedByObstacle(World.redBasePos.x, ry, 40) then break end
+    end
+    World.blueBasePos = { x = World.blueBasePos.x, y = by }
+    World.redBasePos = { x = World.redBasePos.x, y = ry }
+    World.castleSide = side
+end
+
 clashSetup = function()
+    clashShiftCastles()
     World.baseLv = { blue = clashBldLv("castle"), red = clashBldLv("castle") }
     World.gameTimer = ClashMode.MATCH_SEC
     World.blueGold, World.redGold = 0, 0
@@ -4369,20 +4426,20 @@ local function cleanupDestroyedBuildings(slots, team)
             table.remove(slots, i)
         elseif sl.cardBld and sl.hp <= 0 and sl.building ~= "defense_tower" then
             -- v0.40.0 부서진 병영
-            if team == "red" then Haptics.play("towerDown") end
-            spawnSpriteFx("explosion", sl.x, sl.y - 10, 1.3, 0.7)
+            Haptics.play((team == "red") and "towerDown" or "myTowerDown")   -- v0.42.0 건물이 무너지면 늘 진동
+            PxFx.spawn("boom", sl.x, sl.y + 10, 0.9)
             SFX.play("boom")
-            World.shake = math.max(World.shake or 0, 6)
+            World.shake = math.max(World.shake or 0, 10)
+            World.hitstop = 0.07
             table.remove(slots, i)
         elseif sl.building and sl.hp <= 0 then
-            if sl.crownTower then Haptics.play((team == "red") and "towerDown" or "myTowerDown") end   -- v0.38.3 탑 부숨 진동
-            spawnPopup(sl.x, sl.y - 30, "건물 파괴! (재건설 가능)", team == "blue" and { 0.98, 0.35, 0.30 } or { 0.56, 0.87, 0.95 })
+            Haptics.play((team == "red") and "towerDown" or "myTowerDown")   -- v0.42.0 건물이 무너지면 늘 진동
+            spawnPopup(sl.x, sl.y - 30, "건물 파괴!", team == "blue" and { 0.98, 0.35, 0.30 } or { 0.56, 0.87, 0.95 })
             SFX.play("boom")
-            spawnSpriteFx("explosion", sl.x, sl.y - 10, 1.5, 0.8)
-            spawnSpriteFx("explosion", sl.x - 24, sl.y + 6, 0.9, 0.7, 0.12)
-            spawnSpriteFx("explosion", sl.x + 22, sl.y - 20, 0.9, 0.7, 0.22)
-            World.shake = math.max(World.shake or 0, 10)
-            World.hitstop = 0.08
+            PxFx.spawn("boom", sl.x, sl.y + 14, 1.05)
+            World.shake = math.max(World.shake or 0, 14)
+            World.hitstop = 0.1
+            World.flashT = 0.12
             if team == "blue" then UI.pendingChoices = nil end
             if sl.building == "barracks" then
                 st.hasBarracks = false
@@ -4679,6 +4736,9 @@ function love.update(rawDt)
     local dt = rawDt * speedMult
     -- 타격감: 큰 타격 순간 아주 짧게 멈칫 (히트스톱) · 화면 흔들림 감쇠 · 피해 숫자
     if (World.hitstop or 0) > 0 then World.hitstop = World.hitstop - rawDt; dt = dt * 0.2 end
+    World.hitCd = math.max(0, (World.hitCd or 0) - rawDt)   -- v0.42.0 일반 타격 멈칫 쿨다운
+    World.flashT = math.max(0, (World.flashT or 0) - rawDt)   -- v0.42.0 스킬 · 건물 폭발 화면 번쩍
+    PxFx.update(dt)
     World.shake = math.max(0, (World.shake or 0) - rawDt * 28)
     -- v0.24.0 치명타 숫자는 조금 더 오래 (1초)
     for i = #World.dmgNums, 1, -1 do
@@ -5155,9 +5215,10 @@ function love.update(rawDt)
                                     -- v0.16: 힉스필드 속성 착탄 이펙트 (마법탄이 닿는 순간 터짐) + 속성 색 피해 숫자
                                     local el = st.mageElement
                                     local fxKind = (el == "fire") and "m_fire" or ((el == "ice") and "m_water" or ((el == "wind") and "m_wind" or "m_water"))
-                                    if #World.spriteFx < 70 then
-                                        spawnSpriteFx(fxKind, target.x, target.y - 24, (el == "wind") and 1.05 or 0.95, 0.5, 0.18)
-                                    end
+                                    -- v0.42.0 원소 착탄 (pixelfx): 불 = 불꽃 터짐 · 얼음/물 = 얼음 깨짐 · 바람 = 회오리 · 그 밖 = 번개 빛
+                                    local pk = "zap_hit"
+                                    if el == "fire" then pk = "fire_hit" elseif el == "ice" or el == "water" then pk = "ice_hit" elseif el == "wind" then pk = "wind_hit" end
+                                    if PxFx.count(pk) < 8 then PxFx.spawn(pk, target.x, target.y + 6, 0.85, 0.18) end
                                     -- v0.24.0 속성별 마법 타격음 (fire · wind · water 파일 · 없으면 예전 합성음)
                                     SFX.play((el == "fire") and "fire" or ((el == "wind") and "wind" or "water"))
                                     local dn = World.dmgNums[#World.dmgNums]
@@ -5167,9 +5228,10 @@ function love.update(rawDt)
                                     end
                                 elseif u.projKind then
                                     -- v0.24.0 영웅 전용 마법 유닛: 마법탄 색 피해 숫자 (서리 = 물보라 착탄)
-                                    if u.projKind == "p_water" and #World.spriteFx < 70 then
-                                        spawnSpriteFx("m_water", target.x, target.y - 24, 0.8, 0.45, 0.2)
-                                    end
+                                    -- v0.42.0 마법 유닛 착탄 (pixelfx): 불탄 = 불꽃 터짐 · 물/서리탄 = 얼음 깨짐 · 비전탄 = 번개 빛
+                                    local pk = "zap_hit"
+                                    if u.projKind == "p_fire" then pk = "fire_hit" elseif u.projKind == "p_water" then pk = "ice_hit" end
+                                    if PxFx.count(pk) < 8 then PxFx.spawn(pk, target.x, target.y + 6, 0.75, 0.18) end
                                     local dn = World.dmgNums[#World.dmgNums]
                                     if dn and u.projTint then dn.col = u.projTint end
                                 elseif u.line == "griffin" then
@@ -5368,6 +5430,7 @@ function love.update(rawDt)
             end
             -- v0.24.0 아군이 쓰러질 때도 (조금 작게)
             SFX.play("death", nil, (du.team == "red") and 1.0 or 0.7)
+            if PxFx.count("poof") < 8 then PxFx.spawn("poof", du.x, du.y + 4, 1.1) end   -- v0.42.0 처치 연기
             if du.team == "red" then
                 local kg = HB().killGold or 0
                 if kg > 0 then World.blueGold = World.blueGold + kg end
@@ -6533,6 +6596,12 @@ local function drawProjectilesAndFx()
             local dy = (p.y2 - p.y1) - math.cos(t * math.pi) * math.pi * arc
             local ang = math.atan2(dy, p.x2 - p.x1)
             love.graphics.draw(sh.arrow, x, y, ang, 0.5, 0.5, 32, 32)
+        elseif (p.kind == "p_fire" or (p.kind == "p_water" and not p.tint)) and PxFx.DEFS.proj_fire then
+            -- v0.42.0 마법탄 (pixelfx): 불 = 화염탄 · 물/얼음 = 얼음창
+            local dy = (p.y2 - p.y1) - math.cos(t * math.pi) * math.pi * arc
+            local ang = math.atan2(dy, p.x2 - p.x1)
+            if p.kind == "p_fire" then PxFx.drawProj("proj_fire", x, y, ang, 0.75, p.t)
+            else PxFx.drawProj("proj_ice", x, y, ang, 0.65, p.t) end
         elseif sh and sh.proj and sh.proj[p.kind] then
             -- v0.16 마법탄 (진행 방향으로 회전 · 바람은 빙글빙글)
             local im = sh.proj[p.kind]
@@ -6564,6 +6633,10 @@ local function drawProjectilesAndFx()
             love.graphics.draw(a.img, a.quads[idx], e.x, e.y, 0, e.scale, e.scale, a.size / 2, a.size / 2)
         end
     end
+    -- v0.42.0 픽셀 이펙트 (스킬 · 타격 · 마법 착탄 · 처치 · 건물 폭발)
+    local pxRot = 0
+    if World.viewRot then pxRot = math.pi / 2 end
+    PxFx.draw(pxRot)
     -- v0.24.0 치명타 별 터짐
     drawCritFx(sh)
 end
@@ -7314,6 +7387,12 @@ drawBattleScreen = function()
 
     -- 날씨 (화면 전체: 빗줄기 · 눈 · 낙엽 · 번쩍임)
     drawWeatherScreen()
+    -- v0.42.0 큰 한 방(메테오 · 번개 · 건물 폭발) 화면 번쩍
+    if (World.flashT or 0) > 0 then
+        love.graphics.setColor(1, 0.97, 0.85, math.min(0.45, World.flashT * 2.6))
+        love.graphics.rectangle("fill", 0, 0, World.winW or 720, World.winH or 1280)
+        love.graphics.setColor(1, 1, 1)
+    end
 
     -- ===== v0.13 전투 HUD =====
     -- v0.25 세로 전투 HUD: 위 막대(0~112) = 상대 정보 · 시계 · 일시정지 / 아래 막대(1072~1280) = 내 정보 · 영웅 · 건설 · 자동전투
