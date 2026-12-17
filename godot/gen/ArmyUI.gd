@@ -65,6 +65,7 @@ var CT_BAR
 var CT_DECK
 var CT_COL
 var MENU_BTN
+var ELF_CARDS
 var DECK_MENU
 var MENU_W
 var MENU_BH
@@ -73,6 +74,7 @@ var PICK_S
 var MAGIC_W
 var MAGIC_H
 var MAGIC_CELL
+var magicNext
 var TW_W
 var TW_H
 var TW_BLD_TOP
@@ -177,6 +179,7 @@ func _lua_init() -> void:
 	CT_DECK = 176
 	CT_COL = ((CT_DECK + (3 * RC_CELL)) + 10)
 	MENU_BTN = {"x": 20, "y": CT_BAR, "w": 72, "h": 64}
+	ELF_CARDS = {1: {"id": "elf_sword", "name": "엘프 검사", "kind": "검사"}, 2: {"id": "elf_guard", "name": "엘프 수호자", "kind": "방패병"}, 3: {"id": "elf_spear", "name": "엘프 창병", "kind": "창병"}, 4: {"id": "elf_archer", "name": "엘프 궁수", "kind": "궁병"}, 5: {"id": "elf_druid", "name": "드루이드", "kind": "치유사"}, 6: {"id": "elf_assassin", "name": "엘프 암살자", "kind": "암살자"}, 7: {"id": "elf_rider", "name": "사슴 기수", "kind": "기병"}, 8: {"id": "elf_ent", "name": "엔트", "kind": "거목"}}
 	DECK_MENU = {1: {"id": "add", "label": "덱 추가", "kind": "green"}, 2: {"id": "del", "label": "삭제", "kind": "red", "gapAfter": true}, 3: {"id": "auto", "label": "자동 채우기", "kind": "green"}, 4: {"id": "copy", "label": "복사", "kind": "blue"}, 5: {"id": "paste", "label": "붙여넣기", "kind": "gray", "gapAfter": true}, 6: {"id": "link", "label": "링크", "kind": "blue"}}
 	MENU_W = 176
 	MENU_BH = 62
@@ -185,6 +188,7 @@ func _lua_init() -> void:
 	MAGIC_W = 208
 	MAGIC_H = 214
 	MAGIC_CELL = 270
+	magicNext = 1
 	TW_W = 320
 	TW_H = 250
 	TW_BLD_TOP = ((96 + (2 * (TW_H + 30))) + 110)
@@ -194,9 +198,9 @@ func _lua_init() -> void:
 	BG_H = 170
 	DP = {"x": 36, "y": 396, "w": 648, "h": 846}
 	PROD_IV = {"Knight": 3.0, "Swordsman": 3.0, "Berserker": 3.0, "Lancer": 3.2, "Horseman": 4.0, "Archer": 3.0, "Mage": 3.0, "Special1": 4.2, "Special2": 4.8, "Griffin": 3.6, "SkyKnight": 4.4}
-	var __it20 = HeroRoster.EXCLUSIVE
-	for _u_7 in L.ipairs(__it20):
-		var e_2 = __it20[_u_7]
+	var __it22 = HeroRoster.EXCLUSIVE
+	for _u_7 in L.ipairs(__it22):
+		var e_2 = __it22[_u_7]
 		PROD_IV[L.k(e_2.get("id"))] = e_2.get("iv")
 
 func deckHas(deck = null, id = null, _x1 = null, _x2 = null, _x3 = null):
@@ -1124,7 +1128,33 @@ func collectionItems(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		var r_2 = L.floor_(L.div((k_2 - 1), RC_COLS))
 		L.tinsert(items, {"id": id_3, "x": COL_X.get(L.k((c_2 + 1))), "y": (y + (r_2 * (RC_H + 34))), "mode": "sealed"})
 	y = (y + (L.ceil_(L.div(L.length(sealed), RC_COLS)) * (RC_H + 34)))
-	return [items, ownY, sealY, L.length(owned), (y + 30)]
+	var elfY = y
+	y = (y + 44)
+	for k_3 in L.ipairs(ELF_CARDS):
+		var e = ELF_CARDS[k_3]
+		var c_3 = L.mod((k_3 - 1), RC_COLS)
+		var r_3 = L.floor_(L.div((k_3 - 1), RC_COLS))
+		L.tinsert(items, {"id": e.get("id"), "x": COL_X.get(L.k((c_3 + 1))), "y": (y + (r_3 * (RC_H + 34))), "mode": "elf", "elf": e})
+	y = (y + (L.ceil_(L.div(L.length(ELF_CARDS), RC_COLS)) * (RC_H + 34)))
+	return [items, ownY, sealY, L.length(owned), (y + 30), elfY]
+
+func drawElfCard(e = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
+	var g = (L.mod(L.floor_(L.div(LOV.timer_getTime(), 1.4)), 4) + 1)
+	var c = {"name": e.get("name"), "level": 1, "grade": g, "cost": 0, "typeLine": ("엘프 · " + L.tostring(e.get("kind"))), "desc": "전투 그림을 만드는 중이에요.", "race": "elf", "atk": 0, "hp": 0, "noStats": true, "gradeFrame": true, "curl": true, "oldPaper": true, "bg": curlBg}
+	var s = L.div(RC_W, CardFace.W)
+	LG.push()
+	LG.translate(x, y)
+	LG.scale(s, s)
+	var __lf10 = func(ax = null, ay = null, aw = null, ah = null, _x1 = null, _x2 = null, _x3 = null):
+		var im = TeamArt.cardArtImage(e.get("id"), g)
+		if L.t(im):
+			LG.setColor(1, 1, 1)
+			var kk = L.lmin(L.div(aw, im.getWidth()), L.div(ah, im.getHeight()))
+			LG.draw(im, (ax + L.div(aw, 2)), (ay + ah), 0, kk, kk, L.div(im.getWidth(), 2), im.getHeight())
+	CardFace.draw_(c, __lf10)
+	LG.pop()
+	LobbyHud.box(((x + L.div(RC_W, 2)) - 60), (y - 10), 120, 30, 15, {1: 0.2, 2: 0.55, 3: 0.3}, INK, 2)
+	LobbyHud.text("준비 중", ((x + L.div(RC_W, 2)) - 60), (y - 6), 120, "center", 0.8)
 
 func drawCardsTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null):
 	CardDeck.initSlots(Account)
@@ -1171,6 +1201,7 @@ func drawCardsTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null)
 	var sealY = __m_3[2] if __m_3.size() > 2 else null
 	var nOwn = __m_3[3] if __m_3.size() > 3 else null
 	var total = __m_3[4] if __m_3.size() > 4 else null
+	var elfY = __m_3[5] if __m_3.size() > 5 else null
 	var own = 0
 	var all = L.length(ALL_CARDS)
 	for _u in L.ipairs(ALL_CARDS):
@@ -1183,12 +1214,16 @@ func drawCardsTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null)
 	if (nOwn == 0):
 		LobbyHud.text("덱에 넣지 않은 카드가 없어요", 0, ((ownY + oy) + 110), 720, "center", 0.95, PAPER)
 	subTitle("미발견 카드", (sealY + oy))
+	subTitle("엘프 (전투 그림 준비 중)", (elfY + oy))
 	for _u_2 in L.ipairs(items):
 		var it = items[_u_2]
 		var y_3 = (it.get("y") + oy)
 		if (((y_3 + RC_CELL) > (TOP - 40)) and (y_3 < (BOTTOM + 40))):
 			var lifted_2 = (((menu != null) and (menu.get("slot") == null)) and (menu.get("id") == it.get("id")))
-			drawRealCard(Account, it.get("id"), it.get("x"), y_3, it.get("mode"), lifted_2)
+			if (it.get("mode") == "elf"):
+				drawElfCard(it.get("elf"), it.get("x"), y_3)
+			else:
+				drawRealCard(Account, it.get("id"), it.get("x"), y_3, it.get("mode"), lifted_2)
 			if (it.get("mode") == "owned"):
 				drawCardProgress(Account, it.get("id"), it.get("x"), ((y_3 + RC_H) + 14))
 	return total
@@ -1253,9 +1288,9 @@ func deckMenuClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _
 		else:
 			LobbyUI.toast("마지막 덱은 지울 수 없어요")
 	elif (act == "auto"):
-		var __lf10 = func(id = null, _x1 = null, _x2 = null, _x3 = null):
+		var __lf11 = func(id = null, _x1 = null, _x2 = null, _x3 = null):
 			return isOwned(Account, id)
-		var n_2 = CardDeck.autoFill(Account, __lf10, CardDeck.collectionOrder(ALL_CARDS))
+		var n_2 = CardDeck.autoFill(Account, __lf11, CardDeck.collectionOrder(ALL_CARDS))
 		if (n_2 > 0):
 			LobbyUI.toast(("빈 칸 " + L.tostring(n_2) + "개를 채웠어요"))
 		else:
@@ -1264,9 +1299,9 @@ func deckMenuClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _
 		CardDeck.copyDeck(Account)
 		LobbyUI.toast("덱을 복사했어요")
 	elif (act == "paste"):
-		var __lf11 = func(id = null, _x1 = null, _x2 = null, _x3 = null):
+		var __lf12 = func(id = null, _x1 = null, _x2 = null, _x3 = null):
 			return isOwned(Account, id)
-		if L.t(CardDeck.pasteDeck(Account, __lf11)):
+		if L.t(CardDeck.pasteDeck(Account, __lf12)):
 			LobbyUI.toast("복사한 덱을 붙여넣었어요")
 		else:
 			LobbyUI.toast("먼저 덱을 복사하세요")
@@ -1327,9 +1362,9 @@ func menuClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 =
 
 func pickerList(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	var list = {}
-	var __it12 = CardDeck.collectionOrder(ALL_CARDS)
-	for _u in L.ipairs(__it12):
-		var id = __it12[_u]
+	var __it13 = CardDeck.collectionOrder(ALL_CARDS)
+	for _u in L.ipairs(__it13):
+		var id = __it13[_u]
 		if (L.t(isOwned(Account, id)) and (not L.t(CardDeck.slotOf(Account, id)))):
 			L.tinsert(list, id)
 	return list
@@ -1368,9 +1403,9 @@ func pickerClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3
 		picker = false
 		SFX.play("click")
 		return
-	var __it13 = pickerList(Account)
-	for k in L.ipairs(__it13):
-		var id = __it13[k]
+	var __it14 = pickerList(Account)
+	for k in L.ipairs(__it14):
+		var id = __it14[k]
 		if (k > 16):
 			break
 		var __m = pickerRect(k)
@@ -1433,6 +1468,8 @@ func tapCards(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = 
 		if L.t(inside(x, y, it.get("x"), it.get("y"), RC_W, RC_H)):
 			if (it.get("mode") == "owned"):
 				menu = {"id": it.get("id"), "slot": null, "x": (it.get("x") - 12), "y": ((((it.get("y") + RC_H) - scroll) + TOP) - 70)}
+			elif (it.get("mode") == "elf"):
+				LobbyUI.toast((L.tostring(it.get("elf").get("name")) + ": 엘프 종족은 전투 그림을 만드는 중이에요 (4단계 진화 카드 완성)"))
 			else:
 				LobbyUI.toast("아직 발견하지 못한 카드예요 · 보상 상자와 상점에서 얻을 수 있어요")
 			SFX.play("click")
@@ -1457,18 +1494,23 @@ func magicUnlocked(Account = null, s = null, _x1 = null, _x2 = null, _x3 = null)
 	return (wins(Account) >= (s.get("need") if L.t(s.get("need")) else 0))
 
 func drawMagicTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null):
-	LobbyHud.ribbon("마법 스킬", 360, (oy + 10), 300)
-	var list = magicList()
-	for k in L.ipairs(list):
-		var s = list[k]
+	LobbyHud.ribbon("마법 카드 (1회용)", 360, (oy + 10), 360)
+	BattleDeck.ensure(Account)
+	var __it15 = BattleDeck.SKILL_ORDER
+	for k in L.ipairs(__it15):
+		var key = __it15[k]
+		var sd = BattleDeck.SKILLS.get(L.k(key))
 		var __m = magicPos(k)
 		var x = __m[0] if __m.size() > 0 else null
 		var y = __m[1] if __m.size() > 1 else null
 		y = (y + oy)
-		var open_2 = magicUnlocked(Account, s)
+		var slot = null
+		for i in range(1, int(BattleDeck.SKILL_SLOTS) + 1):
+			if (Account.get("skillCards").get(i) == key):
+				slot = i
 		var fc = {1: 0.72, 2: 0.47, 3: 0.96}
-		if (not L.t(open_2)):
-			fc = {1: 0.46, 2: 0.4, 3: 0.42}
+		if L.t(slot):
+			fc = {1: 1.0, 2: 0.84, 3: 0.43}
 		LG.setColor(0, 0, 0, 0.35)
 		LG.ellipse("fill", (x + L.div(MAGIC_W, 2)), ((y + MAGIC_H) + 12), (MAGIC_W * 0.45), 9)
 		LG.setColor((fc.get(1) * 0.45), (fc.get(2) * 0.45), (fc.get(3) * 0.45))
@@ -1478,37 +1520,43 @@ func drawMagicTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null)
 		var ay = (y + 9)
 		var aw = (MAGIC_W - 18)
 		var ah = (MAGIC_H - 60)
-		LG.setColor(0.16, 0.12, 0.3)
-		LG.rectangle("fill", ax, ay, aw, ah, 10, 10)
-		var ic = icons.get(L.k(s.get("id")))
-		if L.t(ic):
-			if L.t(open_2):
-				LG.setColor(1, 1, 1)
-			else:
-				LG.setColor(0.15, 0.13, 0.18)
-			var kk = (L.lmin(L.div(aw, ic.getWidth()), L.div(ah, ic.getHeight())) * 0.9)
-			LG.draw(ic, (ax + L.div(aw, 2)), (ay + L.div(ah, 2)), 0, kk, kk, L.div(ic.getWidth(), 2), L.div(ic.getHeight(), 2))
-		if (not L.t(open_2)):
-			drawSeal(ax, ay, aw, ah)
-		LobbyHud.text(s.get("name"), x, ((y + MAGIC_H) - 44), MAGIC_W, "center", 1.0, PAPER)
-		if L.t(open_2):
-			LobbyHud.text(("재사용 " + L.tostring(L.tostring((s.get("cd") if L.t(s.get("cd")) else 0))) + "초"), x, ((y + MAGIC_H) + 18), MAGIC_W, "center", 0.8, {1: 1, 2: 0.88, 3: 0.5})
+		var im = TeamArt.cardArtImage(BattleDeck.skillId(key), 1)
+		if L.t(im):
+			LG.setColor(1, 1, 1)
+			var kk = L.lmin(L.div(aw, im.getWidth()), L.div(ah, im.getHeight()))
+			LG.draw(im, (ax + L.div(aw, 2)), (ay + L.div(ah, 2)), 0, kk, kk, L.div(im.getWidth(), 2), L.div(im.getHeight(), 2))
+		LG.setColor(0.45, 0.25, 0.85)
+		LG.circle("fill", (ax + 18), (ay + 18), 16)
+		LobbyHud.text(L.tostring(sd.get("cost")), (ax + 2), (ay + 6), 32, "center", 0.9)
+		LobbyHud.text(sd.get("name"), x, ((y + MAGIC_H) - 44), MAGIC_W, "center", 0.95, PAPER)
+		if L.t(slot):
+			LobbyHud.text(("덱 " + L.tostring(slot) + "번"), x, ((y + MAGIC_H) + 18), MAGIC_W, "center", 0.8, {1: 1, 2: 0.88, 3: 0.5})
 		else:
-			LobbyHud.text((L.tostring(L.tostring((s.get("need") if L.t(s.get("need")) else 0))) + "승 해금"), x, ((y + MAGIC_H) + 18), MAGIC_W, "center", 0.8, {1: 0.85, 2: 0.7, 3: 0.6})
-	return ((96 + (L.ceil_(L.div(L.length(list), 3)) * MAGIC_CELL)) + 40)
+			LobbyHud.text("눌러서 덱에 넣기", x, ((y + MAGIC_H) + 18), MAGIC_W, "center", 0.72, {1: 0.85, 2: 0.85, 3: 0.95})
+	return ((96 + (L.ceil_(L.div(L.length(BattleDeck.SKILL_ORDER), 3)) * MAGIC_CELL)) + 40)
 
 func tapMagic(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
-	var __it14 = magicList()
-	for k in L.ipairs(__it14):
-		var s = __it14[k]
+	BattleDeck.ensure(Account)
+	var __it16 = BattleDeck.SKILL_ORDER
+	for k in L.ipairs(__it16):
+		var key = __it16[k]
 		var __m = magicPos(k)
 		var mx = __m[0] if __m.size() > 0 else null
 		var my = __m[1] if __m.size() > 1 else null
 		if L.t(inside(x, y, mx, my, MAGIC_W, MAGIC_H)):
-			if L.t(magicUnlocked(Account, s)):
-				LobbyUI.toast((L.tostring(s.get("name")) + ": " + L.tostring((s.get("desc") if L.t(s.get("desc")) else ""))))
+			var sd = BattleDeck.SKILLS.get(L.k(key))
+			var slot = null
+			for i in range(1, int(BattleDeck.SKILL_SLOTS) + 1):
+				if (Account.get("skillCards").get(i) == key):
+					slot = i
+			if L.t(slot):
+				LobbyUI.toast((L.tostring(sd.get("name")) + " (덱 " + L.tostring(slot) + "번): " + L.tostring(sd.get("desc"))))
 			else:
-				LobbyUI.toast((L.tostring(s.get("name")) + ": " + L.tostring(L.tostring((s.get("need") if L.t(s.get("need")) else 0))) + "승을 달성하면 해금돼요"))
+				var i_2 = magicNext
+				BattleDeck.putSkill(Account, i_2, key)
+				magicNext = (L.mod(i_2, BattleDeck.SKILL_SLOTS) + 1)
+				LobbyUI.toast(("마법 " + L.tostring(i_2) + "번 칸: " + L.tostring(sd.get("name")) + " — " + L.tostring(sd.get("desc"))))
+				SaveSystem.save(Account)
 			SFX.play("click")
 			return
 
@@ -1540,9 +1588,9 @@ func towerPos(k = null, _x1 = null, _x2 = null, _x3 = null):
 func towerBuildingItems(top = null, _x1 = null, _x2 = null, _x3 = null):
 	var items = {}
 	var y = top
-	var __it15 = {1: "castle", 2: "defense_tower"}
-	for _u in L.ipairs(__it15):
-		var bid = __it15[_u]
+	var __it17 = {1: "castle", 2: "defense_tower"}
+	for _u in L.ipairs(__it17):
+		var bid = __it17[_u]
 		for _u_2 in L.ipairs(BUILDINGS):
 			var b = BUILDINGS[_u_2]
 			if (b.get("id") == bid):
@@ -1556,9 +1604,9 @@ func evoRect(k = null, _x1 = null, _x2 = null, _x3 = null):
 
 func drawTowerTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null):
 	LobbyHud.ribbon("건물 진화", 360, (oy + 10), 300)
-	var __it16 = BuildingUp.IDS
-	for k in L.ipairs(__it16):
-		var id = __it16[k]
+	var __it18 = BuildingUp.IDS
+	for k in L.ipairs(__it18):
+		var id = __it18[k]
 		var r = evoRect(k)
 		var x = r.get("x")
 		var y = (r.get("y") + oy)
@@ -1606,9 +1654,9 @@ func drawTowerTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null)
 	return ((EV_TOP + (L.length(BuildingUp.IDS) * (EV_H + 24))) + 30)
 
 func tapTower(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
-	var __it17 = BuildingUp.IDS
-	for k in L.ipairs(__it17):
-		var id = __it17[k]
+	var __it19 = BuildingUp.IDS
+	for k in L.ipairs(__it19):
+		var id = __it19[k]
 		var r = evoRect(k)
 		if L.t(inside(x, y, r.get("btn").get("x"), r.get("btn").get("y"), r.get("btn").get("w"), r.get("btn").get("h"))):
 			var lv0 = BuildingUp.level(Account, id)
@@ -1631,9 +1679,9 @@ func badgePos(k = null, _x1 = null, _x2 = null, _x3 = null):
 func drawBadgeTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null):
 	LobbyHud.ribbon("배지", 360, (oy + 10), 240)
 	var cur = BadgeArt.current(Account)
-	var __it18 = BadgeArt.LIST
-	for k in L.ipairs(__it18):
-		var b = __it18[k]
+	var __it20 = BadgeArt.LIST
+	for k in L.ipairs(__it20):
+		var b = __it20[k]
 		var __m = badgePos(k)
 		var x = __m[0] if __m.size() > 0 else null
 		var y = __m[1] if __m.size() > 1 else null
@@ -1651,9 +1699,9 @@ func drawBadgeTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null)
 	return ((96 + (L.ceil_(L.div(L.length(BadgeArt.LIST), 2)) * (BG_H + 24))) + 30)
 
 func tapBadge(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
-	var __it19 = BadgeArt.LIST
-	for k in L.ipairs(__it19):
-		var b = __it19[k]
+	var __it21 = BadgeArt.LIST
+	for k in L.ipairs(__it21):
+		var b = __it21[k]
 		var __m = badgePos(k)
 		var bx = __m[0] if __m.size() > 0 else null
 		var by = __m[1] if __m.size() > 1 else null
@@ -1850,9 +1898,9 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		shadowText(stxt, (nx + 14), (ny + 168), (nw - 28), "left", 0.85, ({1: 0.45, 2: 1, 3: 0.5} if L.t(syn) else {1: 1, 2: 0.82, 3: 0.4}))
 	var tx = (nx + 14)
 	var TAGC = {"공중": {1: 0.62, 2: 0.4, 3: 0.95}, "지상": {1: 0.25, 2: 0.68, 3: 0.3}, "근접": {1: 0.85, 2: 0.45, 3: 0.25}, "원거리": {1: 0.25, 2: 0.62, 3: 0.9}, "광역": {1: 0.9, 2: 0.55, 3: 0.15}, "치유": {1: 0.3, 2: 0.78, 3: 0.55}, "공성": {1: 0.65, 2: 0.48, 3: 0.3}, "대공": {1: 0.35, 2: 0.55, 3: 0.95}}
-	var __it21 = (u.get("tags") if L.t(u.get("tags")) else {})
-	for _u in L.ipairs(__it21):
-		var tg = __it21[_u]
+	var __it23 = (u.get("tags") if L.t(u.get("tags")) else {})
+	for _u in L.ipairs(__it23):
+		var tg = __it23[_u]
 		var tw = (30 + LG.getFont().getWidth(tg))
 		chip(tx, (ny + 200), tw, 34, tg, (TAGC.get(L.k(tg)) if L.t(TAGC.get(L.k(tg))) else {1: 0.5, 2: 0.5, 3: 0.6}))
 		tx = ((tx + tw) + 10)
@@ -1969,9 +2017,9 @@ func detailClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3
 		SFX.play("click")
 		return
 	var owned = isOwned(Account, id)
-	var __it22 = (perkRects if L.t(perkRects) else {})
-	for _u in L.ipairs(__it22):
-		var pr = __it22[_u]
+	var __it24 = (perkRects if L.t(perkRects) else {})
+	for _u in L.ipairs(__it24):
+		var pr = __it24[_u]
 		if L.t(inside(x, y, pr.get("x"), pr.get("y"), pr.get("w"), pr.get("h"))):
 			LobbyUI.toast(("Lv." + L.tostring(pr.get("pk").get("lv")) + " " + L.tostring(pr.get("pk").get("name")) + ": " + L.tostring(pr.get("pk").get("desc"))))
 			SFX.play("click")
@@ -2003,9 +2051,9 @@ func detailClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3
 					SaveSystem.save(Account)
 		elif ((L.length(r.get("promos")) > 0) and L.t(inside(x, y, r.get("b3").get("x"), r.get("b3").get("y"), r.get("b3").get("w"), r.get("b3").get("h")))):
 			var nextId = r.get("promos").get(1)
-			var __it23 = r.get("promos")
-			for _u_2 in L.ipairs(__it23):
-				var pid = __it23[_u_2]
+			var __it25 = r.get("promos")
+			for _u_2 in L.ipairs(__it25):
+				var pid = __it25[_u_2]
 				if (not L.t(isOwned(Account, pid))):
 					nextId = pid
 					break
@@ -2114,14 +2162,14 @@ func mousepressed(x = null, y = null, Account = null, _x1 = null, _x2 = null, _x
 			SFX.play("click")
 			return null
 	if ((y >= TOP) and (y <= BOTTOM)):
-		var __a24 = x
-		var __a25 = y
-		var __a26 = scroll
-		var __a27 = false
-		pressX = __a24
-		pressY = __a25
-		pressScroll = __a26
-		dragged = __a27
+		var __a26 = x
+		var __a27 = y
+		var __a28 = scroll
+		var __a29 = false
+		pressX = __a26
+		pressY = __a27
+		pressScroll = __a28
+		dragged = __a29
 		KineticScroll.press(ks, y)
 	return null
 

@@ -1442,7 +1442,7 @@ func drawResult(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		LG.printf("보물 상자 +1", (gx - 20), (gy + 196), 200, "center")
 	if L.t(res.get("building")):
 		LG.setColor(0.62, 0.88, 0.96, ga)
-		LG.printf((L.tostring(res.get("building").get("name")) + " 카드 +" + L.tostring(res.get("building").get("n"))), (gx - 30), (gy + 222), 220, "center")
+		LG.printf((L.tostring(res.get("building").get("name")) + " +" + L.tostring(res.get("building").get("n")) + "G"), (gx - 30), (gy + 222), 220, "center")
 	if (not L.t(R.get("claimed"))):
 		var b = RES_CLAIM
 		var p = (0.5 + (0.5 * sin((t * 4))))

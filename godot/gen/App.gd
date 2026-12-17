@@ -1279,7 +1279,8 @@ func beginMatchEnd(winningTeam = null, _x1 = null, _x2 = null, _x3 = null):
 		Account["maxExp"] = (Account.get("maxExp") + 20)
 	var res = LobbyUI.applyMatchResult(Account, (winningTeam == "BLUE"), strongR, World.get("lastResult").get("gold"))
 	if (winningTeam == "BLUE"):
-		res["building"] = ArmyUI.grantBuildingCard(Account)
+		res["building"] = {"name": "건물 진화 자금", "n": 300}
+		Account["gold"] = ((Account.get("gold") if L.t(Account.get("gold")) else 0) + 300)
 	World["pendingResult"] = res
 	SaveSystem.save(Account)
 

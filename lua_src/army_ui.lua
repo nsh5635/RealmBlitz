@@ -1120,7 +1120,44 @@ local function collectionItems(Account)
         table.insert(items, { id = id, x = COL_X[c + 1], y = y + r * (RC_H + 34), mode = "sealed" })
     end
     y = y + math.ceil(#sealed / RC_COLS) * (RC_H + 34)
-    return items, ownY, sealY, #owned, y + 30
+    -- v0.43.1 엘프 카드 8종 (전투 그림 준비 중 · 4단계 그림이 번갈아 보임)
+    local elfY = y
+    y = y + 44
+    for k, e in ipairs(ArmyUI.ELF_CARDS) do
+        local c = (k - 1) % RC_COLS
+        local r = math.floor((k - 1) / RC_COLS)
+        table.insert(items, { id = e.id, x = COL_X[c + 1], y = y + r * (RC_H + 34), mode = "elf", elf = e })
+    end
+    y = y + math.ceil(#ArmyUI.ELF_CARDS / RC_COLS) * (RC_H + 34)
+    return items, ownY, sealY, #owned, y + 30, elfY
+end
+
+-- v0.43.1 엘프 카드 미리보기 (덱에는 아직 못 넣음)
+ArmyUI.ELF_CARDS = {
+    { id = "elf_sword", name = "엘프 검사", kind = "검사" }, { id = "elf_guard", name = "엘프 수호자", kind = "방패병" },
+    { id = "elf_spear", name = "엘프 창병", kind = "창병" }, { id = "elf_archer", name = "엘프 궁수", kind = "궁병" },
+    { id = "elf_druid", name = "드루이드", kind = "치유사" }, { id = "elf_assassin", name = "엘프 암살자", kind = "암살자" },
+    { id = "elf_rider", name = "사슴 기수", kind = "기병" }, { id = "elf_ent", name = "엔트", kind = "거목" },
+}
+local function drawElfCard(e, x, y)
+    local g = (math.floor(love.timer.getTime() / 1.4) % 4) + 1
+    local c = { name = e.name, level = 1, grade = g, cost = 0, typeLine = "엘프 · " .. e.kind, desc = "전투 그림을 만드는 중이에요.",
+        race = "elf", atk = 0, hp = 0, noStats = true, gradeFrame = true, curl = true, oldPaper = true, bg = ArmyUI.curlBg }
+    local s = RC_W / CardFace.W
+    love.graphics.push()
+    love.graphics.translate(x, y)
+    love.graphics.scale(s, s)
+    CardFace.draw(c, function(ax, ay, aw, ah)
+        local im = TeamArt.cardArtImage(e.id, g)
+        if im then
+            love.graphics.setColor(1, 1, 1)
+            local kk = math.min(aw / im:getWidth(), ah / im:getHeight())
+            love.graphics.draw(im, ax + aw / 2, ay + ah, 0, kk, kk, im:getWidth() / 2, im:getHeight())
+        end
+    end)
+    love.graphics.pop()
+    LobbyHud.box(x + RC_W / 2 - 60, y - 10, 120, 30, 15, { 0.20, 0.55, 0.30 }, INK, 2)
+    LobbyHud.text("준비 중", x + RC_W / 2 - 60, y - 6, 120, "center", 0.8)
 end
 
 local function drawCardsTab(Account, oy)
@@ -1158,7 +1195,7 @@ local function drawCardsTab(Account, oy)
         end
     end
     -- 내 카드 컬렉션
-    local items, ownY, sealY, nOwn, total = collectionItems(Account)
+    local items, ownY, sealY, nOwn, total, elfY = collectionItems(Account)
     local own, all = 0, #ArmyUI.ALL_CARDS
     for _, u in ipairs(ArmyUI.ALL_CARDS) do
         if ArmyUI.isOwned(Account, u.id) then own = own + 1 end
@@ -1168,11 +1205,13 @@ local function drawCardsTab(Account, oy)
     subTitle("해금된 카드", ownY + oy)
     if nOwn == 0 then LobbyHud.text("덱에 넣지 않은 카드가 없어요", 0, ownY + oy + 110, 720, "center", 0.95, PAPER) end
     subTitle("미발견 카드", sealY + oy)
+    subTitle("엘프 (전투 그림 준비 중)", elfY + oy)
     for _, it in ipairs(items) do
         local y = it.y + oy
         if y + RC_CELL > ArmyUI.TOP - 40 and y < ArmyUI.BOTTOM + 40 then
             local lifted = ArmyUI.menu ~= nil and ArmyUI.menu.slot == nil and ArmyUI.menu.id == it.id
-            drawRealCard(Account, it.id, it.x, y, it.mode, lifted)
+            if it.mode == "elf" then drawElfCard(it.elf, it.x, y)
+            else drawRealCard(Account, it.id, it.x, y, it.mode, lifted) end
             if it.mode == "owned" then drawCardProgress(Account, it.id, it.x, y + RC_H + 14)
             end
         end
@@ -1389,6 +1428,8 @@ local function tapCards(Account, x, y)
         if inside(x, y, it.x, it.y, RC_W, RC_H) then
             if it.mode == "owned" then
                 ArmyUI.menu = { id = it.id, slot = nil, x = it.x - 12, y = it.y + RC_H - ArmyUI.scroll + ArmyUI.TOP - 70 }
+            elseif it.mode == "elf" then
+                LobbyUI.toast(it.elf.name .. ": 엘프 종족은 전투 그림을 만드는 중이에요 (4단계 진화 카드 완성)")
             else
                 LobbyUI.toast("아직 발견하지 못한 카드예요 · 보상 상자와 상점에서 얻을 수 있어요")
             end
@@ -1416,39 +1457,56 @@ local function magicUnlocked(Account, s)
     if ArmyUI.TEST_OPEN then return true end
     return wins(Account) >= (s.need or 0)
 end
+-- v0.43.1 마법 탭 = 1회용 마법 카드 10종 (카드 그림 · 마나 · 설명). 덱에 든 마법은 금테 "덱 n번"
+--   누르면 덱의 마법 칸(1~3)에 넣음 (이미 있으면 그 칸 설명만)
 local function drawMagicTab(Account, oy)
-    LobbyHud.ribbon("마법 스킬", 360, oy + 10, 300)
-    local list = magicList()
-    for k, s in ipairs(list) do
+    LobbyHud.ribbon("마법 카드 (1회용)", 360, oy + 10, 360)
+    BattleDeck.ensure(Account)
+    for k, key in ipairs(BattleDeck.SKILL_ORDER) do
+        local sd = BattleDeck.SKILLS[key]
         local x, y = magicPos(k)
         y = y + oy
-        local open = magicUnlocked(Account, s)
+        local slot = nil
+        for i = 1, BattleDeck.SKILL_SLOTS do if Account.skillCards[i] == key then slot = i end end
         local fc = { 0.72, 0.47, 0.96 }
-        if not open then fc = { 0.46, 0.40, 0.42 } end
+        if slot then fc = { 1.0, 0.84, 0.43 } end
         love.graphics.setColor(0, 0, 0, 0.35); love.graphics.ellipse("fill", x + MAGIC_W / 2, y + MAGIC_H + 12, MAGIC_W * 0.45, 9)
         love.graphics.setColor(fc[1] * 0.45, fc[2] * 0.45, fc[3] * 0.45); love.graphics.rectangle("fill", x, y + 7, MAGIC_W, MAGIC_H, 14, 14)
         LobbyHud.box(x, y, MAGIC_W, MAGIC_H, 14, fc, INK, 4)
         local ax, ay, aw, ah = x + 9, y + 9, MAGIC_W - 18, MAGIC_H - 60
-        love.graphics.setColor(0.16, 0.12, 0.30); love.graphics.rectangle("fill", ax, ay, aw, ah, 10, 10)
-        local ic = ArmyUI.icons[s.id]
-        if ic then
-            if open then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.15, 0.13, 0.18) end
-            local kk = math.min(aw / ic:getWidth(), ah / ic:getHeight()) * 0.9
-            love.graphics.draw(ic, ax + aw / 2, ay + ah / 2, 0, kk, kk, ic:getWidth() / 2, ic:getHeight() / 2)
+        local im = TeamArt.cardArtImage(BattleDeck.skillId(key), 1)
+        if im then
+            love.graphics.setColor(1, 1, 1)
+            local kk = math.min(aw / im:getWidth(), ah / im:getHeight())
+            love.graphics.draw(im, ax + aw / 2, ay + ah / 2, 0, kk, kk, im:getWidth() / 2, im:getHeight() / 2)
         end
-        if not open then drawSeal(ax, ay, aw, ah) end
-        LobbyHud.text(s.name, x, y + MAGIC_H - 44, MAGIC_W, "center", 1.0, PAPER)
-        if open then LobbyHud.text("재사용 " .. tostring(s.cd or 0) .. "초", x, y + MAGIC_H + 18, MAGIC_W, "center", 0.8, { 1, 0.88, 0.5 })
-        else LobbyHud.text(tostring(s.need or 0) .. "승 해금", x, y + MAGIC_H + 18, MAGIC_W, "center", 0.8, { 0.85, 0.7, 0.6 }) end
+        -- 마나 방울
+        love.graphics.setColor(0.45, 0.25, 0.85); love.graphics.circle("fill", ax + 18, ay + 18, 16)
+        LobbyHud.text(tostring(sd.cost), ax + 2, ay + 6, 32, "center", 0.9)
+        LobbyHud.text(sd.name, x, y + MAGIC_H - 44, MAGIC_W, "center", 0.95, PAPER)
+        if slot then LobbyHud.text("덱 " .. slot .. "번", x, y + MAGIC_H + 18, MAGIC_W, "center", 0.8, { 1, 0.88, 0.5 })
+        else LobbyHud.text("눌러서 덱에 넣기", x, y + MAGIC_H + 18, MAGIC_W, "center", 0.72, { 0.85, 0.85, 0.95 }) end
     end
-    return 96 + math.ceil(#list / 3) * MAGIC_CELL + 40
+    return 96 + math.ceil(#BattleDeck.SKILL_ORDER / 3) * MAGIC_CELL + 40
 end
+ArmyUI.magicNext = 1   -- 다음에 바꿀 마법 칸 (1 → 2 → 3 → 1)
 local function tapMagic(Account, x, y)
-    for k, s in ipairs(magicList()) do
+    BattleDeck.ensure(Account)
+    for k, key in ipairs(BattleDeck.SKILL_ORDER) do
         local mx, my = magicPos(k)
         if inside(x, y, mx, my, MAGIC_W, MAGIC_H) then
-            if magicUnlocked(Account, s) then LobbyUI.toast(s.name .. ": " .. (s.desc or ""))
-            else LobbyUI.toast(s.name .. ": " .. tostring(s.need or 0) .. "승을 달성하면 해금돼요") end
+            local sd = BattleDeck.SKILLS[key]
+            local slot = nil
+            for i = 1, BattleDeck.SKILL_SLOTS do if Account.skillCards[i] == key then slot = i end end
+            if slot then
+                LobbyUI.toast(sd.name .. " (덱 " .. slot .. "번): " .. sd.desc)
+            else
+                local i = ArmyUI.magicNext
+                BattleDeck.putSkill(Account, i, key)
+                ArmyUI.magicNext = (i % BattleDeck.SKILL_SLOTS) + 1
+                LobbyUI.toast("마법 " .. i .. "번 칸: " .. sd.name .. " — " .. sd.desc)
+                SaveSystem.save(Account)
+            end
             SFX.play("click")
             return
         end

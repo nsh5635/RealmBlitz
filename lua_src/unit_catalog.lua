@@ -12,6 +12,7 @@ UnitCatalog.RACES = {
     human    = { name = "인간 왕국", color = { 0.36, 0.55, 0.82 }, dark = { 0.18, 0.28, 0.48 } },
     goblin   = { name = "고블린",   color = { 0.42, 0.66, 0.27 }, dark = { 0.20, 0.34, 0.12 } },
     skeleton = { name = "해골 군단", color = { 0.55, 0.42, 0.70 }, dark = { 0.26, 0.19, 0.36 } },
+    elf      = { name = "엘프",     color = { 0.36, 0.72, 0.45 }, dark = { 0.15, 0.32, 0.20 } },   -- v0.43.1 카드만 (전투 그림 준비 중)
 }
 
 UnitCatalog.LIST = {
@@ -118,6 +119,7 @@ function UnitCatalog.sizeOf(id)
     return UnitCatalog.SIZE[id] or 1
 end
 function UnitCatalog.gradeArt(id)
+    if type(id) == "string" and string.sub(id, 1, 4) == "elf_" then return true end   -- v0.43.1 엘프 카드 4단계 그림
     local u = UnitCatalog.BY_ID[id]
     return u ~= nil and u.race == "human"
 end

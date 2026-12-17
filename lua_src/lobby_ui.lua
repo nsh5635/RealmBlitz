@@ -1559,7 +1559,7 @@ function LobbyUI.drawResult(Account)
     end
     if res.building then
         love.graphics.setColor(0.62, 0.88, 0.96, ga)
-        love.graphics.printf(res.building.name .. " 카드 +" .. res.building.n, gx - 30, gy + 222, 220, "center")
+        love.graphics.printf(res.building.name .. " +" .. res.building.n .. "G", gx - 30, gy + 222, 220, "center")
     end
     -- 버튼: 받기 → 계속
     if not R.claimed then

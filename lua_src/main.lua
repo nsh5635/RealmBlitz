@@ -1470,7 +1470,11 @@ local function beginMatchEnd(winningTeam)
     end
     -- v0.13 승리 포인트 · 랭크 점수 · 승리/패배 팩 → 결과 화면
     local res = LobbyUI.applyMatchResult(Account, winningTeam == "BLUE", strongR, World.lastResult.gold)
-    if winningTeam == "BLUE" then res.building = ArmyUI.grantBuildingCard(Account) end
+    -- v0.43.1 예전 건물 카드 대신: 건물 진화 자금(골드) — 건물 진화는 골드로 함
+    if winningTeam == "BLUE" then
+        res.building = { name = "건물 진화 자금", n = 300 }
+        Account.gold = (Account.gold or 0) + 300
+    end
     World.pendingResult = res
     SaveSystem.save(Account)
 end
