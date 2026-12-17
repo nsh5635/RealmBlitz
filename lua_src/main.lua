@@ -255,6 +255,10 @@ end
 function World.faceBy(e, dx, dy)
     if World.viewRot then
         if dy and math.abs(dy) > 0.5 then e.facing = (dy > 0) and 1 or -1 end
+        -- v0.45.0 위아래 그림: 월드 +x = 화면 위 → 뒷모습(1), -x = 화면 아래 → 앞모습(-1), 거의 옆이면 옆모습(nil)
+        local ax, ay = math.abs(dx or 0), math.abs(dy or 0)
+        if ax > 0.5 and ax >= ay * 0.7 then e.vface = (dx > 0) and 1 or -1
+        elseif ay > 0.5 and ay > ax * 1.6 then e.vface = nil end
     elseif dx and dx ~= 0 then
         e.facing = (dx > 0) and 1 or -1
     end
@@ -308,6 +312,13 @@ World.teamColor = { blue = "Blue", red = "Red" }
 local function teamColor(team) return World.teamColor[team] or ((team == "blue") and "Blue" or "Red") end
 local function teamRGB(team) return TeamArt.RGB[teamColor(team)] or { 1, 1, 1 } end
 local function teamSet(team) return TeamArt.get(teamColor(team)) end
+-- v0.45.0 이 유닛 그림에 앞·뒷모습(위아래) 애니메이션이 있는지
+local function hasVertArt(u)
+    local set = teamSet(u.team)
+    local kind = u.artKind or TeamArt.unitKind(u.type, u.trait)
+    local spr = set and set.units[kind]
+    return spr ~= nil and spr.runUp ~= nil and spr.runDown ~= nil
+end
 local function baseMax(team) return (World.baseHpMax and World.baseHpMax[team]) or World.BASE_HP_MAIN end
 -- v0.43.0 팀 강화 마법이 걸려 있는지 (drum = 공격 · iron = 받는 피해 감소 · haste = 속도)
 local function teamBuff(team, key)
@@ -5236,14 +5247,24 @@ function love.update(rawDt)
                     -- v0.43.0 세로 전장 근접: 상대 옆(화면 좌우)으로 붙어 마주 보고 싸움 (위아래로 겹쳐 옆을 보던 것)
                     local meleeSide = World.viewRot and u.range < 70 and not u.isAir and best.type ~= nil and best.atkSpeed ~= nil and not best.isAir
                     local sideX, sideY = best.x, best.y
-                    if meleeSide then
+                    -- v0.45.0 두 유닛 모두 앞·뒷모습 그림이 있으면 화면 위아래로 마주 서서 싸움
+                    local faceOff = meleeSide and hasVertArt(u) and hasVertArt(best)
+                    if faceOff then
+                        local dir = (u.x <= best.x) and -1 or 1
+                        sideX, sideY = best.x + dir * math.max(30, u.range * 0.85), best.y
+                    elseif meleeSide then
                         local side = 1
                         if u.y < best.y then side = -1 end
                         sideX, sideY = best.x, best.y + side * math.max(30, u.range * 0.85)
                     end
                     if bestDist <= u.range then
-                        if meleeSide and math.abs(u.x - best.x) > 14 then stepTowards(u, sideX, sideY, dt * 0.7) end
-                        if meleeSide then World.faceBy(u, 0, best.y - u.y) end
+                        if faceOff then
+                            if math.abs(u.y - best.y) > 14 then stepTowards(u, sideX, sideY, dt * 0.7) end
+                            World.faceBy(u, best.x - u.x, 0)
+                        else
+                            if meleeSide and math.abs(u.x - best.x) > 14 then stepTowards(u, sideX, sideY, dt * 0.7) end
+                            if meleeSide then World.faceBy(u, 0, best.y - u.y) end
+                        end
                         if u.atkTimer <= 0 then
                             u.atkTimer = u.atkSpeed * cdMult
                             if teamBuff(u.team, "haste") then u.atkTimer = u.atkTimer / 1.3 end   -- v0.43.0 바람의 가호
@@ -6534,6 +6555,29 @@ local function drawUnit(u)
         else
             anim = spr.idle or spr.run
         end
+        -- v0.45.0 세로 전장: 화면 위로 가면 뒷모습, 아래로 가면 앞모습 (그림이 있는 유닛만)
+        local isRun = (anim == spr.run)
+        local lungeY = 0
+        if World.viewRot and u.vface and spr.runUp and spr.runDown then
+            local up = u.vface > 0
+            if anim == spr.attack then
+                local a2 = spr.attackDown
+                if up then a2 = spr.attackUp end   -- (한쪽만 있을 때 반대쪽 그림이 나오지 않게)
+                if a2 then anim = a2
+                else
+                    -- 공격 그림이 없으면 걷기 그림으로 목표 쪽(위/아래)으로 찌르듯 튀어나갔다 돌아옴
+                    local p = prog or 0
+                    anim = up and spr.runUp or spr.runDown
+                    local amt = 10
+                    if (u.range or 0) >= 90 then amt = -4 end   -- 활 · 마법: 쏠 때 살짝 뒤로 반동
+                    lungeY = (up and -1 or 1) * math.sin(math.min(1, p * 1.5) * math.pi) * amt * TeamArt.SIZE_MULT
+                end
+            elseif anim == spr.run then
+                anim = up and spr.runUp or spr.runDown
+            elseif anim == spr.idle then
+                anim, prog = (up and spr.runUp or spr.runDown), 0
+            end
+        end
         -- 화상/둔화/저주/광폭화 상태를 색으로 살짝 표시
         if u.burnTimer > 0 then love.graphics.setColor(0.97, 0.79, 0.60)
         elseif u.slowTimer > 0 then love.graphics.setColor(0.79, 0.90, 0.93)
@@ -6547,11 +6591,11 @@ local function drawUnit(u)
             local r, g, b = love.graphics.getColor()
             love.graphics.setColor(r * 0.8, g * 0.6, b, 0.35 + 0.65 * rp)
         end
-        TeamArt.drawAnim(anim, u.x, u.y + 14 - lift, u.facing or 1, sc, love.timer.getTime() + u.bobOffset, (anim == spr.run) and 11 or 8, prog, ymul)
+        TeamArt.drawAnim(anim, u.x, u.y + 14 - lift + lungeY, u.facing or 1, sc, love.timer.getTime() + u.bobOffset, isRun and 11 or 8, prog, ymul)
         if (u.hitT or 0) > 0 then   -- 맞는 순간 하얗게 번쩍
             love.graphics.setBlendMode("add")
             love.graphics.setColor(1, 1, 1, math.min(1, u.hitT / 0.14) * 0.9)
-            TeamArt.drawAnim(anim, u.x, u.y + 14 - lift, u.facing or 1, sc, love.timer.getTime() + u.bobOffset, (anim == spr.run) and 11 or 8, prog)
+            TeamArt.drawAnim(anim, u.x, u.y + 14 - lift + lungeY, u.facing or 1, sc, love.timer.getTime() + u.bobOffset, isRun and 11 or 8, prog)
             love.graphics.setBlendMode("alpha")
         end
         if u.burnTimer > 0 then   -- 화상: 작은 불꽃

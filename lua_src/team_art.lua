@@ -105,8 +105,11 @@ local function stripQuads(img, size)
     local w, h = img:getDimensions()
     size = size or h
     local q = {}
-    for i = 0, math.floor(w / size) - 1 do
-        table.insert(q, love.graphics.newQuad(i * size, 0, size, size, w, h))
+    -- v0.45.0 여러 줄(격자)로 담은 그림도 읽음: 왼쪽→오른쪽, 위→아래 순서
+    for r = 0, math.max(1, math.floor(h / size)) - 1 do
+        for i = 0, math.floor(w / size) - 1 do
+            table.insert(q, love.graphics.newQuad(i * size, r * size, size, size, w, h))
+        end
     end
     return q
 end
@@ -119,7 +122,7 @@ local function loadAnim(def, color)
         img = loadImage((path:gsub("_Attack_", "_Attac_")))
     end
     if not img then return nil end
-    return { img = img, quads = stripQuads(img, def.size), size = def.size, frames = def.frames, footY = def.footY, flip = def.flip }
+    return { img = img, quads = stripQuads(img, def.size), size = def.size, frames = def.frames, footY = def.footY, flip = def.flip, rs = def.rs }
 end
 
 -- 색상별 유닛·건물 세트 (처음 사용할 때 한 번만 로드)
@@ -308,7 +311,8 @@ function TeamArt.drawAnim(anim, x, y, facing, scale, t, fps, progress, ymul)
     else idx = math.floor((t or 0) * (fps or 8)) % n + 1 end
     local f = facing or 1
     if anim.flip then f = -f end   -- v0.31 왼쪽을 보는 그림(상대 킷 적)
-    love.graphics.draw(anim.img, anim.quads[idx], x, y, 0, f * scale, scale * (ymul or 1), anim.size / 2, anim.footY)
+    local rs = anim.rs or 1   -- v0.45.0 고해상도 그림(앞·뒷모습)은 rs배로 줄여 같은 크기로
+    love.graphics.draw(anim.img, anim.quads[idx], x, y, 0, f * scale * rs, scale * rs * (ymul or 1), anim.size / 2, anim.footY)
     return true
 end
 

@@ -99,8 +99,9 @@ func stripQuads(img = null, size = null, _x1 = null, _x2 = null, _x3 = null):
 	var h = __m[1] if __m.size() > 1 else null
 	size = (size if L.t(size) else h)
 	var q = {}
-	for i in range(0, int((L.floor_(L.div(w, size)) - 1)) + 1):
-		L.tinsert(q, LG.newQuad((i * size), 0, size, size, w, h))
+	for r in range(0, int((L.lmax(1, L.floor_(L.div(h, size))) - 1)) + 1):
+		for i in range(0, int((L.floor_(L.div(w, size)) - 1)) + 1):
+			L.tinsert(q, LG.newQuad((i * size), (r * size), size, size, w, h))
 	return q
 
 func loadAnim(def = null, color = null, _x1 = null, _x2 = null, _x3 = null):
@@ -110,7 +111,7 @@ func loadAnim(def = null, color = null, _x1 = null, _x2 = null, _x3 = null):
 		img = loadImage(L.sgsub(path, "_Attack_", "_Attac_")[0])
 	if (not L.t(img)):
 		return null
-	return {"img": img, "quads": stripQuads(img, def.get("size")), "size": def.get("size"), "frames": def.get("frames"), "footY": def.get("footY"), "flip": def.get("flip")}
+	return {"img": img, "quads": stripQuads(img, def.get("size")), "size": def.get("size"), "frames": def.get("frames"), "footY": def.get("footY"), "flip": def.get("flip"), "rs": def.get("rs")}
 
 func get_(color = null, _x1 = null, _x2 = null, _x3 = null):
 	color = (color if L.t(color) else "Blue")
@@ -302,7 +303,8 @@ func drawAnim(anim = null, x = null, y = null, facing = null, scale = null, t = 
 	var f = (facing if L.t(facing) else 1)
 	if L.t(anim.get("flip")):
 		f = (-f)
-	LG.draw(anim.get("img"), anim.get("quads").get(L.k(idx)), x, y, 0, (f * scale), (scale * (ymul if L.t(ymul) else 1)), L.div(anim.get("size"), 2), anim.get("footY"))
+	var rs = (anim.get("rs") if L.t(anim.get("rs")) else 1)
+	LG.draw(anim.get("img"), anim.get("quads").get(L.k(idx)), x, y, 0, ((f * scale) * rs), ((scale * rs) * (ymul if L.t(ymul) else 1)), L.div(anim.get("size"), 2), anim.get("footY"))
 	return true
 
 func heroDecoScale(kind = null, _x1 = null, _x2 = null, _x3 = null):

@@ -295,6 +295,8 @@ return {
     run = { path = "art/units_fa/fa_archer_1/Walk.png", size = 106, frames = 10, footY = 94, cx = 53, bodyH = 77 },
     attack = { path = "art/units_fa/fa_archer_1/Attack.png", size = 106, frames = 9, footY = 94, cx = 53, bodyH = 77 },
     dead = { path = "art/units_fa/fa_archer_1/Dead.png", size = 106, frames = 10, footY = 94, cx = 53, bodyH = 77 },
+    runUp = { path = "art/units_fa/fa_archer_1/WalkUp.png", size = 318, frames = 12, footY = 270, cx = 159, bodyH = 0, rs = 0.3333 },   -- v0.45.0 세로 전장 (로컬 WAN 2.2)
+    runDown = { path = "art/units_fa/fa_archer_1/WalkDown.png", size = 318, frames = 12, footY = 270, cx = 159, bodyH = 0, rs = 0.3333 },   -- v0.45.0 세로 전장 (로컬 WAN 2.2)
   },
   fa_archer_2 = {
     idle = { path = "art/units_fa/fa_archer_2/Idle.png", size = 106, frames = 10, footY = 94, cx = 53, bodyH = 77 },
@@ -367,6 +369,10 @@ return {
     run = { path = "art/units_fa/fa_guard_1/Walk.png", size = 272, frames = 10, footY = 260, cx = 136, bodyH = 81 },
     attack = { path = "art/units_fa/fa_guard_1/Attack.png", size = 272, frames = 10, footY = 260, cx = 136, bodyH = 81 },
     dead = { path = "art/units_fa/fa_guard_1/Dead.png", size = 272, frames = 9, footY = 260, cx = 136, bodyH = 81 },
+    runUp = { path = "art/units_fa/fa_guard_1/WalkUp.png", size = 544, frames = 12, footY = 512, cx = 272, bodyH = 0, rs = 0.5000 },   -- v0.45.0 세로 전장 (로컬 WAN 2.2)
+    attackUp = { path = "art/units_fa/fa_guard_1/AttackUp.png", size = 544, frames = 12, footY = 512, cx = 272, bodyH = 0, rs = 0.5000 },   -- v0.45.0 세로 전장 (로컬 WAN 2.2)
+    runDown = { path = "art/units_fa/fa_guard_1/WalkDown.png", size = 544, frames = 12, footY = 512, cx = 272, bodyH = 0, rs = 0.5000 },   -- v0.45.0 세로 전장 (로컬 WAN 2.2)
+    attackDown = { path = "art/units_fa/fa_guard_1/AttackDown.png", size = 544, frames = 12, footY = 512, cx = 272, bodyH = 0, rs = 0.5000 },   -- v0.45.0 세로 전장 (로컬 WAN 2.2)
   },
   fa_guard_2 = {
     idle = { path = "art/units_fa/fa_guard_2/Idle.png", size = 272, frames = 10, footY = 260, cx = 136, bodyH = 81 },
@@ -415,6 +421,9 @@ return {
     run = { path = "art/units_fa/fa_paladin_1/Walk.png", size = 218, frames = 10, footY = 206, cx = 109, bodyH = 110 },
     attack = { path = "art/units_fa/fa_paladin_1/Attack.png", size = 218, frames = 9, footY = 206, cx = 109, bodyH = 110 },
     dead = { path = "art/units_fa/fa_paladin_1/Dead.png", size = 218, frames = 10, footY = 206, cx = 109, bodyH = 110 },
+    runUp = { path = "art/units_fa/fa_paladin_1/WalkUp.png", size = 436, frames = 12, footY = 404, cx = 218, bodyH = 0, rs = 0.5000 },   -- v0.45.0 세로 전장 (로컬 WAN 2.2)
+    attackUp = { path = "art/units_fa/fa_paladin_1/AttackUp.png", size = 436, frames = 12, footY = 404, cx = 218, bodyH = 0, rs = 0.5000 },   -- v0.45.0 세로 전장 (로컬 WAN 2.2)
+    runDown = { path = "art/units_fa/fa_paladin_1/WalkDown.png", size = 436, frames = 12, footY = 404, cx = 218, bodyH = 0, rs = 0.5000 },   -- v0.45.0 세로 전장 (로컬 WAN 2.2)
   },
   fa_paladin_2 = {
     idle = { path = "art/units_fa/fa_paladin_2/Idle.png", size = 218, frames = 10, footY = 206, cx = 109, bodyH = 109 },
@@ -439,6 +448,9 @@ return {
     run = { path = "art/units_fa/fa_pikeman_1/Walk.png", size = 306, frames = 10, footY = 294, cx = 153, bodyH = 124 },
     attack = { path = "art/units_fa/fa_pikeman_1/Attack.png", size = 306, frames = 10, footY = 294, cx = 153, bodyH = 124 },
     dead = { path = "art/units_fa/fa_pikeman_1/Dead.png", size = 306, frames = 10, footY = 294, cx = 153, bodyH = 124 },
+    runUp = { path = "art/units_fa/fa_pikeman_1/WalkUp.png", size = 612, frames = 12, footY = 580, cx = 306, bodyH = 0, rs = 0.5000 },   -- v0.45.0 세로 전장 (로컬 WAN 2.2)
+    attackUp = { path = "art/units_fa/fa_pikeman_1/AttackUp.png", size = 612, frames = 12, footY = 580, cx = 306, bodyH = 0, rs = 0.5000 },   -- v0.45.0 세로 전장 (로컬 WAN 2.2)
+    runDown = { path = "art/units_fa/fa_pikeman_1/WalkDown.png", size = 612, frames = 12, footY = 580, cx = 306, bodyH = 0, rs = 0.5000 },   -- v0.45.0 세로 전장 (로컬 WAN 2.2)
   },
   fa_pikeman_2 = {
     idle = { path = "art/units_fa/fa_pikeman_2/Idle.png", size = 308, frames = 10, footY = 296, cx = 154, bodyH = 124 },
@@ -487,6 +499,8 @@ return {
     run = { path = "art/units_fa/fa_swordman_1/Walk.png", size = 256, frames = 10, footY = 244, cx = 128, bodyH = 82 },
     attack = { path = "art/units_fa/fa_swordman_1/Attack.png", size = 256, frames = 10, footY = 244, cx = 128, bodyH = 82 },
     dead = { path = "art/units_fa/fa_swordman_1/Dead.png", size = 256, frames = 9, footY = 244, cx = 128, bodyH = 82 },
+    runUp = { path = "art/units_fa/fa_swordman_1/WalkUp.png", size = 512, frames = 12, footY = 480, cx = 256, bodyH = 0, rs = 0.5000 },   -- v0.45.0 세로 전장 (로컬 WAN 2.2)
+    runDown = { path = "art/units_fa/fa_swordman_1/WalkDown.png", size = 512, frames = 12, footY = 480, cx = 256, bodyH = 0, rs = 0.5000 },   -- v0.45.0 세로 전장 (로컬 WAN 2.2)
   },
   fa_swordman_2 = {
     idle = { path = "art/units_fa/fa_swordman_2/Idle.png", size = 256, frames = 10, footY = 244, cx = 128, bodyH = 82 },
