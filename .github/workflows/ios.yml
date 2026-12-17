@@ -1,0 +1,94 @@
+# 아이폰 빌드 (별 스튜디오 · Deckhold)
+# 맥 서버(GitHub Actions)에서 Godot로 Xcode 프로젝트를 만들고 빌드합니다.
+#  - Apple 개발자 비밀값이 아직 없으면: 서명 없이 시뮬레이터용으로만 빌드해서 "아이폰용으로 잘 만들어지는지"만 확인
+#  - 비밀값 4개가 있으면: 자동 서명 → .ipa → TestFlight에 올림 (아이폰의 TestFlight 앱으로 설치)
+# 필요한 저장소 비밀값(Settings → Secrets and variables → Actions):
+#   APPLE_TEAM_ID       : Apple 개발자 팀 ID (10자리)
+#   ASC_KEY_ID          : App Store Connect API 키 ID
+#   ASC_ISSUER_ID       : App Store Connect API 발급자(Issuer) ID
+#   ASC_KEY_P8_BASE64   : API 키 파일(.p8)을 base64로 바꾼 글
+name: iOS build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["ios-*"]
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot + 내보내기 틀 받기
+        run: |
+          V=${GODOT_VERSION}
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${V}-stable/Godot_v${V}-stable_macos.universal.zip"
+          curl -fsSL -o templates.tpz "https://github.com/godotengine/godot-builds/releases/download/${V}-stable/Godot_v${V}-stable_export_templates.tpz"
+          unzip -q godot.zip
+          TDIR="$HOME/Library/Application Support/Godot/export_templates/${V}.stable"
+          mkdir -p "$TDIR"
+          unzip -q templates.tpz -d tpl
+          cp tpl/templates/ios.zip tpl/templates/version.txt "$TDIR/"
+          echo "GODOT=$PWD/Godot.app/Contents/MacOS/Godot" >> $GITHUB_ENV
+
+      - name: 팀 ID 넣기
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$APPLE_TEAM_ID" ]; then
+            sed -i '' "s/application\/app_store_team_id=\"TEAMID0000\"/application\/app_store_team_id=\"$APPLE_TEAM_ID\"/" export_presets.cfg
+            echo "SIGN=1" >> $GITHUB_ENV
+          else
+            echo "SIGN=0" >> $GITHUB_ENV
+          fi
+
+      - name: Xcode 프로젝트 만들기 (Godot)
+        run: |
+          "$GODOT" --headless --import --path . || true
+          mkdir -p build/ios
+          "$GODOT" --headless --path . --export-release "iOS" build/ios/DeckHold.xcodeproj
+          ls build/ios
+
+      - name: 서명 없이 시뮬레이터 빌드 (비밀값이 없을 때 · 확인용)
+        if: env.SIGN == '0'
+        run: |
+          cd build/ios
+          xcodebuild -project DeckHold.xcodeproj -scheme DeckHold -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -40
+
+      - name: 서명 · 아카이브 · TestFlight 올리기
+        if: env.SIGN == '1'
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          KEY="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$KEY"
+          cd build/ios
+          AUTH="-authenticationKeyPath $KEY -authenticationKeyID $ASC_KEY_ID -authenticationKeyIssuerID $ASC_ISSUER_ID"
+          xcodebuild -project DeckHold.xcodeproj -scheme DeckHold -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/DeckHold.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            -allowProvisioningUpdates $AUTH archive | tail -40
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/DeckHold.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/out" \
+            -allowProvisioningUpdates $AUTH | tail -40
+          rm -f "$KEY"
