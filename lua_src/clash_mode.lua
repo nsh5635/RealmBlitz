@@ -43,6 +43,7 @@ function ClashMode.tick(dt, timeLeft)
     for _, t in pairs(ClashMode.teams) do
         local rate = mult / ClashMode.MANA_SEC
         if t.ai then rate = rate * ClashMode.AI_MANA_MULT end   -- v0.40.0 상대 AI 마나 조금 빠르게
+        if (t.manaBoostT or 0) > 0 then rate = rate * 2; t.manaBoostT = t.manaBoostT - dt end   -- v0.43.0 마나 폭주
         t.mana = math.min(ClashMode.MANA_MAX, t.mana + dt * rate)
         for i, c in pairs(t.cd) do
             if c > 0 then t.cd[i] = math.max(0, c - dt) end
@@ -74,7 +75,23 @@ function ClashMode.play(team, i, cost)
     t.mana = t.mana - cost
     t.cd[i] = BattleDeck.cdOf(t.hand[i]) or (cost * ClashMode.CD_PER_COST)   -- v0.40.0 스킬 · 건물은 정해 둔 재사용 대기
     t.cdMax[i] = t.cd[i]
+    -- v0.43.0 1회용 카드(마법 · 방어탑 · 우두머리)는 쓰면 손패에서 빠짐 (이번 판에 다시 안 나옴)
+    if BattleDeck.isOneUse(t.hand[i]) then
+        local id = t.hand[i]
+        table.remove(t.hand, i)
+        table.remove(t.cd, i)
+        table.remove(t.cdMax, i)
+        t.usedIds = t.usedIds or {}
+        table.insert(t.usedIds, id)
+        return id
+    end
     return t.hand[i]
+end
+
+-- 이 카드를 이번 판에 이미 다 썼는지 (방어탑)
+function ClashMode.isUsedUp(team, i)
+    local t = ClashMode.teams[team]
+    return t ~= nil and t.used ~= nil and t.used[i] == true
 end
 
 -- AI: 낼 카드 고르기 (마나가 충분하면 손패 중 무작위 · 가끔 아껴 두기). 반환: 카드 번호 또는 nil

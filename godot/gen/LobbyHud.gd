@@ -29,8 +29,8 @@ func _lua_init() -> void:
 	ORANGE = {1: 0.97, 2: 0.65, 3: 0.19}
 	GREEN = {1: 0.55, 2: 0.78, 3: 0.25}
 	GOLD = {1: 1.0, 2: 0.84, 3: 0.37}
-	R = {"level": {"x": 16, "y": 44, "w": 221, "h": 50}, "gold": {"x": 249, "y": 44, "w": 221, "h": 50}, "gem": {"x": 482, "y": 44, "w": 221, "h": 50}, "profile": {"x": 0, "y": 100, "w": 470, "h": 160}, "friends": {"x": 492, "y": 104, "w": 64, "h": 64}, "menu": {"x": 564, "y": 104, "w": 64, "h": 64}, "help": {"x": 636, "y": 104, "w": 64, "h": 64}, "pass": {"x": 492, "y": 180, "w": 212, "h": 112}, "event": {"x": 598, "y": 302, "w": 104, "h": 130}, "chest": {"x": 175, "y": 866, "w": 370, "h": 74}, "deck": {"x": 36, "y": 966, "w": 130, "h": 130}, "battle": {"x": 178, "y": 972, "w": 364, "h": 120}, "mode": {"x": 554, "y": 966, "w": 130, "h": 130}}
-	ORDER = {1: "level", 2: "gold", 3: "gem", 4: "profile", 5: "friends", 6: "help", 7: "menu", 8: "pass", 9: "event", 10: "chest", 11: "deck", 12: "battle", 13: "mode"}
+	R = {"level": {"x": 16, "y": 44, "w": 221, "h": 50}, "gold": {"x": 249, "y": 44, "w": 221, "h": 50}, "gem": {"x": 482, "y": 44, "w": 221, "h": 50}, "profile": {"x": 0, "y": 100, "w": 470, "h": 160}, "friends": {"x": 492, "y": 104, "w": 64, "h": 64}, "menu": {"x": 564, "y": 104, "w": 64, "h": 64}, "help": {"x": 636, "y": 104, "w": 64, "h": 64}, "pass": {"x": 492, "y": 180, "w": 212, "h": 112}, "event": {"x": 598, "y": 302, "w": 104, "h": 130}, "chest": {"x": 175, "y": 838, "w": 370, "h": 74}, "deck": {"x": 36, "y": 966, "w": 130, "h": 130}, "battle": {"x": 190, "y": 972, "w": 494, "h": 120}}
+	ORDER = {1: "level", 2: "gold", 3: "gem", 4: "profile", 5: "friends", 6: "help", 7: "menu", 8: "pass", 9: "chest", 10: "deck", 11: "battle"}
 	imgs = {}
 	m_img = img
 	m_text = text
@@ -306,29 +306,7 @@ func draw_(ctx = null, _x1 = null, _x2 = null, _x3 = null):
 	col(INK)
 	LG.polygon("line", pts)
 	LG.setLineWidth(1)
-	var ev = R_2.get("event")
-	var ecx = (ev.get("x") + L.div(ev.get("w"), 2))
-	var ecy = (ev.get("y") + 50)
 	var g = L.div((sin((t * 2.6)) + 1), 2)
-	col(GOLD, (0.35 * g))
-	LG.circle("fill", ecx, ecy, 58)
-	col({1: 0.31, 2: 0.6, 3: 0.23})
-	LG.circle("fill", ecx, ecy, 48)
-	var ea = (img(ctx.get("eventArt")) if L.t(ctx.get("eventArt")) else ctx.get("eventArt"))
-	if L.t(ea):
-		var __lf4 = func(_x1 = null, _x2 = null, _x3 = null):
-			LG.circle("fill", ecx, ecy, 46)
-		LG.stencil(__lf4, "replace", 1)
-		LG.setStencilTest("greater", 0)
-		LG.setColor(1, 1, 1)
-		var s = L.div(110, ea.getHeight())
-		LG.draw(ea, ecx, (ecy + 8), 0, s, s, L.div(ea.getWidth(), 2), L.div(ea.getHeight(), 2))
-		LG.setStencilTest()
-	LG.setLineWidth(5)
-	col(INK)
-	LG.circle("line", ecx, ecy, 48)
-	LG.setLineWidth(1)
-	m_text.call((ctx.get("eventTime") if L.t(ctx.get("eventTime")) else ""), (ev.get("x") - 20), (ev.get("y") + 102), (ev.get("w") + 40), "center", 0.8)
 	var ch = R_2.get("chest")
 	box(ch.get("x"), ch.get("y"), ch.get("w"), ch.get("h"), 22, {1: 0.08, 2: 0.11, 3: 0.21, 4: 0.88}, ORANGE, 4)
 	var n = (ctx.get("pendingChests") if L.t(ctx.get("pendingChests")) else 0)
@@ -379,20 +357,15 @@ func draw_(ctx = null, _x1 = null, _x2 = null, _x3 = null):
 		var sh2 = (bh * 0.56)
 		LG.setColor(1, 1, 1)
 		LG.draw(sw, ((L.div((-bw), 2) + (bw * 0.138)) - L.div(L.div((sh2 * sw.getWidth()), sw.getHeight()), 2)), L.div((-sh2), 2), 0, L.div(sh2, sw.getHeight()), L.div(sh2, sw.getHeight()))
-	textFit("전투", (L.div((-bw), 2) + (bw * 0.3)), ((-bh) * 0.1), (bw * 0.62), "center", 2.0, PAPER, INK)
-	textFit((ctx.get("arenaName") if L.t(ctx.get("arenaName")) else ""), (L.div((-bw), 2) + (bw * 0.3)), (bh * 0.25), (bw * 0.62), "center", 0.72, GOLD, INK)
+	textFit("전투", (L.div((-bw), 2) + (bw * 0.28)), 0, (bw * 0.62), "center", 2.3, PAPER, INK)
 	LG.pop()
-	var m = R_2.get("mode")
-	col({1: 0.79, 2: 0.49, 3: 0.09})
-	LG.circle("fill", (m.get("x") + 65), (m.get("y") + 69), 62)
-	col(ORANGE)
-	LG.circle("fill", (m.get("x") + 65), (m.get("y") + 63), 62)
-	LG.setLineWidth(5)
-	col(INK)
-	LG.circle("line", (m.get("x") + 65), (m.get("y") + 65), 62)
-	LG.setLineWidth(1)
-	icon("nav_social", (m.get("x") + 65), (m.get("y") + 52), 72)
-	m_text.call("모드", m.get("x"), (m.get("y") + 88), m.get("w"), "center", 0.85, PAPER)
+	var an = (ctx.get("arenaName") if L.t(ctx.get("arenaName")) else "")
+	if (an != ""):
+		var f = LG.getFont()
+		var aw = L.lmin(560, ((f.getWidth(an) * 0.8) + 48))
+		var ax = (360 - L.div(aw, 2))
+		box(ax, 918, aw, 36, 18, {1: 0.08, 2: 0.13, 3: 0.3, 4: 0.92}, GOLD, 2)
+		textFit(an, (ax + 16), 936, (aw - 32), "center", 0.8, GOLD, INK)
 	LG.setColor(1, 1, 1)
 
 func hit(x = null, y = null, _x1 = null, _x2 = null, _x3 = null):

@@ -13,11 +13,14 @@ CardGrade.INFO = {
     { name = "영웅", color = { 0.64, 0.36, 0.86 }, stars = 3 },
     { name = "전설", color = { 0.98, 0.78, 0.22 }, stars = 4, rainbow = true },
 }
--- 처음 등급 (계정에 기록이 없을 때). 테스트 동안 네 등급을 모두 볼 수 있게 섞어 둠
-CardGrade.START = { Knight = 1, Archer = 1, Lancer = 2, Swordsman = 2, Mage = 3, Berserker = 3, Horseman = 4, Special1 = 2, Special2 = 1,
-                    Griffin = 2, SkyKnight = 4 }
--- 다음 등급으로 올리는 데 필요한 카드 레벨 (등급 2 · 3 · 4)
+-- v0.43.0 모든 카드는 일반(1단계)에서 시작 (예전 테스트용 섞인 시작 등급 삭제)
+CardGrade.START = {}
+-- 다음 등급으로 올리는 데 필요한 것 (등급 2 · 3 · 4): 카드 레벨 · 같은 카드 장수 · 골드
 CardGrade.NEED_LEVEL = { 3, 6, 9 }
+CardGrade.NEED_CARDS = { 5, 15, 30 }
+CardGrade.NEED_GOLD = { 2000, 10000, 50000 }
+-- 등급마다 체력 · 공격 +15% (일반 1.00 · 희귀 1.15 · 영웅 1.30 · 전설 1.45)
+CardGrade.STAT_STEP = 0.15
 
 function CardGrade.info(g) return CardGrade.INFO[g] or CardGrade.INFO[1] end
 
@@ -29,19 +32,47 @@ function CardGrade.of(Account, id)
 end
 
 
-function CardGrade.canPromote(Account, id)
-    local g = CardGrade.of(Account, id)
-    if g >= CardGrade.MAX then return false end
-    local p = Account.unitProgress and Account.unitProgress[id]
-    local lv = 1
-    if p and p.level then lv = p.level end
-    return lv >= CardGrade.NEED_LEVEL[g]
+-- 등급에 따른 체력 · 공격 배율
+function CardGrade.statMult(g)
+    g = math.max(1, math.min(CardGrade.MAX, g or 1))
+    return 1 + (g - 1) * CardGrade.STAT_STEP
 end
 
+-- 다음 전직에 필요한 것: { level, cards, gold, to } (이미 전설이면 nil)
+function CardGrade.need(Account, id)
+    local g = CardGrade.of(Account, id)
+    if g >= CardGrade.MAX then return nil end
+    return { level = CardGrade.NEED_LEVEL[g], cards = CardGrade.NEED_CARDS[g], gold = CardGrade.NEED_GOLD[g], to = g + 1 }
+end
+
+-- 모자란 것 한 줄 (다 갖췄으면 nil)
+function CardGrade.missing(Account, id)
+    local nd = CardGrade.need(Account, id)
+    if not nd then return "이미 전설 등급이에요" end
+    local p = Account.unitProgress and Account.unitProgress[id]
+    local lv = 1
+    local cards = 0
+    if p and p.level then lv = p.level end
+    if p and p.cards then cards = p.cards end
+    if lv < nd.level then return "카드 레벨 " .. lv .. "/" .. nd.level end
+    if cards < nd.cards then return "같은 카드 " .. cards .. "/" .. nd.cards .. "장" end
+    if (Account.gold or 0) < nd.gold then return "골드 " .. nd.gold .. " 필요" end
+    return nil
+end
+
+function CardGrade.canPromote(Account, id)
+    return CardGrade.missing(Account, id) == nil
+end
+
+-- 전직: 카드 · 골드를 쓰고 등급 +1 (레벨은 그대로)
 function CardGrade.promote(Account, id)
     if not CardGrade.canPromote(Account, id) then return false end
+    local nd = CardGrade.need(Account, id)
     Account.unitProgress[id] = Account.unitProgress[id] or { level = 1, cards = 0 }
-    Account.unitProgress[id].grade = CardGrade.of(Account, id) + 1
+    local p = Account.unitProgress[id]
+    p.cards = (p.cards or 0) - nd.cards
+    Account.gold = (Account.gold or 0) - nd.gold
+    p.grade = nd.to
     return true
 end
 

@@ -24,7 +24,9 @@ local ArmyUI = require("army_ui")         -- v0.13 군대 화면 (건물 · 유�
 local ClashMode = require("clash_mode")   -- v0.30 카드 대전 규칙 (성 1 + 방어 타워 2 · 마나 · 덱 순환 손패)
 local BattleDeck = require("battle_deck")
 local VsScreen = require("vs_screen")
-local PxFx = require("px_fx")   -- v0.40.0 전투 덱 12장 (유닛 8 + 스킬 2 + 건물 2)
+local PxFx = require("px_fx")
+local RaceSyn = require("race_synergy")
+local BuildingUp = require("building_up")   -- v0.40.0 전투 덱 12장 (유닛 8 + 스킬 2 + 건물 2)
 local UnitCatalog = require("unit_catalog")   -- v0.31 카드 유닛 목록 (종족 · 그림 · 능력치)
 local CardGrade = require("card_grade")     -- v0.31 카드 등급 4단계 (그림이 바뀜)
 local DeckDial = require("deck_dial")       -- v0.31 손에 쥔 부채꼴 회전 덱
@@ -249,6 +251,14 @@ function World.uprightBegin(ax, ay)
     love.graphics.rotate(math.pi / 2)
     love.graphics.translate(-ax, -ay)
 end
+-- v0.43.0 세로 전장: 화면의 좌우 = 월드 y. 그래서 몸 방향(좌우 뒤집기)은 월드 dy로 정함
+function World.faceBy(e, dx, dy)
+    if World.viewRot then
+        if dy and math.abs(dy) > 0.5 then e.facing = (dy > 0) and 1 or -1 end
+    elseif dx and dx ~= 0 then
+        e.facing = (dx > 0) and 1 or -1
+    end
+end
 function World.uprightEnd()
     if World.viewRot then love.graphics.pop() end
 end
@@ -299,6 +309,17 @@ local function teamColor(team) return World.teamColor[team] or ((team == "blue")
 local function teamRGB(team) return TeamArt.RGB[teamColor(team)] or { 1, 1, 1 } end
 local function teamSet(team) return TeamArt.get(teamColor(team)) end
 local function baseMax(team) return (World.baseHpMax and World.baseHpMax[team]) or World.BASE_HP_MAIN end
+-- v0.43.0 팀 강화 마법이 걸려 있는지 (drum = 공격 · iron = 받는 피해 감소 · haste = 속도)
+local function teamBuff(team, key)
+    local b = World.buff and World.buff[team]
+    return b ~= nil and (b[key] or 0) > 0
+end
+local function setBuff(team, key, sec)
+    World.buff = World.buff or { blue = {}, red = {} }
+    World.buff[team] = World.buff[team] or {}
+    World.buff[team][key] = math.max(World.buff[team][key] or 0, sec)
+end
+
 local function refreshTeamColors()
     local pc = Account.playerColor or "Blue"
     if not TeamArt.RGB[pc] then pc = "Blue"; Account.playerColor = pc end
@@ -1026,6 +1047,17 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
         speed = speed * (1 + pt.speed)
         baseCrit = baseCrit + pt.crit
     end
+    -- v0.43.0 종족 시너지 (같은 종족 3 · 5 · 8장)
+    local rb = {}
+    if World.raceCounts and World.raceCounts[team] and UnitCatalog.get(unitType) then
+        rb = RaceSyn.bonus(World.raceCounts[team], RaceSyn.raceOf(unitType))
+    end
+    if rb.hp then hp = math.floor(hp * (1 + rb.hp) + 0.5) end
+    if rb.def then def = def + rb.def end
+    if rb.aspd then atkSpeed = atkSpeed / (1 + rb.aspd) end
+    if rb.speed then speed = speed * (1 + rb.speed) end
+    if rb.range then range = range * (1 + rb.range) end
+    if rb.atk then atk = math.floor(atk * (1 + rb.atk) + 0.5) end
     -- v0.24.0 영웅 연계: 전용 유닛의 영웅이 이 팀의 출전 영웅이면 공격 +10%
     local synergy = false
     if ex and ex.hero == heroId then
@@ -1073,8 +1105,9 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
         blockChance = pt and pt.block or 0,
         chargeMult = pt and pt.charge or 0,
         chargeCd = 0,
-        lifeBase = (pt and pt.lifesteal or 0) + tLife,
-        lifesteal = (pt and pt.lifesteal or 0) + tLife,
+        lifeBase = (pt and pt.lifesteal or 0) + tLife + (rb.life or 0),
+        lifesteal = (pt and pt.lifesteal or 0) + tLife + (rb.life or 0),
+        raceSlow = rb.slow or 0,   -- v0.43.0 해골 시너지: 공격하면 적 둔화
         reflect = (pt and pt.reflect or 0) + tReflect,
         stunChance = pt and pt.stun or 0,
         burnOnHit = pt and pt.burn or 0,
@@ -1286,6 +1319,8 @@ local function resetGame(targetPhase)
     World.projectiles = {}
     World.spriteFx = {}
     PxFx.clear()
+    World.buff = { blue = {}, red = {} }   -- v0.43.0
+    World.curses = {}
     World.summonFx = {}
     World.camX = 0
 
@@ -1341,7 +1376,7 @@ local function resetGame(targetPhase)
     World.redGold = math.max(0, World.redGold + math.min(0, mi.enemyGoldBonus or 0) + (enemyBoostOn() and ENEMY_BOOST.startGold or 0))   -- v0.21.5 어려운 맵의 적 시작 골드 덤(+30) 제거
     if World.tutorialMatch then World.redGold = math.max(30, World.redGold - 80) end
     if World.opponent and not World.opponent.strong then World.redGold = math.max(60, World.redGold - 20) end
-    World.baseHpMax = { blue = math.floor(World.BASE_HP_MAIN * ArmyUI.buildingMult(Account, "castle") * (1 + (MetaSys.getPetBonuses(Account).bldHpPct + HB().bldHpPct) / 100) + 0.5), red = math.floor(World.BASE_HP_MAIN * (mi.enemyBaseHpMult or 1.0) * (World.tutorialMatch and 0.6 or (enemyBoostOn() and ENEMY_BOOST.baseHp or 1)) + 0.5) }
+    World.baseHpMax = { blue = math.floor(World.BASE_HP_MAIN * ArmyUI.buildingMult(Account, "castle") * (1 + (MetaSys.getPetBonuses(Account).bldHpPct + HB().bldHpPct) / 100) + 0.5), red = math.floor(World.BASE_HP_MAIN * BuildingUp.mult(BuildingUp.level(Account, "castle")) * (mi.enemyBaseHpMult or 1.0) * (World.tutorialMatch and 0.6 or (enemyBoostOn() and ENEMY_BOOST.baseHp or 1)) + 0.5) }
     World.blueBaseHp = World.baseHpMax.blue
     World.redBaseHp = World.baseHpMax.red
     -- 양 (장식용으로 주변을 어슬렁거림)
@@ -2190,6 +2225,7 @@ local function stepTowards(entity, tx, ty, dt)
 
     local slowFactor = (entity.slowTimer and entity.slowTimer > 0) and (entity.slowFactor or 0.55) or 1.0
     local frenzyFactor = (entity.frenzyTimer and entity.frenzyTimer > 0) and 1.35 or 1.0
+    if entity.team and teamBuff(entity.team, "haste") then frenzyFactor = frenzyFactor * 1.3 end   -- v0.43.0 바람의 가호
     local terrainMult = (entity.isAir or entity.trait == "treant") and 1.0 or getTerrainSpeedMult(entity.x, entity.y)
     local effectiveSpeed = math.max(12, entity.speed * slowFactor * frenzyFactor * terrainMult)
     local ux, uy = dx / dist, dy / dist
@@ -2227,7 +2263,7 @@ local function stepTowards(entity, tx, ty, dt)
         end
     end
 
-    if dx ~= 0 then entity.facing = (dx > 0) and 1 or -1 end
+    World.faceBy(entity, dx, dy)
     entity.movedT = 0.15   -- 이동 애니메이션 표시용
     return false
 end
@@ -2344,6 +2380,7 @@ local function drawCritFx(sh)
 end
 local function onHit(src, target, dmg, kind)
     target.hitT = 0.14
+    if src and (src.raceSlow or 0) > 0 and kind ~= "building" and target.hp then applySlow(target, 1.0, 1 - src.raceSlow) end   -- v0.43.0 해골 시너지
     if kind ~= "building" and src then
         local dx, dy = target.x - src.x, target.y - src.y
         local d = math.sqrt(dx * dx + dy * dy)
@@ -2366,10 +2403,10 @@ local function onHit(src, target, dmg, kind)
 end
 
 -- 공격 모션 시작 (스프라이트 공격 애니메이션 + 목표 쪽으로 몸 돌리기)
-local function startAttackAnim(u, tx)
+local function startAttackAnim(u, tx, ty)
     local dur = math.min(0.55, math.max(0.3, u.atkSpeed * 0.7))
     u.atkAnimT, u.atkAnimDur = dur, dur
-    if tx and tx ~= u.x then u.facing = (tx > u.x) and 1 or -1 end
+    if tx then World.faceBy(u, tx - u.x, (ty or u.y) - u.y) end
 end
 
 -- 내비게이션 그리드 생성 (전투 시작 시 · 맵 변경 시)
@@ -2452,7 +2489,6 @@ local function moveTowards(entity, tx, ty, dt)
         end
         entity.pathIdx = i
         local arrived = stepTowards(entity, wp.x, wp.y, dt)
-        if dx ~= 0 then entity.facing = (dx > 0) and 1 or -1 end
         return arrived and i >= #p and not p.short and distBetween(entity.x, entity.y, tx, ty) < 6
     end
 
@@ -2968,68 +3004,77 @@ local function skillCentroid(team)
     end
     return sx / n, sy / n
 end
+-- v0.43.0 1회용 마법 카드 10종 (BattleDeck.SKILLS) · 낸 순간 바로 효과
 local function castDeckSkill(team, id, aimX, aimY)
-    local sd = ArmyUI.skillById(id)
-    if not sd or sd.cd <= 0 then return false end
-    World.deckCd = World.deckCd or {}
-    if (World.deckCd[id] or 0) > 0 then return false end
-    if id == "heal" then
-        local n = 0
+    local sd = BattleDeck.SKILLS[id]
+    if not sd then return false end
+    local cx, cy = skillCentroid(team)
+    if id == "mana" then
+        local t = ClashMode.state(team)
+        if t then t.manaBoostT = 20 end
+        PxFx.spawn("warcry", cx, cy, 1.6)
+    elseif id == "drum" then
+        setBuff(team, "drum", 60)
+        PxFx.spawn("warcry", cx, cy, 2.0)
+        World.shake = math.max(World.shake or 0, 5)
+    elseif id == "iron" then
+        setBuff(team, "iron", 60)
+        PxFx.spawn("freeze", cx, cy + 20, 1.2)
+    elseif id == "haste" then
+        setBuff(team, "haste", 30)
+        PxFx.spawn("heal", cx, cy + 20, 1.6)
+    elseif id == "heal" then
         for _, u in ipairs(World.units) do
             if u.team == team and u.hp > 0 and u.hp < u.maxHp then
-                local h = math.floor(u.maxHp * 0.22)
+                local h = math.floor(u.maxHp * 0.5)
                 u.hp = math.min(u.maxHp, u.hp + h)
                 spawnPopup(u.x, u.y - 40, "+" .. h, { 0.4, 1, 0.5 })
-                n = n + 1
             end
         end
-        if n == 0 then return false end
-        local cx, cy = skillCentroid(team)
-        PxFx.spawn("heal", cx, cy + 20, 1.8)
-    elseif id == "warcry" then
-        local n = 0
-        for _, u in ipairs(World.units) do
-            if u.team == team and u.hp > 0 then
-                u.frenzyTimer = math.max(u.frenzyTimer or 0, 6.0)
-                n = n + 1
-            end
+        PxFx.spawn("heal", cx, cy + 20, 2.2)
+    elseif id == "repair" then
+        local maxHp = baseMax(team)
+        if team == "blue" then
+            World.blueBaseHp = math.min(maxHp, World.blueBaseHp + maxHp * 0.25)
+            PxFx.spawn("heal", World.blueBasePos.x, World.blueBasePos.y + 30, 2.2)
+        else
+            World.redBaseHp = math.min(maxHp, World.redBaseHp + maxHp * 0.25)
+            PxFx.spawn("heal", World.redBasePos.x, World.redBasePos.y + 30, 2.2)
         end
-        if n == 0 then return false end
-        for _, u in ipairs(World.units) do
-            if u.team == team and u.hp > 0 and math.random() < 0.3 then spawnPopup(u.x, u.y - 44, "우와!", { 1, 0.6, 0.3 }) end
-        end
-        local cx, cy = skillCentroid(team)
-        PxFx.spawn("warcry", cx, cy, 1.8)
-        World.shake = math.max(World.shake or 0, 4)
     else
         local tx, ty = aimX, aimY
         if not tx then
             local target = enemyCluster(team, 120)
-            if not target then return false end
-            tx, ty = target.x, target.y
+            if not target then
+                local eb = World.redBasePos
+                if team == "red" then eb = World.blueBasePos end
+                tx, ty = eb.x, eb.y
+            else
+                tx, ty = target.x, target.y
+            end
         end
         if id == "meteor" then
-            hitEnemiesIn(team, tx, ty, 120, 110, nil, nil, "fire")
-            PxFx.spawn("meteor", tx, ty + 10, 2.0, nil, 0.55)   -- v0.42.0 바위가 땅에 닿기 직전부터
-            World.shake = math.max(World.shake or 0, 14)
-            World.hitstop = 0.09
-            World.flashT = 0.18
+            hitEnemiesIn(team, tx, ty, 140, 260, nil, nil, "fire")
+            PxFx.spawn("meteor", tx, ty + 10, 2.3, nil, 0.55)
+            World.shake = math.max(World.shake or 0, 16)
+            World.hitstop = 0.1
+            World.flashT = 0.2
             SFX.play("boom", 0.1)
         elseif id == "freeze" then
-            hitEnemiesIn(team, tx, ty, 140, 8, 2.2, 0.05, "ice")
-            table.insert(World.areaEffects, { x = tx, y = ty, radius = 140, color = { 0.59, 0.87, 0.95 }, timer = 0.9, maxTimer = 0.9 })
-            PxFx.spawn("freeze", tx, ty + 30, 1.4)
-            PxFx.spawn("freeze", tx, ty - 30, 1.1, 0.12)
-            World.shake = math.max(World.shake or 0, 5)
-        elseif id == "trap" then
-            hitEnemiesIn(team, tx, ty, 110, 55, 3.0, 0.4)
-            table.insert(World.areaEffects, { x = tx, y = ty, radius = 110, color = { 0.81, 0.60, 0.37 }, timer = 0.8, maxTimer = 0.8 })
-            PxFx.spawn("trap", tx, ty + 20, 1.5)
+            hitEnemiesIn(team, tx, ty, 160, 60, 4.0, 0.3, "ice")
+            table.insert(World.areaEffects, { x = tx, y = ty, radius = 160, color = { 0.59, 0.87, 0.95 }, timer = 1.2, maxTimer = 1.2 })
+            PxFx.spawn("freeze", tx, ty + 30, 1.5)
+            PxFx.spawn("freeze", tx, ty - 30, 1.2, 0.12)
+            World.shake = math.max(World.shake or 0, 6)
+        elseif id == "curse" then
+            World.curses = World.curses or {}
+            table.insert(World.curses, { team = team, x = tx, y = ty, r = 170, t = 25, tick = 0 })
+            PxFx.spawn("trap", tx, ty + 20, 1.6)
             World.shake = math.max(World.shake or 0, 5)
         elseif id == "lightning" then
             local px, py = tx, ty - 320
             local stamp = math.random(1, 999999)
-            for k = 1, 5 do
+            for k = 1, 6 do
                 local best, bd = nil, 999999
                 for _, u in ipairs(World.units) do
                     if u.team ~= team and u.hp > 0 and u.chainStamp ~= stamp then
@@ -3040,7 +3085,7 @@ local function castDeckSkill(team, id, aimX, aimY)
                 end
                 if not best then break end
                 best.chainStamp = stamp
-                local d = math.max(5, 60 - (best.def or 0))
+                local d = math.max(10, 120 - (best.def or 0))
                 best.hp = best.hp - d
                 onHit({ x = px, y = py, range = 200 }, best, d, "unit")
                 setElemFx(best, "shock")
@@ -3054,7 +3099,6 @@ local function castDeckSkill(team, id, aimX, aimY)
             World.flashT = 0.14
         end
     end
-    World.deckCd[id] = sd.cd
     if team == "blue" then
         SFX.play("skill")
         vibrate("skill")
@@ -3161,8 +3205,6 @@ local function handleTitleClick(x, y, button)
             end
         elseif act == "friends" then LobbyUI.toast("친구 기능은 곧 열려요")
         elseif act == "pass" then LobbyUI.toast("별빛 패스는 곧 열려요")
-        elseif act == "event" then LobbyUI.toast("고블린 습격 이벤트를 준비하고 있어요")
-        elseif act == "mode" then LobbyUI.toast("다른 모드는 곧 열려요")
         end
         if act ~= "level" then return end
     end
@@ -3471,10 +3513,10 @@ function love.mousereleased(x, y, button)
     end
     if World.gamePhase == "title" and ProfileView.isOpen() and button == 1 then
         local r = ProfileView.mousereleased(x * PortraitW / love.graphics.getWidth(), y * PortraitH / love.graphics.getHeight())
-        if r == "pick" and ProfileView.pickedId then   -- v0.36.1 배지 고르기
-            Account.badgeId = ProfileView.pickedId
+        if r == "pick" and ProfileView.pickedId then   -- v0.43.0 프로필 얼굴 고르기 (배지 삭제)
+            Account.skinId = ProfileView.pickedId
             SaveSystem.save(Account)
-            LobbyUI.toast("배지를 '" .. BadgeArt.nameOf(Account.badgeId) .. "'(으)로 바꿨어요")
+            LobbyUI.toast("프로필 얼굴을 바꿨어요")
         end
         if r then SFX.play("click") end
         return
@@ -3583,7 +3625,7 @@ end
 
 clashSetup = function()
     clashShiftCastles()
-    World.baseLv = { blue = clashBldLv("castle"), red = clashBldLv("castle") }
+    World.baseLv = { blue = BuildingUp.level(Account, "castle"), red = BuildingUp.level(Account, "castle") }
     World.gameTimer = ClashMode.MATCH_SEC
     World.blueGold, World.redGold = 0, 0
     for _, team in ipairs({ "blue", "red" }) do
@@ -3617,6 +3659,8 @@ clashSetup = function()
     for i = 1, math.min(8, #pool) do rdeck[i] = pool[i] end
     for _, id in ipairs(BattleDeck.enemyExtras()) do table.insert(rdeck, id) end   -- v0.40.0 상대도 스킬 2 + 건물 2
     ClashMode.start("red", rdeck).ai = true   -- v0.40.0 상대 AI 표시 (마나 배율)
+    -- v0.43.0 종족 시너지: 덱 유닛 8장의 종족 장수
+    World.raceCounts = { blue = RaceSyn.count(bdeck), red = RaceSyn.count(rdeck) }
     UI.clashSel = nil
 end
 -- 손패 handIdx 카드를 (x, y)에 놓음
@@ -3646,7 +3690,9 @@ local function clashDeploy(team, handIdx, x, y)
         local key = BattleDeck.keyOf(id)
         local bd = BattleDeck.BUILDINGS[key]
         local slots = (team == "blue") and World.blueSlots or World.redSlots
-        local sl = { x = x, y = y, hp = bd.hp, maxHp = bd.hp, cardBld = key, life = bd.life, lifeMax = bd.life,
+        local bhp = bd.hp
+        if key == "tower" then bhp = math.floor(bhp * BuildingUp.mult(BuildingUp.level(Account, "defense_tower")) + 0.5) end   -- v0.43.0 방어탑 진화 단계
+        local sl = { x = x, y = y, hp = bhp, maxHp = bhp, cardBld = key, life = bd.life, lifeMax = bd.life,
             spawnTimer = 0, spawnInterval = 1.0, isProducing = false, nextType = "Knight", lv = clashBldLv("defense_tower") }
         if key == "tower" then
             sl.building = "defense_tower"; sl.crownTower = true
@@ -3787,12 +3833,14 @@ local function dialCardData(id, i, t)
     if BattleDeck.isSpecial(id) then   -- v0.40.0 스킬 · 건물 카드
         desc = BattleDeck.descOf(id)
         return { name = BattleDeck.nameOf(id), level = 1, grade = 1, cost = cost, typeLine = BattleDeck.typeLine(id),
-            desc = desc, race = "human", atk = 0, hp = 0, noStats = true, dim = t.mana < cost, cd = ClashMode.cdFrac("blue", i) }
+            desc = desc, race = "human", atk = 0, hp = 0, noStats = true, dim = t.mana < cost, cd = ClashMode.cdFrac("blue", i),
+            oneUse = BattleDeck.isOneUse(id), usedUp = ClashMode.isUsedUp("blue", i) }
     end
     return { name = ArmyUI.unitName(id), level = (p and p.level) or 1, grade = CardGrade.of(Account, id), cost = cost,
         typeLine = (cat and ("유닛 · " .. cat.kind)) or UNIT_TYPE_LINE[id] or "유닛",
         desc = desc, flavor = cat and cat.flavor, race = cat and cat.race or "human", atk = math.floor(atk), hp = math.floor(hp),
-        dim = t.mana < cost, cd = ClashMode.cdFrac("blue", i) }
+        dim = t.mana < cost, cd = ClashMode.cdFrac("blue", i),
+        oneUse = BattleDeck.isOneUse(id), usedUp = ClashMode.isUsedUp("blue", i) }
 end
 -- 카드 그림: 등급별 카드 그림(art/cards) → 없으면 유닛 그림 · 건물 그림
 local cardArtCache = {}
@@ -3911,7 +3959,13 @@ end
 clashDrawHand = function(W, H)
     local t = ClashMode.state("blue")
     if not t then return end
-    if not UI.dial or UI.dial.n ~= #t.hand then UI.dial = DeckDial.new(#t.hand) end
+    if not UI.dial then UI.dial = DeckDial.new(#t.hand)
+    elseif UI.dial.n ~= #t.hand then
+        -- v0.43.0 1회용 카드가 빠지면 장수만 줄이고 자리는 가깝게 유지
+        local keep = UI.dial.pos
+        UI.dial = DeckDial.new(#t.hand)
+        if #t.hand > 0 then UI.dial.pos = math.floor(keep + 0.5) % #t.hand end
+    end
     -- 아래 HUD 바탕: v0.38 그림 맵은 전장이 카드 뒤까지 이어짐 (아래로 갈수록 살짝 어둡게만)
     local top = H - World.VIEW_BOTTOM
     if World.bgPortrait then
@@ -3990,12 +4044,12 @@ clashMousePressed = function(x, y)
         local id = i and t.hand[i]
         if not id or id == "" then return end
         local wx, wy = World.toWorld(x, y)
-        if ClashMode.cdFrac("blue", i) > 0 then
+        if id == "bd_tower" and (ClashMode.isUsedUp("blue", i) or clashHasTower("blue")) then
+            showBanner("방어탑 카드는 한 판에 한 번만 쓸 수 있어요", { 1, 0.75, 0.5 }, 1.2)
+        elseif ClashMode.cdFrac("blue", i) > 0 then
             showBanner("이 카드는 잠시 뒤에 다시 낼 수 있어요", { 1, 0.75, 0.5 }, 1.0)
         elseif t.mana < clashCost(id) then
             showBanner("마나가 부족해요 (" .. clashCost(id) .. " 필요)", { 1, 0.6, 1 }, 1.0)
-        elseif id == "bd_tower" and clashHasTower("blue") then
-            showBanner("방어탑은 한 번에 1개만 지을 수 있어요", { 1, 0.75, 0.5 }, 1.2)
         elseif not clashCanPlaceCard("blue", id, wx, wy) then
             showBanner("우리 진영(강 아래)의 빈 땅에만 놓을 수 있어요", { 1, 0.75, 0.5 }, 1.2)
         elseif clashDeploy("blue", i, wx, wy) then
@@ -4041,12 +4095,12 @@ clashMouseReleased = function(x, y)
         if y < BattleH - World.VIEW_BOTTOM and y > World.VIEW_TOP then
             local id = t.hand[i]
             local wx, wy = World.toWorld(x, y)
-            if ClashMode.cdFrac("blue", i) > 0 then
+            if id == "bd_tower" and (ClashMode.isUsedUp("blue", i) or clashHasTower("blue")) then
+                showBanner("방어탑 카드는 한 판에 한 번만 쓸 수 있어요", { 1, 0.75, 0.5 }, 1.2)
+            elseif ClashMode.cdFrac("blue", i) > 0 then
                 showBanner("이 카드는 잠시 뒤에 다시 낼 수 있어요", { 1, 0.75, 0.5 }, 1.0)
             elseif t.mana < clashCost(id) then
                 showBanner("마나가 부족해요 (" .. clashCost(id) .. " 필요)", { 1, 0.6, 1 }, 1.0)
-            elseif id == "bd_tower" and clashHasTower("blue") then
-                showBanner("방어탑은 한 번에 1개만 지을 수 있어요", { 1, 0.75, 0.5 }, 1.2)
             elseif not clashCanPlaceCard("blue", id, wx, wy) then
                 showBanner("우리 진영(강 아래)의 빈 땅에만 놓을 수 있어요", { 1, 0.75, 0.5 }, 1.2)
             elseif clashDeploy("blue", i, wx, wy) then
@@ -4320,6 +4374,7 @@ local function updateBuildings(slots, team, dt)
                 slot.spawnTimer = slot.spawnTimer + dt
                 if slot.spawnTimer >= slot.spawnInterval then
                     local bestEnemy, bestDist = nil, 250
+                    if BuildingUp.level(Account, "defense_tower") >= 4 then bestDist = 300 end   -- v0.43.0 4단계 방어탑 사거리 +20%
                     for _, u in ipairs(World.units) do
                         if u.team ~= team and u.hp > 0 then
                             local d = distBetween(slot.x, slot.y, u.x, u.y)
@@ -4335,6 +4390,7 @@ local function updateBuildings(slots, team, dt)
                     if bestEnemy then
                         slot.spawnTimer = 0
                         local towerDmg = 34 + ((team == "red") and math.min(30, getEnemyTier() * 2) or 0)
+                        if team == "red" then towerDmg = math.floor(towerDmg * BuildingUp.mult(BuildingUp.level(Account, "defense_tower")) + 0.5) end   -- 상대도 같은 단계
                         if team == "blue" then
                             local _, tAtk = ArmyUI.buildingMult(Account, "defense_tower")
                             towerDmg = math.floor(towerDmg * tAtk * (1 + (MetaSys.getPetBonuses(Account).bldAtkPct + HB().towerAtkPct) / 100) + 0.5)
@@ -4372,6 +4428,7 @@ local function updateBuildings(slots, team, dt)
             if bestEnemy then
                 st.castleTimer = 0
                 local cDmg = 38 + ((team == "red") and math.min(30, getEnemyTier() * 2) or 0)
+                if team == "red" then cDmg = math.floor(cDmg * BuildingUp.mult(BuildingUp.level(Account, "castle")) + 0.5) end   -- 상대도 같은 단계
                 if team == "blue" then
                     local _, cAtk = ArmyUI.buildingMult(Account, "castle")
                     cDmg = math.floor(cDmg * cAtk * (1 + (MetaSys.getPetBonuses(Account).bldAtkPct + HB().towerAtkPct) / 100) + 0.5)
@@ -4380,6 +4437,18 @@ local function updateBuildings(slots, team, dt)
                 bestEnemy.hp = bestEnemy.hp - dealtC
                 onHit({ x = basePos.x, y = basePos.y, range = 260 }, bestEnemy, dealtC, "unit")
                 spawnProjectile("arrow", basePos.x, basePos.y - 70, bestEnemy.x, bestEnemy.y - 8, 0.24); SFX.play("bow")
+                -- v0.43.0 4단계 벽돌 성: 화살 2발 (가까운 다른 적에게 한 발 더)
+                if BuildingUp.level(Account, "castle") >= 4 then
+                    for _, u in ipairs(World.units) do
+                        if u ~= bestEnemy and u.team ~= team and u.hp > 0 and distBetween(basePos.x, basePos.y, u.x, u.y) <= (World.CASTLE_RANGE or 260) then
+                            local d2 = math.max(6, cDmg - (u.def or 0))
+                            u.hp = u.hp - d2
+                            onHit({ x = basePos.x, y = basePos.y, range = 260 }, u, d2, "unit")
+                            spawnProjectile("arrow", basePos.x + 12, basePos.y - 70, u.x, u.y - 8, 0.24)
+                            break
+                        end
+                    end
+                end
             end
         end
     end
@@ -4488,10 +4557,10 @@ Tut.STEPS = {
       done = function() return UI.matching ~= nil or World.gamePhase ~= "title" end },
     { scene = "battle", kind = "tap", title = "마나", text = "보라색 마나가 계속 차올라요 (최대 10).\n카드를 낼 때마다 마나를 써요.",
       rect = function() return MANA_PANEL end },
-    { scene = "battle", kind = "tap", title = "손패 (덱 12장)", text = "옆으로 밀면 카드가 돌아가요.\n카드를 위로 끌어 우리 진영에 놓으면 나와요.",
+    { scene = "battle", kind = "tap", title = "손패 (덱 11장)", text = "옆으로 밀면 카드가 돌아가요.\n카드를 위로 끌어 우리 진영에 놓으면 나와요.",
       rect = function() return { x = 0, y = BattleH - World.VIEW_BOTTOM, w = 720, h = World.VIEW_BOTTOM } end },
-    { scene = "battle", kind = "tap", title = "건물 카드", text = "병영: 10초 동안 병사를 내보내요.\n방어탑: 부서질 때까지 화살을 쏴요 (한 번에 1개)." },
-    { scene = "battle", kind = "tap", title = "스킬 카드", text = "메테오 · 빙결 같은 스킬은\n전장 어디든 끌어 놓으면 바로 써요." },
+    { scene = "battle", kind = "tap", title = "방어탑 · 우두머리", text = "방어탑과 우두머리 유닛(1회용 리본)도\n한 판에 한 번만 낼 수 있어요." },
+    { scene = "battle", kind = "tap", title = "마법 카드 (1회용)", text = "마법 3장은 한 번 쓰면 사라져요.\n운석 · 저주처럼 자리를 고르거나, 강화처럼 바로 걸려요." },
     { scene = "battle", kind = "tap", title = "승리 조건", text = "상대 성을 무너뜨리면 승리!\n3분이 지나면 성 체력이 더 남은 쪽이 이겨요.",
       rect = function() return { x = 560, y = 8, w = 152, h = 96 } end },
     { scene = "battle", kind = "tap", title = "자동 전투", text = "어려우면 [AUTO]를 켜 보세요.\n카드를 알아서 내 줘요.",
@@ -4500,8 +4569,8 @@ Tut.STEPS = {
     { scene = "lobby", kind = "tap", title = "첫 전투 수고했어요!", text = "이제 군대를 키우는 방법을 알려 드릴게요.\n(오른쪽 위 [건너뛰기]로 언제든 끝낼 수 있어요)" },
     { scene = "lobby", kind = "tap", title = "컬렉션", rect = function() return tutNavRect(2) end,
       text = "유닛 카드와 골드로 카드 레벨을 올려요.\n레벨이 차면 [전직]으로 그림과 등급이 바뀌어요." },
-    { scene = "lobby", kind = "tap", title = "전투 덱 12장", rect = function() return LobbyHud.R.deck end,
-      text = "유닛 8장 · 스킬 2장 · 건물 2장을 넣어야\n전투를 시작할 수 있어요." },
+    { scene = "lobby", kind = "tap", title = "전투 덱 11장", rect = function() return LobbyHud.R.deck end,
+      text = "유닛 8장 · 스킬 2장 · 방어탑 1장을 넣어야\n전투를 시작할 수 있어요." },
     { scene = "lobby", kind = "tap", title = "보물 상자", rect = function() local c = UI.introChestBtn; return { x = c.x, y = c.y, w = c.w, h = c.h + 26 } end,
       text = "승리하면 보물 상자를 받아요.\n카드 · 골드가 들어 있어요. 눌러서 열어요!" },
     { scene = "lobby", kind = "tap", title = "상점 · 퀘스트 · 소셜", rect = function() return { x = 4, y = LobbyUI.NAV_Y - 70, w = 712, h = 1280 - LobbyUI.NAV_Y + 66 } end,
@@ -4738,6 +4807,32 @@ function love.update(rawDt)
     if (World.hitstop or 0) > 0 then World.hitstop = World.hitstop - rawDt; dt = dt * 0.2 end
     World.hitCd = math.max(0, (World.hitCd or 0) - rawDt)   -- v0.42.0 일반 타격 멈칫 쿨다운
     World.flashT = math.max(0, (World.flashT or 0) - rawDt)   -- v0.42.0 스킬 · 건물 폭발 화면 번쩍
+    -- v0.43.0 강화 마법 시간 · 저주받은 땅
+    if World.buff then
+        for _, tb in pairs(World.buff) do
+            for k, v in pairs(tb) do tb[k] = math.max(0, v - dt) end
+        end
+    end
+    if World.curses then
+        for i = #World.curses, 1, -1 do
+            local c = World.curses[i]
+            c.t = c.t - dt
+            c.tick = c.tick - dt
+            if c.tick <= 0 then
+                c.tick = 0.5
+                for _, u in ipairs(World.units) do
+                    if u.team ~= c.team and u.hp > 0 then
+                        local dx, dy = u.x - c.x, u.y - c.y
+                        if dx * dx + dy * dy <= c.r * c.r then
+                            u.hp = u.hp - 7
+                            applySlow(u, 0.8, 0.6)
+                        end
+                    end
+                end
+            end
+            if c.t <= 0 then table.remove(World.curses, i) end
+        end
+    end
     PxFx.update(dt)
     World.shake = math.max(0, (World.shake or 0) - rawDt * 28)
     -- v0.24.0 치명타 숫자는 조금 더 오래 (1초)
@@ -5024,7 +5119,7 @@ function love.update(rawDt)
                     if sl.building and sl.hp > 0 and sl.hp < sl.maxHp and distBetween(u.x, u.y, sl.x, sl.y) <= u.range + 50 then
                         sl.hp = math.min(sl.maxHp, sl.hp + 28)
                         table.insert(World.attackLines, { x1 = u.x, y1 = u.y - 6, x2 = sl.x, y2 = sl.y - 6, color = { 1.00, 0.86, 0.37 }, timer = 0.16 })
-                        startAttackAnim(u, sl.x)
+                        startAttackAnim(u, sl.x, sl.y)
                         u.atkTimer = u.atkSpeed * cdMult
                         didSupport = true
                         break
@@ -5126,6 +5221,7 @@ function love.update(rawDt)
                 local atkMult = auraAtkMult
                 if u.trait == "berserk" and u.hp <= u.maxHp * 0.5 then atkMult = atkMult * 1.45 end
                 if u.weakenTimer and u.weakenTimer > 0 then atkMult = atkMult * 0.75 end
+                if teamBuff(u.team, "drum") then atkMult = atkMult * 1.3 end   -- v0.43.0 전쟁의 북
                 local effAtk = math.floor(u.atk * atkMult * (World.UNIT_ATK_MULT or 1) + 0.5)
 
                 local aggro = AI_AGGRO_MELEE
@@ -5133,9 +5229,20 @@ function love.update(rawDt)
                 -- v0.40.0 적 성이 가까우면(사거리 + 160 안) 사거리 밖 적은 쫓지 않고 성으로
                 if ClashMode.on and best and bestDist > u.range and baseDist <= u.range + 160 then best = nil end
                 if best and (bestDist <= u.range or (bestDist < baseDist and bestDist <= aggro)) then
+                    -- v0.43.0 세로 전장 근접: 상대 옆(화면 좌우)으로 붙어 마주 보고 싸움 (위아래로 겹쳐 옆을 보던 것)
+                    local meleeSide = World.viewRot and u.range < 70 and not u.isAir and best.type ~= nil and best.atkSpeed ~= nil and not best.isAir
+                    local sideX, sideY = best.x, best.y
+                    if meleeSide then
+                        local side = 1
+                        if u.y < best.y then side = -1 end
+                        sideX, sideY = best.x, best.y + side * math.max(30, u.range * 0.85)
+                    end
                     if bestDist <= u.range then
+                        if meleeSide and math.abs(u.x - best.x) > 14 then stepTowards(u, sideX, sideY, dt * 0.7) end
+                        if meleeSide then World.faceBy(u, 0, best.y - u.y) end
                         if u.atkTimer <= 0 then
                             u.atkTimer = u.atkSpeed * cdMult
+                            if teamBuff(u.team, "haste") then u.atkTimer = u.atkTimer / 1.3 end   -- v0.43.0 바람의 가호
                             local st = getTeamState(u.team)
                             -- 범위 내 후보를 우선순위(거리+특성) 순으로 정렬 (보통 몇 개뿐)
                             for i = nIn + 1, #inRange do inRange[i].sortKey = math.huge end
@@ -5168,6 +5275,7 @@ function love.update(rawDt)
                                 end
                                 local targetDef = (target.def or 0) + ((item.kind == "unit") and auraDefBonus or 0)
                                 local dealt = math.max(3, dmgBase - targetDef)
+                                if item.kind == "unit" and teamBuff(target.team, "iron") then dealt = math.max(1, math.floor(dealt * 0.7 + 0.5)) end   -- v0.43.0 강철 피부
                                 local blocked = false
                                 if item.kind == "unit" and target.blockChance > 0 and math.random() < target.blockChance then
                                     dealt = math.max(1, math.floor(dealt * 0.5))
@@ -5277,7 +5385,7 @@ function love.update(rawDt)
                             end
                             if hits > 0 then
                                 local first = inRange[1].obj
-                                startAttackAnim(u, first.x)
+                                startAttackAnim(u, first.x, first.y)
                                 local kind = u.artKind or TeamArt.unitKind(u.type, u.trait)
                                 -- v0.24.0 엘프 장궁수 = 화살 · 전용 마법 유닛 = 색 마법탄
                                 if kind == "archer" or BT(u.type) == "Archer" then spawnProjectile("arrow", u.x, u.y - 10, first.x, first.y - 8, 0.22); SFX.play("bow")
@@ -5309,7 +5417,7 @@ function love.update(rawDt)
                             end
                         end
                     else
-                        moveTowards(u, best.x, best.y, dt)
+                        moveTowards(u, sideX, sideY, dt)
                     end
                     -- v0.20 AI: 원거리 유닛은 적 근접 유닛이 바짝 붙으면 조금 물러나며 싸움
                     if bestDist <= u.range and u.range >= 100 and u.kiteT <= 0 and best.range and best.range < 90 and bestDist < u.range * 0.4 and not u.isAir then
@@ -5322,7 +5430,7 @@ function love.update(rawDt)
                     if baseDist <= u.range + 45 then
                         if u.atkTimer <= 0 then
                             u.atkTimer = u.atkSpeed * cdMult
-                            startAttackAnim(u, enemyBase.x)
+                            startAttackAnim(u, enemyBase.x, enemyBase.y)
                             local akb = u.artKind or TeamArt.unitKind(u.type, u.trait)
                             if akb == "archer" or BT(u.type) == "Archer" then spawnProjectile("arrow", u.x, u.y - 10, enemyBase.x, enemyBase.y - 20, 0.25); SFX.play("bow")
                             elseif u.projKind then
@@ -6162,16 +6270,19 @@ local function drawBuildingLabels(slot, team, st)
 end
 
 -- v0.32 카드 대전: 성 · 방어 타워는 진영별 그림 (우리 = 벽돌, 상대 = 맵의 enemyCastle)
-local function styleOf(team)
-    if team == "blue" then return Account.castleStyle or "human" end   -- v0.34 고른 성 모양 (마을과 같음)
-    return (World.mapInfo and World.mapInfo.enemyCastle) or "wooden"
+-- v0.43.0 건물 그림 = 진화 단계 그림 ("s1"~"s4") · key = "base"(캐슬) | "defense_tower"
+-- 상대 건물도 내 단계와 같게 (공평)
+local function styleOf(team, key)
+    local id = "castle"
+    if key == "defense_tower" then id = "defense_tower" end
+    return "s" .. BuildingUp.level(Account, id)
 end
 local function drawBuilding(slot, team)
     local isBlue = (team == "blue")
     local st = getTeamState(team)
     local set = teamSet(team)
     local b = set and set.buildings[slot.building]
-    if slot.crownTower then b = TeamArt.styleBuilding(styleOf(team), "defense_tower") or b end
+    if slot.crownTower then b = TeamArt.styleBuilding(styleOf(team, "defense_tower"), "defense_tower") or b end
     if slot.cardBld == "barracks" then b = TeamArt.styleBuilding("human", "barracks") or b end   -- v0.40.0
     if b then
         -- 팀 색상 건물 이미지 (밑면을 슬롯 아래쪽에 맞춤)
@@ -6557,7 +6668,7 @@ local function drawBase(team)
     local hp = (team == "blue") and World.blueBaseHp or World.redBaseHp
     local set = teamSet(team)
     local b = set and set.buildings.base
-    b = TeamArt.styleBuilding(styleOf(team), "base") or b
+    b = TeamArt.styleBuilding(styleOf(team, "base"), "base") or b
     local baseTop = nil
     love.graphics.setColor(1, 1, 1)
     if b then
@@ -6634,6 +6745,21 @@ local function drawProjectilesAndFx()
         end
     end
     -- v0.42.0 픽셀 이펙트 (스킬 · 타격 · 마법 착탄 · 처치 · 건물 폭발)
+    -- v0.43.0 저주받은 땅: 보라 원 + 도는 룬
+    for _, c in ipairs(World.curses or {}) do
+        local a = math.min(1, c.t / 2)
+        local tt = love.timer.getTime()
+        love.graphics.setColor(0.45, 0.15, 0.6, 0.28 * a)
+        love.graphics.circle("fill", c.x, c.y, c.r)
+        love.graphics.setLineWidth(4)
+        love.graphics.setColor(0.75, 0.4, 1.0, 0.7 * a)
+        love.graphics.circle("line", c.x, c.y, c.r * (0.92 + 0.05 * math.sin(tt * 3)))
+        for k = 0, 5 do
+            local ang = tt * 0.8 + k * math.pi / 3
+            love.graphics.circle("fill", c.x + math.cos(ang) * c.r * 0.7, c.y + math.sin(ang) * c.r * 0.7, 7)
+        end
+        love.graphics.setLineWidth(1)
+    end
     local pxRot = 0
     if World.viewRot then pxRot = math.pi / 2 end
     PxFx.draw(pxRot)
@@ -6769,7 +6895,7 @@ local function drawCardArt(art, x, y, size)
     if not set then return false end
     love.graphics.setColor(1, 1, 1)
     if art == "King" or art == "Special2" then   -- v0.41.0 Tiny Swords 왕 · 투석기 얼굴 대신 카드 그림 얼굴
-        LobbyUI.drawPortrait(LobbyUI.skinUnit(Account.skinId), 1, x, y, size, nil)
+        LobbyUI.drawPortrait(LobbyUI.skinUnit(Account.skinId), LobbyUI.skinGrade(Account.skinId, Account), x, y, size, nil)
         return true
     end
     if art == "tower" then
@@ -6920,7 +7046,7 @@ function drawMatchingScreen()
     if #mine == 0 then mine = { "Knight_g1", "Archer_g1", "Lancer_g1" } end
     local ctx = { t = m.t, dur = 2.4, myUnits = mine, searching = "상대를 찾는 중... " .. tostring(m.shown or ""),
         myName = Account.nickname or "", myInfo = "Lv." .. tostring(Account.level or 1) .. "  ·  트로피 " .. tostring(Account.vp or 0),
-        myFace = LobbyUI.skinUnit(Account.skinId), myGrade = CardGrade.of(Account, LobbyUI.skinUnit(Account.skinId)) }
+        myFace = LobbyUI.skinUnit(Account.skinId), myGrade = LobbyUI.skinGrade(Account.skinId, Account) }
     local f = m.found
     if f then
         ctx.ft = m.foundT
@@ -6960,8 +7086,8 @@ lobbyHudCtx = function(t)
     if mi and mi.name then arena = arena .. " · " .. mi.name end
     return { t = t, level = Account.level, exp = Account.exp, maxExp = Account.maxExp, gold = Account.gold, gems = Account.gems,
         vp = Account.vp, name = Account.nickname, badgeId = BadgeArt.current(Account), pendingChests = Account.pendingChests, chestNeed = need,
-        faceUnit = LobbyUI.skinUnit(Account.skinId), faceGrade = CardGrade.of(Account, LobbyUI.skinUnit(Account.skinId)),   -- v0.41.0
-        eventArt = "art/cards/gob_shaman_g1.png", eventTime = "3일 4시간", deckArt = deckArt, arenaName = arena }
+        faceUnit = LobbyUI.skinUnit(Account.skinId), faceGrade = LobbyUI.skinGrade(Account.skinId, Account),   -- v0.41.0
+        deckArt = deckArt, arenaName = arena }
 end
 profileViewCtx = function()
     local deck = {}
@@ -6991,7 +7117,7 @@ profileViewCtx = function()
     return { name = Account.nickname, idText = "#" .. string.upper(string.sub(Account.uuid or "", 1, 8)), level = Account.level,
         wins = ms.wins or 0, streak = Account.winStreak or 0, vp = Account.vp or 0, maxVp = math.max(Account.vpBest or 0, Account.vp or 0),
         arena = arena, deck = deck, avgMana = deckAvgMana(), found = found, total = total, fav = fav,
-        perfect = Account.perfectWins or 0, chests = Account.chestsOpened or 0, badgeId = BadgeArt.current(Account),
+        perfect = Account.perfectWins or 0, chests = Account.chestsOpened or 0, faceId = Account.skinId,
         drawAvatar = function(x, y, s) LobbyUI.drawAvatar(Account.skinId, Account.playerColor, x, y, s) end }
 end
 

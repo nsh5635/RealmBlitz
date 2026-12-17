@@ -60,16 +60,37 @@ function LobbyUI.portraitImage(unitId, grade)
     return c or nil
 end
 LobbyUI.account = nil   -- main이 넣어 줌 (얼굴 등급 = 그 유닛 카드 등급)
+-- v0.43.0 프로필 얼굴 59종: "유닛_g등급" (카드 그림 유닛의 둥근 초상화)
+LobbyUI.FACES = { "Archer_g1", "Archer_g2", "Archer_g3", "Archer_g4", "Assassin_g1", "Assassin_g2", "Assassin_g3", "Assassin_g4", "Berserker_g1", "Berserker_g2", "Berserker_g3", "Berserker_g4", "Gladiator_g1", "Gladiator_g2", "Gladiator_g3", "Gladiator_g4", "Horseman_g1", "Horseman_g2", "Horseman_g3", "Horseman_g4", "Knight_g1", "Knight_g2", "Knight_g3", "Knight_g4", "Lancer_g1", "Lancer_g2", "Lancer_g3", "Lancer_g4", "Mage_g1", "Mage_g2", "Mage_g3", "Mage_g4", "Skirmisher_g1", "Skirmisher_g2", "Skirmisher_g3", "Skirmisher_g4", "Special1_g1", "Special1_g2", "Special1_g3", "Special1_g4", "Swordsman_g1", "Swordsman_g2", "Swordsman_g3", "Swordsman_g4", "gob_archer_g1", "gob_boar_g1", "gob_brute_g1", "gob_hammer_g1", "gob_raptor_g1", "gob_shaman_g1", "gob_spike_g1", "gob_warrior_g1", "skel_archer_g1", "skel_boar_g1", "skel_guard_g1", "skel_mage_g1", "skel_pike_g1", "skel_spear_g1", "skel_sword_g1" }
+LobbyUI.FACE_BY_ID = {}
+for _, fid in ipairs(LobbyUI.FACES) do
+    local cut = string.find(fid, "_g", 1, true)
+    local last = cut
+    while cut do
+        last = cut
+        cut = string.find(fid, "_g", cut + 1, true)
+    end
+    LobbyUI.FACE_BY_ID[fid] = { unit = string.sub(fid, 1, last - 1), grade = tonumber(string.sub(fid, last + 2)) or 1 }
+end
 function LobbyUI.skinUnit(skinId)
+    local fb = LobbyUI.FACE_BY_ID[skinId]
+    if fb then return fb.unit end
     for _, sk in ipairs(LobbyUI.SKINS) do if sk.id == skinId then return sk.unit end end
     -- v0.41.0 상대 얼굴(예전 av1~25 · king*)도 카드 그림 유닛으로 골고루
     local n = LobbyUI.AV_IDX[skinId]
     if not n then
         local k = 0
-        for c in string.gmatch(tostring(skinId or ""), ".") do k = k + string.byte(c) end
+        local str = tostring(skinId or "")
+        for i = 1, #str do k = k + string.byte(str, i) end
         n = k
     end
     return LobbyUI.FACE_UNITS[(n % #LobbyUI.FACE_UNITS) + 1]
+end
+-- 고른 얼굴의 등급 (프로필 얼굴이면 그 얼굴의 등급 · 아니면 그 카드의 지금 등급)
+function LobbyUI.skinGrade(skinId, Account)
+    local fb = LobbyUI.FACE_BY_ID[skinId]
+    if fb then return fb.grade end
+    return CardGrade.of(Account, LobbyUI.skinUnit(skinId))
 end
 -- 둥근 얼굴 그리기 (x, y = 왼쪽 위 · size = 지름)
 function LobbyUI.drawPortrait(unitId, grade, x, y, size, ring)
@@ -687,7 +708,9 @@ function LobbyUI.drawAvatar(skinId, color, x, y, size, frame, zoom)
     -- v0.41.0 모든 화면 같은 얼굴: 고른 스킨 = 카드 그림 유닛의 둥근 초상화 (등급색 바탕)
     local uid = LobbyUI.skinUnit(skinId)
     local g = 1
-    if LobbyUI.account then g = CardGrade.of(LobbyUI.account, uid) end
+    local fb = LobbyUI.FACE_BY_ID[skinId]
+    if fb then g = fb.grade
+    elseif LobbyUI.account then g = CardGrade.of(LobbyUI.account, uid) end
     local ring = nil
     if frame and frame[2] > 0.85 then ring = frame end   -- 고른 칸 표시(초록 테)만
     LobbyUI.drawPortrait(uid, g, x, y, size, ring)

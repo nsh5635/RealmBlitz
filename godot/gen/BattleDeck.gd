@@ -6,6 +6,7 @@ var SKILL_SLOTS
 var BLD_SLOTS
 var SKILLS
 var SKILL_ORDER
+var BOSS
 var BUILDINGS
 var BLD_ORDER
 var DEFAULT_SKILLS
@@ -17,13 +18,14 @@ func _ready() -> void:
 
 func _lua_init() -> void:
 	UNIT_SLOTS = 8
-	SKILL_SLOTS = 2
-	BLD_SLOTS = 2
-	SKILLS = {"meteor": {"name": "메테오", "cost": 5, "cd": 12, "aim": true, "desc": "운석을 떨어뜨려 넓은 범위에 큰 피해."}, "freeze": {"name": "빙결", "cost": 4, "cd": 12, "aim": true, "desc": "범위 안의 적을 2초 동안 얼립니다."}, "lightning": {"name": "번개", "cost": 4, "cd": 10, "aim": true, "desc": "적 5명에게 이어지는 연쇄 번개."}, "trap": {"name": "덫", "cost": 3, "cd": 10, "aim": true, "desc": "가시 덫을 깔아 피해를 주고 느리게 합니다."}, "heal": {"name": "치유의 빛", "cost": 4, "cd": 14, "aim": false, "desc": "아군 전체 체력을 22% 회복합니다."}, "warcry": {"name": "함성", "cost": 3, "cd": 14, "aim": false, "desc": "6초 동안 아군 전체 공격력이 크게 오릅니다."}}
-	SKILL_ORDER = {1: "meteor", 2: "freeze", 3: "lightning", 4: "trap", 5: "heal", 6: "warcry"}
+	SKILL_SLOTS = 3
+	BLD_SLOTS = 1
+	SKILLS = {"mana": {"name": "마나 폭주", "cost": 1, "aim": false, "desc": "20초 동안 마나가 2배 빨리 찹니다."}, "drum": {"name": "전쟁의 북", "cost": 3, "aim": false, "desc": "60초 동안 아군 공격력 +30%."}, "iron": {"name": "강철 피부", "cost": 3, "aim": false, "desc": "60초 동안 아군이 받는 피해 -30%."}, "haste": {"name": "바람의 가호", "cost": 3, "aim": false, "desc": "30초 동안 아군 이동 · 공격 속도 +30%."}, "curse": {"name": "저주받은 땅", "cost": 4, "aim": true, "desc": "25초 동안 그 땅의 적은 느려지고 계속 피해를 입습니다."}, "meteor": {"name": "운석 낙하", "cost": 5, "aim": true, "desc": "거대한 운석으로 넓은 범위에 큰 피해."}, "freeze": {"name": "눈보라", "cost": 4, "aim": true, "desc": "범위 피해 + 4초 동안 적을 꽁꽁 얼립니다."}, "lightning": {"name": "천둥 사슬", "cost": 4, "aim": true, "desc": "적 6명에게 이어지는 강한 연쇄 번개."}, "heal": {"name": "치유의 비", "cost": 3, "aim": false, "desc": "아군 전체 체력을 50% 회복합니다."}, "repair": {"name": "성벽 보수", "cost": 4, "aim": false, "desc": "내 성 체력을 25% 되살립니다."}}
+	SKILL_ORDER = {1: "mana", 2: "drum", 3: "iron", 4: "haste", 5: "curse", 6: "meteor", 7: "freeze", 8: "lightning", 9: "heal", 10: "repair"}
+	BOSS = {"Horseman": true, "gob_raptor": true, "skel_boar": true, "gob_brute": true}
 	BUILDINGS = {"barracks": {"name": "병영", "cost": 4, "cd": 12, "life": 10, "hp": 700, "spawnEvery": 2.4, "desc": "10초 동안 병사를 내보내는 병영. 적이 부술 수 있습니다."}, "tower": {"name": "방어탑", "cost": 4, "cd": 30, "life": 0, "hp": 1000, "desc": "부서질 때까지 다가오는 적에게 화살을 쏩니다. 한 번에 1개만 지을 수 있습니다."}}
 	BLD_ORDER = {1: "barracks", 2: "tower"}
-	DEFAULT_SKILLS = {1: "meteor", 2: "freeze"}
+	DEFAULT_SKILLS = {1: "meteor", 2: "drum", 3: "mana"}
 	m_infoOf = infoOf
 
 func skillId(key = null, _x1 = null, _x2 = null, _x3 = null):
@@ -43,6 +45,15 @@ func isSpecial(id = null, _x1 = null, _x2 = null, _x3 = null):
 
 func keyOf(id = null, _x1 = null, _x2 = null, _x3 = null):
 	return L.ssub(id, 4)
+
+func isOneUse(id = null, _x1 = null, _x2 = null, _x3 = null):
+	if (L.type_(id) != "string"):
+		return false
+	if L.t(isSkill(id)):
+		return true
+	if (L.t(isBuilding(id)) and (keyOf(id) == "tower")):
+		return true
+	return (BOSS.get(L.k(id)) == true)
 
 func infoOf(id = null, _x1 = null, _x2 = null, _x3 = null):
 	if L.t(isSkill(id)):
@@ -77,7 +88,7 @@ func descOf(id = null, _x1 = null, _x2 = null, _x3 = null):
 
 func typeLine(id = null, _x1 = null, _x2 = null, _x3 = null):
 	if L.t(isSkill(id)):
-		return "스킬 · 마법"
+		return "마법 · 1회용"
 	if L.t(isBuilding(id)):
 		return "건물"
 	return null
@@ -106,7 +117,12 @@ func ensure(Account = null, _x1 = null, _x2 = null, _x3 = null):
 		var k_3 = Account.get("skillCards").get(i)
 		if ((k_3 == null) or ((k_3 != "") and (not L.t(SKILLS.get(L.k(k_3)))))):
 			Account.get("skillCards")[i] = ""
-	Account["bldCards"] = {1: "barracks", 2: "tower"}
+			for _u_3 in L.ipairs(DEFAULT_SKILLS):
+				var d = DEFAULT_SKILLS[_u_3]
+				if (not L.t(has_(Account.get("skillCards"), d))):
+					Account.get("skillCards")[i] = d
+					break
+	Account["bldCards"] = {1: "tower"}
 
 func putSkill(Account = null, i = null, key = null, _x1 = null, _x2 = null, _x3 = null):
 	ensure(Account)
@@ -164,5 +180,5 @@ func extraCards(Account = null, _x1 = null, _x2 = null, _x3 = null):
 	return out
 
 func enemyExtras(_x1 = null, _x2 = null, _x3 = null):
-	return {1: skillId("meteor"), 2: skillId("lightning"), 3: bldId("barracks"), 4: bldId("tower")}
+	return {1: skillId("meteor"), 2: skillId("lightning"), 3: skillId("drum"), 4: bldId("tower")}
 

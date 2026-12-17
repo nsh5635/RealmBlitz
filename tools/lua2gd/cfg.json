@@ -50,12 +50,24 @@
    "autoload": "BattleDeck"
   },
   {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/race_synergy.lua",
+   "autoload": "RaceSyn"
+  },
+  {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/building_up.lua",
+   "autoload": "BuildingUp"
+  },
+  {
    "src": "/home/claude/rb/RealmBlitz/lua_src/vs_screen.lua",
    "autoload": "VsScreen"
   },
   {
    "src": "/home/claude/rb/RealmBlitz/lua_src/px_fx.lua",
    "autoload": "PxFx"
+  },
+  {
+   "src": "/home/claude/rb/RealmBlitz/lua_src/promo_fx.lua",
+   "autoload": "PromoFx"
   },
   {
    "src": "/home/claude/rb/RealmBlitz/lua_src/sfx.lua",

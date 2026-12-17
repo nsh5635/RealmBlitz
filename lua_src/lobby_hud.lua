@@ -23,10 +23,10 @@ LobbyHud.R = {
     friends = { x = 492, y = 104, w = 64, h = 64 }, menu = { x = 564, y = 104, w = 64, h = 64 }, help = { x = 636, y = 104, w = 64, h = 64 },   -- v0.39.0 도움말은 오른쪽 끝
     pass = { x = 492, y = 180, w = 212, h = 112 },
     event = { x = 598, y = 302, w = 104, h = 130 },
-    chest = { x = 175, y = 866, w = 370, h = 74 },
-    deck = { x = 36, y = 966, w = 130, h = 130 }, battle = { x = 178, y = 972, w = 364, h = 120 }, mode = { x = 554, y = 966, w = 130, h = 130 },
+    chest = { x = 175, y = 838, w = 370, h = 74 },   -- v0.43.0 아레나 띠 자리 때문에 조금 위로
+    deck = { x = 36, y = 966, w = 130, h = 130 }, battle = { x = 190, y = 972, w = 494, h = 120 },   -- v0.43.0 모드 버튼 삭제 → 전투 버튼 넓게
 }
-LobbyHud.ORDER = { "level", "gold", "gem", "profile", "friends", "help", "menu", "pass", "event", "chest", "deck", "battle", "mode" }
+LobbyHud.ORDER = { "level", "gold", "gem", "profile", "friends", "help", "menu", "pass", "chest", "deck", "battle" }
 
 local imgs = {}
 local function img(name)
@@ -297,23 +297,8 @@ function LobbyHud.draw(ctx)
     col({ 0.49, 0.31, 0.84 }); love.graphics.polygon("fill", pts)
     love.graphics.setLineWidth(3); col(INK); love.graphics.polygon("line", pts); love.graphics.setLineWidth(1)
 
-    -- 이벤트 원 (반짝)
-    local ev = R.event
-    local ecx, ecy = ev.x + ev.w / 2, ev.y + 50
-    local g = (math.sin(t * 2.6) + 1) / 2
-    col(GOLD, 0.35 * g); love.graphics.circle("fill", ecx, ecy, 58)
-    col({ 0.31, 0.6, 0.23 }); love.graphics.circle("fill", ecx, ecy, 48)
-    local ea = ctx.eventArt and img(ctx.eventArt)
-    if ea then
-        love.graphics.stencil(function() love.graphics.circle("fill", ecx, ecy, 46) end, "replace", 1)
-        love.graphics.setStencilTest("greater", 0)
-        love.graphics.setColor(1, 1, 1)
-        local s = 110 / ea:getHeight()
-        love.graphics.draw(ea, ecx, ecy + 8, 0, s, s, ea:getWidth() / 2, ea:getHeight() / 2)
-        love.graphics.setStencilTest()
-    end
-    love.graphics.setLineWidth(5); col(INK); love.graphics.circle("line", ecx, ecy, 48); love.graphics.setLineWidth(1)
-    text(ctx.eventTime or "", ev.x - 20, ev.y + 102, ev.w + 40, "center", 0.8)
+    -- v0.43.0 이벤트 원 삭제 (고정 글 "3일 4시간"만 있던 자리표시)
+    local g = (math.sin(t * 2.6) + 1) / 2   -- 상자 반짝임
 
     -- 상자 칸 4개
     local ch = R.chest
@@ -363,15 +348,17 @@ function LobbyHud.draw(ctx)
         love.graphics.setColor(1, 1, 1)
         love.graphics.draw(sw, -bw / 2 + bw * 0.138 - sh2 * sw:getWidth() / sw:getHeight() / 2, -sh2 / 2, 0, sh2 / sw:getHeight(), sh2 / sw:getHeight())
     end
-    LobbyHud.textFit("전투", -bw / 2 + bw * 0.30, -bh * 0.10, bw * 0.62, "center", 2.0, PAPER, INK)
-    LobbyHud.textFit(ctx.arenaName or "", -bw / 2 + bw * 0.30, bh * 0.25, bw * 0.62, "center", 0.72, GOLD, INK)
+    LobbyHud.textFit("전투", -bw / 2 + bw * 0.28, 0, bw * 0.62, "center", 2.3, PAPER, INK)
     love.graphics.pop()
-    local m = R.mode
-    col({ 0.79, 0.49, 0.09 }); love.graphics.circle("fill", m.x + 65, m.y + 69, 62)
-    col(ORANGE); love.graphics.circle("fill", m.x + 65, m.y + 63, 62)
-    love.graphics.setLineWidth(5); col(INK); love.graphics.circle("line", m.x + 65, m.y + 65, 62); love.graphics.setLineWidth(1)
-    icon("nav_social", m.x + 65, m.y + 52, 72)
-    text("모드", m.x, m.y + 88, m.w, "center", 0.85, PAPER)
+    -- v0.43.0 아레나 이름은 전투 버튼 위 작은 띠로 (버튼 안에서 뺌)
+    local an = ctx.arenaName or ""
+    if an ~= "" then
+        local f = love.graphics.getFont()
+        local aw = math.min(560, f:getWidth(an) * 0.8 + 48)
+        local ax = 360 - aw / 2
+        LobbyHud.box(ax, 918, aw, 36, 18, { 0.08, 0.13, 0.30, 0.92 }, GOLD, 2)
+        LobbyHud.textFit(an, ax + 16, 936, aw - 32, "center", 0.8, GOLD, INK)
+    end
     love.graphics.setColor(1, 1, 1)
 end
 

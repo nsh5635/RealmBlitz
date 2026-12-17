@@ -76,6 +76,8 @@ var MAGIC_CELL
 var TW_W
 var TW_H
 var TW_BLD_TOP
+var EV_TOP
+var EV_H
 var BG_W
 var BG_H
 var DP
@@ -154,7 +156,7 @@ func _lua_init() -> void:
 	HERO_SHORT = {"leo": "레오", "ella": "엘라", "sera": "세라", "grom": "그롬", "sylva": "실바", "morg": "모르그"}
 	CARD_W = 158
 	CARD_H = 222
-	TABS = {1: {"id": "cards", "name": "카드 컬렉션", "icon": "nav2_army"}, 2: {"id": "magic", "name": "마법 스킬", "icon": "col_magic"}, 3: {"id": "emote", "name": "이모티콘", "icon": "col_emote"}, 4: {"id": "tower", "name": "타워 컬렉션", "icon": "col_tower"}, 5: {"id": "badge", "name": "배지", "icon": "col_badge"}}
+	TABS = {1: {"id": "cards", "name": "카드 컬렉션", "icon": "nav2_army"}, 2: {"id": "magic", "name": "마법 스킬", "icon": "col_magic"}, 3: {"id": "emote", "name": "이모티콘", "icon": "col_emote"}, 4: {"id": "tower", "name": "타워 컬렉션", "icon": "col_tower"}}
 	deckMenu = false
 	SHOW_NAME = true
 	TAB_Y = 110
@@ -186,6 +188,8 @@ func _lua_init() -> void:
 	TW_W = 320
 	TW_H = 250
 	TW_BLD_TOP = ((96 + (2 * (TW_H + 30))) + 110)
+	EV_TOP = 96
+	EV_H = 470
 	BG_W = 320
 	BG_H = 170
 	DP = {"x": 36, "y": 396, "w": 648, "h": 846}
@@ -500,6 +504,9 @@ func buildingCost(lv = null, _x1 = null, _x2 = null, _x3 = null):
 	return [(2 + (lv * 2)), (150 + (lv * 100))]
 
 func buildingMult(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
+	if ((id == "castle") or (id == "defense_tower")):
+		var m = BuildingUp.mult(BuildingUp.level(Account, id))
+		return [m, m]
 	var bd = null
 	for _u in L.ipairs(BUILDINGS):
 		var b = BUILDINGS[_u]
@@ -901,7 +908,9 @@ func tapBuilding(Account = null, it = null, _x1 = null, _x2 = null, _x3 = null):
 		SaveSystem.save(Account)
 
 func colTabRect(i = null, _x1 = null, _x2 = null, _x3 = null):
-	return [(22 + ((i - 1) * (TAB_W + TAB_GAP))), TAB_Y, TAB_W, TAB_H]
+	var n = L.length(TABS)
+	var x0 = L.div((720 - ((n * TAB_W) + ((n - 1) * TAB_GAP))), 2)
+	return [(x0 + ((i - 1) * (TAB_W + TAB_GAP))), TAB_Y, TAB_W, TAB_H]
 
 func cardGrade(Account = null, id = null, _x1 = null, _x2 = null, _x3 = null):
 	var g = (CardGrade.of(Account, id) if L.t(CardGrade.of(Account, id)) else 1)
@@ -1001,6 +1010,7 @@ func drawRealCard(Account = null, id = null, x = null, y = null, mode = null, li
 	var c = {"name": "", "level": (p.get("level") if L.t(p.get("level")) else 1), "grade": g, "cost": costOf(id), "typeLine": "유닛", "desc": "", "race": "human", "atk": L.floor_((spec.get("atk") if L.t(spec.get("atk")) else 0)), "hp": L.floor_((spec.get("hp") if L.t(spec.get("hp")) else 0)), "gradeFrame": true, "curl": true, "oldPaper": true, "bg": curlBg}
 	if L.t(SHOW_NAME):
 		c["name"] = unitName(id)
+	c["oneUse"] = BattleDeck.isOneUse(id)
 	if L.t(cat):
 		c["typeLine"] = ("유닛 · " + L.tostring((cat.get("kind") if L.t(cat.get("kind")) else "")))
 		c["race"] = (cat.get("race") if L.t(cat.get("race")) else "human")
@@ -1540,65 +1550,77 @@ func towerBuildingItems(top = null, _x1 = null, _x2 = null, _x3 = null):
 				y = (y + 194)
 	return [items, y]
 
+func evoRect(k = null, _x1 = null, _x2 = null, _x3 = null):
+	var y = (EV_TOP + ((k - 1) * (EV_H + 24)))
+	return {"x": 16, "y": y, "w": 688, "h": EV_H, "btn": {"x": 400, "y": ((y + EV_H) - 96), "w": 280, "h": 76}}
+
 func drawTowerTab(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = null):
-	LobbyHud.ribbon("타워 컬렉션", 360, (oy + 10), 330)
-	var cur = (Account.get("castleStyle") if L.t(Account.get("castleStyle")) else "human")
-	var __it16 = VillageScene.STYLES
+	LobbyHud.ribbon("건물 진화", 360, (oy + 10), 300)
+	var __it16 = BuildingUp.IDS
 	for k in L.ipairs(__it16):
-		var st = __it16[k]
-		var __m = towerPos(k)
-		var x = __m[0] if __m.size() > 0 else null
-		var y = __m[1] if __m.size() > 1 else null
-		y = (y + oy)
-		var on = (st == cur)
-		var fc = {1: 0.8, 2: 0.84, 3: 0.9}
-		if L.t(on):
-			fc = {1: 1.0, 2: 0.8, 3: 0.3}
-		LG.setColor(0, 0, 0, 0.35)
-		LG.ellipse("fill", (x + L.div(TW_W, 2)), ((y + TW_H) + 12), (TW_W * 0.45), 10)
-		LG.setColor((fc.get(1) * 0.45), (fc.get(2) * 0.45), (fc.get(3) * 0.45))
-		LG.rectangle("fill", x, (y + 7), TW_W, TW_H, 16, 16)
-		LobbyHud.box(x, y, TW_W, TW_H, 16, fc, INK, 4)
-		LG.setColor(0.36, 0.58, 0.3)
-		LG.rectangle("fill", (x + 10), (y + 10), (TW_W - 20), (TW_H - 64), 12, 12)
-		LG.setColor(0.52, 0.74, 0.92)
-		LG.rectangle("fill", (x + 10), (y + 10), (TW_W - 20), ((TW_H - 64) * 0.5), 12, 12)
-		var im = LobbyHud.img(("art/buildings_fa/" + L.tostring(st) + "_castle.png"))
+		var id = __it16[k]
+		var r = evoRect(k)
+		var x = r.get("x")
+		var y = (r.get("y") + oy)
+		var w = r.get("w")
+		var h = r.get("h")
+		var info = BuildingUp.INFO.get(L.k(id))
+		var lv = BuildingUp.level(Account, id)
+		LG.setColor(0, 0, 0, 0.4)
+		LG.rectangle("fill", (x + 3), (y + 8), w, h, 18)
+		LG.setColor(1, 1, 1)
+		LobbyHud.clothPanel(x, y, w, h)
+		var im = LobbyHud.img(BuildingUp.art(id, lv))
 		if L.t(im):
+			LG.setColor(1, 1, 1, 0.25)
+			LG.circle("fill", (x + 170), (y + 200), 140)
 			LG.setColor(1, 1, 1)
-			var kk = L.lmin(L.div((TW_W - 40), im.getWidth()), L.div((TW_H - 80), im.getHeight()))
-			LG.draw(im, (x + L.div(TW_W, 2)), ((y + TW_H) - 60), 0, kk, kk, L.div(im.getWidth(), 2), im.getHeight())
-		LobbyHud.text((VillageScene.STYLE_NAMES.get(L.k(st)) if L.t(VillageScene.STYLE_NAMES.get(L.k(st))) else st), x, ((y + TW_H) - 46), TW_W, "center", 1.1, {1: 0.23, 2: 0.14, 3: 0.09}, false)
-		if L.t(on):
-			LobbyHud.box(((x + L.div(TW_W, 2)) - 54), (y - 16), 108, 34, 17, {1: 0.55, 2: 0.78, 3: 0.25}, INK, 3)
-			LobbyHud.text("사용 중", ((x + L.div(TW_W, 2)) - 54), (y - 11), 108, "center", 0.85)
-	LobbyHud.ribbon("건물 강화", 360, ((TW_BLD_TOP - 92) + oy), 260)
-	var __m_2 = towerBuildingItems(TW_BLD_TOP)
-	var items = __m_2[0] if __m_2.size() > 0 else null
-	var bottom = __m_2[1] if __m_2.size() > 1 else null
-	for _u in L.ipairs(items):
-		var it = items[_u]
-		drawBuildingPanel(Account, it, oy)
-	return (bottom + 30)
+			var kk = L.lmin(L.div(300, im.getWidth()), L.div(300, im.getHeight()))
+			LG.draw(im, (x + 170), (y + 352), 0, kk, kk, L.div(im.getWidth(), 2), im.getHeight())
+		shadowText((L.tostring(info.get("name")) + "  " + L.tostring(lv) + "단계"), (x + 340), (y + 26), 330, "left", 1.5, {1: 1, 2: 0.95, 3: 0.8})
+		shadowText(info.get("stageNames").get(L.k(lv)), (x + 340), (y + 74), 330, "left", 1.1, {1: 1, 2: 0.84, 3: 0.43})
+		shadowText(("지금: " + L.tostring(info.get("perks").get(L.k(lv)))), (x + 340), (y + 118), 330, "left", 0.9, {1: 0.9, 2: 0.92, 3: 1})
+		if (lv < BuildingUp.MAX):
+			shadowText(("다음: " + L.tostring(info.get("perks").get(L.k((lv + 1))))), (x + 340), (y + 152), 330, "left", 0.9, {1: 0.55, 2: 1, 3: 0.55})
+		for st in range(1, int(BuildingUp.MAX) + 1):
+			var tx = ((x + 340) + ((st - 1) * 84))
+			var ty = (y + 196)
+			if (st == lv):
+				LobbyHud.box((tx - 4), (ty - 4), 80, 108, 12, {1: 1.0, 2: 0.84, 3: 0.43}, INK, 3)
+			else:
+				LobbyHud.box(tx, ty, 72, 100, 10, {1: 0.16, 2: 0.22, 3: 0.42}, INK, 2)
+			var ti = LobbyHud.img(BuildingUp.art(id, st))
+			if L.t(ti):
+				var tk = L.lmin(L.div(64, ti.getWidth()), L.div(88, ti.getHeight()))
+				if (st <= lv):
+					LG.setColor(1, 1, 1)
+				else:
+					LG.setColor(0.15, 0.15, 0.25, 0.9)
+				LG.draw(ti, (tx + 36), (ty + 96), 0, tk, tk, L.div(ti.getWidth(), 2), ti.getHeight())
+		var cost = BuildingUp.need(Account, id)
+		if L.t(cost):
+			var can = ((Account.get("gold") if L.t(Account.get("gold")) else 0) >= cost)
+			goldButton(r.get("btn").get("x"), (r.get("btn").get("y") + oy), r.get("btn").get("w"), r.get("btn").get("h"), ("진화!  " + L.tostring(shortNum(cost)) + "G"), "gold", can, 1.15)
+		else:
+			goldButton(r.get("btn").get("x"), (r.get("btn").get("y") + oy), r.get("btn").get("w"), r.get("btn").get("h"), "최고 단계", "gray", false, 1.15)
+	return ((EV_TOP + (L.length(BuildingUp.IDS) * (EV_H + 24))) + 30)
 
 func tapTower(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
-	var __it17 = VillageScene.STYLES
+	var __it17 = BuildingUp.IDS
 	for k in L.ipairs(__it17):
-		var st = __it17[k]
-		var __m = towerPos(k)
-		var tx = __m[0] if __m.size() > 0 else null
-		var ty = __m[1] if __m.size() > 1 else null
-		if L.t(inside(x, y, tx, ty, TW_W, TW_H)):
-			Account["castleStyle"] = st
-			SaveSystem.save(Account)
-			LobbyUI.toast(("성 모양: " + L.tostring((VillageScene.STYLE_NAMES.get(L.k(st)) if L.t(VillageScene.STYLE_NAMES.get(L.k(st))) else st)) + " (전투 · 마을에 바로 적용)"))
-			SFX.play("click")
-			return
-	var items = towerBuildingItems(TW_BLD_TOP)[0]
-	for _u in L.ipairs(items):
-		var it = items[_u]
-		if L.t(inside(x, y, it.get("btn").get("x"), it.get("btn").get("y"), it.get("btn").get("w"), it.get("btn").get("h"))):
-			tapBuilding(Account, it)
+		var id = __it17[k]
+		var r = evoRect(k)
+		if L.t(inside(x, y, r.get("btn").get("x"), r.get("btn").get("y"), r.get("btn").get("w"), r.get("btn").get("h"))):
+			var lv0 = BuildingUp.level(Account, id)
+			var __m = BuildingUp.up(Account, id)
+			var ok = __m[0] if __m.size() > 0 else null
+			var why = __m[1] if __m.size() > 1 else null
+			if L.t(ok):
+				PromoFx.startBuilding(BuildingUp.art(id, lv0), BuildingUp.art(id, (lv0 + 1)), BuildingUp.INFO.get(L.k(id)).get("name"), (lv0 + 1), BuildingUp.INFO.get(L.k(id)).get("stageNames").get(L.k((lv0 + 1))))
+				SaveSystem.save(Account)
+			else:
+				LobbyUI.toast((why if L.t(why) else "진화할 수 없어요"))
+				SFX.play("click")
 			return
 
 func badgePos(k = null, _x1 = null, _x2 = null, _x3 = null):
@@ -1650,8 +1672,6 @@ func drawTabContent(Account = null, oy = null, _x1 = null, _x2 = null, _x3 = nul
 		return drawEmoteTab(Account, oy)
 	if (t == "tower"):
 		return drawTowerTab(Account, oy)
-	if (t == "badge"):
-		return drawBadgeTab(Account, oy)
 	return drawCardsTab(Account, oy)
 
 func tapTabContent(Account = null, x = null, cy = null, _x1 = null, _x2 = null, _x3 = null):
@@ -1899,7 +1919,15 @@ func drawDetail(Account = null, _x1 = null, _x2 = null, _x3 = null):
 			goldButton(r.get("b2").get("x"), r.get("b2").get("y"), r.get("b2").get("w"), r.get("b2").get("h"), "최대 레벨", "gray", false, 1.15)
 		else:
 			goldButton(r.get("b2").get("x"), r.get("b2").get("y"), r.get("b2").get("w"), r.get("b2").get("h"), (L.tostring(shortNum(needG)) + "G\n업그레이드"), "green", canUp, 1.15)
-		if (L.length(r.get("promos")) > 0):
+		if L.t(UnitCatalog.get_(id)):
+			var miss = CardGrade.missing(Account, id)
+			if (miss == null):
+				goldButton(r.get("b3").get("x"), r.get("b3").get("y"), r.get("b3").get("w"), r.get("b3").get("h"), "전직!", "purple", true, 1.3)
+			elif (CardGrade.need(Account, id) == null):
+				goldButton(r.get("b3").get("x"), r.get("b3").get("y"), r.get("b3").get("w"), r.get("b3").get("h"), "전설", "gray", false, 1.2)
+			else:
+				goldButton(r.get("b3").get("x"), r.get("b3").get("y"), r.get("b3").get("w"), r.get("b3").get("h"), ("전직\n" + L.tostring(miss)), "gray", false, 0.72)
+		elif (L.length(r.get("promos")) > 0):
 			goldButton(r.get("b3").get("x"), r.get("b3").get("y"), r.get("b3").get("w"), r.get("b3").get("h"), "전직", "purple", true, 1.3)
 	elif L.t(u.get("hero")):
 		shadowText(("[" + L.tostring(heroFull(u.get("hero"))) + "] 영웅을 해금하면 함께 합류합니다"), DP.get("x"), (r.get("b2").get("y") + 20), DP.get("w"), "center", 1.1, {1: 1, 2: 0.85, 3: 0.5})
@@ -1963,6 +1991,16 @@ func detailClick(Account = null, x = null, y = null, _x1 = null, _x2 = null, _x3
 			if L.t(ok):
 				SFX.play("coin")
 				SaveSystem.save(Account)
+		elif (L.t(UnitCatalog.get_(id)) and L.t(inside(x, y, r.get("b3").get("x"), r.get("b3").get("y"), r.get("b3").get("w"), r.get("b3").get("h")))):
+			var miss = CardGrade.missing(Account, id)
+			if L.t(miss):
+				LobbyUI.toast(("전직 조건: " + L.tostring(miss)))
+				SFX.play("click")
+			else:
+				var g0 = CardGrade.of(Account, id)
+				if L.t(CardGrade.promote(Account, id)):
+					PromoFx.start(id, g0, (g0 + 1), unitName(id))
+					SaveSystem.save(Account)
 		elif ((L.length(r.get("promos")) > 0) and L.t(inside(x, y, r.get("b3").get("x"), r.get("b3").get("y"), r.get("b3").get("w"), r.get("b3").get("h")))):
 			var nextId = r.get("promos").get(1)
 			var __it23 = r.get("promos")
@@ -2008,10 +2046,12 @@ func draw_(Account = null, PortraitW = null, PortraitH = null, _x1 = null, _x2 =
 	drawDeckMenu()
 	if L.t(detail):
 		drawDetail(Account)
+	PromoFx.draw_()
 	LobbyUI.drawToast(720, 1280)
 	LG.pop()
 
 func update_(dt = null, _x1 = null, _x2 = null, _x3 = null):
+	PromoFx.update_(dt)
 	if L.t(detail):
 		detailT = (detailT + dt)
 	var ks_2 = ks
@@ -2035,6 +2075,9 @@ func wheel(dy = null, _x1 = null, _x2 = null, _x3 = null):
 	KineticScroll.wheel(ks, dy)
 
 func mousepressed(x = null, y = null, Account = null, _x1 = null, _x2 = null, _x3 = null):
+	if L.t(PromoFx.active()):
+		PromoFx.tap()
+		return null
 	if L.t(detail):
 		detailClick(Account, x, y)
 		return null

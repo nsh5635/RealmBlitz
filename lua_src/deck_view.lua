@@ -11,6 +11,7 @@ local BattleDeck = require("battle_deck")
 local CardFace = require("card_face")
 local TeamArt = require("team_art")
 local SFX = require("sfx")
+local RaceSyn = require("race_synergy")
 
 local DeckView = {}
 
@@ -76,7 +77,7 @@ function DeckView.draw(ctx, t)
     end
     -- 스킬 · 건물 줄 제목
     local sy = y0 + 2 * (ch + gy) + 6
-    text("스킬 2장 · 건물 2장  (스킬 카드를 누르면 바뀝니다)", P.x + 24, sy, P.w - 48, "center", 0.78, { 0.45, 0.3, 0.16 }, false)
+    text("마법 3장(1회용) · 방어탑 1장  (마법 카드를 누르면 바뀝니다)", P.x + 24, sy, P.w - 48, "center", 0.78, { 0.45, 0.3, 0.16 }, false)
     sy = sy + 30
     DeckView.specialRects = {}
     local acc = ctx.account
@@ -114,6 +115,28 @@ function DeckView.draw(ctx, t)
     local mc = PAPER
     if not done then mc = { 1.0, 0.55, 0.45 } end
     LobbyHud.textMid(msg, P.x + 104, my + 32, P.w - 140, "left", 1.0, mc, false)
+    -- v0.43.0 종족 시너지: 덱 유닛 8장 중 같은 종족 장수 → 특성 단계 (많은 종족 2개까지)
+    local ids = {}
+    for i = 1, 8 do if deck[i] and deck[i].id then table.insert(ids, deck[i].id) end end
+    local prog = RaceSyn.progress(ids)
+    local sy2 = my + 72
+    for k = 1, math.min(2, #prog) do
+        local pr = prog[k]
+        local d = RaceSyn.def(pr.race)
+        local on = pr.lv > 0
+        local bg = { 0.20, 0.16, 0.12, 0.85 }
+        if on then bg = { 0.13, 0.30, 0.18, 0.92 } end
+        box(P.x + 26, sy2, P.w - 52, 34, 14, bg, INK, 2)
+        -- 3 · 5 · 8 칸 표시
+        for j, need in ipairs(RaceSyn.STEPS) do
+            if pr.n >= need then col({ 1.0, 0.84, 0.37 }) else col({ 0.45, 0.40, 0.35 }) end
+            love.graphics.circle("fill", P.x + 46 + (j - 1) * 18, sy2 + 17, 6)
+        end
+        local mc2 = { 0.85, 0.80, 0.72 }
+        if on then mc2 = { 1.0, 0.95, 0.75 } end
+        LobbyHud.textMid(RaceSyn.describe(pr.race, pr.n), P.x + 110, sy2 + 17, P.w - 150, "left", 0.72, mc2, false)
+        sy2 = sy2 + 40
+    end
     -- 덱 편집
     box(EDIT.x, EDIT.y + 6, EDIT.w, EDIT.h, 22, { 0.36, 0.56, 0.16 }, INK, 4)
     box(EDIT.x, EDIT.y, EDIT.w, EDIT.h - 6, 22, { 0.55, 0.78, 0.25 }, INK, 4)

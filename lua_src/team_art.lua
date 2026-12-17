@@ -327,6 +327,14 @@ TeamArt.STYLE_BUILDINGS = {
     dark   = { base = { path = "art/buildings_fa/dark_castle.png", width = 160 },   defense_tower = { path = "art/buildings_fa/dark_tower.png", width = 86 } },
     ice    = { base = { path = "art/buildings_fa/ice_castle.png", width = 200 },    defense_tower = { path = "art/buildings_fa/ice_tower.png", width = 92 } },
 }
+-- v0.43.0 건물 진화 단계 그림: 스타일 "s1"~"s4" (캐슬 · 방어탑 각각 단계 그림)
+local BuildingUp = require("building_up")
+for n = 1, BuildingUp.MAX do
+    TeamArt.STYLE_BUILDINGS["s" .. n] = {
+        base = { path = BuildingUp.art("castle", n), width = BuildingUp.width("castle", n) },
+        defense_tower = { path = BuildingUp.art("defense_tower", n), width = BuildingUp.width("defense_tower", n) },
+    }
+end
 local styleCache = {}
 function TeamArt.styleBuilding(style, key)
     local st = TeamArt.STYLE_BUILDINGS[style or "human"]

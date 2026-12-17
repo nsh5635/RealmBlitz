@@ -49,6 +49,9 @@ func tick(dt = null, timeLeft = null, _x1 = null, _x2 = null, _x3 = null):
 		var rate = L.div(mult, MANA_SEC)
 		if L.t(t.get("ai")):
 			rate = (rate * AI_MANA_MULT)
+		if ((t.get("manaBoostT") if L.t(t.get("manaBoostT")) else 0) > 0):
+			rate = (rate * 2)
+			t["manaBoostT"] = (t.get("manaBoostT") - dt)
 		t["mana"] = L.lmin(MANA_MAX, (t.get("mana") + (dt * rate)))
 		var __it1 = t.get("cd")
 		for i in L.pairs(__it1):
@@ -81,7 +84,19 @@ func play(team = null, i = null, cost = null, _x1 = null, _x2 = null, _x3 = null
 	t["mana"] = (t.get("mana") - cost)
 	t.get("cd")[L.k(i)] = (BattleDeck.cdOf(t.get("hand").get(L.k(i))) if L.t(BattleDeck.cdOf(t.get("hand").get(L.k(i)))) else (cost * CD_PER_COST))
 	t.get("cdMax")[L.k(i)] = t.get("cd").get(L.k(i))
+	if L.t(BattleDeck.isOneUse(t.get("hand").get(L.k(i)))):
+		var id = t.get("hand").get(L.k(i))
+		L.tremove(t.get("hand"), i)
+		L.tremove(t.get("cd"), i)
+		L.tremove(t.get("cdMax"), i)
+		t["usedIds"] = (t.get("usedIds") if L.t(t.get("usedIds")) else {})
+		L.tinsert(t.get("usedIds"), id)
+		return id
 	return t.get("hand").get(L.k(i))
+
+func isUsedUp(team = null, i = null, _x1 = null, _x2 = null, _x3 = null):
+	var t = teams.get(L.k(team))
+	return (((t != null) and (t.get("used") != null)) and (t.get("used").get(L.k(i)) == true))
 
 func aiPick(team = null, dt = null, costFn = null, urgent = null, _x1 = null, _x2 = null, _x3 = null):
 	var t = teams.get(L.k(team))

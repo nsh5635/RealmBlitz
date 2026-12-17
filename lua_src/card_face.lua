@@ -5,6 +5,7 @@
 
 local CardGrade = require("card_grade")
 local UnitCatalog = require("unit_catalog")
+local RaceSyn = require("race_synergy")
 local CardFace = {}
 
 CardFace.W, CardFace.H = 230, 321   -- MTG 비율 63:88
@@ -134,6 +135,7 @@ local function drawCornerCurl(W, H, col, bg)
     love.graphics.setLineWidth(1)
 end
 
+-- v0.43.0 c.oneUse = 1회용 표시(빨간 리본 "1회") · c.usedUp = 이번 판에 다 씀("사용 완료" 도장)
 -- c = { name, level, grade, race, cost, typeLine, desc, flavor, atk, hp, dim(마나 부족), cd(0~1 재사용 대기), sel, gradeFrame(판 색 = 등급) }
 function CardFace.draw(c, artFn)
     local W, H = CardFace.W, CardFace.H
@@ -201,6 +203,15 @@ function CardFace.draw(c, artFn)
         love.graphics.setColor(gi.color[1], gi.color[2], gi.color[3])
         love.graphics.rectangle("fill", ax + 5, ay + 5, tw, 18, 5)
         txt1(gi.name, ax + 5, ay + 14, tw, "center", 0.55, { 1, 1, 1 })
+        -- v0.43.0 종족 표시: 그림 오른쪽 위 둥근 띠 (같은 종족끼리 덱에 넣으면 특성 보너스)
+        local rn = RaceSyn.def(c.race).name
+        local rc = UnitCatalog.raceInfo(c.race).color
+        local rw = 54
+        love.graphics.setColor(0.10, 0.08, 0.07, 0.85)
+        love.graphics.rectangle("fill", ax + aw - rw - 7, ay + 3, rw + 4, 22, 11)
+        love.graphics.setColor(rc[1], rc[2], rc[3])
+        love.graphics.rectangle("fill", ax + aw - rw - 5, ay + 5, rw, 18, 9)
+        txt1(rn, ax + aw - rw - 5, ay + 14, rw, "center", 0.55, { 1, 1, 1 })
         if gi.rainbow then
             local tt = love.timer.getTime()
             local sx = ax + ((tt * 0.5) % 1.6) * aw - aw * 0.3
@@ -209,6 +220,30 @@ function CardFace.draw(c, artFn)
                 love.graphics.polygon("fill", sx, ay, sx + 26, ay, sx - 14, ay + ah, sx - 40, ay + ah)
             end
         end
+    end
+    -- v0.43.0 1회용 카드(마법 · 방어탑 · 우두머리): 그림 아래 가운데 빨간 리본 · 다 쓰면 "사용 완료" 도장
+    if c.oneUse then
+        local rw2 = 70
+        local rx = ax + aw / 2 - rw2 / 2
+        local ry = ay + ah - 26
+        love.graphics.setColor(0.10, 0.04, 0.04, 0.85)
+        love.graphics.rectangle("fill", rx - 2, ry - 2, rw2 + 4, 24, 6)
+        love.graphics.setColor(0.86, 0.18, 0.16)
+        love.graphics.rectangle("fill", rx, ry, rw2, 20, 5)
+        txt1("1회용", rx, ry + 10, rw2, "center", 0.55, { 1, 0.95, 0.8 })
+    end
+    if c.usedUp then
+        love.graphics.setColor(0.05, 0.04, 0.06, 0.55)
+        love.graphics.rectangle("fill", ax, ay, aw, ah)
+        love.graphics.push()
+        love.graphics.translate(ax + aw / 2, ay + ah / 2)
+        love.graphics.rotate(-0.25)
+        love.graphics.setLineWidth(4)
+        love.graphics.setColor(0.9, 0.2, 0.18)
+        love.graphics.rectangle("line", -70, -22, 140, 44, 8)
+        love.graphics.setLineWidth(1)
+        txt1("사용 완료", -70, 0, 140, "center", 0.9, { 1, 0.35, 0.3 })
+        love.graphics.pop()
     end
     -- 유형줄 + 등급 별
     local ty = ay + ah + 5

@@ -4,7 +4,7 @@
 -- 그리기 도구(상자 · 글씨 · 배너 · 문장)는 LobbyHud 것을 같이 쓴다. 자료는 main이 ctx로 넘긴다.
 
 local LobbyHud = require("lobby_hud")
-local BadgeArt = require("badge_art")
+local LobbyUI = require("lobby_ui")
 
 local ProfileView = {}
 
@@ -30,10 +30,11 @@ ProfileView.curBadge = nil
 
 -- 배지 고르기 창 배치 (2열 × 5줄)
 local PK = { x = 36, y = 150, w = 648, h = 1000 }
+-- v0.43.0 얼굴 고르기 칸: 7칸 × 9줄 (59종)
 local function pickCell(i)
-    local c = (i - 1) % 2
-    local r = math.floor((i - 1) / 2)
-    return PK.x + 24 + c * 306, PK.y + 96 + r * 178, 294, 166
+    local c = (i - 1) % 7
+    local r = math.floor((i - 1) / 7)
+    return PK.x + 26 + c * 86, PK.y + 96 + r * 92, 80, 84
 end
 
 function ProfileView.isOpen() return ProfileView.open_ end
@@ -66,12 +67,12 @@ end
 local function drawContent(ctx, oy)
     local x0 = P.x + 34
     local cw = P.w - 68
-    -- 배지 배너 + 꾸미기 붓
-    BadgeArt.draw(ctx.badgeId, x0 + (cw - 92 - 452) / 2, oy + 12, 452)
+    -- v0.43.0 배지 삭제 → 큰 얼굴 + 꾸미기 붓 (누르면 얼굴 고르기)
+    LobbyUI.drawPortrait(LobbyUI.skinUnit(ctx.faceId), LobbyUI.skinGrade(ctx.faceId, LobbyUI.account), x0 + (cw - 92) / 2 - 75, oy + 10, 150, nil)
     box(x0 + cw - 72, oy + 46, 72, 72, 18, { 0.97, 0.65, 0.19 }, INK, 4)
     col({ 0.79, 0.58, 0.31 }); love.graphics.polygon("fill", x0 + cw - 22, oy + 58, x0 + cw - 12, oy + 68, x0 + cw - 40, oy + 96, x0 + cw - 50, oy + 86)
     col({ 0.42, 0.75, 0.23 }); love.graphics.circle("fill", x0 + cw - 52, oy + 98, 10)
-    text("배지: " .. BadgeArt.nameOf(ctx.badgeId) .. "  (연필을 눌러 바꾸기)", x0, oy + 176, cw, "center", 0.8, { 0.54, 0.35, 0.17 }, false)
+    text("프로필 얼굴 " .. #LobbyUI.FACES .. "종  (얼굴이나 붓을 눌러 바꾸기)", x0, oy + 176, cw, "center", 0.8, { 0.54, 0.35, 0.17 }, false)
 
     -- 아바타 · 이름 · ID · 레벨
     local ay = oy + 206
@@ -199,32 +200,28 @@ function ProfileView.draw(ctx, t)
     love.graphics.setColor(0.20, 0.32, 0.56, 0.5)
     love.graphics.rectangle("fill", P.x + P.w - 14, by, 6, bh, 3, 3)
     love.graphics.pop()
-    ProfileView.curBadge = ctx.badgeId
-    if ProfileView.picking then ProfileView.drawPicker(ctx.badgeId) end
+    ProfileView.curBadge = ctx.faceId
+    if ProfileView.picking then ProfileView.drawPicker(ctx.faceId) end
     love.graphics.setColor(1, 1, 1)
 end
 
--- 배지 고르기 창: 10종을 보여 주고, 지금 배지는 금테 + "사용 중"
+-- v0.43.0 얼굴 고르기 창: 59종 (사람 카드 4등급 · 고블린 · 해골), 지금 얼굴은 금테
 function ProfileView.drawPicker(cur)
     love.graphics.setColor(0.05, 0.03, 0.01, 0.6)
     love.graphics.rectangle("fill", 0, 0, 720, 1280)
     box(PK.x, PK.y, PK.w, PK.h, 30, PAPER, INK, 6)
     box(PK.x, PK.y, PK.w, 78, 30, WOOD, INK, 6)
-    text("배지 고르기", PK.x + 30, PK.y + 20, 300, "left", 1.35, PAPER, false)
+    text("프로필 얼굴 고르기", PK.x + 30, PK.y + 20, 400, "left", 1.35, PAPER, false)
     box(PK.x + PK.w - 74, PK.y + 12, 58, 56, 14, { 0.88, 0.33, 0.24 }, INK, 4)
     love.graphics.setLineWidth(7); col({ 1, 1, 1 })
     love.graphics.line(PK.x + PK.w - 56, PK.y + 28, PK.x + PK.w - 34, PK.y + 50)
     love.graphics.line(PK.x + PK.w - 34, PK.y + 28, PK.x + PK.w - 56, PK.y + 50)
     love.graphics.setLineWidth(1)
-    for i, b in ipairs(BadgeArt.LIST) do
+    for i, fid in ipairs(LobbyUI.FACES) do
         local x, y, w, h = pickCell(i)
-        local on = (b.id == cur)
-        if on then box(x - 4, y - 4, w + 8, h + 8, 18, GOLD, INK, 4)
-        else box(x, y, w, h, 16, { 0.93, 0.82, 0.62 }, { 0.6, 0.42, 0.24 }, 3) end
-        BadgeArt.draw(b.id, x + 8, y + 14, (w - 16) * BadgeArt.BANNER_W / BadgeArt.SRC_W)
-        local label = b.name
-        if on then label = label .. " · 사용 중" end
-        text(label, x, y + h - 38, w, "center", 0.9, { 0.23, 0.14, 0.09 }, false)
+        local fb = LobbyUI.FACE_BY_ID[fid]
+        if fid == cur then box(x - 3, y - 3, w + 6, h + 6, 16, GOLD, INK, 4) end
+        LobbyUI.drawPortrait(fb.unit, fb.grade, x + 2, y + 2, w - 4, nil)
     end
 end
 
@@ -254,11 +251,11 @@ function ProfileView.mousereleased(x, y)
     if not p or p.moved > 12 then return nil end
     if ProfileView.picking then
         -- 배지 칸을 누르면 고름, 닫기 · 창 밖이면 고르기 창만 닫음
-        for i, b in ipairs(BadgeArt.LIST) do
+        for i, fid in ipairs(LobbyUI.FACES) do
             local cx, cy, w, h = pickCell(i)
             if x >= cx and x <= cx + w and y >= cy and y <= cy + h then
                 ProfileView.picking = false
-                ProfileView.pickedId = b.id
+                ProfileView.pickedId = fid
                 return "pick"
             end
         end
@@ -277,7 +274,7 @@ function ProfileView.mousereleased(x, y)
     end
     local cy = y - VIEW_Y + ProfileView.scroll
     if y > VIEW_Y and cy > 46 and cy < 118 and x > P.x + P.w - 110 then ProfileView.picking = true; return "badge" end
-    -- 배지 깃발을 눌러도 고르기 창
+    -- 큰 얼굴을 눌러도 고르기 창
     if y > VIEW_Y and cy > 10 and cy < 160 and x < P.x + P.w - 110 then ProfileView.picking = true; return "badge" end
     return nil
 end

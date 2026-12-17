@@ -6,6 +6,7 @@ local LobbyUI = require("lobby_ui")
 local MetaSys = require("meta_systems")
 local SFX = require("sfx")
 local UnitCatalog = require("unit_catalog")
+local CardGrade = require("card_grade")
 local HeroInv = {}
 
 HeroInv.open = false
@@ -633,10 +634,14 @@ function HeroInv.getUnitBonuses(Account, unitType)
     local defBonus = extraLv * (ud and ud.defPerLv or 0) + hb.armyDef
     local pt = HeroInv.perkTotals(unitType, lv)
     hpPct = hpPct + pt.hp
+    -- v0.43.0 전직 등급 배율 (희귀 +15% · 영웅 +30% · 전설 +45%)
+    local gm = 1
+    if unitType ~= "King" then gm = CardGrade.statMult(CardGrade.of(Account, unitType)) end
     return {
         level = lv,
-        hpMult = 1.0 + hpPct / 100,
-        atkMult = (1.0 + hb.armyAtkPct / 100) * (1 + pt.atk / 100),
+        grade = CardGrade.of(Account, unitType),
+        hpMult = (1.0 + hpPct / 100) * gm,
+        atkMult = (1.0 + hb.armyAtkPct / 100) * (1 + pt.atk / 100) * gm,
         atkBonus = atkBonus,
         defBonus = defBonus + pt.def,
         prodMult = 1 / (1 + pt.prod / 100),

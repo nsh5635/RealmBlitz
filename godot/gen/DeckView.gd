@@ -90,7 +90,7 @@ func draw_(ctx = null, t = null, _x1 = null, _x2 = null, _x3 = null):
 			box.call(cx, cy, cw, ch, 14, {1: 0.88, 2: 0.78, 3: 0.6}, {1: 0.6, 2: 0.42, 3: 0.24}, 3)
 			text.call("빈 칸", cx, ((cy + L.div(ch, 2)) - 12), cw, "center", 0.9, {1: 0.6, 2: 0.42, 3: 0.24}, false)
 	var sy = ((y0 + (2 * (ch + gy))) + 6)
-	text.call("스킬 2장 · 건물 2장  (스킬 카드를 누르면 바뀝니다)", (P.get("x") + 24), sy, (P.get("w") - 48), "center", 0.78, {1: 0.45, 2: 0.3, 3: 0.16}, false)
+	text.call("마법 3장(1회용) · 방어탑 1장  (마법 카드를 누르면 바뀝니다)", (P.get("x") + 24), sy, (P.get("w") - 48), "center", 0.78, {1: 0.45, 2: 0.3, 3: 0.16}, false)
 	sy = (sy + 30)
 	specialRects = {}
 	var acc_2 = ctx.get("account")
@@ -136,6 +136,33 @@ func draw_(ctx = null, t = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(done)):
 		mc = {1: 1.0, 2: 0.55, 3: 0.45}
 	LobbyHud.textMid(msg, (P.get("x") + 104), (my + 32), (P.get("w") - 140), "left", 1.0, mc, false)
+	var ids = {}
+	for i_5 in range(1, int(8) + 1):
+		if (L.t(deck.get(i_5)) and L.t(deck.get(i_5).get("id"))):
+			L.tinsert(ids, deck.get(i_5).get("id"))
+	var prog = RaceSyn.progress(ids)
+	var sy2 = (my + 72)
+	for k_4 in range(1, int(L.lmin(2, L.length(prog))) + 1):
+		var pr = prog.get(k_4)
+		var d = RaceSyn.def(pr.get("race"))
+		var on = (pr.get("lv") > 0)
+		var bg = {1: 0.2, 2: 0.16, 3: 0.12, 4: 0.85}
+		if L.t(on):
+			bg = {1: 0.13, 2: 0.3, 3: 0.18, 4: 0.92}
+		box.call((P.get("x") + 26), sy2, (P.get("w") - 52), 34, 14, bg, INK, 2)
+		var __it2 = RaceSyn.STEPS
+		for j in L.ipairs(__it2):
+			var need = __it2[j]
+			if (pr.get("n") >= need):
+				col({1: 1.0, 2: 0.84, 3: 0.37})
+			else:
+				col({1: 0.45, 2: 0.4, 3: 0.35})
+			LG.circle("fill", ((P.get("x") + 46) + ((j - 1) * 18)), (sy2 + 17), 6)
+		var mc2 = {1: 0.85, 2: 0.8, 3: 0.72}
+		if L.t(on):
+			mc2 = {1: 1.0, 2: 0.95, 3: 0.75}
+		LobbyHud.textMid(RaceSyn.describe(pr.get("race"), pr.get("n")), (P.get("x") + 110), (sy2 + 17), (P.get("w") - 150), "left", 0.72, mc2, false)
+		sy2 = (sy2 + 40)
 	box.call(EDIT.get("x"), (EDIT.get("y") + 6), EDIT.get("w"), EDIT.get("h"), 22, {1: 0.36, 2: 0.56, 3: 0.16}, INK, 4)
 	box.call(EDIT.get("x"), EDIT.get("y"), EDIT.get("w"), (EDIT.get("h") - 6), 22, {1: 0.55, 2: 0.78, 3: 0.25}, INK, 4)
 	text.call("덱 편집", EDIT.get("x"), (EDIT.get("y") + 18), EDIT.get("w"), "center", 1.4)
@@ -148,12 +175,12 @@ func drawSpecial(id = null, x = null, y = null, w = null, _x1 = null, _x2 = null
 	LG.push()
 	LG.translate(x, y)
 	LG.scale(k, k)
-	var __lf2 = func(ax = null, ay = null, aw = null, ah = null, _x1 = null, _x2 = null, _x3 = null):
+	var __lf3 = func(ax = null, ay = null, aw = null, ah = null, _x1 = null, _x2 = null, _x3 = null):
 		var im = TeamArt.cardArtImage(id, 1)
 		if L.t(im):
 			LG.setColor(1, 1, 1)
 			LG.draw(im, ax, ay, 0, L.div(aw, im.getWidth()), L.div(ah, im.getHeight()))
-	CardFace.draw_(c, __lf2)
+	CardFace.draw_(c, __lf3)
 	LG.pop()
 
 func nextSkill(acc_2 = null, slot = null, _x1 = null, _x2 = null, _x3 = null):
@@ -172,9 +199,9 @@ func nextSkill(acc_2 = null, slot = null, _x1 = null, _x2 = null, _x3 = null):
 	return cur
 
 func tapSpecial(acc_2 = null, x = null, y = null, _x1 = null, _x2 = null, _x3 = null):
-	var __it3 = (specialRects if L.t(specialRects) else {})
-	for _u in L.ipairs(__it3):
-		var r = __it3[_u]
+	var __it4 = (specialRects if L.t(specialRects) else {})
+	for _u in L.ipairs(__it4):
+		var r = __it4[_u]
 		if (L.t(inRect(r, x, y)) and (r.get("it").get("kind") == "skill")):
 			var k = nextSkill(acc_2, r.get("it").get("slot"))
 			BattleDeck.putSkill(acc_2, r.get("it").get("slot"), k)

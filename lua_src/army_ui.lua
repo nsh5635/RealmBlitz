@@ -21,6 +21,10 @@ local BadgeArt = require("badge_art")
 local VillageScene = require("village_scene")
 local KineticScroll = require("kinetic_scroll")
 local Haptics = require("haptics")
+local PromoFx = require("promo_fx")
+local BattleDeck = require("battle_deck")
+local RaceSyn = require("race_synergy")
+local BuildingUp = require("building_up")
 local ArmyUI = {}
 
 -- 테스트 기간: 승리 수 해금 · 전직 조건을 모두 열어 둠 (false로 바꾸면 정상 조건)
@@ -461,6 +465,11 @@ function ArmyUI.buildingCost(lv)
 end
 
 function ArmyUI.buildingMult(Account, id)
+    -- v0.43.0 캐슬 · 방어탑은 진화 단계 배율 (체력 = 공격)
+    if id == "castle" or id == "defense_tower" then
+        local m = BuildingUp.mult(BuildingUp.level(Account, id))
+        return m, m
+    end
     local bd = nil
     for _, b in ipairs(ArmyUI.BUILDINGS) do if b.id == id then bd = b end end
     local st = Account.buildings and Account.buildings[id]
@@ -879,13 +888,14 @@ ArmyUI.TABS = {
     { id = "magic", name = "마법 스킬", icon = "col_magic" },
     { id = "emote", name = "이모티콘", icon = "col_emote" },
     { id = "tower", name = "타워 컬렉션", icon = "col_tower" },
-    { id = "badge", name = "배지", icon = "col_badge" },
-}
+}   -- v0.43.0 배지 탭 삭제
 ArmyUI.deckMenu = false     -- 덱 메뉴(☰) 열림
 ArmyUI.SHOW_NAME = true     -- v0.37.1 카드에 이름 표시
 local TAB_Y, TAB_H, TAB_W, TAB_GAP = 110, 76, 128, 9
 local function colTabRect(i)
-    return 22 + (i - 1) * (TAB_W + TAB_GAP), TAB_Y, TAB_W, TAB_H
+    local n = #ArmyUI.TABS
+    local x0 = (720 - (n * TAB_W + (n - 1) * TAB_GAP)) / 2   -- v0.43.0 탭 수에 맞춰 가운데 정렬
+    return x0 + (i - 1) * (TAB_W + TAB_GAP), TAB_Y, TAB_W, TAB_H
 end
 
 -- ── 실물 카드 ──
@@ -995,6 +1005,7 @@ local function drawRealCard(Account, id, x, y, mode, lifted)
     local c = { name = "", level = p.level or 1, grade = g, cost = ArmyUI.costOf(id), typeLine = "유닛", desc = "",
         race = "human", atk = math.floor(spec.atk or 0), hp = math.floor(spec.hp or 0), gradeFrame = true, curl = true, oldPaper = true, bg = ArmyUI.curlBg }
     if ArmyUI.SHOW_NAME then c.name = ArmyUI.unitName(id) end
+    c.oneUse = BattleDeck.isOneUse(id)   -- v0.43.0 우두머리 유닛 "1회용" 표시
     if cat then
         c.typeLine = "유닛 · " .. (cat.kind or "")   -- 글귀(flavor)는 작은 카드에서 설명과 겹쳐 뺌
         c.race = cat.race or "human"
@@ -1483,51 +1494,77 @@ local function towerBuildingItems(top)
     return items, y
 end
 local TW_BLD_TOP = 96 + 2 * (TW_H + 30) + 110
+-- v0.43.0 건물 진화 (캐슬 · 방어탑 4단계): 큰 그림 + 4단계 줄 + 다음 단계 능력 + [진화] 버튼
+local EV_TOP, EV_H = 96, 470
+local function evoRect(k)
+    local y = EV_TOP + (k - 1) * (EV_H + 24)
+    return { x = 16, y = y, w = 688, h = EV_H, btn = { x = 400, y = y + EV_H - 96, w = 280, h = 76 } }
+end
 local function drawTowerTab(Account, oy)
-    LobbyHud.ribbon("타워 컬렉션", 360, oy + 10, 330)
-    local cur = Account.castleStyle or "human"
-    for k, st in ipairs(VillageScene.STYLES) do
-        local x, y = towerPos(k)
-        y = y + oy
-        local on = (st == cur)
-        local fc = { 0.80, 0.84, 0.90 }
-        if on then fc = { 1.0, 0.80, 0.30 } end
-        love.graphics.setColor(0, 0, 0, 0.35); love.graphics.ellipse("fill", x + TW_W / 2, y + TW_H + 12, TW_W * 0.45, 10)
-        love.graphics.setColor(fc[1] * 0.45, fc[2] * 0.45, fc[3] * 0.45); love.graphics.rectangle("fill", x, y + 7, TW_W, TW_H, 16, 16)
-        LobbyHud.box(x, y, TW_W, TW_H, 16, fc, INK, 4)
-        love.graphics.setColor(0.36, 0.58, 0.30); love.graphics.rectangle("fill", x + 10, y + 10, TW_W - 20, TW_H - 64, 12, 12)
-        love.graphics.setColor(0.52, 0.74, 0.92); love.graphics.rectangle("fill", x + 10, y + 10, TW_W - 20, (TW_H - 64) * 0.5, 12, 12)
-        local im = LobbyHud.img("art/buildings_fa/" .. st .. "_castle.png")
+    LobbyHud.ribbon("건물 진화", 360, oy + 10, 300)
+    for k, id in ipairs(BuildingUp.IDS) do
+        local r = evoRect(k)
+        local x, y, w, h = r.x, r.y + oy, r.w, r.h
+        local info = BuildingUp.INFO[id]
+        local lv = BuildingUp.level(Account, id)
+        love.graphics.setColor(0, 0, 0, 0.4)
+        love.graphics.rectangle("fill", x + 3, y + 8, w, h, 18)
+        love.graphics.setColor(1, 1, 1)
+        LobbyHud.clothPanel(x, y, w, h)
+        -- 큰 그림 (지금 단계)
+        local im = LobbyHud.img(BuildingUp.art(id, lv))
         if im then
+            love.graphics.setColor(1, 1, 1, 0.25)
+            love.graphics.circle("fill", x + 170, y + 200, 140)
             love.graphics.setColor(1, 1, 1)
-            local kk = math.min((TW_W - 40) / im:getWidth(), (TW_H - 80) / im:getHeight())
-            love.graphics.draw(im, x + TW_W / 2, y + TW_H - 60, 0, kk, kk, im:getWidth() / 2, im:getHeight())
+            local kk = math.min(300 / im:getWidth(), 300 / im:getHeight())
+            love.graphics.draw(im, x + 170, y + 352, 0, kk, kk, im:getWidth() / 2, im:getHeight())
         end
-        LobbyHud.text(VillageScene.STYLE_NAMES[st] or st, x, y + TW_H - 46, TW_W, "center", 1.1, { 0.23, 0.14, 0.09 }, false)
-        if on then
-            LobbyHud.box(x + TW_W / 2 - 54, y - 16, 108, 34, 17, { 0.55, 0.78, 0.25 }, INK, 3)
-            LobbyHud.text("사용 중", x + TW_W / 2 - 54, y - 11, 108, "center", 0.85)
+        shadowText(info.name .. "  " .. lv .. "단계", x + 340, y + 26, 330, "left", 1.5, { 1, 0.95, 0.8 })
+        shadowText(info.stageNames[lv], x + 340, y + 74, 330, "left", 1.1, { 1, 0.84, 0.43 })
+        shadowText("지금: " .. info.perks[lv], x + 340, y + 118, 330, "left", 0.9, { 0.9, 0.92, 1 })
+        if lv < BuildingUp.MAX then
+            shadowText("다음: " .. info.perks[lv + 1], x + 340, y + 152, 330, "left", 0.9, { 0.55, 1, 0.55 })
+        end
+        -- 4단계 작은 그림 줄
+        for st = 1, BuildingUp.MAX do
+            local tx = x + 340 + (st - 1) * 84
+            local ty = y + 196
+            if st == lv then LobbyHud.box(tx - 4, ty - 4, 80, 108, 12, { 1.0, 0.84, 0.43 }, INK, 3)
+            else LobbyHud.box(tx, ty, 72, 100, 10, { 0.16, 0.22, 0.42 }, INK, 2) end
+            local ti = LobbyHud.img(BuildingUp.art(id, st))
+            if ti then
+                local tk = math.min(64 / ti:getWidth(), 88 / ti:getHeight())
+                if st <= lv then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(0.15, 0.15, 0.25, 0.9) end
+                love.graphics.draw(ti, tx + 36, ty + 96, 0, tk, tk, ti:getWidth() / 2, ti:getHeight())
+            end
+        end
+        -- 진화 버튼
+        local cost = BuildingUp.need(Account, id)
+        if cost then
+            local can = (Account.gold or 0) >= cost
+            goldButton(r.btn.x, r.btn.y + oy, r.btn.w, r.btn.h, "진화!  " .. shortNum(cost) .. "G", "gold", can, 1.15)
+        else
+            goldButton(r.btn.x, r.btn.y + oy, r.btn.w, r.btn.h, "최고 단계", "gray", false, 1.15)
         end
     end
-    LobbyHud.ribbon("건물 강화", 360, TW_BLD_TOP - 92 + oy, 260)
-    local items, bottom = towerBuildingItems(TW_BLD_TOP)
-    for _, it in ipairs(items) do drawBuildingPanel(Account, it, oy) end
-    return bottom + 30
+    return EV_TOP + #BuildingUp.IDS * (EV_H + 24) + 30
 end
 local function tapTower(Account, x, y)
-    for k, st in ipairs(VillageScene.STYLES) do
-        local tx, ty = towerPos(k)
-        if inside(x, y, tx, ty, TW_W, TW_H) then
-            Account.castleStyle = st
-            SaveSystem.save(Account)
-            LobbyUI.toast("성 모양: " .. (VillageScene.STYLE_NAMES[st] or st) .. " (전투 · 마을에 바로 적용)")
-            SFX.play("click")
+    for k, id in ipairs(BuildingUp.IDS) do
+        local r = evoRect(k)
+        if inside(x, y, r.btn.x, r.btn.y, r.btn.w, r.btn.h) then
+            local lv0 = BuildingUp.level(Account, id)
+            local ok, why = BuildingUp.up(Account, id)
+            if ok then
+                PromoFx.startBuilding(BuildingUp.art(id, lv0), BuildingUp.art(id, lv0 + 1), BuildingUp.INFO[id].name, lv0 + 1, BuildingUp.INFO[id].stageNames[lv0 + 1])
+                SaveSystem.save(Account)
+            else
+                LobbyUI.toast(why or "진화할 수 없어요")
+                SFX.play("click")
+            end
             return
         end
-    end
-    local items = towerBuildingItems(TW_BLD_TOP)
-    for _, it in ipairs(items) do
-        if inside(x, y, it.btn.x, it.btn.y, it.btn.w, it.btn.h) then tapBuilding(Account, it); return end
     end
 end
 
@@ -1572,7 +1609,6 @@ local function drawTabContent(Account, oy)
     if t == "magic" then return drawMagicTab(Account, oy) end
     if t == "emote" then return drawEmoteTab(Account, oy) end
     if t == "tower" then return drawTowerTab(Account, oy) end
-    if t == "badge" then return drawBadgeTab(Account, oy) end
     return drawCardsTab(Account, oy)
 end
 local function tapTabContent(Account, x, cy)
@@ -1817,7 +1853,13 @@ local function drawDetail(Account)
         else
             goldButton(r.b2.x, r.b2.y, r.b2.w, r.b2.h, shortNum(needG) .. "G\n업그레이드", "green", canUp, 1.15)
         end
-        if #r.promos > 0 then
+        -- v0.43.0 카드 전직 (등급 4단계): 다 갖추면 보라 버튼 · 모자라면 무엇이 모자란지
+        if UnitCatalog.get(id) then
+            local miss = CardGrade.missing(Account, id)
+            if miss == nil then goldButton(r.b3.x, r.b3.y, r.b3.w, r.b3.h, "전직!", "purple", true, 1.3)
+            elseif CardGrade.need(Account, id) == nil then goldButton(r.b3.x, r.b3.y, r.b3.w, r.b3.h, "전설", "gray", false, 1.2)
+            else goldButton(r.b3.x, r.b3.y, r.b3.w, r.b3.h, "전직\n" .. miss, "gray", false, 0.72) end
+        elseif #r.promos > 0 then
             goldButton(r.b3.x, r.b3.y, r.b3.w, r.b3.h, "전직", "purple", true, 1.3)
         end
     elseif u.hero then
@@ -1888,6 +1930,19 @@ local function detailClick(Account, x, y)
             local ok = HeroInv.levelUpUnit(Account, id)
             LobbyUI.toast(HeroInv.toastMsg)
             if ok then SFX.play("coin"); SaveSystem.save(Account) end
+        elseif UnitCatalog.get(id) and inside(x, y, r.b3.x, r.b3.y, r.b3.w, r.b3.h) then
+            -- v0.43.0 카드 전직: 카드 합체 연출
+            local miss = CardGrade.missing(Account, id)
+            if miss then
+                LobbyUI.toast("전직 조건: " .. miss)
+                SFX.play("click")
+            else
+                local g0 = CardGrade.of(Account, id)
+                if CardGrade.promote(Account, id) then
+                    PromoFx.start(id, g0, g0 + 1, ArmyUI.unitName(id))
+                    SaveSystem.save(Account)
+                end
+            end
         elseif #r.promos > 0 and inside(x, y, r.b3.x, r.b3.y, r.b3.w, r.b3.h) then
             -- 아직 전직하지 않은 후보를 먼저 보여줌
             local nextId = r.promos[1]
@@ -1940,11 +1995,13 @@ function ArmyUI.draw(Account, PortraitW, PortraitH)
     drawMenu(Account)
     drawDeckMenu()
     if ArmyUI.detail then drawDetail(Account) end
+    PromoFx.draw()   -- v0.43.0 전직 연출 (맨 위)
     LobbyUI.drawToast(720, 1280)
     love.graphics.pop()
 end
 
 function ArmyUI.update(dt)
+    PromoFx.update(dt)
     if ArmyUI.detail then ArmyUI.detailT = ArmyUI.detailT + dt end
     local ks = ArmyUI.ks
     if ArmyUI.pressY >= 0 and love.mouse.isDown(1) then
@@ -1966,6 +2023,7 @@ end
 
 -- 반환: nil | 내비게이션 id ("shop" | "battle" | "quest" | "ranking")
 function ArmyUI.mousepressed(x, y, Account)
+    if PromoFx.active() then PromoFx.tap(); return nil end   -- v0.43.0 전직 연출 중엔 화면 누름 = 건너뛰기/닫기
     if ArmyUI.detail then
         detailClick(Account, x, y)
         return nil

@@ -22,11 +22,14 @@ var chestOpenImg
 var SKINS
 var portraitCache
 var account
+var FACES
+var FACE_BY_ID
 var TITLES
 var COLOR_ROW
 var AV_BOX
 var KING_BOX
 var AV_BOXMAP
+var FACE_UNITS
 var AV_IDX
 var KING_SKIN
 var FACE_IDS
@@ -99,11 +102,22 @@ func _lua_init() -> void:
 	SKINS = {1: {"id": "king", "name": "전사", "col": 0, "price": 0, "unit": "Knight"}, 2: {"id": "knight", "name": "궁수", "col": 1, "price": 0, "unit": "Archer"}, 3: {"id": "guard", "name": "암살자", "col": 2, "price": 30, "unit": "Assassin"}, 4: {"id": "lancer", "name": "검투사", "col": 3, "price": 50, "unit": "Gladiator"}, 5: {"id": "monk", "name": "기마병", "col": 4, "price": 80, "unit": "Horseman"}}
 	portraitCache = {}
 	account = null
+	FACES = {1: "Archer_g1", 2: "Archer_g2", 3: "Archer_g3", 4: "Archer_g4", 5: "Assassin_g1", 6: "Assassin_g2", 7: "Assassin_g3", 8: "Assassin_g4", 9: "Berserker_g1", 10: "Berserker_g2", 11: "Berserker_g3", 12: "Berserker_g4", 13: "Gladiator_g1", 14: "Gladiator_g2", 15: "Gladiator_g3", 16: "Gladiator_g4", 17: "Horseman_g1", 18: "Horseman_g2", 19: "Horseman_g3", 20: "Horseman_g4", 21: "Knight_g1", 22: "Knight_g2", 23: "Knight_g3", 24: "Knight_g4", 25: "Lancer_g1", 26: "Lancer_g2", 27: "Lancer_g3", 28: "Lancer_g4", 29: "Mage_g1", 30: "Mage_g2", 31: "Mage_g3", 32: "Mage_g4", 33: "Skirmisher_g1", 34: "Skirmisher_g2", 35: "Skirmisher_g3", 36: "Skirmisher_g4", 37: "Special1_g1", 38: "Special1_g2", 39: "Special1_g3", 40: "Special1_g4", 41: "Swordsman_g1", 42: "Swordsman_g2", 43: "Swordsman_g3", 44: "Swordsman_g4", 45: "gob_archer_g1", 46: "gob_boar_g1", 47: "gob_brute_g1", 48: "gob_hammer_g1", 49: "gob_raptor_g1", 50: "gob_shaman_g1", 51: "gob_spike_g1", 52: "gob_warrior_g1", 53: "skel_archer_g1", 54: "skel_boar_g1", 55: "skel_guard_g1", 56: "skel_mage_g1", 57: "skel_pike_g1", 58: "skel_spear_g1", 59: "skel_sword_g1"}
+	FACE_BY_ID = {}
+	for _u in L.ipairs(FACES):
+		var fid = FACES[_u]
+		var cut = L.sfind(fid, "_g", 1, true)[0]
+		var last = cut
+		while L.t(cut):
+			last = cut
+			cut = L.sfind(fid, "_g", (cut + 1), true)[0]
+		FACE_BY_ID[L.k(fid)] = {"unit": L.ssub(fid, 1, (last - 1)), "grade": (L.tonumber(L.ssub(fid, (last + 2))) if L.t(L.tonumber(L.ssub(fid, (last + 2)))) else 1)}
 	TITLES = {1: {"id": "t1", "name": "신병", "need": 0, "col": {1: 0.81, 2: 0.84, 3: 0.88}}, 2: {"id": "t2", "name": "견습 기사", "need": 3, "col": {1: 0.57, 2: 0.85, 3: 0.94}}, 3: {"id": "t3", "name": "용맹한 전사", "need": 10, "col": {1: 0.63, 2: 0.93, 3: 0.49}}, 4: {"id": "t4", "name": "요새의 수호자", "need": 25, "col": {1: 0.98, 2: 0.81, 3: 0.33}}, 5: {"id": "t5", "name": "전장의 군주", "need": 50, "col": {1: 0.98, 2: 0.52, 3: 0.4}}, 6: {"id": "t6", "name": "전설의 영웅", "need": 100, "col": {1: 0.83, 2: 0.59, 3: 1.0}}}
 	COLOR_ROW = {"Blue": 1, "Red": 2, "Yellow": 3, "Purple": 4, "Black": 5}
 	AV_BOX = {1: {1: 22, 2: 31, 3: 219, 4: 213}, 2: {1: 52, 2: 58, 3: 201, 4: 187}, 3: {1: 64, 2: 29, 3: 204, 4: 189}, 4: {1: 57, 2: 44, 3: 201, 4: 199}, 5: {1: 56, 2: 47, 3: 212, 4: 191}, 6: {1: 22, 2: 31, 3: 219, 4: 213}, 7: {1: 52, 2: 58, 3: 201, 4: 187}, 8: {1: 64, 2: 29, 3: 204, 4: 189}, 9: {1: 57, 2: 44, 3: 201, 4: 199}, 10: {1: 56, 2: 47, 3: 212, 4: 191}, 11: {1: 22, 2: 31, 3: 219, 4: 213}, 12: {1: 52, 2: 58, 3: 201, 4: 187}, 13: {1: 64, 2: 29, 3: 204, 4: 189}, 14: {1: 57, 2: 44, 3: 201, 4: 199}, 15: {1: 56, 2: 47, 3: 212, 4: 191}, 16: {1: 22, 2: 31, 3: 219, 4: 213}, 17: {1: 52, 2: 58, 3: 201, 4: 187}, 18: {1: 64, 2: 29, 3: 204, 4: 189}, 19: {1: 57, 2: 44, 3: 201, 4: 199}, 20: {1: 56, 2: 47, 3: 212, 4: 191}, 21: {1: 22, 2: 31, 3: 219, 4: 213}, 22: {1: 52, 2: 58, 3: 201, 4: 187}, 23: {1: 64, 2: 29, 3: 204, 4: 189}, 24: {1: 57, 2: 44, 3: 201, 4: 199}, 25: {1: 56, 2: 47, 3: 212, 4: 191}}
 	KING_BOX = {1: {1: 45, 2: 42, 3: 217, 4: 202}, 2: {1: 45, 2: 42, 3: 217, 4: 202}, 3: {1: 45, 2: 42, 3: 217, 4: 202}, 4: {1: 45, 2: 42, 3: 217, 4: 202}, 5: {1: 45, 2: 42, 3: 217, 4: 202}}
 	AV_BOXMAP = {}
+	FACE_UNITS = {1: "Knight", 2: "Archer", 3: "Assassin", 4: "Gladiator", 5: "Horseman", 6: "Lancer", 7: "Mage", 8: "Berserker", 9: "Swordsman", 10: "Skirmisher"}
 	AV_IDX = {}
 	for i in range(1, int(25) + 1):
 		AV_IDX[L.k(("av" + L.tostring(i)))] = i
@@ -173,11 +187,27 @@ func portraitImage(unitId = null, grade = null, _x1 = null, _x2 = null, _x3 = nu
 	return (c if L.t(c) else null)
 
 func skinUnit(skinId = null, _x1 = null, _x2 = null, _x3 = null):
+	var fb = FACE_BY_ID.get(L.k(skinId))
+	if L.t(fb):
+		return fb.get("unit")
 	for _u in L.ipairs(SKINS):
 		var sk = SKINS[_u]
 		if (sk.get("id") == skinId):
 			return sk.get("unit")
-	return "Knight"
+	var n = AV_IDX.get(L.k(skinId))
+	if (not L.t(n)):
+		var k = 0
+		var str_ = L.tostring((skinId if L.t(skinId) else ""))
+		for i in range(1, int(L.length(str_)) + 1):
+			k = (k + L.sbyte(str_, i))
+		n = k
+	return FACE_UNITS.get(L.k((L.mod(n, L.length(FACE_UNITS)) + 1)))
+
+func skinGrade(skinId = null, Account = null, _x1 = null, _x2 = null, _x3 = null):
+	var fb = FACE_BY_ID.get(L.k(skinId))
+	if L.t(fb):
+		return fb.get("grade")
+	return CardGrade.of(Account, skinUnit(skinId))
 
 func drawPortrait(unitId = null, grade = null, x = null, y = null, size = null, ring = null, _x1 = null, _x2 = null, _x3 = null):
 	var im = portraitImage(unitId, grade)
@@ -565,7 +595,10 @@ func drawHeroFace(Account = null, heroId = null, color = null, x = null, y = nul
 func drawAvatar(skinId = null, color = null, x = null, y = null, size = null, frame_2 = null, zoom = null, _x1 = null, _x2 = null, _x3 = null):
 	var uid = skinUnit(skinId)
 	var g = 1
-	if L.t(account):
+	var fb = FACE_BY_ID.get(L.k(skinId))
+	if L.t(fb):
+		g = fb.get("grade")
+	elif L.t(account):
 		g = CardGrade.of(account, uid)
 	var ring = null
 	if (L.t(frame_2) and (frame_2.get(2) > 0.85)):

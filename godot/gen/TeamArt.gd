@@ -62,6 +62,8 @@ func _lua_init() -> void:
 	imageCache = {}
 	KING_OLD_SCALE = 0.74
 	STYLE_BUILDINGS = {"human": {"base": {"path": "art/buildings_fa/human_castle.png", "width": 150}, "defense_tower": {"path": "art/buildings_fa/human_tower.png", "width": 108}, "barracks": {"path": "art/buildings_fa/kit_barracks.png", "width": 112}}, "wooden": {"base": {"path": "art/buildings_fa/wooden_castle.png", "width": 150}, "defense_tower": {"path": "art/buildings_fa/wooden_tower.png", "width": 100}}, "dark": {"base": {"path": "art/buildings_fa/dark_castle.png", "width": 160}, "defense_tower": {"path": "art/buildings_fa/dark_tower.png", "width": 86}}, "ice": {"base": {"path": "art/buildings_fa/ice_castle.png", "width": 200}, "defense_tower": {"path": "art/buildings_fa/ice_tower.png", "width": 92}}}
+	for n in range(1, int(BuildingUp.MAX) + 1):
+		STYLE_BUILDINGS[L.k(("s" + L.tostring(n)))] = {"base": {"path": BuildingUp.art("castle", n), "width": BuildingUp.width("castle", n)}, "defense_tower": {"path": BuildingUp.art("defense_tower", n), "width": BuildingUp.width("defense_tower", n)}}
 	styleCache = {}
 	cardArtCache = {}
 	cleanTiles = {}

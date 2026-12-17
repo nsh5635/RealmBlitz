@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="RealmBlitz"
-config/version="0.42.0"
+config/version="0.43.0"
 config/quit_on_go_back=false
 run/main_scene="res://godot/main.tscn"
 config/icon="res://icon.png"
@@ -15,7 +15,9 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 L="*res://godot/runtime/L.gd"
 LG="*res://godot/runtime/LG.gd"
 LOV="*res://godot/runtime/LOV.gd"
+BuildingUp="*res://godot/gen/BuildingUp.gd"
 UnitCatalog="*res://godot/gen/UnitCatalog.gd"
+RaceSyn="*res://godot/gen/RaceSyn.gd"
 MatchNames="*res://godot/gen/MatchNames.gd"
 SpriteManifest="*res://godot/gen/SpriteManifest.gd"
 HeroRoster="*res://godot/gen/HeroRoster.gd"
@@ -30,6 +32,7 @@ KineticScroll="*res://godot/gen/KineticScroll.gd"
 BattleDeck="*res://godot/gen/BattleDeck.gd"
 VsScreen="*res://godot/gen/VsScreen.gd"
 PxFx="*res://godot/gen/PxFx.gd"
+PromoFx="*res://godot/gen/PromoFx.gd"
 SFX="*res://godot/gen/SFX.gd"
 UISkin="*res://godot/gen/UISkin.gd"
 VillageScene="*res://godot/gen/VillageScene.gd"

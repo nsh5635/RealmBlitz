@@ -571,7 +571,10 @@ func getUnitBonuses(Account = null, unitType = null, _x1 = null, _x2 = null, _x3
 	var defBonus = ((extraLv * (ud.get("defPerLv") if L.t(ud) else 0)) + hb.get("armyDef"))
 	var pt = perkTotals(unitType, lv)
 	hpPct = (hpPct + pt.get("hp"))
-	return {"level": lv, "hpMult": (1.0 + L.div(hpPct, 100)), "atkMult": ((1.0 + L.div(hb.get("armyAtkPct"), 100)) * (1 + L.div(pt.get("atk"), 100))), "atkBonus": atkBonus, "defBonus": (defBonus + pt.get("def")), "prodMult": L.div(1, (1 + L.div(pt.get("prod"), 100))), "perks": pt}
+	var gm = 1
+	if (unitType != "King"):
+		gm = CardGrade.statMult(CardGrade.of(Account, unitType))
+	return {"level": lv, "grade": CardGrade.of(Account, unitType), "hpMult": ((1.0 + L.div(hpPct, 100)) * gm), "atkMult": (((1.0 + L.div(hb.get("armyAtkPct"), 100)) * (1 + L.div(pt.get("atk"), 100))) * gm), "atkBonus": atkBonus, "defBonus": (defBonus + pt.get("def")), "prodMult": L.div(1, (1 + L.div(pt.get("prod"), 100))), "perks": pt}
 
 func levelStats(unitType = null, lv = null, _x1 = null, _x2 = null, _x3 = null):
 	var ud = UNIT_BY_ID.get(L.k(unitType))
