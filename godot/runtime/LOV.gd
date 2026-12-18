@@ -155,6 +155,9 @@ func window_setMode(w, h, flags = null):
 		vh = int(flags["virtualH"])
 	win.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+	# v0.46.0 전투(tallH): 폭은 가상 폭에 맞추고 세로로 긴 화면은 높이를 늘려 다 씀 (게임 코드가 남는 칸을 그림)
+	if typeof(flags) == TYPE_DICTIONARY and flags.get("tallH", false):
+		win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP_WIDTH
 	win.content_scale_size = Vector2i(vw, vh)
 	# 휴대폰 앱: 인트로는 세로, 전투는 가로로 화면 방향 자동 전환
 	if OS.has_feature("mobile"):

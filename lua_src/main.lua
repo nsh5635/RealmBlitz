@@ -215,6 +215,12 @@ function Screen.updateLandscape()
     Screen.scale = s
     Screen.ox = math.floor((ww - VW * s) / 2)
     Screen.oy = math.floor((wh - VH * s) / 2)
+    -- v0.46.0 세로로 긴 화면(아이폰 17 Pro Max 등): 카드 칸은 화면 맨 아래 · 위 남는 칸까지 전장 그림을 보여 줌
+    World.topExtra = 0
+    if wh / ww > VH / VW + 0.01 then
+        Screen.oy = math.floor(wh - VH * s)
+        World.topExtra = Screen.oy / s
+    end
 end
 
 function Screen.toVirtual(x, y)
@@ -225,14 +231,15 @@ end
 World.VIEW_TOP, World.VIEW_BOTTOM = 0, 214   -- v0.38 위 나무 HUD 삭제: 전장이 화면 맨 위까지 (상대 이름 · 시간은 전장 위에) / 아래 HUD 높이
 function World.computeView()
     local mw, mh = World.mapW or 1400, World.mapH or 720
-    local availH = BattleH - World.VIEW_TOP - World.VIEW_BOTTOM
+    local top = World.VIEW_TOP - (World.topExtra or 0)
+    local availH = BattleH - top - World.VIEW_BOTTOM
     local sW, sH = BattleW / mh, availH / mw
     local s = math.min(sW, sH)
     World.viewScale = s
     World.viewOX = math.floor((BattleW - mh * s) / 2)
-    World.viewOY = math.floor(World.VIEW_TOP + (availH - mw * s) / 2)
+    World.viewOY = math.floor(top + (availH - mw * s) / 2)
     -- v0.38 세로 전장 그림 맵: 아래(손패 위)에 붙이고 위 남는 칸은 배경 그림을 거울로 이어 그림
-    if World.bgPortrait then World.viewOY = math.floor(World.VIEW_TOP + availH - mw * s) end
+    if World.bgPortrait then World.viewOY = math.floor(top + availH - mw * s) end
     World.viewRot = true
 end
 function World.toScreen(x, y)
@@ -259,6 +266,8 @@ function World.faceBy(e, dx, dy)
         local ax, ay = math.abs(dx or 0), math.abs(dy or 0)
         if ax > 0.5 and ax >= ay * 0.7 then e.vface = (dx > 0) and 1 or -1
         elseif ay > 0.5 and ay > ax * 1.6 then e.vface = nil end
+        -- v0.46.0 8방향 그림: 화면 오른쪽 = 월드 +y, 화면 위 = 월드 +x
+        if ax > 0.5 or ay > 0.5 then e.dir8, e.dir8m = TeamArt.dir8(dy or 0, -(dx or 0)) end
     elseif dx and dx ~= 0 then
         e.facing = (dx > 0) and 1 or -1
     end
@@ -506,10 +515,11 @@ local function getPortraitDisplayScale()
     return math.max(0.45, scale)
 end
 
-local function applyResolution(w, h, displayW, displayH)
+local function applyResolution(w, h, displayW, displayH, tall)
     World.winW = w
     World.winH = h
-    love.window.setMode(displayW or w, displayH or h, { virtualW = w, virtualH = h })
+    -- v0.46.0 tall = 전투: 세로로 긴 폰(아이폰 17 Pro Max)에서 위아래 검은 띠 없이 화면 높이를 다 씀 (폭 720 고정)
+    love.window.setMode(displayW or w, displayH or h, { virtualW = w, virtualH = h, tallH = tall and true or false })
     Screen.updateLandscape()
 end
 
@@ -517,15 +527,15 @@ function love.resize()
     Screen.updateLandscape()
 end
 
-local function applyPortraitResolution()
+local function applyPortraitResolution(tall)
     local scale = getPortraitDisplayScale()
     local units = math.max(36, math.floor((PortraitW * scale) / 9 + 0.5))
-    applyResolution(PortraitW, PortraitH, units * 9, units * 16)
+    applyResolution(PortraitW, PortraitH, units * 9, units * 16, tall)
 end
 
 local function syncWindowOrientationForPhase(phase)
     -- 인트로 = 세로 화면 / 전투 = 가로 화면 (휴대폰은 화면 방향도 자동 전환)
-    applyPortraitResolution()   -- v0.25: 인트로 · 전투 모두 세로
+    applyPortraitResolution(phase ~= "title")   -- v0.25: 인트로 · 전투 모두 세로 · v0.46.0 전투는 긴 화면 전체
     Screen.updateLandscape()
 end
 
@@ -686,11 +696,15 @@ local function applyMapTableToWorld(data, full)
         World.cliffs, World.groundSpec = {}, nil
         World.bgPath, World.bgScale = nil, 1
         World.bgPortrait = nil
+        World.bgDotBottom, World.castleBaked, World.blueCastleTop, World.redBarDY = nil, false, nil, nil
         World.mapW = data.mapW or 1400   -- v0.29.1 맵마다 전장 길이 (새 세로 맵 944 = 화면 꽉 참)
     end
     -- 세로 맵: 배경 그림(지형·나무 포함) + 통과 불가 사각형(바다·고원·절벽)
     if data.bgImage then World.bgPath = data.bgImage; World.bgScale = data.bgScale or 1 end
-    if data.bgPortrait then World.bgPortrait = data.bgPortrait end   -- v0.26 세로 전장 전용 배경 그림 (위 = 적군)
+    if data.bgPortrait then World.bgPortrait = data.bgPortrait end
+    -- v0.46.0 도트 맵: 그림 한 장이 화면 전체 · bgDotBottom = 월드 x 0(전장 맨 아래)에 오는 그림 줄 · 성은 그림에 들어 있음
+    if data.bgDotBottom then World.bgDotBottom = data.bgDotBottom end
+    if data.castleBaked then World.castleBaked = true; World.blueCastleTop = data.blueCastleTop; World.redBarDY = data.redBarDY end   -- v0.26 세로 전장 전용 배경 그림 (위 = 적군)
     if data.blocks then World.cliffs = data.blocks end
     if data.ground then
         World.groundSpec = data.ground
@@ -3362,19 +3376,20 @@ function love.mousepressed(x, y, button)
 
         -- 일시정지 · 이모트
         local pb, eb = UI.pauseBtn, UI.emoteBtn
-        if isInsideRect(x, y, pb.x, pb.y, pb.w, pb.h) then
+        local tyT = y + (World.topExtra or 0)   -- v0.46.0 위 HUD 버튼은 실제 화면 맨 위
+        if isInsideRect(x, tyT, pb.x, pb.y, pb.w, pb.h) then
             World.paused = true
             UI.emoteOpen = false
             return
         end
-        if isInsideRect(x, y, eb.x, eb.y, eb.w, eb.h) then
+        if isInsideRect(x, tyT, eb.x, eb.y, eb.w, eb.h) then
             UI.emoteOpen = not UI.emoteOpen
             return
         end
         if UI.emoteOpen then
             for i, txt in ipairs(EMOTES) do
                 local ex, ey = eb.x + eb.w - 104, eb.y + eb.h + 8 + (i - 1) * 50   -- v0.21.5 버튼 아래 세로로 (위쪽 정보 막대를 가리지 않게)
-                if isInsideRect(x, y, ex, ey, 104, 46) then
+                if isInsideRect(x, y + (World.topExtra or 0), ex, ey, 104, 46) then
                     World.myEmote = { text = txt, t = 2.5 }
                     UI.emoteOpen = false
                     if math.random() < 0.6 then
@@ -6009,6 +6024,13 @@ local function drawGround()
             bgImageCache[World.bgPortrait] = im
         end
         local pim = bgImageCache[World.bgPortrait]
+        if pim and World.bgDotBottom then
+            -- v0.46.0 도트 맵: 폭 = 전장 폭(월드 y) · 그림 줄 bgDotBottom = 월드 x 0 · 거울 없이 위아래로 그대로 이어짐
+            local k = World.mapH / pim:getWidth()
+            love.graphics.setColor(1, 1, 1)
+            love.graphics.draw(pim, World.bgDotBottom * k, 0, math.pi / 2, k, k)
+            return true
+        end
         if pim then
             love.graphics.setColor(1, 1, 1)
             love.graphics.draw(pim, World.mapW, 0, math.pi / 2, World.mapH / pim:getWidth(), World.mapW / pim:getHeight())
@@ -6558,7 +6580,23 @@ local function drawUnit(u)
         -- v0.45.0 세로 전장: 화면 위로 가면 뒷모습, 아래로 가면 앞모습 (그림이 있는 유닛만)
         local isRun = (anim == spr.run)
         local lungeY = 0
-        if World.viewRot and u.vface and spr.runUp and spr.runDown then
+        local fac = u.facing or 1
+        local px8 = false
+        if spr.walk_s then
+            -- v0.46.0 PixelLab 8방향: 방향 키(없으면 우리 편은 위, 상대는 아래를 봄) + 서쪽은 반전
+            local d = u.dir8 or ((u.team == "blue") and "n" or "s")
+            fac = u.dir8m and -1 or 1
+            local a8
+            if anim == spr.attack or anim == spr.cast then a8 = spr["atk_" .. d]
+            elseif anim == spr.run then a8 = spr["walk_" .. d]
+            else a8 = spr["walk_" .. d]; prog = 0 end
+            if a8 then
+                anim = a8; px8 = true
+                -- v0.46.0 도트 맵: 확정 시안(game_screen_full4)과 같은 유닛 크기 · 큰 유닛 배율만 유지
+                if World.bgDotBottom then sc = (World.mapH / 512) * (128 / (a8.size or 128)) * UnitCatalog.sizeOf(u.type) / (a8.rs or 1) end   -- 시안과 같은 크기 (176칸 그림 → 128도트)
+            end
+        end
+        if (not px8) and World.viewRot and u.vface and spr.runUp and spr.runDown then
             local up = u.vface > 0
             if anim == spr.attack then
                 local a2 = spr.attackDown
@@ -6591,11 +6629,11 @@ local function drawUnit(u)
             local r, g, b = love.graphics.getColor()
             love.graphics.setColor(r * 0.8, g * 0.6, b, 0.35 + 0.65 * rp)
         end
-        TeamArt.drawAnim(anim, u.x, u.y + 14 - lift + lungeY, u.facing or 1, sc, love.timer.getTime() + u.bobOffset, isRun and 11 or 8, prog, ymul)
+        TeamArt.drawAnim(anim, u.x, u.y + 14 - lift + lungeY, fac, sc, love.timer.getTime() + u.bobOffset, isRun and 11 or 8, prog, ymul)
         if (u.hitT or 0) > 0 then   -- 맞는 순간 하얗게 번쩍
             love.graphics.setBlendMode("add")
             love.graphics.setColor(1, 1, 1, math.min(1, u.hitT / 0.14) * 0.9)
-            TeamArt.drawAnim(anim, u.x, u.y + 14 - lift + lungeY, u.facing or 1, sc, love.timer.getTime() + u.bobOffset, isRun and 11 or 8, prog)
+            TeamArt.drawAnim(anim, u.x, u.y + 14 - lift + lungeY, fac, sc, love.timer.getTime() + u.bobOffset, isRun and 11 or 8, prog)
             love.graphics.setBlendMode("alpha")
         end
         if u.burnTimer > 0 then   -- 화상: 작은 불꽃
@@ -6719,6 +6757,16 @@ local function drawBase(team)
     b = TeamArt.styleBuilding(styleOf(team, "base"), "base") or b
     local baseTop = nil
     love.graphics.setColor(1, 1, 1)
+    if World.castleBaked then
+        -- v0.46.0 도트 맵: 성은 바닥 그림에 있음 → 체력 막대만 (내 성 = 성 위 · 적 성 = 성 아래)
+        local s = World.viewScale or 1
+        if team == "blue" then
+            drawBaseHpBar(pos.x, pos.y, hp, true, pos.y - (World.blueCastleTop or 170) / s)
+        else
+            drawBaseHpBar(pos.x, pos.y + ((World.redBarDY or 46) - 46) / s, hp, false)
+        end
+        return
+    end
     if b then
         local iw, ih = b.img:getDimensions()
         love.graphics.draw(b.img, pos.x, pos.y + 40, 0, b.scale, b.scale, iw / 2, ih - 8)
@@ -7380,7 +7428,8 @@ function love.draw()
         love.graphics.translate(Screen.ox, Screen.oy)
         love.graphics.scale(Screen.scale, Screen.scale)
         if Screen.scale ~= 1 or Screen.ox ~= 0 or Screen.oy ~= 0 then
-            love.graphics.setScissor(Screen.ox, Screen.oy, math.ceil(BattleW * Screen.scale), math.ceil(BattleH * Screen.scale))
+            local tx = math.floor((World.topExtra or 0) * Screen.scale)
+            love.graphics.setScissor(Screen.ox, Screen.oy - tx, math.ceil(BattleW * Screen.scale), math.ceil(BattleH * Screen.scale) + tx)
         end
         drawBattleScreen()
         love.graphics.setScissor()
@@ -7417,8 +7466,9 @@ end
 
 drawBattleScreen = function()
     local W, H = BattleW, BattleH
+    local T = World.topExtra or 0   -- v0.46.0 세로로 긴 화면: 가상 화면 위로 더 보이는 칸
     love.graphics.setColor(0.09, 0.10, 0.16)
-    love.graphics.rectangle("fill", 0, 0, W, H)
+    love.graphics.rectangle("fill", 0, -T, W, H + T)
     World.computeView()
     local vs = World.viewScale
     -- 전장 둘레 어두운 테두리 (맵 바깥 여백)
@@ -7587,6 +7637,7 @@ drawBattleScreen = function()
         love.graphics.rectangle("fill", 0, botY, W, H - botY)
     end
     local bRatio = math.max(0, World.blueBaseHp / baseMax("blue"))
+    love.graphics.push(); love.graphics.translate(0, -T)   -- v0.46.0 위 HUD는 실제 화면 맨 위
     -- 위 왼쪽: 상대 이름(빨강 · 진한 외곽선) + Lv · 트로피
     local oName = opp and opp.name or ("적군 " .. (TeamArt.NAMES[teamColor("red")] or ""))
     local oNs = math.min(1.35, 300 / math.max(1, hf:getWidth(oName)))
@@ -7607,6 +7658,7 @@ drawBattleScreen = function()
     if World.spawnEnabled then love.graphics.setColor(1, 1, 1) else love.graphics.setColor(1, 0.42, 0.42) end
     local tTxt = World.spawnEnabled and string.format("%d:%02d", mins, secs) or "결판!"
     love.graphics.printf(tTxt, clkX, clkY + 36, clkW / 1.75, "center", 0, 1.75, 1.75)
+    love.graphics.pop()
     -- 강가 왼쪽: 점수 칸 (위 빨강 = 상대가 부순 내 탑 · 아래 파랑 = 내가 부순 상대 탑)
     do
         local rc, bc = 0, 0
@@ -7630,12 +7682,14 @@ drawBattleScreen = function()
     end
     -- 위 오른쪽 구석: 일시정지 · 이모트
     local eb, pb = UI.emoteBtn, UI.pauseBtn
+    love.graphics.push(); love.graphics.translate(0, -T)
     UI.drawButton(eb.x, eb.y, eb.w, eb.h, "", { 0.21, 0.24, 0.33 }, { 1, 1, 1 }, UI.isHovered(eb.x, eb.y, eb.w, eb.h, false), false, 10)
     local eis = math.min(eb.w, eb.h) - 12
     LobbyUI.icon("chat", eb.x + (eb.w - eis) / 2, eb.y + (eb.h - eis) / 2, eis)
     UI.drawButton(pb.x, pb.y, pb.w, pb.h, "", { 0.21, 0.24, 0.33 }, { 1, 1, 1 }, UI.isHovered(pb.x, pb.y, pb.w, pb.h, false), false, 10)
     local pis = math.min(pb.w, pb.h) - 12
     LobbyUI.icon("pause", pb.x + (pb.w - pis) / 2, pb.y + (pb.h - pis) / 2, pis)
+    love.graphics.pop()
 
     -- 말풍선 (down = 꼬리가 아래로: 내 말풍선은 아래 프로필을 가리킴)
     local function bubble(x, y, txt, right, down)
@@ -7681,7 +7735,7 @@ drawBattleScreen = function()
     -- 이모트 고르기 (v0.25 배너 · 스킬 칸보다 위에 그림)
     if UI.emoteOpen then
         for i, txt in ipairs(EMOTES) do
-            local ex, ey = eb.x + eb.w - 104, eb.y + eb.h + 8 + (i - 1) * 50
+            local ex, ey = eb.x + eb.w - 104, eb.y + eb.h + 8 + (i - 1) * 50 - T
             UI.drawPanel(ex, ey, 104, 46, 10, { 0.98, 0.96, 0.9, 0.98 }, { 0.3, 0.3, 0.4, 1 }, 1.5)
             love.graphics.setColor(0.15, 0.10, 0.10)
             love.graphics.printf(txt, ex, ey + 23 - cfh / 2, 104, "center")

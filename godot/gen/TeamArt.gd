@@ -118,18 +118,32 @@ func get_(color = null, _x1 = null, _x2 = null, _x3 = null):
 	if (cache.get(L.k(color)) != null):
 		return (cache.get(L.k(color)) if L.t(cache.get(L.k(color))) else null)
 	var set = {"color": color, "units": {}, "buildings": {}, "any": false}
+	var pxSet = {}
 	var __it1 = SpriteManifest.DATA
 	for kind in L.pairs(__it1):
 		var anims = __it1[kind]
-		var k = {}
-		for an in L.pairs(anims):
-			var def = anims[an]
-			var a = loadAnim(def, color)
-			if L.t(a):
-				k[L.k(an)] = a
+		if (kind == "_px"):
+			pxSet = anims
+		else:
+			var k = {}
+			for an in L.pairs(anims):
+				var def = anims[an]
+				var a = loadAnim(def, color)
+				if L.t(a):
+					k[L.k(an)] = a
+					set["any"] = true
+			if L.t(L.next_(k)):
+				set.get("units")[L.k(kind)] = k
+	for kind_2 in L.pairs(pxSet):
+		var anims_2 = pxSet[kind_2]
+		var k_2 = (set.get("units").get(L.k(kind_2)) if L.t(set.get("units").get(L.k(kind_2))) else {})
+		for an_2 in L.pairs(anims_2):
+			var def_2 = anims_2[an_2]
+			var a_2 = loadAnim(def_2, color)
+			if L.t(a_2):
+				k_2[L.k(an_2)] = a_2
 				set["any"] = true
-		if L.t(L.next_(k)):
-			set.get("units")[L.k(kind)] = k
+		set.get("units")[L.k(kind_2)] = k_2
 	for key in L.pairs(BUILDINGS):
 		var b = BUILDINGS[key]
 		var img = null
@@ -290,6 +304,25 @@ func shared(_x1 = null, _x2 = null, _x3 = null):
 	var any = ((L.length(s.get("trees")) > 0) or (s.get("groundImg") != null))
 	m_shared = (s if L.t(any) else false)
 	return (s if L.t(any) else null)
+
+func dir8(sx = null, sy = null, _x1 = null, _x2 = null, _x3 = null):
+	var ang = atan2(sy, sx)
+	var sec = L.mod(L.floor_((L.div(ang, L.div(PI, 4)) + 0.5)), 8)
+	if (sec == 0):
+		return ["e", false]
+	elif (sec == 1):
+		return ["se", false]
+	elif (sec == 2):
+		return ["s", false]
+	elif (sec == 3):
+		return ["se", true]
+	elif (sec == 4):
+		return ["e", true]
+	elif (sec == 5):
+		return ["ne", true]
+	elif (sec == 6):
+		return ["n", false]
+	return ["ne", false]
 
 func drawAnim(anim = null, x = null, y = null, facing = null, scale = null, t = null, fps = null, progress = null, ymul = null, _x1 = null, _x2 = null, _x3 = null):
 	if (not L.t(anim)):

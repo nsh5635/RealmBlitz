@@ -130,13 +130,26 @@ function TeamArt.get(color)
     color = color or "Blue"
     if cache[color] ~= nil then return cache[color] or nil end
     local set = { color = color, units = {}, buildings = {}, any = false }
+    local pxSet = {}
     for kind, anims in pairs(Manifest) do
-        local k = {}
+        if kind == "_px" then pxSet = anims
+        else
+            local k = {}
+            for an, def in pairs(anims) do
+                local a = loadAnim(def, color)
+                if a then k[an] = a; set.any = true end
+            end
+            if next(k) then set.units[kind] = k end
+        end
+    end
+    -- v0.46.0 PixelLab 8방향 그림을 같은 유닛 그림 묶음에 더함 (walk_s · atk_n …)
+    for kind, anims in pairs(pxSet) do
+        local k = set.units[kind] or {}
         for an, def in pairs(anims) do
             local a = loadAnim(def, color)
             if a then k[an] = a; set.any = true end
         end
-        if next(k) then set.units[kind] = k end
+        set.units[kind] = k
     end
     for key, b in pairs(TeamArt.BUILDINGS) do
         local img
@@ -303,6 +316,22 @@ function TeamArt.shared()
 end
 
 -- 애니메이션 한 프레임 그리기. x,y = 발 위치. progress(0~1)가 있으면 그 진행도의 프레임, 없으면 t로 반복 재생
+-- v0.46.0 8방향: 화면 속 이동 방향(sx 오른쪽+, sy 아래+) → 그림 방향 키와 좌우 반전 여부
+-- 그림은 남·남동·동·북동·북 다섯 방향만 있고 서쪽 셋은 반전해서 씀
+function TeamArt.dir8(sx, sy)
+    local ang = math.atan2(sy, sx)   -- 0 = 오른쪽, +pi/2 = 아래
+    local sec = math.floor((ang / (math.pi / 4)) + 0.5) % 8   -- 0 동 1 남동 2 남 3 남서 4 서 5 북서 6 북 7 북동
+    if sec == 0 then return "e", false
+    elseif sec == 1 then return "se", false
+    elseif sec == 2 then return "s", false
+    elseif sec == 3 then return "se", true
+    elseif sec == 4 then return "e", true
+    elseif sec == 5 then return "ne", true
+    elseif sec == 6 then return "n", false
+    end
+    return "ne", false
+end
+
 function TeamArt.drawAnim(anim, x, y, facing, scale, t, fps, progress, ymul)
     if not anim then return false end
     local n = #anim.quads
