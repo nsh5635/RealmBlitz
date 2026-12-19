@@ -4,10 +4,10 @@
 
 local StageMaps = {}
 
-StageMaps.COUNT = 44
+StageMaps.COUNT = 45
 -- 힉스필드 배경 그림 맵(11~22)만 매칭에 나오게 (false면 1~10 기본 맵)
 StageMaps.TEST_ONLY = true
-StageMaps.TEST_MAPS = { 41, 42, 43, 44 }   -- v0.46.0 픽셀랩 도트 맵 4 (초원 폭포 · 눈 · 용암 · 사막)
+StageMaps.TEST_MAPS = { 41, 45, 42, 43, 44 }   -- v0.46.0 픽셀랩 도트 맵 4 (초원 폭포 · 눈 · 용암 · 사막)
 StageMaps.OLD_TEST_MAPS = { 33, 34, 37, 38 }   -- v0.32 크래프트픽스 아트 맵 (보통 4: 여름 숲 · 설산 · 사막 · 가을) · 예전 23~32는 파일만
 StageMaps.HARD_MAPS = { 43, 42, 41, 44 }   -- v0.46.0 도트 맵으로 (예전 35, 36, 39, 40)           -- v0.32 어려운 맵 4 (용암 · 공동묘지 · 늪 · 수정) · 강한 상대일 때 자주 나옴
 StageMaps.PATH = "maps/stage_%02d.lua"
@@ -15,7 +15,7 @@ StageMaps.PATH = "maps/stage_%02d.lua"
 StageMaps.WEATHER = { "clear", "clear", "rain", "leaves", "lightning", "snow", "rain", "thunderrain", "blizzard", "thunderrain", "clear", "snow", "leaves", "clear", "rain", "clear", "blizzard", "clear", "clear", "lightning", "thunderrain", "thunderrain",
     "clear", "leaves", "snow", "clear", "leaves", "clear", "lightning", "thunderrain", "blizzard", "rain",
     "clear", "snow", "clear", "rain", "clear", "leaves", "rain", "clear",
-    "clear", "snow", "clear", "clear" }
+    "clear", "snow", "clear", "clear", "clear" }
 StageMaps.WEATHER_LABEL = { clear = "맑음", leaves = "낙엽 바람", rain = "비", lightning = "번개", snow = "눈", blizzard = "눈보라", thunderrain = "비 + 번개" }
 function StageMaps.weatherFor(index) return StageMaps.WEATHER[index] or "clear" end
 StageMaps.DIFF_LABEL = { easy = "쉬움", normal = "보통", hard = "어려움" }

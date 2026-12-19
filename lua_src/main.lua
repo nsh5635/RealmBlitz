@@ -697,6 +697,7 @@ local function applyMapTableToWorld(data, full)
         World.bgPath, World.bgScale = nil, 1
         World.bgPortrait = nil
         World.bgDotBottom, World.castleBaked, World.blueCastleTop, World.redBarDY = nil, false, nil, nil
+        World.lanePath, World.laneBridge, World.laneLen, World.lanePaths = nil, nil, nil, nil
         World.mapW = data.mapW or 1400   -- v0.29.1 맵마다 전장 길이 (새 세로 맵 944 = 화면 꽉 참)
     end
     -- 세로 맵: 배경 그림(지형·나무 포함) + 통과 불가 사각형(바다·고원·절벽)
@@ -704,7 +705,23 @@ local function applyMapTableToWorld(data, full)
     if data.bgPortrait then World.bgPortrait = data.bgPortrait end
     -- v0.46.0 도트 맵: 그림 한 장이 화면 전체 · bgDotBottom = 월드 x 0(전장 맨 아래)에 오는 그림 줄 · 성은 그림에 들어 있음
     if data.bgDotBottom then World.bgDotBottom = data.bgDotBottom end
-    if data.castleBaked then World.castleBaked = true; World.blueCastleTop = data.blueCastleTop; World.redBarDY = data.redBarDY end   -- v0.26 세로 전장 전용 배경 그림 (위 = 적군)
+    if data.castleBaked then World.castleBaked = true; World.blueCastleTop = data.blueCastleTop; World.redBarDY = data.redBarDY end
+    -- v0.46.1 길 경로: 유닛이 맵의 길(구불구불한 흙길 → 다리 → 적 성)을 따라 세 줄로 걸음
+    -- v0.46.1 길이 둘(다리 두 개)이면 lanePath2 · 1번 줄 유닛은 두 번째 길로
+    local function mkPath(src, br)
+        if not src or #src < 2 then return nil end
+        local P, acc = {}, 0
+        for i, q in ipairs(src) do
+            if i > 1 then acc = acc + distBetween(P[i - 1].x, P[i - 1].y, q.x, q.y) end
+            P[i] = { x = q.x, y = q.y, s = acc }
+        end
+        return { P = P, len = acc, br = br }
+    end
+    local p1 = mkPath(data.lanePath, data.laneBridge)
+    if p1 then
+        World.lanePaths = { p1, mkPath(data.lanePath2, data.laneBridge2) }
+        World.lanePath, World.laneLen, World.laneBridge = p1.P, p1.len, p1.br
+    end   -- v0.26 세로 전장 전용 배경 그림 (위 = 적군)
     if data.blocks then World.cliffs = data.blocks end
     if data.ground then
         World.groundSpec = data.ground
@@ -1109,7 +1126,7 @@ local function spawnUnit(team, unitType, customX, customY, ownerSlot, isSummon)
         maxHp = hp,
         atk = atk,
         def = def,
-        range = range,
+        range = (World.lanePath and range < 70) and math.floor(range * 1.5) or range,   -- v0.46.1 도트 맵: 근접도 살짝 떨어져 싸움
         areaTargets = areaTargets,
         atkSpeed = atkSpeed,
         atkTimer = 0,
@@ -2407,8 +2424,25 @@ local function drawCritFx(sh)
         end
     end
 end
+-- v0.46.1 코믹 말풍선 이모트 (도트 맵): cheer 음표 · sweat 땀 · question ? · angry 💢 · heart · zzz · excl !
+local EMOTE_IDX = { cheer = 0, sweat = 1, question = 2, angry = 3, heart = 4, zzz = 5, excl = 6 }
+local function unitEmote(u, id, dur, force)
+    if not World.castleBaked or not u or u.isAir then return end
+    local now = love.timer.getTime()
+    if not force and (u.emoteCdUntil or 0) > now then return end
+    dur = math.max(3.0, dur or 3.0)   -- v0.46.1 감독님: 최소 3초는 떠 있게
+    u.emote = { id = id, t0 = now, dur = dur }
+    u.emoteCdUntil = now + dur + 2.0 + math.random() * 2.5
+end
+World.unitEmote = unitEmote
+
 local function onHit(src, target, dmg, kind)
     target.hitT = 0.14
+    if kind ~= "building" and target.hp and target.maxHp then
+        if target.hp <= 0 and src then unitEmote(src, (math.random() < 0.6) and "heart" or "cheer", 1.4, true)   -- 쓰러뜨리면 하트 · 음표
+        elseif target.hp < target.maxHp * 0.3 and not target.lowHpEmoted then target.lowHpEmoted = true; unitEmote(target, "sweat", 1.5, true)   -- 체력 바닥: 땀
+        elseif target.hp > 0 and math.random() < 0.12 then unitEmote(target, "angry", 1.2) end   -- 맞으면 가끔 💢
+    end
     if src and (src.raceSlow or 0) > 0 and kind ~= "building" and target.hp then applySlow(target, 1.0, 1 - src.raceSlow) end   -- v0.43.0 해골 시너지
     if kind ~= "building" and src then
         local dx, dy = target.x - src.x, target.y - src.y
@@ -2416,6 +2450,7 @@ local function onHit(src, target, dmg, kind)
         if d < 1 then d = 1 end
         local melee = (src.range or 40) < 70
         local kb = (src.trait == "siege") and 10 or (melee and 7 or 3)
+        if World.lanePath then kb = 0 end   -- v0.46.1 클래시 로얄식: 맞아도 밀리지 않음
         local nx, ny = target.x + dx / d * kb, target.y + dy / d * kb * 0.6
         if ny > 100 and ny < World.mapH - 40 and not isBlockedByObstacle(nx, ny, 10) then target.x, target.y = nx, ny end
         if melee then
@@ -3636,6 +3671,7 @@ end
 -- v0.42.0 성 자리를 가운데에서 비켜서 엇갈리게 (위 = 왼쪽 · 아래 = 오른쪽, 또는 반대) · 판마다 무작위
 local CASTLE_SHIFT = 130
 local function clashShiftCastles()
+    if World.castleBaked then World.castleSide = 1; return end   -- v0.46.1 도트 맵: 성은 그림에 고정 (옮기지 않음)
     local mid = World.mapH / 2
     local side = 1
     if math.random() < 0.5 then side = -1 end
@@ -3676,7 +3712,9 @@ clashSetup = function()
         if #bdeck >= CardDeck.SIZE then break end
         if not used[id] then table.insert(bdeck, id); used[id] = true end
     end
-    for _, id in ipairs(BattleDeck.extraCards(Account)) do table.insert(bdeck, id) end   -- v0.40.0 스킬 2 + 건물 2
+    -- v0.46.1 도트 맵(성만 있는 맵): 방어탑(망루) 카드는 빼고 넣음 (감독님: 성만)
+    local function noTower(id) return not (World.castleBaked and BattleDeck.isBuilding(id) and BattleDeck.keyOf(id) == "tower") end
+    for _, id in ipairs(BattleDeck.extraCards(Account)) do if noTower(id) then table.insert(bdeck, id) end end   -- v0.40.0 스킬 2 + 건물 2
     ClashMode.start("blue", bdeck)
     -- v0.31 적 덱: 판마다 고블린 / 해골 군대를 번갈아 (그 종족 카드 전부)
     Account.raceTurn = ((Account.raceTurn or 0) % 2) + 1
@@ -3687,7 +3725,7 @@ clashSetup = function()
     for i = #pool, 2, -1 do local j = math.random(1, i); pool[i], pool[j] = pool[j], pool[i] end
     local rdeck = {}
     for i = 1, math.min(8, #pool) do rdeck[i] = pool[i] end
-    for _, id in ipairs(BattleDeck.enemyExtras()) do table.insert(rdeck, id) end   -- v0.40.0 상대도 스킬 2 + 건물 2
+    for _, id in ipairs(BattleDeck.enemyExtras()) do if noTower(id) then table.insert(rdeck, id) end end   -- v0.40.0 상대도 스킬 2 + 건물 2
     ClashMode.start("red", rdeck).ai = true   -- v0.40.0 상대 AI 표시 (마나 배율)
     -- v0.43.0 종족 시너지: 덱 유닛 8장의 종족 장수
     World.raceCounts = { blue = RaceSyn.count(bdeck), red = RaceSyn.count(rdeck) }
@@ -3699,6 +3737,29 @@ local function clashDeploy(team, handIdx, x, y)
     local id = t and t.hand[handIdx]
     if not id or id == "" then return false end
     local cost = clashCost(id)
+    -- v0.46.1 도트 맵: 성 안 · 물가에서 튀어나오지 않게 — 성 앞 땅(길 위)으로 옮겨 소환 마법진과 함께 등장
+    local function landSpot(px, py)
+        if not World.lanePath or not World.laneProject then return px, py end
+        local base = (team == "blue") and World.blueBasePos or World.redBasePos
+        local fw = (team == "blue") and 1 or -1
+        local startS = (team == "blue") and 0 or World.laneLen
+        local inCastle = distBetween(px, py, base.x, base.y) < 150
+        if not inCastle and not isBlockedByObstacle(px, py, 16) then return px, py end
+        if World.laneNearestPath then World.laneUsePath(World.laneNearestPath(px, py)) end
+        startS = (team == "blue") and 0 or World.laneLen
+        local sv = World.laneProject(px, py)
+        if fw * (sv - startS) < 150 then sv = startS + fw * 150 end
+        local lx, ly, tx, ty = World.lanePointAt(sv)
+        for _, off in ipairs({ 0, 30, -30, 55, -55 }) do
+            local qx, qy = lx - ty * off, ly + tx * off
+            if not isBlockedByObstacle(qx, qy, 16) then return qx, qy end
+        end
+        return lx, ly
+    end
+    if not BattleDeck.isSkill(id) and not BattleDeck.isBuilding(id) and World.lanePath then
+        local half = World.mapW / 2
+        if (team == "blue" and x < half - 50) or (team == "red" and x > half + 50) then x, y = landSpot(x, y) end
+    end
     -- v0.40.0 스킬 카드: 전장 어디든 (치유 · 함성은 아군 전체)
     if BattleDeck.isSkill(id) then
         if not ClashMode.canPlay(team, handIdx, cost) then return false end
@@ -3739,8 +3800,11 @@ local function clashDeploy(team, handIdx, x, y)
     ClashMode.play(team, handIdx, cost)
     local n = ClashMode.COUNT[id] or 1
     for k = 1, n do
-        spawnUnit(team, id, x + (k - 1) * 10 * fwdY(team), y + (k - (n + 1) / 2) * 26, nil, false)
+        local sx, sy = landSpot(x + (k - 1) * 10 * fwdY(team), y + (k - (n + 1) / 2) * 26)
+        spawnUnit(team, id, sx, sy, nil, false)
+        if World.castleBaked then addSummonFx(sx, sy + 14, 52, 1.3) end   -- 유닛마다 발밑 소환 마법진
     end
+    if World.castleBaked then spawnSpriteFx("explosion_small", x, y - 6, 0.7, 0.35) end   -- 펑! 하고 등장
     spawnSpriteFx("heal", x, y - 10, 0.8, 0.5)
     if team == "blue" then SFX.play("spawn") end
     return true
@@ -3795,6 +3859,12 @@ local function clashAi(team, dt)
             local sp = slots[math.random(1, math.max(1, #slots))] or ((team == "blue") and World.blueBasePos or World.redBasePos)
             x = sp.x + fwdY(team) * math.random(20, 70)
             y = sp.y + math.random(-40, 40)
+            if World.lanePath and World.lanePointAt and #slots == 0 then   -- v0.46.1 도트 맵: 성 앞 길 위에
+                local fw = (team == "blue") and 1 or -1
+                local startS = (team == "blue") and 0 or World.laneLen
+                x, y = World.lanePointAt(startS + fw * math.random(160, 240))
+                y = y + math.random(-30, 30)
+            end
         end
         if team == "blue" then x = math.min(x, half - 60) else x = math.max(x, half + 60) end
         if clashDeploy(team, i, x, y) then return end
@@ -4310,8 +4380,165 @@ assignLane = function(u)
     u.laneY = AI_LANE_Y[best] + math.random(-24, 24)
 end
 
+-- v0.46.1 길 경로 도우미: 점 s(길 위 거리)의 위치 · 진행 방향 · 다리 여부
+local function lanePointAt(sv)
+    local P = World.lanePath
+    sv = math.max(0, math.min(World.laneLen, sv))
+    for i = 2, #P do
+        if sv <= P[i].s or i == #P then
+            local a, b = P[i - 1], P[i]
+            local L = math.max(0.01, b.s - a.s)
+            local t = math.max(0, math.min(1, (sv - a.s) / L))
+            local br = World.laneBridge
+            return a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, (b.x - a.x) / L, (b.y - a.y) / L, br and i - 1 >= br[1] and i <= br[2]
+        end
+    end
+end
+local function laneProject(x, y)
+    local P = World.lanePath
+    local bestD, bestS = math.huge, 0
+    for i = 2, #P do
+        local a, b = P[i - 1], P[i]
+        local vx, vy = b.x - a.x, b.y - a.y
+        local L2 = math.max(0.01, vx * vx + vy * vy)
+        local t = math.max(0, math.min(1, ((x - a.x) * vx + (y - a.y) * vy) / L2))
+        local px, py = a.x + vx * t, a.y + vy * t
+        local d = (x - px) ^ 2 + (y - py) ^ 2
+        if d < bestD then bestD = d; bestS = a.s + (b.s - a.s) * t end
+    end
+    return bestS
+end
+-- 팀별 가장 앞선 근접 유닛 위치 (궁수 · 마법사는 그 뒤에 섬) — 한 프레임에 한 번 계산
+local laneFront = { t = "", blue = nil, red = nil, onBr = { blue = 0, red = 0 } }
+local function laneBridgeRange()
+    local br, P = World.laneBridge, World.lanePath
+    if not br or not P[br[1]] or not P[br[2]] then return nil end
+    return P[br[1]].s, P[br[2]].s
+end
+local function laneFrontRefresh()
+    local now = tostring(love.timer.getTime()) .. ":" .. tostring(World.lanePathIdx or 1)
+    if laneFront.t == now then return end
+    laneFront.t = now; laneFront.blue = nil; laneFront.red = nil
+    laneFront.onBr.blue, laneFront.onBr.red = 0, 0
+    local b0, b1 = laneBridgeRange()
+    for _, a in ipairs(World.units) do
+        if a.hp > 0 and not a.isAir and a.laneS and (a.pathIdx or 1) == (World.lanePathIdx or 1) then
+            if (a.range or 0) < 90 then
+                if a.team == "blue" then laneFront.blue = math.max(laneFront.blue or -1e9, a.laneS)
+                else laneFront.red = math.min(laneFront.red or 1e9, a.laneS) end
+            end
+            if b0 and a.laneS > b0 + 8 and a.laneS < b1 - 8 then laneFront.onBr[a.team] = laneFront.onBr[a.team] + 1 end
+        end
+    end
+end
+local function laneFrontOf(team) laneFrontRefresh(); return laneFront[team] end
+-- v0.46.1 지형 규칙: 다리 위는 한 팀 3명까지 (나머지는 다리 앞에서 퍼져 기다림)
+World.BRIDGE_CAP = 3
+World.laneProject, World.lanePointAt = laneProject, lanePointAt
+-- 지금 쓸 길 고르기 (1 = 큰 다리 · 2 = 두 번째 다리)
+local function laneUsePath(i)
+    local L = World.lanePaths and (World.lanePaths[i] or World.lanePaths[1])
+    if L then World.lanePath, World.laneLen, World.laneBridge = L.P, L.len, L.br end
+    World.lanePathIdx = (L and World.lanePaths[2] == L) and 2 or 1
+end
+World.laneUsePath = laneUsePath
+-- 점에서 가까운 길 번호
+function World.laneNearestPath(x, y)
+    if not World.lanePaths or not World.lanePaths[2] then return 1 end
+    local bi, bd = 1, math.huge
+    for i = 1, 2 do
+        laneUsePath(i)
+        local sv = laneProject(x, y)
+        local px, py = lanePointAt(sv)
+        local d = distBetween(x, y, px, py)
+        if d < bd then bd, bi = d, i end
+    end
+    laneUsePath(1)
+    return bi
+end
+local function lanePathMove(u, enemyBase, gather, dt)
+    if World.lanePaths and World.lanePaths[2] then
+        if not u.pathIdx then
+            local ob = (u.team == "blue") and World.blueBasePos or World.redBasePos
+            if distBetween(u.x, u.y, ob.x, ob.y) > 220 then u.pathIdx = World.laneNearestPath(u.x, u.y)   -- 놓은 자리에서 가까운 다리로
+            else u.pathIdx = (u.lane == 1) and 2 or 1 end
+        end
+        laneUsePath(u.pathIdx)
+    else laneUsePath(1) end
+    local blue = (u.team == "blue")
+    local fw = blue and 1 or -1
+    u.laneS = laneProject(u.x, u.y)
+    if (u.movedT or 0) > 0.1 then u.waitT = 0 end
+    u.laneJit = u.laneJit or (math.random() * 2 - 1) * 10
+    -- 길 끝 가까이(적 성 앞)면 성으로
+    if distBetween(u.x, u.y, enemyBase.x, enemyBase.y) < 260 then
+        moveTowards(u, enemyBase.x, enemyBase.y, dt)
+        return
+    end
+    local startS = blue and 0 or World.laneLen
+    local rallyS = startS + fw * 150
+    if ClashMode.on then u.rallyT = 99 end
+    local goalS
+    if u.rallyT < 5 and fw * (rallyS - u.laneS) > -20 and gather[u.team][u.lane] < 3 then
+        u.rallyT = u.rallyT + dt
+        goalS = rallyS
+    else
+        u.rallyT = 99
+        goalS = u.laneS + fw * 90
+        -- 대형: 원거리는 우리 근접 맨 앞보다 60 뒤까지만
+        if (u.range or 0) >= 90 then
+            local front = laneFrontOf(u.team)
+            if front then
+                local cap = front - fw * 60
+                if fw * (goalS - cap) > 0 then goalS = cap end
+                if fw * (goalS - u.laneS) < 4 then u.movedT = 0; return end
+            end
+        end
+    end
+    -- v0.46.1 바로 앞(길 방향 75 안) 아군이 싸우는 중이면 밀고 들어가지 않고 그 뒤에서 기다림
+    if (u.range or 0) < 90 and u.rallyT >= 99 then
+        local now = love.timer.getTime()
+        for _, a in ipairs(World.units) do
+            if a ~= u and a.team == u.team and a.hp > 0 and a.laneS and a.engagedAt and now - a.engagedAt < 0.4 then
+                local ahead = fw * (a.laneS - u.laneS)
+                if ahead > 0 and ahead < 95 and distBetween(a.x, a.y, u.x, u.y) < 110 then
+                    u.movedT = 0
+                    u.waitT = (u.waitT or 0) + dt
+                    u.cheerUntil = love.timer.getTime() + 1.2   -- 폴짝폴짝 응원 (잠깐 움직여도 끊기지 않게)
+                    if u.waitT > 0.8 then
+                        local r = math.random()
+                        unitEmote(u, (u.waitT > 6 and r < 0.35) and "zzz" or ((r < 0.65) and "cheer" or ((r < 0.85) and "excl" or "sweat")), 3.0)
+                    end
+                    return
+                end
+            end
+        end
+    end
+    -- 다리가 꽉 차면(우리 편 3명) 다리 입구 앞에서 넓게 퍼져 대기
+    local waitWide = false
+    local b0, b1 = laneBridgeRange()
+    if b0 then
+        local entry = blue and b0 or b1
+        local onMine = u.laneS > b0 + 8 and u.laneS < b1 - 8
+        local crossing = (fw * (goalS - entry) > 0) and (fw * (u.laneS - entry) <= 0)
+        laneFrontRefresh()
+        if crossing and not onMine and laneFront.onBr[u.team] >= World.BRIDGE_CAP then
+            goalS = entry - fw * (45 + (u.laneJit + 10) * 2.5)
+            waitWide = true
+            u.waitT = (u.waitT or 0) + dt
+            if u.waitT > 1.2 then unitEmote(u, (math.random() < 0.5) and "question" or "angry", 1.5) end   -- 다리 막힘: ? · 💢
+            if math.abs(u.laneS - goalS) < 10 then u.movedT = 0; return end
+        end
+    end
+    local gx, gy, tx, ty, onBridge = lanePointAt(goalS)
+    local off = ((u.lane or 2) - 2) * (onBridge and 24 or (waitWide and 62 or 40)) + u.laneJit * (onBridge and 0.5 or 1)
+    gx, gy = gx - ty * off, gy + tx * off
+    moveTowards(u, gx, gy, dt)
+end
+
 -- 길을 따라 진격 (집결 지점에서 3명이 모이거나 5초가 지나면 출발)
 laneMove = function(u, enemyBase, gather, dt)
+    if World.lanePath and not u.isAir and (u.lane or 0) > 0 then return lanePathMove(u, enemyBase, gather, dt) end
     local fw = (u.team == "blue") and 1 or -1
     if u.isAir or u.lane <= 0 then
         moveTowards(u, enemyBase.x, enemyBase.y, dt)
@@ -5203,6 +5430,12 @@ function love.update(rawDt)
                         end
                         local cdx, cdy = other.x - ux, other.y - uy
                         local d = math.sqrt(cdx * cdx + cdy * cdy)
+                        if World.lanePath and other.maxHp then
+                            -- v0.46.1 똑똑한 AI: 거의 쓰러진 적을 먼저 마무리 (최대 -70)
+                            prio = prio - (1 - math.max(0, other.hp) / other.maxHp) * 70
+                            -- 근접은 우리 궁수 · 마법사에게 붙은 적을 먼저 떼어냄
+                            if (u.range or 0) < 90 and other.targetRef and other.targetRef.team == uteam and (other.targetRef.range or 0) >= 90 then prio = prio - 60 end
+                        end
                         local key = d + prio
                         if key < bestKey then best = other; bestKey = key; bestDist = d end
                         if d <= hitRange then
@@ -5257,6 +5490,14 @@ function love.update(rawDt)
                 local aggro = AI_AGGRO_MELEE
                 if u.range >= 90 then aggro = u.range + AI_AGGRO_RANGED_PLUS end
                 -- v0.40.0 적 성이 가까우면(사거리 + 160 안) 사거리 밖 적은 쫓지 않고 성으로
+                if World.lanePath then
+                    -- v0.46.1 클래시 로얄식 목표 고정: 한번 때리기 시작한 적은 죽거나 멀어질 때까지 바꾸지 않음
+                    local L = u.lockTarget
+                    if L and L.hp and L.hp > 0 and L.team ~= u.team then
+                        local dl = distBetween(u.x, u.y, L.x, L.y)
+                        if dl <= u.range * 1.2 then best = L; bestDist = dl else u.lockTarget = nil end
+                    else u.lockTarget = nil end
+                end
                 if ClashMode.on and best and bestDist > u.range and baseDist <= u.range + 160 then best = nil end
                 if best and (bestDist <= u.range or (bestDist < baseDist and bestDist <= aggro)) then
                     -- v0.43.0 세로 전장 근접: 상대 옆(화면 좌우)으로 붙어 마주 보고 싸움 (위아래로 겹쳐 옆을 보던 것)
@@ -5264,7 +5505,23 @@ function love.update(rawDt)
                     local sideX, sideY = best.x, best.y
                     -- v0.45.0 두 유닛 모두 앞·뒷모습 그림이 있으면 화면 위아래로 마주 서서 싸움
                     local faceOff = meleeSide and hasVertArt(u) and hasVertArt(best)
-                    if faceOff then
+                    if meleeSide and World.lanePath then
+                        -- v0.46.1 도트 맵: 한 줄로 뭉치지 않고 목표 둘레(우리 쪽 반원) 5자리로 나눠 둘러쌈
+                        u.ringSlot = u.ringSlot or (math.floor(u.bobOffset * 100) % 5 - 2)
+                        local baseAng = (u.team == "blue") and math.pi or 0
+                        local ang = baseAng + u.ringSlot * 0.6
+                        local R = math.max(44, u.range * 0.95)
+                        sideX, sideY = best.x + math.cos(ang) * R, best.y + math.sin(ang) * R
+                        if isBlockedByObstacle(sideX, sideY, 12) then   -- 자리가 물 · 절벽이면 가까운 다른 자리 → 없으면 우리 쪽 정면
+                            local found = false
+                            for _, k in ipairs({ 0, -1, 1, -2, 2 }) do
+                                local a2 = baseAng + k * 0.6
+                                local qx, qy = best.x + math.cos(a2) * R, best.y + math.sin(a2) * R
+                                if not isBlockedByObstacle(qx, qy, 12) then sideX, sideY = qx, qy; found = true; break end
+                            end
+                            if not found then sideX, sideY = u.x, u.y end
+                        end
+                    elseif faceOff then
                         local dir = (u.x <= best.x) and -1 or 1
                         sideX, sideY = best.x + dir * math.max(30, u.range * 0.85), best.y
                     elseif meleeSide then
@@ -5272,13 +5529,27 @@ function love.update(rawDt)
                         if u.y < best.y then side = -1 end
                         sideX, sideY = best.x, best.y + side * math.max(30, u.range * 0.85)
                     end
-                    if bestDist <= u.range then
+                    if not u.spotted and best.atkSpeed then u.spotted = true; unitEmote(u, "excl", 1.0, true) end   -- v0.46.1 적 발견: !
+                    u.targetRef = best
+                    -- v0.46.1 똑똑한 AI: 원거리는 근접 적이 너무 붙으면 길을 따라 한 발 물러나서 쏨
+                    if false and World.lanePath and (u.range or 0) >= 90 and best.range and best.range < 90 and bestDist < u.range * 0.45 and u.laneS and not u.isAir then   -- v0.46.1 클래시 로얄식: 원거리도 제자리에서 쏨
+                        local fw = (u.team == "blue") and 1 or -1
+                        local bx, by = lanePointAt(u.laneS - fw * 60)
+                        if bx and not isBlockedByObstacle(bx, by, 12) then stepTowards(u, bx, by, dt * 0.9) end
+                    end
+                    if bestDist <= u.range * ((World.lanePath and u.lockTarget == best) and 1.2 or 1) then
+                        u.engagedAt = love.timer.getTime()   -- v0.46.1 싸우는 중 (뒤 아군은 밀고 들어오지 않고 기다림)
+                        if World.lanePath and best.atkSpeed then u.lockTarget = best end
                         if faceOff then
                             if math.abs(u.y - best.y) > 14 then stepTowards(u, sideX, sideY, dt * 0.7) end
                             World.faceBy(u, best.x - u.x, 0)
                         else
+                            if meleeSide and World.lanePath then
+                                World.faceBy(u, best.x - u.x, best.y - u.y)   -- v0.46.1 클래시 로얄식: 공격 중엔 한 발짝도 안 움직임
+                            else
                             if meleeSide and math.abs(u.x - best.x) > 14 then stepTowards(u, sideX, sideY, dt * 0.7) end
                             if meleeSide then World.faceBy(u, 0, best.y - u.y) end
+                            end
                         end
                         if u.atkTimer <= 0 then
                             u.atkTimer = u.atkSpeed * cdMult
@@ -5533,7 +5804,7 @@ function love.update(rawDt)
                 sepIdx[tm][n] = i
                 -- v0.24.0 작아진 기본 영웅(king 그림)은 일반 유닛과 같은 밀어내기 반경
                 local kingBig = (a.trait == "king") and not (a.type == "King" and (a.artKind == nil or a.artKind == "king"))
-                sepRad[tm][n] = (kingBig and 24 or 19) * MS
+                sepRad[tm][n] = (kingBig and 24 or 19) * MS * (World.lanePath and 2.0 or 1)   -- v0.46.1 도트 맵: 덜 뭉치게
             end
         end
         for tm, L1 in pairs(sepList) do
@@ -5555,8 +5826,20 @@ function love.update(rawDt)
                             if d < 0.01 then dx, dy, d = 0, (j % 2 == 0) and 1 or -1, 1 end
                             local push = math.min(2.5, (SEP - d) * 0.5) * dt * 30 * 0.6
                             local px, py = dx / d * push, dy / d * push * 0.6
-                            if not isBlockedByObstacle(b.x + px, b.y + py, 8) then b.x, b.y = b.x + px, b.y + py end
-                            if not isBlockedByObstacle(a.x - px, a.y - py, 8) then a.x, a.y = a.x - px, a.y - py end
+                            -- v0.46.1 도트 맵: 싸우는 중인 유닛은 자리를 지키고, 안 싸우는 쪽이 비켜 섬 (둘 다 싸우면 아주 조금만)
+                            local ma, mb = 1, 1
+                            if World.lanePath then
+                                local now = love.timer.getTime()
+                                local ea = a.engagedAt and now - a.engagedAt < 0.4
+                                local eb = b.engagedAt and now - b.engagedAt < 0.4
+                                if ea and eb then ma, mb = 0, 0 elseif ea then ma, mb = 0, 2 elseif eb then ma, mb = 2, 0
+                                else   -- 둘 다 걷는 중: 무거운(큰) 쪽은 덜 밀림
+                                    local wa, wb = UnitCatalog.sizeOf(a.type), UnitCatalog.sizeOf(b.type)
+                                    ma, mb = 2 * wb / (wa + wb), 2 * wa / (wa + wb)
+                                end
+                            end
+                            if mb > 0 and not isBlockedByObstacle(b.x + px * mb, b.y + py * mb, 8) then b.x, b.y = b.x + px * mb, b.y + py * mb end
+                            if ma > 0 and not isBlockedByObstacle(a.x - px * ma, a.y - py * ma, 8) then a.x, a.y = a.x - px * ma, a.y - py * ma end
                         end
                     end
                 end
@@ -5938,6 +6221,7 @@ local function pickOpponent(strong)
         if strong and math.random() < 0.6 then mapIndex = StageMaps.HARD_MAPS[math.random(1, #StageMaps.HARD_MAPS)]
         else mapIndex = StageMaps.TEST_MAPS[math.random(1, #StageMaps.TEST_MAPS)] end
     end
+    if World.forceMap then mapIndex = World.forceMap end   -- 테스트용 맵 고정
     local skins = LobbyUI.SKINS
     return { name = oname, country = pick[3], level = lvl, tier = tier, strong = strong, relief = relief,
              mapIndex = mapIndex, wins = lvl * 3 + math.random(2, 40), color = nil,
@@ -6496,6 +6780,7 @@ end
 local function drawUnitHpBar(u, x, topY)
     local hpRatio = math.max(0, u.hp / u.maxHp)
     local c = teamRGB(u.team)
+    if World.castleBaked then c = (u.team == "blue") and { 0.25, 0.62, 1.0 } or { 1.0, 0.27, 0.27 } end   -- v0.46.1 도트 맵: 발밑 고리와 같은 팀 색
     love.graphics.setColor(0, 0, 0, 0.7); love.graphics.rectangle("fill", x - 14, topY, 30, 6)
     love.graphics.setColor(c[1], c[2], c[3]); love.graphics.rectangle("fill", x - 13, topY + 1, 28 * hpRatio, 4)
     -- v0.13 유닛 레벨 배지
@@ -6521,6 +6806,9 @@ local function drawUnit(u)
         -- 그림자 (공중 유닛은 떠 있는 만큼 작고 옅게)
         local M = TeamArt.SIZE_MULT
         lift = lift * M
+        if (u.cheerUntil or 0) > love.timer.getTime() and (u.atkAnimT or 0) <= 0 then   -- v0.46.1 뒤에서 응원: 폴짝폴짝
+            lift = lift + math.abs(math.sin(love.timer.getTime() * 2.0 + u.bobOffset * 3)) * 13   -- 감독님: 처음보다 3배 느리게 (1초에 0.6번)
+        end
         -- v0.24.0 기본 영웅(king 그림)이 작아진 만큼 발밑 고리 · 몸 빛도 함께 줄임 (오라 범위 원은 실제 효과 범위라 그대로)
         local hv = TeamArt.heroDecoScale(kind)
         if u.trait == "king" then
@@ -6552,6 +6840,14 @@ local function drawUnit(u)
         end
         love.graphics.setColor(0, 0, 0, u.isAir and 0.16 or 0.24)
         love.graphics.ellipse("fill", u.x, u.y + 14, (u.isAir and 10 or 13) * M, (u.isAir and 3 or 4) * M)
+        if World.castleBaked and not u.isAir then
+            -- v0.46.1 도트 맵: 발밑 팀 색 고리 (우리 = 파랑 · 상대 = 빨강) — 겹쳐도 편 구분
+            local tc = (u.team == "blue") and { 0.25, 0.62, 1.0 } or { 1.0, 0.27, 0.27 }
+            local rw, rh = 22 * UnitCatalog.sizeOf(u.type), 8 * UnitCatalog.sizeOf(u.type)
+            love.graphics.setColor(tc[1], tc[2], tc[3], 0.28); love.graphics.ellipse("fill", u.x, u.y + 14, rw, rh)
+            love.graphics.setColor(tc[1], tc[2], tc[3], 0.95); love.graphics.setLineWidth(3)
+            love.graphics.ellipse("line", u.x, u.y + 14, rw, rh); love.graphics.setLineWidth(1)
+        end
         if u.trait == "king" then   -- 영웅 발밑 팀 색 고리 (같은 영웅이 양쪽에 나와도 구분)
             local tc = teamRGB(u.team)
             love.graphics.setColor(tc[1], tc[2], tc[3], 0.9)
@@ -6587,7 +6883,12 @@ local function drawUnit(u)
             local d = u.dir8 or ((u.team == "blue") and "n" or "s")
             fac = u.dir8m and -1 or 1
             local a8
-            if anim == spr.attack or anim == spr.cast then a8 = spr["atk_" .. d]
+            if (u.cheerUntil or 0) > love.timer.getTime() and anim ~= spr.attack and anim ~= spr.cast and spr["atk_" .. d] then
+                -- v0.46.1 응원: 무기를 들었다 내렸다 (공격 그림 앞부분을 천천히 반복)
+                a8 = spr["atk_" .. d]
+                local cyc = (love.timer.getTime() * 0.5 + u.bobOffset) % 1   -- 천천히 무기 흔들기 (2초에 한 번)
+                prog = 0.45 * (1 - math.abs(cyc * 2 - 1))
+            elseif anim == spr.attack or anim == spr.cast then a8 = spr["atk_" .. d]
             elseif anim == spr.run then a8 = spr["walk_" .. d]
             else a8 = spr["walk_" .. d]; prog = 0 end
             if a8 then
@@ -6629,11 +6930,15 @@ local function drawUnit(u)
             local r, g, b = love.graphics.getColor()
             love.graphics.setColor(r * 0.8, g * 0.6, b, 0.35 + 0.65 * rp)
         end
-        TeamArt.drawAnim(anim, u.x, u.y + 14 - lift + lungeY, fac, sc, love.timer.getTime() + u.bobOffset, isRun and 11 or 8, prog, ymul)
+        local afps = isRun and 11 or 8
+        if px8 then   -- v0.46.0 도트 유닛: 걸음 속도를 이동 속도에 맞춤 (6프레임 한 걸음, 너무 빠른 발 방지)
+            afps = math.max(1.75, math.min(3, 2.25 * (u.speed or 56) / 56))   -- v0.46.1 감독님: 4.5 → 2.25장/초 (2배 느리게)
+        end
+        TeamArt.drawAnim(anim, u.x, u.y + 14 - lift + lungeY, fac, sc, love.timer.getTime() + u.bobOffset, afps, prog, ymul)
         if (u.hitT or 0) > 0 then   -- 맞는 순간 하얗게 번쩍
             love.graphics.setBlendMode("add")
             love.graphics.setColor(1, 1, 1, math.min(1, u.hitT / 0.14) * 0.9)
-            TeamArt.drawAnim(anim, u.x, u.y + 14 - lift + lungeY, fac, sc, love.timer.getTime() + u.bobOffset, isRun and 11 or 8, prog)
+            TeamArt.drawAnim(anim, u.x, u.y + 14 - lift + lungeY, fac, sc, love.timer.getTime() + u.bobOffset, afps, prog)
             love.graphics.setBlendMode("alpha")
         end
         if u.burnTimer > 0 then   -- 화상: 작은 불꽃
@@ -6712,6 +7017,29 @@ local function drawUnit(u)
         local bodyH = (spr.idle and spr.idle.size or 192) * (tallArt and 0.62 or 0.42) * sc   -- v0.22 새 영웅은 키가 커서 막대를 머리 위로
         drawUnitHpBar(u, u.x, u.y + 14 - lift - bodyH - 6)
         u.headY = u.y + 14 - lift - bodyH - 6   -- v0.23.3 외침 말풍선 위치
+        -- v0.46.1 코믹 말풍선 (톡 튀어나왔다 사라짐)
+        if u.emote then
+            local e = u.emote
+            local age = love.timer.getTime() - e.t0
+            if age > e.dur then u.emote = nil
+            else
+                if World.emoteImg == nil then
+                    local ok, im = pcall(love.graphics.newImage, "art/ui_px/emotes.png")
+                    World.emoteImg = ok and im or false
+                    if ok then im:setFilter("nearest", "nearest"); World.emoteQ = {}
+                        for k = 0, 6 do World.emoteQ[k] = love.graphics.newQuad(k * 16, 0, 16, 16, im:getWidth(), im:getHeight()) end end
+                end
+                if World.emoteImg then
+                    local pop = math.min(1, age / 0.12)
+                    local out = math.max(0, math.min(1, (e.dur - age) / 0.2))
+                    local k = 3.6 * (0.6 + 0.4 * pop) * (1 + 0.15 * math.max(0, 1 - age / 0.2))
+                    local bob = math.sin(age * 6) * 1.5
+                    love.graphics.setColor(1, 1, 1, out)
+                    love.graphics.draw(World.emoteImg, World.emoteQ[EMOTE_IDX[e.id] or 0], u.x + 14, u.headY - 4 + bob, 0, k, k, 8, 16)
+                    love.graphics.setColor(1, 1, 1)
+                end
+            end
+        end
         return
     end
 
